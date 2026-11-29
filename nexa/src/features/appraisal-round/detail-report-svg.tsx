@@ -4,12 +4,14 @@ import type { KeyboardEvent } from "react";
 
 import { cn } from "@/lib/utils";
 
+import { columnPath, Measured } from "./detail-report-charts";
 import { bandOf, type BandTone } from "./exec-summary-rules";
 
 /**
- * Small SVG charts of the executive summary (appraisal-boss-overview-mock.html): vertical columns, a smooth line, paired
- * columns for comparing two rounds, and a sparkline. They draw at a fixed width and sit in a box that scrolls sideways on a
- * phone, so text stays at 12px or more. Every column, point or group that opens something is a real button for the keyboard.
+ * Small SVG charts of the executive summary (appraisal-boss-overview-mock.html, mock-appraisal-compare.html): vertical columns, a
+ * smooth line and a sparkline measure the box they sit in and draw at that width (text stays 12px or more, nothing scrolls sideways
+ * on a phone); the paired columns still draw at a fixed width in a box that scrolls. Columns are 24px, lines 2px, the latest round
+ * is the only one printed and coloured. Every column, point or group that opens something is a real button for the keyboard.
  */
 
 const TONE_FILL: Record<BandTone, string> = { good: "var(--status-normal-dot)", ok: "var(--status-late-dot)", watch: "var(--status-absent-dot)" };
@@ -19,6 +21,7 @@ const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const TEXT = "var(--foreground)";
 const MUTED = "var(--muted-foreground)";
 const GRID = "var(--chart-grid)";
+const EDGE = "var(--border)";
 const BLUE = "var(--chart-1)";
 
 /** A chart is never drawn wider than this many times its own width: on a wide screen it stays readable instead of blowing up the axis text. */
@@ -58,13 +61,63 @@ const floorOf = (vals: (number | null)[], fallback = 60) => {
   return real.length && Math.min(...real) < fallback ? Math.max(0, Math.floor((Math.min(...real) - 5) / 10) * 10) : fallback;
 };
 
-/** One vertical column per value, coloured by score band, with the value on top and the change from the column before under the label. */
+/** The earlier rounds are a quiet grey; only the latest takes the accent (emphasis, not a colour per bar). */
+const PREV = "var(--muted-foreground)";
+const BAND_WORD: Record<BandTone, string> = { good: "ดี", ok: "ปกติ", watch: "ควรดู" };
+
+/** "พ.ย. 69" -> "พ.ย." over "69" when the slot is too narrow for one line. */
+function splitLabel(l: string, narrow: boolean): string[] {
+  const i = l.lastIndexOf(" ");
+  return narrow && i > 0 ? [l.slice(0, i), l.slice(i + 1)] : [l];
+}
+
+/** Pale bands behind the plot for 80-89 and 90+, with solid marks and words at 80 and 90, so the zones never rely on colour alone. */
+function Zones({ y, L, W, R }: { y: (v: number) => number; L: number; W: number; R: number }) {
+  const marks: [number, string][] = [
+    [90, "ดี 90"],
+    [80, "ปกติ 80"],
+  ];
+  return (
+    <g>
+      <rect x={L} y={y(100)} width={W - L - R} height={y(90) - y(100)} fill={TONE_FILL.good} opacity={0.12} />
+      <rect x={L} y={y(90)} width={W - L - R} height={y(80) - y(90)} fill={TONE_FILL.ok} opacity={0.16} />
+      {marks.map(([k, t]) => (
+        <g key={k}>
+          <line x1={L} x2={W - R} y1={y(k)} y2={y(k)} stroke={EDGE} />
+          <text x={W - R + 6} y={y(k) + 4} fontSize={12} fill={MUTED}>
+            {t}
+          </text>
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** ▲/▼ coloured, the words in ink; on a narrow slot only the arrow and the number. */
+function DeltaText({ x, y, d, short }: { x: number; y: number; d: number | null; short: boolean }) {
+  if (d === null || d === 0) return null;
+  const up = d > 0;
+  return (
+    <text x={x} y={y} textAnchor="middle" fontSize={12} fill={MUTED}>
+      <tspan fill={up ? "var(--success)" : "var(--destructive)"}>{up ? "▲" : "▼"}</tspan> {short ? "" : up ? "ขึ้น " : "ลง "}
+      {num(Math.abs(d))}
+    </text>
+  );
+}
+
+const lastReal = (values: (number | null)[]) => values.reduce<number>((acc, v, i) => (v !== null ? i : acc), -1);
+
+/**
+ * One column per value, 24px thick and starting from 0, in a quiet grey with the latest in the accent colour. The value is printed on
+ * the latest one only; the others are in the title of each column and in the list beside the chart. It measures its box and draws at
+ * that width, so nothing scrolls sideways on a phone.
+ */
 export function ColumnChart({
   values,
   labels,
   onPick,
   label,
-  height = 280,
+  height = 250,
   deltas,
   refValue,
 }: {
@@ -75,64 +128,71 @@ export function ColumnChart({
   height?: number;
   /** The change shown under each column; by default the change from the column before. */
   deltas?: (number | null)[];
-  /** A dashed line across the columns (for example the company average). */
+  /** A line across the columns (for example the company average). */
   refValue?: number | null;
 }) {
-  const W = 640;
-  const H = height;
-  const L = 40;
-  const R = 20;
-  const T = 30;
-  const B = 44;
-  const n = values.length;
-  const lo = floorOf(values);
-  const { y } = scaleOf(Math.max(n, 2), W, H, L, R, T, B, lo, 100);
-  const slot = (W - L - R) / Math.max(n, 1);
-  const bw = Math.min(54, slot * 0.6);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W * MAX_GROW }} role="img" aria-label={label}>
-      {ticks(lo, 100).map((t) => (
-        <g key={t}>
-          <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={GRID} />
-          <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize={12} fill={MUTED}>
-            {t}
-          </text>
-        </g>
-      ))}
-      {refValue !== null && refValue !== undefined && (
-        <g>
-          <line x1={L} x2={W - R} y1={y(refValue)} y2={y(refValue)} stroke={TEXT} strokeDasharray="6 4" />
-          <text x={L + 6} y={y(refValue) - 6} fontSize={12} fontWeight={600} fill={TEXT} stroke="var(--card)" strokeWidth={4} paintOrder="stroke">
-            เฉลี่ยบริษัท {num(refValue)}
-          </text>
-        </g>
-      )}
-      {values.map((v, i) => {
-        const cx = L + slot * i + slot / 2;
-        const prev = i > 0 ? values[i - 1] : null;
-        const d = deltas ? (deltas[i] ?? null) : v !== null && prev !== null ? Math.round((v - prev) * 10) / 10 : null;
+    <Measured plain label={label} min={240}>
+      {(W) => {
+        const H = height;
+        const L = 34;
+        const R = 62;
+        const T = 30;
+        const n = values.length;
+        const slot = (W - L - R) / Math.max(n, 1);
+        const narrow = slot < 56;
+        const B = narrow ? 70 : 54;
+        const y = (v: number) => T + (H - T - B) * (1 - Math.min(Math.max(v, 0), 100) / 100);
+        const lastI = lastReal(values);
+        const bw = Math.min(24, slot * 0.6);
         return (
-          <g key={i} {...press(onPick && v !== null ? () => onPick(i) : undefined)} className={onPick && v !== null ? hit : undefined} aria-label={v !== null ? `${labels[i]} เฉลี่ย ${num(v)}` : undefined}>
-            {v !== null && (
-              <>
-                <rect x={cx - bw / 2} y={y(v)} width={bw} height={H - B - y(v)} rx={6} fill={toneFill(v)} opacity={i === n - 1 ? 1 : 0.8} />
-                <text x={cx} y={y(v) - 8} textAnchor="middle" fontSize={14} fontWeight={700} fill={TEXT}>
-                  {num(v)}
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W }} role="img" aria-label={label}>
+            <Zones y={y} L={L} W={W} R={R} />
+            {[0, 50, 100].map((t) => (
+              <g key={t}>
+                <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={GRID} />
+                <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize={12} fill={MUTED}>
+                  {t}
                 </text>
-              </>
+              </g>
+            ))}
+            {refValue !== null && refValue !== undefined && (
+              <g>
+                <line x1={L} x2={W - R} y1={y(refValue)} y2={y(refValue)} stroke={TEXT} strokeOpacity={0.55} />
+                <text x={L + 4} y={y(refValue) - 6} fontSize={12} fontWeight={600} fill={TEXT} stroke="var(--card)" strokeWidth={4} paintOrder="stroke">
+                  เฉลี่ยบริษัท {num(refValue)}
+                </text>
+              </g>
             )}
-            <text x={cx} y={H - 24} textAnchor="middle" fontSize={13} fill={MUTED}>
-              {labels[i]}
-            </text>
-            {d !== null && d !== 0 && (
-              <text x={cx} y={H - 7} textAnchor="middle" fontSize={12} fontWeight={600} fill={d < 0 ? "var(--destructive)" : "var(--success)"}>
-                {d < 0 ? "▼" : "▲"} {num(Math.abs(d))}
-              </text>
-            )}
-          </g>
+            {values.map((v, i) => {
+              const cx = L + slot * i + slot / 2;
+              const prev = i > 0 ? values[i - 1] : null;
+              const d = deltas ? (deltas[i] ?? null) : v !== null && prev !== null ? Math.round((v - prev) * 10) / 10 : null;
+              const isLast = i === lastI;
+              const parts = splitLabel(labels[i] ?? "", narrow);
+              return (
+                <g key={i} {...press(onPick && v !== null ? () => onPick(i) : undefined)} className={onPick && v !== null ? hit : undefined} aria-label={v !== null ? `${labels[i]} เฉลี่ย ${num(v)}` : undefined}>
+                  <title>{v !== null ? `${labels[i]}: ${num(v)} (${BAND_WORD[bandOf(v)]})` : `${labels[i]}: ไม่มีคะแนน`}</title>
+                  <rect x={cx - slot / 2} y={T} width={slot} height={H - T - B} fill="transparent" />
+                  {v !== null && <path d={columnPath(cx - bw / 2, y(v), bw, y(0), 4)} fill={isLast ? BLUE : PREV} opacity={isLast ? 1 : 0.5} />}
+                  {v !== null && isLast && (
+                    <text x={cx} y={y(v) - 9} textAnchor="middle" fontSize={18} fontWeight={700} fill={TEXT}>
+                      {num(v)}
+                    </text>
+                  )}
+                  {parts.map((p, k) => (
+                    <text key={k} x={cx} y={H - B + 18 + k * 16} textAnchor="middle" fontSize={13} fontWeight={isLast ? 600 : 400} fill={isLast ? TEXT : MUTED}>
+                      {p}
+                    </text>
+                  ))}
+                  <DeltaText x={cx} y={H - B + 18 + parts.length * 16 + 2} d={d} short={narrow} />
+                </g>
+              );
+            })}
+          </svg>
         );
-      })}
-    </svg>
+      }}
+    </Measured>
   );
 }
 
@@ -150,72 +210,72 @@ function curve(pts: [number, number][]): string {
   return d;
 }
 
-/** A smooth line over the months with month guide lines, the 90 and 80 marks and a callout on the latest point. Missing months are skipped. */
+/**
+ * The same rounds as a smooth 2px line over the zoomed axis (70 to 100, or lower when a score is lower), marked "ซูมแกน" so the drop is
+ * never mistaken for a column from zero. Dots are 8px or more with a ring in the card colour; the value is printed on the latest only.
+ */
 export function SmoothLine({ values, labels, onPick, label }: { values: (number | null)[]; labels: string[]; onPick?: (i: number) => void; label: string }) {
-  const W = 640;
-  const H = 280;
-  const L = 40;
-  const T = 44;
-  const B = 40;
-  const n = values.length;
-  const real = values.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v !== null);
-  const lo = Math.min(70, floorOf(values, 70));
-  const hi = 95;
-  const { x, y } = scaleOf(n, W, H, L + 26, 46, T, B, lo, hi);
-  if (real.length === 0) return null;
-  const pts = real.map((p): [number, number] => [x(p.i), y(p.v)]);
-  const lastP = real[real.length - 1]!;
-  const prevP = real[real.length - 2];
-  const delta = prevP ? Math.round((lastP.v - prevP.v) * 10) / 10 : null;
-  const bubbleText = `${labels[lastP.i]} ${num(lastP.v)}${delta === null || delta === 0 ? "" : delta < 0 ? ` ▼${num(-delta)}` : ` ▲${num(delta)}`}`;
-  const gid = `area-${labels.join("").length}-${n}`;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W * MAX_GROW }} role="img" aria-label={label}>
-      <defs>
-        <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={BLUE} stopOpacity=".22" />
-          <stop offset="1" stopColor={BLUE} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {values.map((_, i) => (
-        <line key={i} x1={x(i)} x2={x(i)} y1={T} y2={H - B} stroke={GRID} />
-      ))}
-      {[90, 80].filter((t) => t >= lo && t <= hi).map((t) => (
-        <g key={t}>
-          <line x1={L} x2={W - 46} y1={y(t)} y2={y(t)} stroke={t === 90 ? "var(--success)" : "var(--destructive)"} strokeOpacity=".45" strokeDasharray="6 5" />
-          <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize={12} fill={t === 90 ? "var(--success)" : "var(--destructive)"}>
-            {t}
-          </text>
-        </g>
-      ))}
-      <path d={`${curve(pts)} L${pts[pts.length - 1]![0]},${H - B} L${pts[0]![0]},${H - B} Z`} fill={`url(#${gid})`} />
-      <path d={curve(pts)} fill="none" stroke={BLUE} strokeWidth={4} strokeLinecap="round" />
-      {values.map((v, i) => {
-        const cx = x(i);
-        const isLast = i === lastP.i;
+    <Measured plain label={label} min={240}>
+      {(W) => {
+        const H = 232;
+        const L = 34;
+        const R = 62;
+        const T = 34;
+        const n = values.length;
+        const slot = (W - L - R) / Math.max(n, 1);
+        const narrow = slot < 56;
+        const B = narrow ? 70 : 54;
+        const lo = Math.min(70, floorOf(values, 70));
+        const y = (v: number) => T + (H - T - B) * (1 - (Math.min(Math.max(v, lo), 100) - lo) / (100 - lo));
+        const real = values.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v !== null);
+        const lastI = lastReal(values);
+        const pts = real.map((p): [number, number] => [L + slot * p.i + slot / 2, y(p.v)]);
         return (
-          <g key={i} {...press(onPick && v !== null ? () => onPick(i) : undefined)} className={onPick && v !== null ? hit : undefined} aria-label={v !== null ? `${labels[i]} เฉลี่ย ${num(v)}` : undefined}>
-            {v !== null && <circle cx={cx} cy={y(v)} r={22} fill="transparent" />}
-            {v !== null && isLast && <circle cx={cx} cy={y(v)} r={12} fill={BLUE} opacity=".2" />}
-            {v !== null && <circle cx={cx} cy={y(v)} r={isLast ? 7 : 5} fill="var(--card)" stroke={BLUE} strokeWidth={isLast ? 4 : 3} />}
-            {v !== null && !isLast && (
-              <text x={cx} y={y(v) + 22} textAnchor="middle" fontSize={12} fill={MUTED}>
-                {num(v)}
-              </text>
-            )}
-            <text x={cx} y={H - 14} textAnchor="middle" fontSize={13} fill={MUTED}>
-              {labels[i]}
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W }} role="img" aria-label={label}>
+            <Zones y={y} L={L} W={W} R={R} />
+            {[lo, 100].map((t) => (
+              <g key={t}>
+                <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={GRID} />
+                <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize={12} fill={MUTED}>
+                  {t}
+                </text>
+              </g>
+            ))}
+            <rect x={L} y={4} width={132} height={22} rx={11} fill={TONE_FILL.ok} opacity={0.2} />
+            <text x={L + 66} y={19} textAnchor="middle" fontSize={12} fontWeight={600} fill={TEXT}>
+              ซูมแกน {lo} ถึง 100
             </text>
-          </g>
+            {pts.length > 1 && <path d={curve(pts)} fill="none" stroke={BLUE} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
+            {values.map((v, i) => {
+              const cx = L + slot * i + slot / 2;
+              const prev = i > 0 ? values[i - 1] : null;
+              const d = v !== null && prev !== null ? Math.round((v - prev) * 10) / 10 : null;
+              const isLast = i === lastI;
+              const parts = splitLabel(labels[i] ?? "", narrow);
+              return (
+                <g key={i} {...press(onPick && v !== null ? () => onPick(i) : undefined)} className={onPick && v !== null ? hit : undefined} aria-label={v !== null ? `${labels[i]} เฉลี่ย ${num(v)}` : undefined}>
+                  <title>{v !== null ? `${labels[i]}: ${num(v)} (${BAND_WORD[bandOf(v)]})` : `${labels[i]}: ไม่มีคะแนน`}</title>
+                  <rect x={cx - slot / 2} y={T} width={slot} height={H - T - B} fill="transparent" />
+                  {v !== null && <circle cx={cx} cy={y(v)} r={isLast ? 6 : 4.5} fill={isLast ? BLUE : PREV} opacity={isLast ? 1 : 0.7} stroke="var(--card)" strokeWidth={2} />}
+                  {v !== null && isLast && (
+                    <text x={cx} y={y(v) - 13} textAnchor="middle" fontSize={18} fontWeight={700} fill={TEXT}>
+                      {num(v)}
+                    </text>
+                  )}
+                  {parts.map((p, k) => (
+                    <text key={k} x={cx} y={H - B + 18 + k * 16} textAnchor="middle" fontSize={13} fontWeight={isLast ? 600 : 400} fill={isLast ? TEXT : MUTED}>
+                      {p}
+                    </text>
+                  ))}
+                  <DeltaText x={cx} y={H - B + 18 + parts.length * 16 + 2} d={d} short={narrow} />
+                </g>
+              );
+            })}
+          </svg>
         );
-      })}
-      <g>
-        <rect x={x(lastP.i) - 112} y={y(lastP.v) - 42} width={126} height={28} rx={14} fill="var(--primary)" />
-        <text x={x(lastP.i) - 49} y={y(lastP.v) - 23} textAnchor="middle" fontSize={13} fontWeight={700} fill="var(--primary-foreground)">
-          {bubbleText}
-        </text>
-      </g>
-    </svg>
+      }}
+    </Measured>
   );
 }
 
@@ -295,29 +355,59 @@ export function PairedColumns({ rows, label, legend }: { rows: PairRow[]; label:
   );
 }
 
-/** A tiny line of one team over the rounds with the 90 and 80 marks; the last dot takes the colour of its band. */
-export function Sparkline({ values, label }: { values: (number | null)[]; label: string }) {
-  const W = 220;
-  const H = 86;
+/**
+ * One team over the rounds: a 2px line with hairlines at 80 and 90, the value printed on the latest dot only, and the first and last
+ * round named under it. Cards that sit side by side pass the same `lo` so their lines can be compared.
+ */
+export function Sparkline({ values, labels, label, lo: loProp }: { values: (number | null)[]; labels?: string[]; label: string; lo?: number }) {
   const real = values.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v !== null);
   if (real.length === 0) return null;
-  const { x, y } = scaleOf(values.length, W, H, 16, 16, 18, 8, 65, 100);
-  const line = real.map((p, k) => `${k ? "L" : "M"}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
   const last = real[real.length - 1]!;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={label}>
-      <line x1={0} x2={W} y1={y(90)} y2={y(90)} stroke="var(--success)" strokeOpacity=".4" strokeDasharray="4 3" />
-      <line x1={0} x2={W} y1={y(80)} y2={y(80)} stroke="var(--destructive)" strokeOpacity=".4" strokeDasharray="4 3" />
-      <path d={line} fill="none" stroke={BLUE} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-      {real.map((p) => (
-        <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r={p === last ? 5 : 2.5} fill={p === last ? toneFill(p.v) : BLUE} />
-      ))}
-      {real.map((p) => (
-        <text key={`t${p.i}`} x={x(p.i)} y={y(p.v) - (p === last ? 9 : 6)} textAnchor="middle" fontSize={p === last ? 9 : 8} fontWeight={p === last ? 700 : 400} fill={TEXT}>
-          {Math.round(p.v * 10) / 10}
-        </text>
-      ))}
-    </svg>
+    <Measured plain label={label} min={160}>
+      {(W) => {
+        const H = 112;
+        const L = 14;
+        const R = 14;
+        const T = 26;
+        const B = 30;
+        const n = values.length;
+        const lo = loProp ?? Math.min(70, floorOf(values, 70));
+        const x = (i: number) => (n === 1 ? (L + W - R) / 2 : L + ((W - L - R) * i) / (n - 1));
+        const y = (v: number) => T + (H - T - B) * (1 - (Math.min(Math.max(v, lo), 100) - lo) / (100 - lo));
+        const pts = real.map((p): [number, number] => [x(p.i), y(p.v)]);
+        const firstI = real[0]!.i;
+        return (
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W }} role="img" aria-label={label}>
+            {[80, 90].filter((t) => t >= lo).map((t) => (
+              <line key={t} x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={GRID} />
+            ))}
+            {pts.length > 1 && <path d={curve(pts)} fill="none" stroke={BLUE} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
+            {real.map((p) => {
+              const isLast = p === last;
+              return (
+                <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r={isLast ? 5 : 4} fill={isLast ? BLUE : PREV} opacity={isLast ? 1 : 0.7} stroke="var(--card)" strokeWidth={2}>
+                  <title>{`${labels?.[p.i] ?? `รอบที่ ${p.i + 1}`}: ${num(p.v)} (${BAND_WORD[bandOf(p.v)]})`}</title>
+                </circle>
+              );
+            })}
+            <text x={x(last.i) - 2} y={y(last.v) - 11} textAnchor={real.length === 1 ? "middle" : "end"} fontSize={14} fontWeight={700} fill={TEXT}>
+              {num(last.v)}
+            </text>
+            {labels && labels[firstI] && real.length > 1 && (
+              <text x={x(firstI)} y={H - 10} textAnchor="start" fontSize={12} fill={MUTED}>
+                {labels[firstI]}
+              </text>
+            )}
+            {labels && labels[last.i] && (
+              <text x={x(last.i)} y={H - 10} textAnchor={real.length === 1 ? "middle" : "end"} fontSize={12} fill={MUTED}>
+                {labels[last.i]}
+              </text>
+            )}
+          </svg>
+        );
+      }}
+    </Measured>
   );
 }
 

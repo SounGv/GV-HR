@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { DistributionChart } from "./detail-report-charts";
 import { SCORE_TONES, toneOf, type ScoreTone } from "./detail-report-rules";
 import type { DetailOverview, DetailPerson } from "./detail-report-types";
+import { MIN_TEAM_SIZE } from "./exec-summary-rules";
 
 export const fmt = (n: number | null | undefined) => (n === null || n === undefined ? "-" : Number.isInteger(n) ? String(n) : n.toFixed(1));
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -109,10 +110,29 @@ function ChartCard({ title, hint, children }: { title: string; hint?: string; ch
 
 /** How many people fall in each score range; the only block of the old overview tab that no other tab shows. */
 export function DistributionCard({ data }: { data: DetailOverview }) {
-  const bands = data.bins.map((b) => ({ label: b.label, count: data.people.filter((p) => p.total >= b.from && p.total <= b.to).length }));
+  const bands = data.bins.map((b) => ({ label: b.label, from: b.from, count: data.people.filter((p) => p.total >= b.from && p.total <= b.to).length }));
   return (
-    <ChartCard title="การกระจายคะแนน" hint="จำนวนคนในแต่ละช่วงคะแนน">
+    <ChartCard title="การกระจายคะแนน" hint="จำนวนคนในแต่ละช่วงคะแนน · สีตามกลุ่ม ดี 90 ขึ้นไป · ปกติ 80-89 · ควรดู ต่ำกว่า 80 · ตัวเลขบนแท่งเฉพาะกลุ่มที่ควรดูและแท่งสูงสุด">
       <DistributionChart bands={bands} />
+      <details className="text-sm print:hidden">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-primary md:min-h-8">ดูเป็นตาราง</summary>
+        <table className="mt-1 w-full max-w-sm border-collapse text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted-foreground">
+              <th className="py-1 pr-3 font-medium">ช่วงคะแนน</th>
+              <th className="py-1 font-medium">จำนวนคน</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bands.map((b) => (
+              <tr key={b.label} className="border-t border-border">
+                <td className="py-1.5 pr-3">{b.label}</td>
+                <td className="py-1.5 tabular-nums">{b.count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </ChartCard>
   );
 }
@@ -442,7 +462,7 @@ export function TeamTab({ data }: { data: DetailOverview }) {
           variant="outline"
           className="ml-auto h-11 md:h-9 print:hidden"
           disabled={data.teams.length === 0}
-          onClick={() => downloadCsv(`รายทีม ${data.roundName}.csv`, ["No.", "ทีม", "คน", "เฉลี่ย (%)", "ต่ำสุด", "สูงสุด", "เทียบรอบก่อน", "เทียบบริษัท"], data.teams.map((t, i) => [i + 1, t.department, t.count, fmt(t.avg), fmt(t.min), fmt(t.max), fmt(t.delta), company === null ? "-" : fmt(r1(t.avg - company))]))}
+          onClick={() => downloadCsv(`รายทีม ${data.roundName}.csv`, ["No.", "ทีม", "คน", "เฉลี่ย (%)", "ต่ำสุด", "สูงสุด", "เทียบรอบก่อน", "เทียบบริษัท"], data.teams.map((t, i) => (t.count < MIN_TEAM_SIZE ? [i + 1, t.department, t.count, "ทีมเล็ก", "-", "-", "-", "-"] : [i + 1, t.department, t.count, fmt(t.avg), fmt(t.min), fmt(t.max), fmt(t.delta), company === null ? "-" : fmt(r1(t.avg - company))])))}
         >
           <Download className="size-4" /> Export
         </Button>
@@ -471,15 +491,23 @@ export function TeamTab({ data }: { data: DetailOverview }) {
                 </button>
               </TableCell>
               <TableCell className="text-center tabular-nums">{t.count}</TableCell>
-              <ScoreCell value={t.avg} />
-              <TableCell className="text-center tabular-nums">{fmt(t.min)}</TableCell>
-              <TableCell className="text-center tabular-nums">{fmt(t.max)}</TableCell>
-              <TableCell className="text-center">
-                <Delta value={t.delta} />
-              </TableCell>
-              <TableCell className="text-center">
-                <Delta value={company === null ? null : r1(t.avg - company)} />
-              </TableCell>
+              {t.count < MIN_TEAM_SIZE ? (
+                <TableCell colSpan={5} className="whitespace-normal text-center text-sm text-muted-foreground">
+                  ทีมเล็ก มีไม่ถึง {MIN_TEAM_SIZE} คน ไม่แสดงคะแนนทีม กดชื่อทีมเพื่อดูรายคน
+                </TableCell>
+              ) : (
+                <>
+                  <ScoreCell value={t.avg} />
+                  <TableCell className="text-center tabular-nums">{fmt(t.min)}</TableCell>
+                  <TableCell className="text-center tabular-nums">{fmt(t.max)}</TableCell>
+                  <TableCell className="text-center">
+                    <Delta value={t.delta} />
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Delta value={company === null ? null : r1(t.avg - company)} />
+                  </TableCell>
+                </>
+              )}
             </TableRow>
           ))}
         </TableBody>
@@ -502,16 +530,18 @@ export function TeamTab({ data }: { data: DetailOverview }) {
                 {tm.department}
               </button>
               <p className="text-xs text-muted-foreground">
-                {tm.count} คน · ต่ำสุด {fmt(tm.min)} · สูงสุด {fmt(tm.max)}
+                {tm.count < MIN_TEAM_SIZE ? `${tm.count} คน · ทีมเล็ก ไม่แสดงคะแนนทีม` : `${tm.count} คน · ต่ำสุด ${fmt(tm.min)} · สูงสุด ${fmt(tm.max)}`}
               </p>
             </div>
-            <div className="shrink-0 text-right">
-              <ScorePill value={tm.avg} />
-              <div className="mt-0.5 flex items-center justify-end gap-1 text-xs">
-                <Delta value={company === null ? null : r1(tm.avg - company)} />
-                <span className="text-muted-foreground">จากบริษัท</span>
+            {tm.count >= MIN_TEAM_SIZE && (
+              <div className="shrink-0 text-right">
+                <ScorePill value={tm.avg} />
+                <div className="mt-0.5 flex items-center justify-end gap-1 text-xs">
+                  <Delta value={company === null ? null : r1(tm.avg - company)} />
+                  <span className="text-muted-foreground">จากบริษัท</span>
+                </div>
               </div>
-            </div>
+            )}
           </li>
         ))}
         <li className="flex justify-between bg-muted/50 px-3 py-2 text-sm font-medium">

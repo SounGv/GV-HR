@@ -211,7 +211,7 @@ function TeamColumns({ teams, companyAvg, onPick }: { teams: ExecTeam[]; company
         deltas={teams.map((t) => t.delta)}
         refValue={companyAvg}
       />
-      <p className="text-center text-xs text-muted-foreground">แท่งเรียงจากควรดูก่อน · ▲▼ ใต้ชื่อทีมคือเปลี่ยนจากรอบก่อน · เส้นประ = ค่าเฉลี่ยบริษัท</p>
+      <p className="text-center text-xs text-muted-foreground">แท่งเรียงจากควรดูก่อน · ▲▼ ใต้ชื่อทีมคือเปลี่ยนจากรอบก่อน · เส้นบางที่มีป้าย = ค่าเฉลี่ยบริษัท · ทีมสุดท้ายในแถวเป็นสีฟ้า</p>
     </div>
   );
 }
@@ -307,9 +307,7 @@ function ExecSheet({ view, onClose, data, onOpenPerson, onTeam, lists }: { view:
         {team && team.count >= 3 && series.some((v) => v !== null) && (
           <>
             <h4 className="mb-1 text-sm font-semibold">คะแนนทีมรายรอบ</h4>
-            <ChartBox min={440}>
-              <ColumnChart values={series} labels={labels} label={`คะแนนทีมรายรอบ ${view.department}`} height={240} />
-            </ChartBox>
+            <ColumnChart values={series} labels={labels} label={`คะแนนทีมรายรอบ ${view.department}`} height={240} />
           </>
         )}
         <h4 className="mt-3 mb-1 text-sm font-semibold">เทียบรายคน รอบก่อน → รอบนี้</h4>
