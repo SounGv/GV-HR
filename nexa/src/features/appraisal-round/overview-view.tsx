@@ -549,7 +549,7 @@ function FavpoHub() {
     {
       title: "รายงาน",
       links: [
-        { href: "/reports?view=performance", label: "รายงานประเมินผล (สรุป)" },
+        { href: "/reports?view=performance", label: "สรุปผลประเมิน" },
         { href: "/appraisal/report", label: "รายงานประเมินละเอียด (รายคน รายทีม เทียบข้ามรอบ)" },
         { href: "/appraisal/my-results", label: "ผลประเมินของฉัน" },
       ],

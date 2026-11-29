@@ -36,7 +36,7 @@ const QUICK_MENU = [
   { id: "checkin", href: "/attendance", label: "ประวัติเข้า-ออกงาน", icon: ScanLine, permission: "attendance:read" },
   { id: "timeedit", href: "/attendance/corrections/new", label: "แก้เวลา", icon: Clock, permission: "attendance:create" },
   { id: "benefits", href: "/benefits/medical/new", label: "เบิกค่ารักษา", icon: HandHeart, permission: "expense:read" },
-  { id: "shift", href: "/shifts", label: "ตารางกะ", icon: CalendarClock, permission: "shift:read" },
+  { id: "shift", href: "/shifts", label: "กะการทำงาน", icon: CalendarClock, permission: "shift:read" },
   { id: "calendar", href: "/calendar", label: "ปฏิทิน", icon: CalendarDays, permission: "calendar:read" },
 ] as const;
 

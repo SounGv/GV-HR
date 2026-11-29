@@ -37,7 +37,7 @@ export const MOBILE_EMPLOYEE_GROUPS: MobileMenuGroup[] = [
     items: [
       { id: "checkin", label: "เข้างาน / ออกงาน", href: "/attendance", icon: RScan, permission: "attendance:read" },
       { id: "timeedit", label: "แก้เวลาเข้า-ออกงาน", href: "/attendance/corrections/new", icon: RClock, permission: "attendance:create" },
-      { id: "shift", label: "ตารางกะ", href: "/shifts", icon: RCalendarClock, permission: "shift:read" },
+      { id: "shift", label: "กะการทำงาน", href: "/shifts", icon: RCalendarClock, permission: "shift:read" },
       { id: "calendar", label: "ปฏิทินองค์กร", href: "/calendar", icon: RCalendarDays, permission: "calendar:read" },
     ],
   },
@@ -66,7 +66,7 @@ export const MOBILE_EMPLOYEE_GROUPS: MobileMenuGroup[] = [
 
 /**
  * Manager/HR add-on modules, grouped to match the redesign's category names
- * (พนักงานและองค์กร / รายงานและสื่อสาร / ข้อมูลระบบ / ระบบ) — shown below a
+ * (พนักงานและองค์กร / รายงานและอนุมัติ / ตั้งค่าระบบ) — shown below a
  * divider, only for accounts with the relevant permissions.
  */
 export const MOBILE_HR_GROUPS: MobileMenuGroup[] = [
@@ -79,32 +79,28 @@ export const MOBILE_HR_GROUPS: MobileMenuGroup[] = [
       { id: "addemp", label: "เพิ่มพนักงาน", href: "/employees/new", icon: RUserPlus, permission: "employee:create" },
       { id: "orgchart", label: "โครงสร้างองค์กร", href: "/organization", icon: RNetwork, permission: "employee:read" },
       { id: "appraisal-rounds", label: "รอบประเมิน", href: "/appraisal/rounds", icon: RListChecks, permission: "campaign:manage" },
-      { id: "access", label: "สิทธิ์การเข้าถึง", href: "/admin", icon: RShield, permission: "admin:read" },
+      { id: "access", label: "ผู้ดูแลระบบ", href: "/admin", icon: RShield, permission: "admin:read" },
     ],
   },
   {
-    title: "รายงานและสื่อสาร",
+    // It held an approvals link and no communication item, so the name now says what is in it.
+    title: "รายงานและอนุมัติ",
     accent: "#EC4899",
     items: [
       { id: "approvals", label: "อนุมัติเอกสาร", href: "/workflows?tab=inbox", icon: RFileCheck, permission: "workflow:read" },
       { id: "attendanceall", label: "เข้างานทั้งบริษัท", href: "/reports?view=attendance", icon: RBuilding, permission: "report:read" },
       { id: "leaveall", label: "วันลาพนักงาน", href: "/leave?view=overview", icon: RCalendarRange, permission: "leave:approve" },
       { id: "kpiorg", label: "KPI องค์กร", href: "/kpi?view=org", icon: RGauge, permission: "kpi:read" },
-    ],
-  },
-  {
-    title: "ข้อมูลระบบ",
-    accent: "#8A9199",
-    items: [
       { id: "export", label: "ส่งออกรายงาน", href: "/reports", icon: RDownload, permission: "report:read" },
-      { id: "menusettings", label: "ตั้งค่าเมนูของฉัน", href: "/services?view=menu-settings", icon: RGrid, permission: "dashboard:read" },
     ],
   },
   {
-    title: "ระบบ",
+    // One group instead of "ข้อมูลระบบ" + "ระบบ" (two names people could not tell apart): the same name as the side menu's settings group.
+    title: "ตั้งค่าระบบ",
     accent: "#64748B",
     items: [
-      { id: "orgsettings", label: "ตั้งค่าองค์กร", href: "/company", icon: RSettings, permission: "admin:read" },
+      { id: "menusettings", label: "ตั้งค่าเมนูของฉัน", href: "/services?view=menu-settings", icon: RGrid, permission: "dashboard:read" },
+      { id: "orgsettings", label: "ข้อมูลบริษัท", href: "/company", icon: RSettings, permission: "admin:read" },
       { id: "onsite", label: "สิทธิ์นอกสถานที่", href: "/attendance/settings", icon: RMapPin, permission: "attendance:update" },
     ],
   },
