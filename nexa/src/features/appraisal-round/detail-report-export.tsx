@@ -1,0 +1,336 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { FileSpreadsheet, ImageDown, Printer } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+
+import { Segmented } from "./detail-report-svg";
+import { buildExportTable, exportFileName, monthRangeText, pickMonths, type ExportFormat, type ExportInput, type ExportSort, type ExportTable } from "./detail-report-export-rules";
+import { bandOfScore, changeText, EXPORT_CELL, EXPORT_WORD, exportPng, showNum } from "./detail-report-export-image";
+import type { DetailOverview } from "./detail-report-types";
+import { MIN_TEAM_SIZE } from "./exec-summary-rules";
+
+const madeOn = () => new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Bangkok" }).format(new Date());
+
+function inputOf(data: DetailOverview): ExportInput {
+  const h = data.history;
+  const blank = h.rounds.map(() => null);
+  const countOf = new Map(data.teams.map((t) => [t.department, t.count]));
+  const byEmployee = new Map(h.people.map((p) => [p.employeeId, p.values]));
+  return {
+    labels: h.rounds.map((r) => r.label),
+    company: h.company,
+    companyCount: data.people.length,
+    teams: h.teams.map((t) => ({ department: t.department, count: countOf.get(t.department) ?? 0, values: t.values })),
+    people: data.people.map((p) => ({ name: p.name, code: p.code, department: p.department, values: byEmployee.get(p.employeeId) ?? blank })),
+  };
+}
+
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);
+
+/** A plain page with only the table, in its own window, so printing (or saving as PDF) never carries the menus of the site. */
+function printHtml(t: ExportTable, date: string): string {
+  const hasRank = t.rows.some((r) => r.rank !== null);
+  const head = `<tr>${hasRank ? "<th>ที่</th>" : ""}<th class="l">${hasRank ? "ชื่อ" : "ทีม"}</th>${t.monthLabels.map((l) => `<th>${esc(l)}</th>`).join("")}${t.showAverage ? "<th>เฉลี่ย</th>" : ""}${t.showChange ? "<th>ขึ้นลง</th>" : ""}<th>สถานะ</th></tr>`;
+  const rows = t.rows
+    .map(
+      (r) =>
+        `<tr class="${r.total ? "tot" : ""}">${hasRank ? `<td class="rk">${r.rank ?? ""}</td>` : ""}<td class="nm"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></td>${r.values
+          .map((v) => `<td class="c" style="${v === null ? "" : `background:${EXPORT_CELL[bandOfScore(v)]}`}">${showNum(v)}${v !== null && v < 80 ? " !" : ""}</td>`)
+          .join("")}${t.showAverage ? `<td>${showNum(r.average)}</td>` : ""}${t.showChange ? `<td class="d">${esc(changeText(r.change))}</td>` : ""}<td class="s">${r.band ? esc(EXPORT_WORD[r.band]) : "-"}</td></tr>`,
+    )
+    .join("");
+  return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${esc(t.title)}</title><style>
+  body{margin:24px;font-family:"Leelawadee UI","Noto Sans Thai",Roboto,sans-serif;color:#212529;line-height:1.5}
+  .brand{display:inline-block;background:#0d47a1;color:#fff;font-weight:700;border-radius:6px;padding:0 10px;line-height:26px}
+  h1{margin:6px 0 0;font-size:22px}.sub{color:#4b5866;margin:0 0 10px;border-bottom:3px solid #0d47a1;padding-bottom:10px}
+  table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:12px;color:#4b5866;border-bottom:2px solid #cfd6de;padding:6px}th.l{text-align:left}
+  td{border-bottom:1px solid #e3e7ec;height:40px;text-align:center;font-variant-numeric:tabular-nums}td.nm{text-align:left;padding-left:4px}td.nm small{display:block;color:#5f6b7a;font-size:12px}
+  td.c{font-weight:700;border-left:2px solid #fff;border-right:2px solid #fff}td.rk{color:#5f6b7a;width:28px}td.s{font-weight:600}
+  tr.tot td{border-top:2px solid #212529;border-bottom:0;font-weight:700;background:#f4f6f9}
+  .n{color:#5f6b7a;font-size:12px;margin:4px 0}.ft{margin-top:12px;border-top:1px solid #e3e7ec;padding-top:6px;color:#5f6b7a;font-size:12px;display:flex;justify-content:space-between}
+  tr{break-inside:avoid}@page{margin:12mm}</style></head><body>
+  <span class="brand">GV One</span><h1>${esc(t.title)}</h1><p class="sub">${esc(t.subtitle)}</p>
+  <table>${head}${rows}</table>${t.notes.map((n) => `<p class="n">${esc(n)}</p>`).join("")}
+  <p class="n">ดี 90 ขึ้นไป (เขียว) · ปกติ 80 ถึง 89 (เหลือง) · ควรดู ต่ำกว่า 80 (ชมพู มีเครื่องหมาย !)</p>
+  <div class="ft"><span>ทำเมื่อ ${esc(date)} โดย HR</span><span>ข้อมูลภายในบริษัท ส่งต่อเฉพาะผู้ที่เกี่ยวข้อง</span></div>
+  <script>window.onload=function(){window.print()}</script></body></html>`;
+}
+
+async function saveExcel(t: ExportTable, file: string, date: string) {
+  const ExcelJS = (await import("exceljs")).default;
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("รายงานประเมิน");
+  const hasRank = t.rows.some((r) => r.rank !== null);
+  const head = [...(hasRank ? ["ที่"] : []), hasRank ? "ชื่อ" : "ทีม", ...(hasRank ? ["แผนก"] : ["จำนวนคน"]), ...t.monthLabels, ...(t.showAverage ? ["เฉลี่ย"] : []), ...(t.showChange ? ["ขึ้นลงจากเดือนก่อน"] : []), "สถานะ"];
+  ws.addRow([t.title]).font = { bold: true, size: 16 };
+  ws.addRow([t.subtitle]);
+  ws.addRow([]);
+  const hr = ws.addRow(head);
+  hr.font = { bold: true };
+  hr.alignment = { horizontal: "center", vertical: "middle" };
+  const first = hasRank ? 4 : 3;
+  const argb = { good: "FFDFF1E6", ok: "FFFDF0CF", watch: "FFF9DCDC" } as const;
+  for (const r of t.rows) {
+    const row = ws.addRow([...(hasRank ? [r.rank ?? ""] : []), r.name, r.sub, ...r.values.map((v) => v ?? ""), ...(t.showAverage ? [r.average ?? ""] : []), ...(t.showChange ? [r.change ?? ""] : []), r.band ? EXPORT_WORD[r.band] : "-"]);
+    r.values.forEach((v, i) => {
+      const c = row.getCell(first + i);
+      c.alignment = { horizontal: "center" };
+      c.numFmt = "0.0";
+      if (v !== null) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb[bandOfScore(v)] } };
+    });
+    if (r.total) row.font = { bold: true };
+  }
+  ws.addRow([]);
+  for (const n of t.notes) ws.addRow([n]);
+  ws.addRow([`ทำเมื่อ ${date} โดย HR · ข้อมูลภายในบริษัท ส่งต่อเฉพาะผู้ที่เกี่ยวข้อง`]);
+  head.forEach((_, i) => (ws.getColumn(i + 1).width = i === (hasRank ? 1 : 0) ? 26 : i === (hasRank ? 2 : 1) ? 18 : 13));
+  ws.views = [{ state: "frozen", ySplit: 4 }];
+  const buf = await wb.xlsx.writeBuffer();
+  saveBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `${file}.xlsx`);
+}
+
+function Section({ no, title, hint, children }: { no: number; title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2 border-t border-border pt-3 first:border-t-0 first:pt-0">
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <span className="grid size-6 place-items-center rounded-full bg-primary text-xs text-primary-foreground" aria-hidden="true">
+          {no}
+        </span>
+        {title}
+      </h3>
+      {children}
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </section>
+  );
+}
+
+function Chip({ on, onClick, disabled, children }: { on: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-disabled={disabled}
+      onClick={() => !disabled && onClick()}
+      className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm md:min-h-9", on ? "border-primary bg-accent font-semibold text-foreground" : "border-border bg-card", disabled && "cursor-not-allowed opacity-50")}
+    >
+      {on && <span aria-hidden="true">✓</span>}
+      {children}
+    </button>
+  );
+}
+
+/** The clean sheet exactly as the picture, the Excel file and the print will show it. */
+function Preview({ t }: { t: ExportTable }) {
+  const hasRank = t.rows.some((r) => r.rank !== null);
+  return (
+    <div className="overflow-x-auto rounded-lg border border-border bg-white p-4 text-[#212529]">
+      <div className="min-w-[520px]">
+        <div className="border-b-[3px] border-[#0d47a1] pb-2">
+          <span className="inline-block rounded-md bg-[#0d47a1] px-2.5 text-sm leading-6 font-bold text-white">GV One</span>
+          <h4 className="text-lg leading-snug font-bold">{t.title}</h4>
+          <p className="text-sm text-[#4b5866]">{t.subtitle}</p>
+        </div>
+        <table className="mt-2 w-full border-collapse text-sm">
+          <thead>
+            <tr className="text-xs text-[#4b5866]">
+              {hasRank && <th className="border-b-2 border-[#cfd6de] p-1.5">ที่</th>}
+              <th className="border-b-2 border-[#cfd6de] p-1.5 text-left">{hasRank ? "ชื่อ" : "ทีม"}</th>
+              {t.monthLabels.map((l) => (
+                <th key={l} className="border-b-2 border-[#cfd6de] p-1.5">
+                  {l}
+                </th>
+              ))}
+              {t.showAverage && <th className="border-b-2 border-[#cfd6de] p-1.5">เฉลี่ย</th>}
+              {t.showChange && <th className="border-b-2 border-[#cfd6de] p-1.5">ขึ้นลง</th>}
+              <th className="border-b-2 border-[#cfd6de] p-1.5">สถานะ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {t.rows.map((r, k) => (
+              <tr key={k} className={cn("h-11 text-center tabular-nums", r.total ? "border-t-2 border-[#212529] bg-[#f4f6f9] font-bold" : "border-b border-[#e3e7ec]")}>
+                {hasRank && <td className="w-8 text-xs text-[#5f6b7a]">{r.rank ?? ""}</td>}
+                <td className="py-1 pr-2 text-left leading-snug">
+                  <b className="block">{r.name}</b>
+                  <small className="block text-xs font-normal text-[#5f6b7a]">{r.sub}</small>
+                </td>
+                {r.values.map((v, i) => (
+                  <td key={i} className="border-x-2 border-white font-bold" style={v === null ? undefined : { background: EXPORT_CELL[bandOfScore(v)] }}>
+                    {showNum(v)}
+                    {v !== null && v < 80 ? <sup> !</sup> : null}
+                  </td>
+                ))}
+                {t.showAverage && <td>{showNum(r.average)}</td>}
+                {t.showChange && <td className={cn("text-xs whitespace-nowrap", r.change === null || r.change === 0 ? "text-[#5f6b7a]" : r.change > 0 ? "text-[#1f6b3b]" : "text-[#a52121]")}>{changeText(r.change)}</td>}
+                <td className="text-xs font-semibold whitespace-nowrap">{r.band ? EXPORT_WORD[r.band] : "-"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {t.rows.length <= 1 && <p className="py-6 text-center text-sm text-[#5f6b7a]">ยังไม่ได้เลือกแผนกที่จะแสดง</p>}
+        {t.notes.map((n) => (
+          <p key={n} className="mt-1 text-xs text-[#5f6b7a]">
+            {n}
+          </p>
+        ))}
+        <p className="mt-2 text-xs text-[#5f6b7a]">ดี 90 ขึ้นไป · ปกติ 80 ถึง 89 · ควรดู ต่ำกว่า 80 (มีเครื่องหมาย !)</p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "ส่งออกรายงาน" (mock-report-export-v3.html): HR picks the format (by team, or by person for the whole company), the months and
+ * the departments, sees the clean sheet, and takes it as a picture for the LINE group, an Excel file, or a print / PDF page.
+ * Display only: it reads the report's own numbers, nothing is recalculated or written.
+ */
+export function ExportDialog({ data, open, onOpenChange }: { data: DetailOverview; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const input = useMemo(() => inputOf(data), [data]);
+  const departments = useMemo(() => [...new Set(data.people.map((p) => p.department))].sort((a, b) => a.localeCompare(b, "th")), [data.people]);
+  const sizeOf = useMemo(() => new Map(data.teams.map((t) => [t.department, t.count])), [data.teams]);
+  const n = input.labels.length;
+  const [format, setFormat] = useState<ExportFormat>("team");
+  const [months, setMonths] = useState<number[]>(() => Array.from({ length: Math.min(3, n) }, (_, i) => n - Math.min(3, n) + i));
+  const [depts, setDepts] = useState<string[]>(departments);
+  const [showAverage, setShowAverage] = useState(true);
+  const [showChange, setShowChange] = useState(true);
+  const [nameMode, setNameMode] = useState<"name" | "code">("name");
+  const [sort, setSort] = useState<ExportSort>("latest-desc");
+  const [busy, setBusy] = useState<"png" | "xlsx" | null>(null);
+
+  const picked = pickMonths(months, n);
+  const table = useMemo(
+    () => buildExportTable(input, { format, months: picked, departments: depts, showAverage, showChange, nameMode, sort, minTeamSize: MIN_TEAM_SIZE }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- picked is derived from months
+    [input, format, months, depts, showAverage, showChange, nameMode, sort],
+  );
+  const file = exportFileName(format, monthRangeText(input.labels, picked));
+  const smallTeam = (d: string) => format === "team" && (sizeOf.get(d) ?? 0) < MIN_TEAM_SIZE;
+  const toggleMonth = (i: number) => setMonths((m) => (m.includes(i) ? (m.length > 1 ? m.filter((x) => x !== i) : m) : [...m, i]));
+  const toggleDept = (d: string) => setDepts((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]));
+  const allOn = departments.every((d) => depts.includes(d));
+
+  async function run(kind: "png" | "xlsx") {
+    setBusy(kind);
+    try {
+      if (kind === "png") saveBlob(await exportPng(table, madeOn()), `${file}.png`);
+      else await saveExcel(table, file, madeOn());
+      toast.success(kind === "png" ? "สร้างรูปภาพแล้ว ส่งเข้ากลุ่มไลน์ได้เลย" : "สร้างไฟล์ Excel แล้ว");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "ส่งออกไม่สำเร็จ ลองใหม่อีกครั้ง");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function print() {
+    const w = window.open("", "_blank");
+    if (!w) {
+      toast.error("เบราว์เซอร์ปิดหน้าต่างพิมพ์ไว้ อนุญาตป๊อปอัปของเว็บนี้แล้วกดอีกครั้ง");
+      return;
+    }
+    w.document.open();
+    w.document.write(printHtml(table, madeOn()));
+    w.document.close();
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-3xl">
+        <SheetHeader>
+          <SheetTitle>ส่งออกรายงานประเมิน</SheetTitle>
+          <SheetDescription>เลือกแบบ เดือน และแผนก แผ่นด้านล่างจะเปลี่ยนตามทันที แล้วเลือกว่าจะเอาเป็นรูป Excel หรือพิมพ์</SheetDescription>
+        </SheetHeader>
+        <div className="space-y-4 px-4 pb-24">
+          <Section no={1} title="แบบรายงาน">
+            <Segmented value={format} onChange={setFormat} label="แบบรายงาน" options={[{ value: "team", label: "แบบทีม" }, { value: "person", label: "แบบรายคน" }]} />
+            <p className="text-xs text-muted-foreground">
+              {format === "team" ? "ทีมละบรรทัด พร้อมแถวสรุปทั้งบริษัท" : "ทุกคนทั้งบริษัท เรียงตามคะแนน แสดงคะแนนของทุกคน ส่งเข้ากลุ่มที่ควรเห็นเท่านั้น หรือเลือกแสดงรหัสพนักงานแทนชื่อ"}
+            </p>
+          </Section>
+          <Section no={2} title="เดือนที่แสดง" hint="เลือกได้หลายเดือน ระบบเรียงจากเก่าไปใหม่ให้ ต้องมีอย่างน้อย 1 เดือน">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="เดือนที่แสดง">
+              {input.labels.map((l, i) => (
+                <Chip key={`${l}-${i}`} on={months.includes(i)} onClick={() => toggleMonth(i)}>
+                  {l}
+                </Chip>
+              ))}
+              {n > 3 && (
+                <button type="button" onClick={() => setMonths(Array.from({ length: 3 }, (_, i) => n - 3 + i))} className="min-h-11 px-2 text-sm text-primary md:min-h-9">
+                  ล่าสุด 3 เดือน
+                </button>
+              )}
+            </div>
+          </Section>
+          <Section no={3} title="แผนกที่แสดง" hint={format === "team" ? `แบบทีมไม่แสดงแผนกที่มีไม่ถึง ${MIN_TEAM_SIZE} คน (กันเดาคะแนนรายคนได้) แบบรายคนแสดงทุกแผนก` : undefined}>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="แผนกที่แสดง">
+              {departments.map((d) => (
+                <Chip key={d} on={depts.includes(d) && !smallTeam(d)} disabled={smallTeam(d)} onClick={() => toggleDept(d)}>
+                  {d} {sizeOf.get(d) ?? 0}
+                </Chip>
+              ))}
+              <button type="button" onClick={() => setDepts(allOn ? [] : departments)} className="min-h-11 px-2 text-sm text-primary md:min-h-9">
+                {allOn ? "ล้างทั้งหมด" : "เลือกทั้งหมด"}
+              </button>
+            </div>
+          </Section>
+          <Section no={4} title="ในแผ่นรายงาน">
+            <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+              <label className="flex min-h-11 items-center gap-2 md:min-h-9">
+                <input type="checkbox" className="size-5 accent-[var(--primary)]" checked={showAverage} onChange={(e) => setShowAverage(e.target.checked)} />
+                คอลัมน์ค่าเฉลี่ยของเดือนที่เลือก
+              </label>
+              <label className="flex min-h-11 items-center gap-2 md:min-h-9">
+                <input type="checkbox" className="size-5 accent-[var(--primary)]" checked={showChange} onChange={(e) => setShowChange(e.target.checked)} />
+                คอลัมน์ขึ้นลงจากเดือนก่อน
+              </label>
+            </div>
+            {format === "person" && (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                <span className="flex items-center gap-2">
+                  ชื่อที่แสดง
+                  <Segmented value={nameMode} onChange={setNameMode} label="ชื่อที่แสดง" options={[{ value: "name", label: "ชื่อเล่น" }, { value: "code", label: "รหัสพนักงาน" }]} />
+                </span>
+                <span className="flex items-center gap-2">
+                  เรียงตาม
+                  <Segmented value={sort} onChange={setSort} label="เรียงตาม" options={[{ value: "latest-desc", label: "คะแนนสูงก่อน" }, { value: "latest-asc", label: "ต่ำก่อน" }, { value: "team", label: "ตามทีม" }]} />
+                </span>
+              </div>
+            )}
+          </Section>
+          <Section no={5} title="หน้าตาที่จะส่งออก">
+            <Preview t={table} />
+          </Section>
+        </div>
+        <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-border bg-background px-4 py-3">
+          <Button className="h-11 flex-1 sm:flex-none md:h-9" onClick={() => run("png")} disabled={busy !== null || table.rows.length <= 1}>
+            <ImageDown className="size-4" />
+            {busy === "png" ? "กำลังสร้างรูป" : (<><span className="sm:hidden">รูปภาพ</span><span className="hidden sm:inline">ดาวน์โหลดเป็นรูปภาพ</span></>)}
+          </Button>
+          <Button variant="outline" className="h-11 flex-1 sm:flex-none md:h-9" onClick={() => run("xlsx")} disabled={busy !== null || table.rows.length <= 1}>
+            <FileSpreadsheet className="size-4" /> {busy === "xlsx" ? "กำลังสร้างไฟล์" : "Excel"}
+          </Button>
+          <Button variant="outline" className="h-11 flex-1 sm:flex-none md:h-9" onClick={print} disabled={table.rows.length <= 1}>
+            <Printer className="size-4" />
+            <span className="sm:hidden">พิมพ์ / PDF</span>
+            <span className="hidden sm:inline">พิมพ์ / บันทึก PDF</span>
+          </Button>
+          <span className="hidden text-xs text-muted-foreground sm:ml-auto sm:inline">รูปภาพส่งเข้ากลุ่มไลน์ได้เลย ทุกไฟล์มีตัวเลขเดียวกับแผ่นด้านบน</span>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

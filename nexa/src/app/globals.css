@@ -276,6 +276,12 @@
   --series-highlight: #1976d2;
   --chart-grid: #eef0f2;
   --chart-muted-bar: #e5e7ea;
+  /* The month-by-month line chart of the evaluation report: three lines told apart by shade and dash (checked with the dataviz palette
+     validator for light and dark), and a grey reference line for the whole company. */
+  --trend-1: #1565c0;
+  --trend-2: #42a5f5;
+  --trend-3: #455a64;
+  --trend-ref: #455a64;
 
   /* Attendance status — one meaning per colour, used the same on every page
      (daily report rows/cards today). Always paired with an icon and a word. */
@@ -425,6 +431,10 @@
   --series-ot: #c084fc;
   --chart-grid: #272b30;
   --chart-muted-bar: #34383d;
+  --trend-1: #4a9af0;
+  --trend-2: #cfe6ff;
+  --trend-3: #9aa7b6;
+  --trend-ref: #9aa7b6;
 
   --status-normal-bg: #123024;
   --status-normal-border: #1f4a35;
