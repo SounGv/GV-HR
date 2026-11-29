@@ -38,6 +38,19 @@ check("the phone menu has no group names that were mistaken for each other", () 
   for (const old of ["ข้อมูลระบบ", "ระบบ", "รายงานและสื่อสาร"]) assert.ok(!titles.includes(old), `${old} should be gone`);
   assert.ok(titles.includes("ตั้งค่าระบบ"));
 });
+check("the home quick menu uses the phone menu's names for the same pages", () => {
+  const home = read("components/mobile/mobile-dashboard-view.tsx");
+  const quick = [...home.matchAll(/href: "([^"]+)", label: "([^"]+)", permission/g)].map((m) => ({ href: m[1], label: m[2] }));
+  assert.ok(quick.length >= 7);
+  let compared = 0;
+  for (const q of quick) {
+    const same = labelOf(mobile, q.href);
+    if (!same) continue; // the medical-claim form has no tile of its own in the phone menu
+    assert.equal(q.label, same, `${q.href}: home says ${q.label}, the phone menu says ${same}`);
+    compared++;
+  }
+  assert.ok(compared >= 5, "at least five pages are compared");
+});
 check("retired names are gone from the menus", () => {
   for (const old of ["ตารางกะ", "ตั้งค่าองค์กร", "สิทธิ์การเข้าถึง"]) assert.ok(!mobile.includes(`label: "${old}"`), `${old} in mobile-menu`);
 });

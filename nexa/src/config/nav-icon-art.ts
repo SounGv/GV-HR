@@ -160,7 +160,7 @@ export const NAV_ICON_BY_HREF: Record<string, NavIconKey> = {
  * personal and company KPI pages, the history-and-plan page, the daily-worker list, the leave overview, "my menu"). One icon
  * per meaning: the phone menu check (check-nav-icons.mjs) fails when two phone links end up with the same art.
  */
-export type PhoneIconKey = "kpiPersonal" | "kpiOrg" | "devPlan" | "menuGrid" | "dailyWorker" | "leaveOverview";
+export type PhoneIconKey = "kpiPersonal" | "kpiOrg" | "devPlan" | "menuGrid" | "dailyWorker" | "leaveOverview" | "profile";
 
 export const PHONE_ICON_ART: Record<PhoneIconKey, string> = {
   kpiPersonal: "<circle class=\"mass\" cx=\"12\" cy=\"12\" r=\"9\"/><circle class=\"detail\" cx=\"12\" cy=\"12\" r=\"5\"/><circle class=\"solid\" cx=\"12\" cy=\"12\" r=\"1.3\"/>",
@@ -169,6 +169,7 @@ export const PHONE_ICON_ART: Record<PhoneIconKey, string> = {
   menuGrid: "<rect class=\"mass\" x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect class=\"mass\" x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect class=\"mass\" x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect class=\"detail\" x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"2\"/>",
   dailyWorker: "<circle class=\"mass\" cx=\"9\" cy=\"8\" r=\"3.5\"/><path class=\"detail\" d=\"M2.5 20c.4-3.6 2.8-5.5 6.5-5.5\"/><circle class=\"mass\" cx=\"17\" cy=\"16.5\" r=\"4.5\"/><path class=\"detail\" d=\"M17 14.2v2.5l1.6 1\"/>",
   leaveOverview: "<rect class=\"mass\" x=\"3.5\" y=\"4.5\" width=\"17\" height=\"16\" rx=\"3\"/><path class=\"detail\" d=\"M8 2.5v4M16 2.5v4M3.5 10h17M8 14.5h8\"/>",
+  profile: "<circle class=\"mass\" cx=\"12\" cy=\"8\" r=\"4\"/><path class=\"detail\" d=\"M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5\"/>",
 };
 
 /** Phone-menu links (with their query) and the icon each gets. "Add employee" reuses the recruit icon: a person with a plus. */
@@ -180,6 +181,7 @@ export const PHONE_ICON_BY_HREF: Record<string, PhoneIconKey | NavIconKey> = {
   "/employees?employmentType=DAILY_WORKER": "dailyWorker",
   "/employees/new": "recruit",
   "/leave?view=overview": "leaveOverview",
+  "/profile": "profile",
 };
 
 const ALL_ART: Record<string, string> = { ...NAV_ICON_ART, ...PHONE_ICON_ART };
@@ -193,6 +195,11 @@ const ICON_ALIAS: Record<string, string> = {
   "/performance": "/appraisal/my-results",
   "/services": "/dashboard",
 };
+
+/** The art of one icon by its key, for places that name the icon instead of a link (the phone tab bar, the "all" tile). */
+export function navIconArtByKey(key: PhoneIconKey | NavIconKey): string | null {
+  return ALL_ART[key] ?? null;
+}
 
 export function navIconArt(href: string): string | null {
   const bare = href.split("?")[0].replace(/\/new$/, "");

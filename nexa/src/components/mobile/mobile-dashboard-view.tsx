@@ -2,23 +2,8 @@
 
 import { useMenuVisibility } from "./use-menu-visibility";
 import Link from "next/link";
-import {
-  BarChart3,
-  Bell,
-  CalendarClock,
-  CalendarDays,
-  CheckCircle2,
-  ChevronRight,
-  ClipboardCheck,
-  ClipboardList,
-  ClipboardPen,
-  Clock,
-  HandHeart,
-  LayoutGrid,
-  ScanLine,
-  Timer,
-  TreePalm,
-} from "lucide-react";
+import { NavIcon } from "@/components/shared/nav-icon";
+import { BarChart3, Bell, CheckCircle2, ChevronRight, ClipboardCheck, ClipboardList, ClipboardPen } from "lucide-react";
 import { useNotifications } from "@/features/notification/hooks";
 import { useEmployeeEvaluationHistory } from "@/features/campaign/hooks";
 import { useMyPendingAppraisalTasks } from "@/features/appraisal-round/hooks";
@@ -27,17 +12,20 @@ import type { DashboardActions } from "@/features/dashboard/service";
 import { MobileCheckinCard } from "./mobile-checkin-card";
 import { MobileBell } from "./mobile-header";
 
-/** What an employee does most often, rows of four (the last slot is "ทั้งหมด", the full menu). Each item only shows if the account may use it. */
-/** `id` matches the menu ids in config/mobile-menu.ts, so hiding a menu in "ตั้งค่าเมนู" hides it here too. */
+/**
+ * What an employee does most often, rows of four (the last slot is "ทั้งหมด", the full menu). Each item only shows if the account may use it.
+ * `id` matches the menu ids in config/mobile-menu.ts, so hiding a menu in "ตั้งค่าเมนู" hides it here too. The labels are the ones of the
+ * phone menu and the side menu (check-menu-names.mjs compares them) and the icon comes from the same set, found by the link.
+ */
 const QUICK_MENU = [
-  { id: "leave", href: "/leave/new", label: "ขอลา", icon: TreePalm, permission: "leave:read" },
-  { id: "overtime", href: "/overtime/new", label: "ขอ OT", icon: Timer, permission: "overtime:read" },
+  { id: "leave", href: "/leave/new", label: "ขอลา", permission: "leave:read" },
+  { id: "overtime", href: "/overtime/new", label: "ขอ OT", permission: "overtime:read" },
   // The attendance page lists the last 30 days of scans, with each day's in and out times.
-  { id: "checkin", href: "/attendance", label: "ประวัติเข้า-ออกงาน", icon: ScanLine, permission: "attendance:read" },
-  { id: "timeedit", href: "/attendance/corrections/new", label: "แก้เวลา", icon: Clock, permission: "attendance:create" },
-  { id: "benefits", href: "/benefits/medical/new", label: "เบิกค่ารักษา", icon: HandHeart, permission: "expense:read" },
-  { id: "shift", href: "/shifts", label: "กะการทำงาน", icon: CalendarClock, permission: "shift:read" },
-  { id: "calendar", href: "/calendar", label: "ปฏิทิน", icon: CalendarDays, permission: "calendar:read" },
+  { id: "checkin", href: "/attendance", label: "เข้างาน / ออกงาน", permission: "attendance:read" },
+  { id: "timeedit", href: "/attendance/corrections/new", label: "แก้เวลาเข้า-ออกงาน", permission: "attendance:create" },
+  { id: "benefits", href: "/benefits/medical/new", label: "เบิกค่ารักษา", permission: "expense:read" },
+  { id: "shift", href: "/shifts", label: "กะการทำงาน", permission: "shift:read" },
+  { id: "calendar", href: "/calendar", label: "ปฏิทินองค์กร", permission: "calendar:read" },
 ] as const;
 
 export interface MobileDashboardSnapshot {
@@ -202,16 +190,16 @@ export function MobileDashboardView({
         <section className="space-y-2">
           <h2 className="px-1 text-[13px] font-bold text-foreground">เมนูด่วน</h2>
           <div className="gv-lg-card grid grid-cols-4 gap-x-1.5 gap-y-3 p-3">
-            {[...QUICK_MENU.filter((item) => can(item.permission) && isMenuVisible(item.id)), { id: "all", href: "/services", label: "ทั้งหมด", icon: LayoutGrid, permission: "" }].map((item) => (
+            {[...QUICK_MENU.filter((item) => can(item.permission) && isMenuVisible(item.id)), { id: "all", href: "/services", label: "ทั้งหมด", permission: "" }].map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 className="flex min-h-11 flex-col items-center gap-1.5 rounded-md text-center active:scale-95"
               >
                 <span className="gv-lg-tile flex size-[58px] items-center justify-center rounded-md text-primary">
-                  <item.icon className="size-7" />
+                  {item.id === "all" ? <NavIcon iconKey="menuGrid" className="size-7" /> : <NavIcon href={item.href} className="size-7" />}
                 </span>
-                <span className="text-xs leading-snug font-semibold text-foreground">{item.label}</span>
+                <span className="text-xs leading-snug font-semibold text-foreground [text-wrap:balance]">{item.label}</span>
               </Link>
             ))}
           </div>

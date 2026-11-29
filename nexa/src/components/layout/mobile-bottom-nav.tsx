@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { BarChart3, CalendarDays, ClipboardCheck, ClipboardList, House, Star, User, UsersRound } from "lucide-react";
+import { NavIcon } from "@/components/shared/nav-icon";
+import type { NavIconKey, PhoneIconKey } from "@/config/nav-icon-art";
 import { useAuth } from "@/features/auth/auth-context";
 import { useLeave } from "@/features/leave/hooks";
 import { useOvertime } from "@/features/overtime/hooks";
@@ -73,74 +74,74 @@ export function useMobileTabs() {
   };
 
   // The unread count lives on the bell in each page header; the profile tab carries none, so the same number is not shown twice.
-  const profileTab = { href: "/profile", label: "โปรไฟล์", icon: User, show: true, badge: 0 };
+  const profileTab = { href: "/profile", label: "โปรไฟล์", iconKey: "profile" as const, show: true, badge: 0 };
 
   const tabs = isHrTier
     ? [
-        { href: "/dashboard", label: "หน้าหลัก", icon: House, show: true, badge: 0 },
+        { href: "/dashboard", label: "หน้าหลัก", iconKey: "home" as const, show: true, badge: 0 },
         {
           href: "/employees",
           label: "พนักงาน",
-          icon: UsersRound,
+          iconKey: "people" as const,
           show: can("employee:read"),
           badge: 0,
         },
         {
           href: "/requests?view=approvals",
           label: "คำขอ",
-          icon: ClipboardList,
+          iconKey: "approvals" as const,
           show: can("leave:read") || can("overtime:read"),
           badge: pendingCount,
         },
-        { href: "/reports", label: "รายงาน", icon: BarChart3, show: can("report:read"), badge: 0 },
+        { href: "/reports", label: "รายงาน", iconKey: "report" as const, show: can("report:read"), badge: 0 },
         profileTab,
       ]
     : isManagerTier
       ? [
-          { href: "/dashboard", label: "หน้าหลัก", icon: House, show: true, badge: 0 },
+          { href: "/dashboard", label: "หน้าหลัก", iconKey: "home" as const, show: true, badge: 0 },
           {
             href: "/employees",
             label: "ทีมของฉัน",
-            icon: UsersRound,
+            iconKey: "people" as const,
             show: can("employee:read"),
             badge: 0,
           },
           {
             href: "/requests?view=approvals",
             label: "อนุมัติ",
-            icon: ClipboardCheck,
+            iconKey: "approvals" as const,
             show: can("leave:read") || can("overtime:read"),
             badge: pendingCount,
           },
           {
             href: reviewHref,
             label: "ประเมิน",
-            icon: Star,
+            iconKey: "evaluation" as const,
             show: canReview,
             badge: pendingReviewCount,
           },
           profileTab,
         ]
       : [
-          { href: "/dashboard", label: "หน้าหลัก", icon: House, show: true, badge: 0 },
+          { href: "/dashboard", label: "หน้าหลัก", iconKey: "home" as const, show: true, badge: 0 },
           {
             href: "/calendar",
             label: "ปฏิทิน",
-            icon: CalendarDays,
+            iconKey: "orgCalendar" as const,
             show: can("calendar:read"),
             badge: 0,
           },
           {
             href: "/requests",
             label: "คำขอ",
-            icon: ClipboardList,
+            iconKey: "approvals" as const,
             show: can("leave:read") || can("overtime:read"),
             badge: 0,
           },
           {
             href: reviewHref,
             label: "ประเมิน",
-            icon: Star,
+            iconKey: "evaluation" as const,
             show: canReview,
             badge: pendingReviewCount,
           },
@@ -168,7 +169,7 @@ export function MobileBottomNav() {
               key={t.href}
               href={t.href}
               label={t.label}
-              icon={t.icon}
+              iconKey={t.iconKey}
               active={i === activeIndex}
               badge={t.badge}
             />
@@ -179,16 +180,17 @@ export function MobileBottomNav() {
   );
 }
 
+/** One tab: the menu's outline icon on a soft capsule when it is the current page (mock-tabs-menu.html), the label under it. */
 function NavTab({
   href,
   label,
-  icon: Icon,
+  iconKey,
   active,
   badge,
 }: {
   href: string;
   label: string;
-  icon: React.ComponentType<{ size?: number }>;
+  iconKey: PhoneIconKey | NavIconKey;
   active: boolean;
   badge: number;
 }) {
@@ -197,15 +199,16 @@ function NavTab({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative z-10 flex h-full flex-col items-center justify-center gap-0.5 transition-colors",
+        "relative z-10 flex h-full flex-col items-center justify-center gap-0.5 transition-transform active:scale-[0.96]",
         active ? "font-bold text-[#0d47a1] dark:text-[#90caf9]" : "text-muted-foreground",
       )}
     >
-      {active && <span aria-hidden="true" className="absolute inset-x-3 top-0 h-[3px] rounded-b-sm bg-primary" />}
-      <span className="relative flex items-center justify-center">
-        <Icon size={24} />
+      <span className="relative">
+        <span className={cn("flex h-8 w-14 items-center justify-center rounded-full transition-colors", active ? "bg-[#dcebfa] dark:bg-[#1b3b60]" : "bg-transparent")}>
+          <NavIcon iconKey={iconKey} className="size-6" />
+        </span>
         {badge > 0 && (
-          <span className="bg-badge text-badge-foreground ring-card absolute -top-1.5 -right-3 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold ring-2">
+          <span className="bg-badge text-badge-foreground ring-card absolute -top-1 right-0 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold ring-2">
             {badge > 9 ? "9+" : badge}
           </span>
         )}

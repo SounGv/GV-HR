@@ -4,7 +4,9 @@ import { Fragment, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ChevronRight, Sparkles } from "lucide-react";
+import { NavIcon } from "@/components/shared/nav-icon";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { navIconArt } from "@/config/nav-icon-art";
 import { Separator } from "@/components/ui/separator";
 import { previousOf, readTrail } from "@/components/mobile/nav-trail";
 import { NAV_GROUPS } from "@/config/navigation";
@@ -58,6 +60,8 @@ export function SectionBand() {
   // The rater's answering screen is one focused task: no menu tabs around it.
   const focused = /\/fill\/|^\/appraisal\/tasks\/[^/]+/.test(pathname);
   const hasTabs = section.tabs.length > 0 && !focused;
+  // An icon in front of each tab, only when every tab of the row has one (a row where some tabs have an icon and some do not looks broken).
+  const tabIcons = hasTabs && section.visibleTabs.every((t) => navIconArt(t.href) !== null);
   const title = chrome?.title ?? section.title;
   const crumbs: BandCrumb[] =
     chrome?.crumbs && chrome.crumbs.length > 0
@@ -205,6 +209,7 @@ export function SectionBand() {
                     active ? "text-primary" : "text-[color:var(--muted-strong)] hover:bg-muted/60 hover:text-foreground",
                   )}
                 >
+                  {tabIcons && <NavIcon href={t.href} className={cn("size-[18px] transition-colors", active ? "text-primary" : "text-muted-foreground")} />}
                   {t.label}
                   {count > 0 && (
                     <span className="min-w-5 rounded-full bg-primary px-1.5 text-center text-xs leading-5 font-bold text-primary-foreground tabular-nums">

@@ -59,7 +59,18 @@ check("every phone-menu link has an icon of its own, and every phone-only icon i
   }
   const used = new Set(Object.values(PHONE_ICON_BY_HREF));
   for (const k of Object.keys(PHONE_ICON_ART)) assert.ok(used.has(k), `phone icon ${k} is not used`);
-  for (const h of Object.keys(PHONE_ICON_BY_HREF)) assert.ok(hrefs.includes(h), `${h} is not a phone-menu link`);
+  // "/profile" is the phone tab bar's last tab, not a menu link.
+  for (const h of Object.keys(PHONE_ICON_BY_HREF)) assert.ok(hrefs.includes(h) || h === "/profile", `${h} is not a phone-menu link`);
+});
+check("the home quick menu and the phone tab bar only use icons the set has", () => {
+  const home = readFileSync(new URL("../src/components/mobile/mobile-dashboard-view.tsx", import.meta.url), "utf8");
+  const quick = [...home.matchAll(/href: "([^"]+)", label: "[^"]+", permission/g)].map((m) => m[1]);
+  assert.ok(quick.length >= 7, "the quick menu has 7 links");
+  for (const h of quick) assert.ok(navIconArt(h), `${h} has no icon`);
+  const bar = readFileSync(new URL("../src/components/layout/mobile-bottom-nav.tsx", import.meta.url), "utf8");
+  const keys = [...bar.matchAll(/iconKey: "([a-zA-Z]+)" as const/g)].map((m) => m[1]);
+  assert.ok(keys.length >= 10, "every tab names its icon");
+  for (const k of keys) assert.ok(NAV_ICON_ART[k] || PHONE_ICON_ART[k], `tab icon ${k} is not in the set`);
 });
 check("an href the set does not know gets no icon", () => {
   assert.equal(navIconArt("/not-a-page"), null);

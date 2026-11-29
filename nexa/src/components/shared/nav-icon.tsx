@@ -1,13 +1,14 @@
-import { navIconArt } from "@/config/nav-icon-art";
+import { navIconArt, navIconArtByKey, type NavIconKey, type PhoneIconKey } from "@/config/nav-icon-art";
 import { cn } from "@/lib/utils";
 
 /**
- * The small icon in front of a sub-menu entry in the side menu (16px, an outline in the current text colour). An entry the
- * set does not know gets nothing, so a new menu item without an icon still shows as plain text. The art is a fixed string
- * from `nav-icon-art.ts`, not user input.
+ * The small outline icon of the menus (16px by default, an outline in the current text colour): in front of a side-menu entry, on a
+ * phone menu row or tile, in the tab rows and the phone tab bar. Give it a link (`href`) and it finds the icon of that page, or name
+ * the icon (`iconKey`) where the place is not a page. An entry the set does not know gets nothing, so a new menu item without an
+ * icon still shows as plain text. The art is a fixed string from `nav-icon-art.ts`, not user input.
  */
-export function NavIcon({ href, className }: { href: string; className?: string }) {
-  const art = navIconArt(href);
+export function NavIcon({ href, iconKey, className }: { href?: string; iconKey?: PhoneIconKey | NavIconKey; className?: string }) {
+  const art = iconKey ? navIconArtByKey(iconKey) : href ? navIconArt(href) : null;
   if (!art) return null;
   return (
     <svg
