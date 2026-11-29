@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { getCurrentUser } from "@/lib/auth/current-user";
 
-import { MobileHomeView } from "@/components/mobile/mobile-home-view";
+import { MobileServicesView } from "@/components/mobile/mobile-services-view";
 
 import { ServicesGridView } from "@/features/services/services-grid-view";
 
@@ -40,7 +40,7 @@ export default async function ServicesPage({
 
     <>
 
-      {!isMenuSettings && <MobileHomeView title="บริการ" />}
+      {!isMenuSettings && <MobileServicesView title="บริการ" />}
 
       <div className="hidden md:block">
 

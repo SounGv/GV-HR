@@ -2,7 +2,7 @@
 // Run: node --experimental-strip-types scripts/check-nav-icons.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { NAV_ICON_ART, NAV_ICON_BY_HREF, navIconArt } from "../src/config/nav-icon-art.ts";
+import { NAV_ICON_ART, NAV_ICON_BY_HREF, PHONE_ICON_ART, PHONE_ICON_BY_HREF, navIconArt } from "../src/config/nav-icon-art.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -35,7 +35,7 @@ check("no icon is listed for an entry the menu does not have, and no two entries
   assert.equal(Object.keys(NAV_ICON_ART).length, keys.length, "no art left unused");
 });
 check("the art is plain SVG shapes with the known class names only (it is written into the page as markup)", () => {
-  for (const [key, art] of Object.entries(NAV_ICON_ART)) {
+  for (const [key, art] of Object.entries({ ...NAV_ICON_ART, ...PHONE_ICON_ART })) {
     const tags = [...art.matchAll(/<\/?([a-zA-Z]+)/g)].map((m) => m[1]);
     assert.ok(tags.length > 0, `${key} is empty`);
     assert.ok(tags.every((t) => ["path", "circle", "rect", "ellipse"].includes(t)), `${key} uses a tag that is not a basic shape`);
@@ -45,6 +45,21 @@ check("the art is plain SVG shapes with the known class names only (it is writte
     assert.ok(classes.some((c) => c === "mass" || c === "detail"), `${key} draws nothing visible at 16px`);
     assert.equal((art.match(/</g) ?? []).length, (art.match(/>/g) ?? []).length, `${key} has unbalanced brackets`);
   }
+});
+check("every phone-menu link has an icon of its own, and every phone-only icon is used", () => {
+  const mobile = readFileSync(new URL("../src/config/mobile-menu.ts", import.meta.url), "utf8");
+  const hrefs = [...mobile.matchAll(/href: "([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(hrefs.length >= 28, "the phone menu has 28 links");
+  const seen = new Map();
+  for (const h of hrefs) {
+    const art = navIconArt(h);
+    if (!art) continue;
+    assert.ok(!seen.has(art), `${h} and ${seen.get(art)} share one icon`);
+    seen.set(art, h);
+  }
+  const used = new Set(Object.values(PHONE_ICON_BY_HREF));
+  for (const k of Object.keys(PHONE_ICON_ART)) assert.ok(used.has(k), `phone icon ${k} is not used`);
+  for (const h of Object.keys(PHONE_ICON_BY_HREF)) assert.ok(hrefs.includes(h), `${h} is not a phone-menu link`);
 });
 check("an href the set does not know gets no icon", () => {
   assert.equal(navIconArt("/not-a-page"), null);

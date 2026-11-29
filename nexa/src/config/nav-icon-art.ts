@@ -155,6 +155,35 @@ export const NAV_ICON_BY_HREF: Record<string, NavIconKey> = {
   "/integrations": "integration",
 };
 
+/**
+ * Icons of phone-menu links that have no side-menu entry of their own and would otherwise borrow another entry's icon (the
+ * personal and company KPI pages, the history-and-plan page, the daily-worker list, the leave overview, "my menu"). One icon
+ * per meaning: the phone menu check (check-nav-icons.mjs) fails when two phone links end up with the same art.
+ */
+export type PhoneIconKey = "kpiPersonal" | "kpiOrg" | "devPlan" | "menuGrid" | "dailyWorker" | "leaveOverview";
+
+export const PHONE_ICON_ART: Record<PhoneIconKey, string> = {
+  kpiPersonal: "<circle class=\"mass\" cx=\"12\" cy=\"12\" r=\"9\"/><circle class=\"detail\" cx=\"12\" cy=\"12\" r=\"5\"/><circle class=\"solid\" cx=\"12\" cy=\"12\" r=\"1.3\"/>",
+  kpiOrg: "<path class=\"mass\" d=\"M3.5 17a8.5 8.5 0 1 1 17 0\"/><path class=\"detail\" d=\"M12 17l4-6M7 17H5M19 17h-2M12 7v1.5\"/><circle class=\"solid\" cx=\"12\" cy=\"17\" r=\"1.3\"/>",
+  devPlan: "<path class=\"mass\" d=\"M12 21V11c0-4 3-6.5 8-6.5 0 4.5-3 7-8 7z\"/><path class=\"detail\" d=\"M12 15c0-3.2-2.2-5.3-7-5.3 0 3.6 2.4 5.8 7 5.3M8 21h8\"/>",
+  menuGrid: "<rect class=\"mass\" x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect class=\"mass\" x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect class=\"mass\" x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect class=\"detail\" x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"2\"/>",
+  dailyWorker: "<circle class=\"mass\" cx=\"9\" cy=\"8\" r=\"3.5\"/><path class=\"detail\" d=\"M2.5 20c.4-3.6 2.8-5.5 6.5-5.5\"/><circle class=\"mass\" cx=\"17\" cy=\"16.5\" r=\"4.5\"/><path class=\"detail\" d=\"M17 14.2v2.5l1.6 1\"/>",
+  leaveOverview: "<rect class=\"mass\" x=\"3.5\" y=\"4.5\" width=\"17\" height=\"16\" rx=\"3\"/><path class=\"detail\" d=\"M8 2.5v4M16 2.5v4M3.5 10h17M8 14.5h8\"/>",
+};
+
+/** Phone-menu links (with their query) and the icon each gets. "Add employee" reuses the recruit icon: a person with a plus. */
+export const PHONE_ICON_BY_HREF: Record<string, PhoneIconKey | NavIconKey> = {
+  "/kpi": "kpiPersonal",
+  "/kpi?view=org": "kpiOrg",
+  "/performance": "devPlan",
+  "/services?view=menu-settings": "menuGrid",
+  "/employees?employmentType=DAILY_WORKER": "dailyWorker",
+  "/employees/new": "recruit",
+  "/leave?view=overview": "leaveOverview",
+};
+
+const ALL_ART: Record<string, string> = { ...NAV_ICON_ART, ...PHONE_ICON_ART };
+
 /** Phone-only links that point at the same place as a side-menu entry (a "new" form, a filtered list) borrow that entry's icon. */
 const ICON_ALIAS: Record<string, string> = {
   "/organization": "/organization?tab=chart",
@@ -167,6 +196,6 @@ const ICON_ALIAS: Record<string, string> = {
 
 export function navIconArt(href: string): string | null {
   const bare = href.split("?")[0].replace(/\/new$/, "");
-  const key = NAV_ICON_BY_HREF[href] ?? NAV_ICON_BY_HREF[bare] ?? NAV_ICON_BY_HREF[ICON_ALIAS[bare] ?? ""];
-  return key ? NAV_ICON_ART[key] : null;
+  const key = PHONE_ICON_BY_HREF[href] ?? NAV_ICON_BY_HREF[href] ?? NAV_ICON_BY_HREF[bare] ?? NAV_ICON_BY_HREF[ICON_ALIAS[bare] ?? ""];
+  return key ? (ALL_ART[key] ?? null) : null;
 }

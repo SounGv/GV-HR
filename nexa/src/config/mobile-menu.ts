@@ -46,6 +46,7 @@ export const MOBILE_EMPLOYEE_GROUPS: MobileMenuGroup[] = [
     accent: "#22A55B",
     items: [
       { id: "leave", label: "ขอลา", href: "/leave/new", icon: RPalm, permission: "leave:read" },
+      { id: "leavehistory", label: "ประวัติการลา", href: "/leave", icon: RListChecks, permission: "leave:read" },
       { id: "overtime", label: "ขอ OT", href: "/overtime/new", icon: RTimer, permission: "overtime:read" },
       { id: "expense", label: "เบิกค่าใช้จ่าย", href: "/expenses/new", icon: RReceipt, permission: "expense:read" },
       { id: "benefits", label: "สวัสดิการ", href: "/benefits", icon: RHandHeart, permission: "expense:read" },
@@ -63,6 +64,13 @@ export const MOBILE_EMPLOYEE_GROUPS: MobileMenuGroup[] = [
     ],
   },
 ];
+
+/**
+ * The eight items the "บริการ" page shows first, as big buttons above the folded groups (ids of the items above, in this order).
+ * They are looked up in the groups the account may see, so a permission or a hidden item removes its button.
+ * Proposed from what staff do most (clock in, leave, OT, evaluations, calendar, meetings, benefits); the owner can swap any.
+ */
+export const MOBILE_FAVORITE_IDS = ["checkin", "leave", "overtime", "leavehistory", "appraisal-tasks", "calendar", "meeting", "benefits"] as const;
 
 /**
  * Manager/HR add-on modules, grouped to match the redesign's category names

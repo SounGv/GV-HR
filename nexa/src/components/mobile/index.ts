@@ -1,7 +1,6 @@
 export { MobileActionFooter, MobilePrimaryButton } from "./mobile-action-footer";
 export { MobileAlertBanner, MobileSuccessCard } from "./mobile-alert-banner";
 export { MobileHeader } from "./mobile-header";
-export { MobileHomeView } from "./mobile-home-view";
 export { MobileLeaveForm } from "./mobile-leave-form";
 export { MobileListAction, MobileListGroup, MobileListRow } from "./mobile-list-group";
 export { MobileContentWrapper } from "./mobile-content-wrapper";
