@@ -2,24 +2,22 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
 import { CartesianGrid, Legend, PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Bar, BarChart } from "recharts";
 
 import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/states";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { StatusChip } from "@/components/shared/status-chip";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { useDetailOverview, useDetailPerson } from "./hooks";
 import type { DetailOverview, DetailPerson, DetailPersonView } from "./detail-report-types";
 import { RATER_LABEL } from "./types";
-import { Delta, DistributionCard, fmt, MonthsTab, PeopleTab, SectionsTab, TeamTab } from "./detail-report-tables";
+import { Delta, fmt, MonthsTab, PeopleTab, SectionsTab, TeamTab } from "./detail-report-tables";
 import { Segmented } from "./detail-report-svg";
 import { ExecTab } from "./detail-report-exec";
-import { MonthlyCharts, trendSeries } from "./detail-report-monthly";
 import { TrendCard } from "./detail-report-trend";
 import { ExportDialog } from "./detail-report-export";
 import { ReportFilterBar } from "./detail-report-filters";
@@ -55,8 +53,8 @@ function ChartCard({ title, hint, children }: { title: string; hint?: string; ch
 export function DetailReportView() {
   const [roundId, setRoundId] = useState<string | null>(null);
   const q = useDetailOverview(roundId);
-  const [tab, setTab] = useState<"exec" | "rounds" | "team" | "people">("exec");
-  const [peopleView, setPeopleView] = useState<"table" | "sections" | "person">("table");
+  const [tab, setTab] = useState<"overview" | "teams" | "people">("overview");
+  const [peopleView, setPeopleView] = useState<"table" | "months" | "sections">("table");
   const [pick, setPick] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [dept, setDept] = useState("");
@@ -74,24 +72,9 @@ export function DetailReportView() {
   if (data.rounds.length === 0)
     return <EmptyState title="ยังไม่มีผลประเมินให้ดู" description="รายงานนี้ดึงจากรอบที่เปิดหรือปิดแล้วและคำนวณผลแล้ว ไปที่หน้ารอบประเมินแล้วกด คำนวณผล ก่อน" />;
 
-  const open = (id: string) => {
-    setPick(id);
-    setTab("people");
-    setPeopleView("person");
-  };
-  /** Links inside the report still use the names of the old seven tabs; this maps them onto the four that exist now. */
-  const go = (name: string) => {
-    if (name === "months" || name === "overview") setTab("rounds");
-    else if (name === "team") setTab("team");
-    else if (name === "sections" || name === "person") {
-      setTab("people");
-      setPeopleView(name === "sections" ? "sections" : "person");
-    } else if (name === "people") {
-      setTab("people");
-      setPeopleView("table");
-    } else setTab(name as "exec" | "rounds");
-  };
-  const filterable = tab === "rounds" || (tab === "people" && peopleView !== "person");
+  /** A person opens in a side panel, on whichever tab they were clicked. */
+  const open = (id: string) => setPick(id);
+  const filterable = tab === "people";
   const departments = [...new Set(data.people.map((p) => p.department))].sort((a, b) => a.localeCompare(b, "th"));
 
   return (
@@ -118,26 +101,23 @@ export function DetailReportView() {
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="gap-3">
         <TabsList variant="line" className="w-fit max-w-full justify-start overflow-x-auto [scrollbar-width:none] print:hidden [&::-webkit-scrollbar]:hidden">
-          <TabsTrigger value="exec">สรุปสำหรับผู้บริหาร</TabsTrigger>
-          <TabsTrigger value="rounds">เทียบรอบ</TabsTrigger>
-          <TabsTrigger value="team">รายทีม</TabsTrigger>
+          <TabsTrigger value="overview">ภาพรวม</TabsTrigger>
+          <TabsTrigger value="teams">ทีม</TabsTrigger>
           <TabsTrigger value="people">รายคน</TabsTrigger>
         </TabsList>
-        <TabsContent value="exec">
-          <ExecTab key={data.roundId} data={data} onOpenPerson={open} onGoTab={go} />
+        <TabsContent value="overview">
+          <ExecTab key={data.roundId} data={data} section="overview" onOpenPerson={open} />
         </TabsContent>
-        <TabsContent value="rounds">
-          <MonthsTab data={data} people={filtered} onOpen={open} top={<MonthlyCharts data={data} />}>
+        <TabsContent value="teams">
+          <div className="space-y-4">
+            <ExecTab key={data.roundId} data={data} section="teams" onOpenPerson={open} />
             <details className="rounded-sm border border-border bg-card p-3">
-              <summary className="min-h-11 cursor-pointer text-sm font-medium md:min-h-0">ดูเป็นกราฟรายทีมข้ามรอบ และคนที่ขึ้นลงมากที่สุด</summary>
+              <summary className="min-h-11 cursor-pointer text-sm font-medium md:min-h-0">ดูเป็นตาราง (เฉลี่ย ต่ำสุด สูงสุด เทียบบริษัท) และส่งออก</summary>
               <div className="mt-3">
-                <TrendTab data={data} />
+                <TeamTab data={data} />
               </div>
             </details>
-          </MonthsTab>
-        </TabsContent>
-        <TabsContent value="team">
-          <TeamTab data={data} />
+          </div>
         </TabsContent>
         <TabsContent value="people">
           <div className="space-y-4">
@@ -147,73 +127,44 @@ export function DetailReportView() {
               label="มุมมองรายคน"
               options={[
                 { value: "table", label: "ตารางคะแนน" },
+                { value: "months", label: "เทียบรายเดือน" },
                 { value: "sections", label: "รายหมวดและความเห็น" },
-                { value: "person", label: "ดูรายละเอียดคนเดียว" },
               ]}
             />
-            {peopleView === "table" && (
-              <>
-                <DistributionCard data={data} />
-                <PeopleTab data={data} people={filtered} onOpen={open} />
-              </>
-            )}
+            {peopleView === "table" && <PeopleTab data={data} people={filtered} onOpen={open} />}
+            {peopleView === "months" && <MonthsTab data={data} people={filtered} onOpen={open} />}
             {peopleView === "sections" && <SectionsTab data={data} people={filtered} onOpen={open} />}
-            {peopleView === "person" && <PersonTab data={data} pick={pick} setPick={setPick} />}
           </div>
         </TabsContent>
       </Tabs>
+      <PersonSheet data={data} pick={pick} onClose={() => setPick(null)} />
     </div>
   );
 }
 
 /* ─────────────────────────────── รายคน ─────────────────────────────── */
 
-function PersonTab({ data, pick, setPick }: { data: DetailOverview; pick: string | null; setPick: (id: string) => void }) {
-  const [search, setSearch] = useState("");
-  const list = useMemo(() => {
-    const s = search.trim().toLowerCase();
-    return s ? data.people.filter((p) => `${p.name} ${p.code} ${p.department}`.toLowerCase().includes(s)) : data.people;
-  }, [data.people, search]);
-  const picked = data.people.find((p) => p.participantId === pick) ?? data.people[0];
+/** One person's whole sheet (who rated, the questions, the comments, history) in a side panel over the page they were opened from. */
+function PersonSheet({ data, pick, onClose }: { data: DetailOverview; pick: string | null; onClose: () => void }) {
+  const picked = data.people.find((p) => p.participantId === pick) ?? null;
   const detail = useDetailPerson(data.roundId, picked?.participantId ?? null);
-  if (!picked) return <EmptyState title="รอบนี้ยังไม่มีคนที่คำนวณผลแล้ว" />;
-
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <Card className="gap-0 p-0 print:hidden">
-        <div className="relative border-b border-border p-2">
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาชื่อ รหัส หรือแผนก" className="pl-8" aria-label="ค้นหาคน" />
-        </div>
-        <ul className="max-h-[32rem] divide-y divide-border overflow-y-auto lg:max-h-[48rem]">
-          {list.map((p) => (
-            <li key={p.participantId}>
-              <button
-                type="button"
-                onClick={() => setPick(p.participantId)}
-                aria-pressed={p.participantId === picked.participantId}
-                className={cn("flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left", p.participantId === picked.participantId ? "bg-primary/10" : "hover:bg-muted/50")}
-              >
-                <PersonAvatar name={p.name} gender={p.gender} seed={p.employeeId} src={p.avatarUrl} className="size-8" />
-                <span className="min-w-0 flex-1">
-                  <span className="block leading-snug">{p.name}</span>
-                  <span className="block text-xs text-muted-foreground">{p.department}</span>
-                </span>
-                <span className="text-sm font-semibold tabular-nums">{fmt(p.total)}</span>
-              </button>
-            </li>
-          ))}
-          {list.length === 0 && <li className="p-4 text-sm text-muted-foreground">ไม่พบคนที่ค้นหา</li>}
-        </ul>
-      </Card>
-
-      <div className="min-w-0 space-y-4">
-        <PersonHeader p={picked} d={detail.data?.data} />
-        {detail.isLoading && <TableLoadingState rows={5} />}
-        {detail.isError && <ErrorState error={detail.error} onRetry={() => detail.refetch()} title="โหลดรายละเอียดไม่สำเร็จ" />}
-        {detail.data && <PersonBody roundId={data.roundId as string} d={detail.data.data} />}
-      </div>
-    </div>
+    <Sheet open={picked !== null} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-3xl">
+        <SheetHeader>
+          <SheetTitle>{picked?.name ?? ""}</SheetTitle>
+          <SheetDescription className="sr-only">คะแนน ผู้ประเมิน และความเห็นของคนที่เลือก</SheetDescription>
+        </SheetHeader>
+        {picked && (
+          <div className="min-w-0 space-y-4 px-4 pb-6">
+            <PersonHeader p={picked} d={detail.data?.data} />
+            {detail.isLoading && <TableLoadingState rows={5} />}
+            {detail.isError && <ErrorState error={detail.error} onRetry={() => detail.refetch()} title="โหลดรายละเอียดไม่สำเร็จ" />}
+            {detail.data && <PersonBody roundId={data.roundId as string} d={detail.data.data} />}
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -488,94 +439,5 @@ function MatrixCard({ d }: { d: DetailPersonView }) {
         </Table>
       </div>
     </Card>
-  );
-}
-
-/* ─────────────────────────────── เทียบข้ามรอบ ─────────────────────────────── */
-
-function TrendTab({ data }: { data: DetailOverview }) {
-  const h = data.history;
-  const teams = h.teams.filter((t) => t.values.some((v) => v !== null));
-  const series = trendSeries(data, teams);
-  const movers = [...data.people].filter((p) => p.delta !== null);
-  const up = [...movers].sort((a, b) => (b.delta as number) - (a.delta as number)).filter((p) => (p.delta as number) > 0).slice(0, 5);
-  const down = [...movers].sort((a, b) => (a.delta as number) - (b.delta as number)).filter((p) => (p.delta as number) < 0).slice(0, 5);
-
-  return (
-    <div className="space-y-4">
-      {h.rounds.length >= 2 ? (
-        <TrendCard
-          title="คะแนนเฉลี่ยของแต่ละทีม ข้ามรอบ"
-          hint="เป็นเปอร์เซ็นต์ของคะแนนเต็ม เทียบกันได้แม้สเกลของแบบประเมินเปลี่ยน (เช่น 1 ถึง 5 เป็น 1 ถึง 3)"
-          labels={h.rounds.map((r) => r.label)}
-          series={series}
-          focusKey="co"
-          pickFocus
-          toggle
-          defaultOff={series.slice(4).map((s) => s.key)}
-        />
-      ) : (
-        <ChartCard title="คะแนนเฉลี่ยของแต่ละทีม ข้ามรอบ">
-          <p className="py-12 text-center text-sm text-muted-foreground">ตอนนี้มีรอบที่คำนวณผลแล้วถึงรอบนี้เพียงรอบเดียว กราฟข้ามรอบจะขึ้นเมื่อมีรอบที่สอง</p>
-        </ChartCard>
-      )}
-
-      <Card className="gap-3 p-4">
-        <div>
-          <h3 className="text-sm font-semibold">เทียบรายคนกับรอบก่อน</h3>
-          <p className="text-xs text-muted-foreground">เทียบกับรอบก่อนหน้าที่คนนั้นถูกประเมิน คนที่ขึ้นและลงมากที่สุด</p>
-        </div>
-        {movers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">ยังไม่มีคนที่ถูกประเมินมากกว่าหนึ่งรอบ จึงยังเทียบไม่ได้</p>
-        ) : (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-            <MoverTable title="ขึ้นมากที่สุด" rows={up} />
-            <MoverTable title="ลงมากที่สุด" rows={down} />
-          </div>
-        )}
-      </Card>
-    </div>
-  );
-}
-
-function MoverTable({ title, rows }: { title: string; rows: DetailPerson[] }) {
-  return (
-    <div>
-      <h4 className="mb-1.5 text-sm font-semibold">{title}</h4>
-      <div className="relative overflow-x-auto rounded-lg border border-border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>พนักงาน</TableHead>
-              <TableHead className="text-right">รอบก่อน</TableHead>
-              <TableHead className="text-right">รอบนี้</TableHead>
-              <TableHead className="text-right">เปลี่ยน</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((p) => (
-              <TableRow key={p.participantId}>
-                <TableCell>
-                  <span className="block leading-snug">{p.name}</span>
-                  <span className="block text-xs text-muted-foreground">{p.department}</span>
-                </TableCell>
-                <TableCell className="text-right tabular-nums">{fmt(p.prev)}</TableCell>
-                <TableCell className="text-right font-semibold tabular-nums">{fmt(p.total)}</TableCell>
-                <TableCell className="text-right">
-                  <Delta value={p.delta} />
-                </TableCell>
-              </TableRow>
-            ))}
-            {rows.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="text-muted-foreground">
-                  ไม่มี
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-    </div>
   );
 }

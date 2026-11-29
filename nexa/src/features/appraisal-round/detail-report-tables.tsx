@@ -4,10 +4,8 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp, Download, Minus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { DistributionChart } from "./detail-report-charts";
 import { SCORE_TONES, toneOf, type ScoreTone } from "./detail-report-rules";
 import type { DetailOverview, DetailPerson } from "./detail-report-types";
 import { MIN_TEAM_SIZE } from "./exec-summary-rules";
@@ -93,49 +91,6 @@ const PHONE_LIST = "divide-y divide-border rounded-sm border border-border bg-ca
 const Rank = ({ n }: { n: number }) => <span className="w-6 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{n}</span>;
 
 const RankHead = () => <TableHead className="w-12 text-center">No.</TableHead>;
-
-/* ─────────────────────────────── ภาพรวม (ผู้บริหาร) ─────────────────────────────── */
-
-function ChartCard({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <Card className="gap-2 rounded-sm p-4 print:break-inside-avoid">
-      <div>
-        <h3 className="text-base font-medium">{title}</h3>
-        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      </div>
-      {children}
-    </Card>
-  );
-}
-
-/** How many people fall in each score range; the only block of the old overview tab that no other tab shows. */
-export function DistributionCard({ data }: { data: DetailOverview }) {
-  const bands = data.bins.map((b) => ({ label: b.label, from: b.from, count: data.people.filter((p) => p.total >= b.from && p.total <= b.to).length }));
-  return (
-    <ChartCard title="การกระจายคะแนน" hint="จำนวนคนในแต่ละช่วงคะแนน · สีตามกลุ่ม ดี 90 ขึ้นไป · ปกติ 80-89 · ควรดู ต่ำกว่า 80 · ตัวเลขบนแท่งเฉพาะกลุ่มที่ควรดูและแท่งสูงสุด">
-      <DistributionChart bands={bands} />
-      <details className="text-sm print:hidden">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-primary md:min-h-8">ดูเป็นตาราง</summary>
-        <table className="mt-1 w-full max-w-sm border-collapse text-sm">
-          <thead>
-            <tr className="text-left text-xs text-muted-foreground">
-              <th className="py-1 pr-3 font-medium">ช่วงคะแนน</th>
-              <th className="py-1 font-medium">จำนวนคน</th>
-            </tr>
-          </thead>
-          <tbody>
-            {bands.map((b) => (
-              <tr key={b.label} className="border-t border-border">
-                <td className="py-1.5 pr-3">{b.label}</td>
-                <td className="py-1.5 tabular-nums">{b.count}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-    </ChartCard>
-  );
-}
 
 /* ─────────────────────────────── สรุปรายคน ─────────────────────────────── */
 

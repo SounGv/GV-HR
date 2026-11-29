@@ -1,22 +1,25 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, BarChart3, CheckCircle2, ChevronRight, Star } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
 import { Dumbbell } from "./detail-report-dumbbell";
+import { MonthlyCharts } from "./detail-report-monthly";
+import { DistributionGrouped, HeroCard } from "./detail-report-overview";
 import { ColumnChart, Segmented, toneFill } from "./detail-report-svg";
 import { Delta, fmt } from "./detail-report-tables";
 import type { DetailOverview, DetailPerson } from "./detail-report-types";
 import { bandOf, bestMovers, execHeadline, execTeams, teamNeedsLook, watchPeople, type BandTone, type ExecTeam } from "./exec-summary-rules";
 
 /**
- * The first tab of the detailed report, for management (appraisal-boss-overview-mock.html): one sentence, four numbers, a score
- * per team, who to talk to first, and the company average by month. Everything is read from the same data as the other tabs;
- * no score is recalculated. Every number, row and column opens its detail in a side sheet.
+ * The overview and team tabs of the detailed report, for management (mock-appraisal-report-v2.html). "overview": the company score as
+ * one card, how people are spread over the score ranges, the month-by-month chart and the two-round comparison, and who to talk to
+ * first. "teams": a score per team, as rows or columns. Everything is read from the same data as the other tabs; no score is
+ * recalculated. Every number, row and column opens its detail in a side sheet.
  */
 
 const TONE_TEXT: Record<BandTone, string> = { good: "ดี", ok: "ปกติ", watch: "ควรดู" };
@@ -39,7 +42,7 @@ type Sheeted =
   | { kind: "attn" }
   | { kind: "team"; department: string };
 
-export function ExecTab({ data, onOpenPerson, onGoTab }: { data: DetailOverview; onOpenPerson: (participantId: string) => void; onGoTab: (tab: string) => void }) {
+export function ExecTab({ data, section, onOpenPerson }: { data: DetailOverview; section: "overview" | "teams"; onOpenPerson: (participantId: string) => void }) {
   const [view, setView] = useState<Sheeted | null>(null);
   const [teamMode, setTeamMode] = useState<"rows" | "cols">("rows");
   const h = data.history;
@@ -51,7 +54,6 @@ export function ExecTab({ data, onOpenPerson, onGoTab }: { data: DetailOverview;
   const low = data.people.filter((p) => p.total < 80).sort((a, b) => a.total - b.total);
   const full = data.people.filter((p) => p.total === 100);
   const smallPeople = data.people.filter((p) => small.some((t) => t.department === p.department));
-  const roundWord = data.roundName || "รอบนี้";
 
   if (data.people.length === 0) return <Card className="p-4 text-sm text-muted-foreground">รอบนี้ยังไม่มีคนที่คำนวณผลแล้ว</Card>;
 
@@ -59,41 +61,15 @@ export function ExecTab({ data, onOpenPerson, onGoTab }: { data: DetailOverview;
 
   return (
     <div className="space-y-4">
-      <Card className="gap-3 border-l-4 border-l-primary p-4 md:p-5">
-        <p className="text-xs font-bold tracking-wide text-primary">ภาพรวมรอบนี้</p>
-        <p className="text-base leading-relaxed md:text-lg md:leading-loose">
-          {roundWord}: คะแนนเฉลี่ยทั้งบริษัท <b className="tabular-nums">{fmt(head.avg)}%</b>
-          {head.delta !== null && head.delta !== 0 && (
-            <>
-              {" "}
-              <b className={head.delta < 0 ? "text-destructive" : "text-success"}>{head.delta < 0 ? "ลดลง" : "เพิ่มขึ้น"} {fmt(Math.abs(head.delta))}</b> จากรอบก่อน
-            </>
-          )}
-          {head.asked > 0 && (
-            <>
-              {" "}
-              ประเมินแล้ว <b className="tabular-nums">{head.submitted} จาก {head.asked} ใบ</b>
-            </>
-          )}{" "}
-          มี{" "}
-          <button type="button" className={cn("font-bold underline underline-offset-4", head.low > 0 ? "text-destructive" : "text-foreground")} onClick={() => setView({ kind: "low" })}>
-            {head.low} คน
-          </button>{" "}
-          คะแนนต่ำกว่า 80 และมี{" "}
-          <button type="button" className={cn("font-bold underline underline-offset-4", attn.length > 0 ? "text-destructive" : "text-foreground")} onClick={() => setView({ kind: "attn" })}>
-            {attn.length} ทีม
-          </button>{" "}
-          ที่ควรดู
-        </p>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Kpi icon={<BarChart3 className="size-5" />} label="คะแนนเฉลี่ยบริษัท" value={`${fmt(head.avg)}%`} sub={head.delta === null ? <span className="text-muted-foreground">ยังไม่มีรอบก่อนให้เทียบ</span> : <span><Delta value={head.delta} /> จากรอบก่อน</span>} hint="ดูแยกตามรอบ" onClick={() => onGoTab("rounds")} />
-          <Kpi icon={<CheckCircle2 className="size-5" />} label="ประเมินครบแล้ว" value={head.asked > 0 ? `${head.submittedPct}%` : "-"} sub={<span className="text-muted-foreground">{head.asked > 0 ? `${head.submitted} จาก ${head.asked} ใบ${head.asked > head.submitted ? ` (ค้าง ${head.asked - head.submitted} ใบ)` : ""}` : "ไม่มีข้อมูลจำนวนใบ"}</span>} hint={head.asked > head.submitted ? "ใครยังไม่ส่ง ดูที่หน้ารอบประเมิน" : undefined} />
-          <Kpi icon={<AlertTriangle className="size-5" />} tone="bad" label="คนที่คะแนนต่ำกว่า 80" value={`${head.low} คน`} sub={head.lowBefore === null ? <span className="text-muted-foreground">ยังไม่มีรอบก่อนให้เทียบ</span> : <span className={head.low > head.lowBefore ? "text-destructive" : "text-muted-foreground"}>{head.low > head.lowBefore ? `▲ เพิ่มจากรอบก่อน ${head.low - head.lowBefore} คน` : head.low < head.lowBefore ? `▼ ลดจากรอบก่อน ${head.lowBefore - head.low} คน` : `รอบก่อน ${head.lowBefore} คน`}</span>} hint="ดูรายชื่อ" onClick={() => setView({ kind: "low" })} />
-          <Kpi icon={<Star className="size-5" />} tone="good" label="ได้คะแนนเต็ม 100" value={`${head.full} คน`} sub={<span className="text-muted-foreground">{head.fullPct}% ของผู้ถูกประเมิน</span>} hint="ดูรายชื่อ" onClick={() => setView({ kind: "full" })} />
-        </div>
-        {head.full > 0 && head.fullPct >= 50 && <p className="text-sm text-warning">ครึ่งหนึ่งขึ้นไปของผู้ถูกประเมินได้เต็ม 100 อาจให้คะแนนง่ายเกินไป ลองดูรายคนก่อนสรุป</p>}
-      </Card>
+      {section === "overview" && (
+        <>
+          <HeroCard data={data} head={head} teamsToLook={attn.length} onOpen={(kind) => setView({ kind })} />
+          <DistributionGrouped data={data} />
+          <MonthlyCharts data={data} />
+        </>
+      )}
 
+      {section === "teams" && (
       <Card className="gap-3 p-4 md:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-semibold">แต่ละทีมเป็นอย่างไร <span className="ml-1 text-xs font-normal text-muted-foreground">เรียงจากควรดูก่อน · กดเพื่อดูรายคน</span></h3>
@@ -122,7 +98,9 @@ export function ExecTab({ data, onOpenPerson, onGoTab }: { data: DetailOverview;
         )}
         <p className="text-xs text-muted-foreground">ดี = 90 ขึ้นไป · ปกติ = 80–89 · ควรดู = ต่ำกว่า 80 · “ลดลงมาก” = ลดตั้งแต่ 5 ขึ้นไป · เส้นดำ/เส้นประ = ค่าเฉลี่ยบริษัท · แผนกที่มีไม่ถึง 3 คนไม่แสดงคะแนนรวม</p>
       </Card>
+      )}
 
+      {section === "overview" && (
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="gap-2 p-4 md:p-5">
           <h3 className="text-base font-semibold">ควรคุยก่อน <span className="ml-1 rounded-full border border-destructive/30 bg-destructive-muted px-2 text-xs text-destructive">{watch.length} คน</span></h3>
@@ -141,39 +119,10 @@ export function ExecTab({ data, onOpenPerson, onGoTab }: { data: DetailOverview;
           {best.length === 0 && <p className="text-sm text-muted-foreground">ยังไม่มีใครที่คะแนนเพิ่มขึ้นจากรอบก่อน</p>}
         </Card>
       </div>
-
-      <Card className="gap-3 p-4 md:p-5">
-        <p className="text-sm text-muted-foreground">กราฟค่าเฉลี่ยบริษัทรายรอบและการเทียบรอบอยู่ที่แท็บ เทียบรอบ</p>
-        <div className="flex flex-wrap gap-2 print:hidden">
-          <button type="button" onClick={() => onGoTab("people")} className="min-h-11 rounded-lg border border-primary px-4 text-sm font-semibold text-primary hover:bg-primary/5">ดูสรุปรายคนทั้งหมด</button>
-          <button type="button" onClick={() => onGoTab("rounds")} className="min-h-11 rounded-lg border border-primary px-4 text-sm font-semibold text-primary hover:bg-primary/5">ดูเทียบรายรอบ</button>
-        </div>
-      </Card>
+      )}
 
       <ExecSheet view={view} onClose={() => setView(null)} data={data} onOpenPerson={(id) => { setView(null); onOpenPerson(id); }} onTeam={openTeam} lists={{ low, full, smallPeople, attn }} />
     </div>
-  );
-}
-
-function Kpi({ icon, label, value, sub, hint, tone, onClick }: { icon: React.ReactNode; label: string; value: string; sub: React.ReactNode; hint?: string; tone?: "bad" | "good"; onClick?: () => void }) {
-  const body = (
-    <>
-      <span className="flex items-center gap-2 text-xs text-muted-foreground md:text-[13px]">
-        <span className={cn("grid size-9 place-items-center rounded-[10px]", tone === "bad" ? "bg-destructive-muted text-destructive" : tone === "good" ? "bg-success-muted text-success" : "bg-primary/10 text-primary")} aria-hidden="true">{icon}</span>
-        {label}
-      </span>
-      <strong className="mt-1 block text-[28px] leading-tight tabular-nums md:text-[34px]">{value}</strong>
-      <span className="block text-[13px]">{sub}</span>
-      {hint && <span className="mt-0.5 block text-xs text-primary">{hint}{onClick ? " ›" : ""}</span>}
-    </>
-  );
-  const cls = cn("rounded-lg border border-border border-t-4 bg-card p-3 text-left", tone === "bad" ? "border-t-destructive" : tone === "good" ? "border-t-success" : "border-t-primary");
-  return onClick ? (
-    <button type="button" onClick={onClick} className={cn(cls, "min-h-11 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring")}>
-      {body}
-    </button>
-  ) : (
-    <div className={cls}>{body}</div>
   );
 }
 
