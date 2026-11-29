@@ -207,7 +207,7 @@ export function AppSidebar() {
                           const heading = item.section && item.section !== items[i - 1]?.section ? item.section : null;
                           return (
                             <Fragment key={item.href}>
-                              {heading && <li className="px-2 pt-2.5 pb-0.5 text-xs font-bold text-[color:var(--muted-strong)]">{heading}</li>}
+                              {heading && <li className="px-2 pt-2.5 pb-0.5 text-[13px] font-bold text-[color:var(--muted-strong)]">{heading}</li>}
                               {renderItem(item)}
                             </Fragment>
                           );

@@ -63,6 +63,15 @@ export function useMobileTabs() {
     return onPath;
   };
 
+  // Pages that belong to a tab without sitting under its path: the report pages light the "รายงาน" tab, so the person keeps their place.
+  // Only the bar uses this; the page header keeps `isActive` so a report page still shows its back arrow.
+  const TAB_ALSO: Record<string, string[]> = { "/reports": ["/appraisal/report", "/benefits/report"] };
+  const isLit = (href: string) => {
+    if (isActive(href)) return true;
+    const path = href.split("?")[0] ?? href;
+    return (TAB_ALSO[path] ?? []).some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  };
+
   // The unread count lives on the bell in each page header; the profile tab carries none, so the same number is not shown twice.
   const profileTab = { href: "/profile", label: "โปรไฟล์", icon: User, show: true, badge: 0 };
 
@@ -139,12 +148,12 @@ export function useMobileTabs() {
         ];
 
   const visibleTabs = tabs.filter((t) => t.show);
-  return { visibleTabs, isActive };
+  return { visibleTabs, isActive, isLit };
 }
 
 export function MobileBottomNav() {
-  const { visibleTabs, isActive } = useMobileTabs();
-  const activeIndex = visibleTabs.findIndex((t) => isActive(t.href));
+  const { visibleTabs, isLit } = useMobileTabs();
+  const activeIndex = visibleTabs.findIndex((t) => isLit(t.href));
   const count = visibleTabs.length;
 
   return (

@@ -14,12 +14,20 @@ export interface DumbbellRow {
   count: number;
   a: number | null;
   b: number | null;
+  /** The line under the name; "N คน" by default (a person's row has none to show). */
+  sub?: string;
+  /** Makes the name a button (opens that team or person). */
+  onPick?: () => void;
 }
 
 const LO = 60;
 const pos = (v: number) => ((Math.min(Math.max(v, LO), 100) - LO) / (100 - LO)) * 100;
+/** A dot is 16px wide, so 60 and 100 sit 8px inside the track ends instead of poking out of the box (and past a narrow screen). */
+const IN = 8;
+const at = (p: number) => `calc(${IN}px + (100% - ${IN * 2}px) * ${p / 100})`;
+const span = (p: number) => `calc((100% - ${IN * 2}px) * ${p / 100})`;
 const mix = (token: string, pct: number) => `color-mix(in srgb, ${token} ${pct}%, var(--card))`;
-const TRACK = `linear-gradient(to right, ${mix("var(--status-absent-dot)", 16)} 0 50%, ${mix("var(--status-late-dot)", 22)} 50% 75%, ${mix("var(--status-normal-dot)", 16)} 75% 100%)`;
+const TRACK = `linear-gradient(to right, ${mix("var(--status-absent-dot)", 16)} 0 ${at(50)}, ${mix("var(--status-late-dot)", 22)} ${at(50)} ${at(75)}, ${mix("var(--status-normal-dot)", 16)} ${at(75)} 100%)`;
 const COLS = "md:grid-cols-[10rem_minmax(0,1fr)_13rem]";
 
 function Axis() {
@@ -29,7 +37,7 @@ function Axis() {
       <div>
         <div className="relative h-5 text-xs text-muted-foreground">
           {[60, 70, 80, 90, 100].map((k) => (
-            <span key={k} className="absolute -translate-x-1/2" style={{ left: `${pos(k)}%` }}>
+            <span key={k} className="absolute -translate-x-1/2" style={{ left: at(pos(k)) }}>
               {k}
             </span>
           ))}
@@ -42,7 +50,7 @@ function Axis() {
               ["ดี", 95],
             ] as const
           ).map(([t, k]) => (
-            <span key={t} className="absolute -translate-x-1/2" style={{ left: `${pos(k)}%` }}>
+            <span key={t} className="absolute -translate-x-1/2" style={{ left: at(pos(k)) }}>
               {t}
             </span>
           ))}
@@ -53,19 +61,26 @@ function Axis() {
   );
 }
 
-export function Dumbbell({ rows, labelA, labelB }: { rows: DumbbellRow[]; labelA: string; labelB: string }) {
+/** `minCount` is the team size under which no score is shown (people rows pass 0: one person is the row). */
+export function Dumbbell({ rows, labelA, labelB, minCount = MIN_TEAM_SIZE }: { rows: DumbbellRow[]; labelA: string; labelB: string; minCount?: number }) {
   return (
     <div>
       <Axis />
       <ul className="divide-y divide-border">
-        {rows.map((r) => {
-          const small = r.count < MIN_TEAM_SIZE;
+        {rows.map((r, i) => {
+          const small = r.count < minCount;
           const d = r.a !== null && r.b !== null ? Math.round((r.b - r.a) * 10) / 10 : null;
           return (
-            <li key={r.name} className={`grid gap-1.5 py-3 md:items-center md:gap-3 ${COLS}`}>
+            <li key={`${r.name}-${i}`} className={`grid gap-1.5 py-3 md:items-center md:gap-3 ${COLS}`}>
               <div className="flex items-baseline justify-between gap-2 md:block">
-                <b className="font-medium leading-snug">{r.name}</b>
-                <span className="text-xs text-muted-foreground md:block">{r.count} คน</span>
+                {r.onPick ? (
+                  <button type="button" onClick={r.onPick} className="min-h-11 text-left leading-snug font-medium text-primary hover:underline md:min-h-0">
+                    {r.name}
+                  </button>
+                ) : (
+                  <b className="font-medium leading-snug">{r.name}</b>
+                )}
+                <span className="text-xs text-muted-foreground md:block">{r.sub ?? `${r.count} คน`}</span>
               </div>
               {small ? (
                 <p className="text-sm text-muted-foreground md:col-span-2">ทีมเล็ก มีไม่ถึง {MIN_TEAM_SIZE} คน ไม่แสดงคะแนนทีม ดูได้ที่แท็บรายคน</p>
@@ -79,10 +94,10 @@ export function Dumbbell({ rows, labelA, labelB }: { rows: DumbbellRow[]; labelA
                     title={`${r.name}: ${labelA} ${fmt(r.a)} → ${labelB} ${fmt(r.b)}`}
                   >
                     {r.a !== null && r.b !== null && (
-                      <span className="absolute top-[11px] h-1 rounded-full bg-muted-foreground/60" style={{ left: `${Math.min(pos(r.a), pos(r.b))}%`, width: `${Math.abs(pos(r.a) - pos(r.b))}%` }} />
+                      <span className="absolute top-[11px] h-1 rounded-full bg-muted-foreground/60" style={{ left: at(Math.min(pos(r.a), pos(r.b))), width: span(Math.abs(pos(r.a) - pos(r.b))) }} />
                     )}
-                    {r.a !== null && <span className="absolute top-[5px] size-4 -translate-x-1/2 rounded-full border-2 border-muted-foreground/70 bg-card" style={{ left: `${pos(r.a)}%` }} />}
-                    {r.b !== null && <span className="absolute top-[5px] size-4 -translate-x-1/2 rounded-full border-2 border-card bg-[var(--chart-1)] ring-1 ring-[var(--chart-1)]/40" style={{ left: `${pos(r.b)}%` }} />}
+                    {r.a !== null && <span className="absolute top-[5px] size-4 -translate-x-1/2 rounded-full border-2 border-muted-foreground/70 bg-card" style={{ left: at(pos(r.a)) }} />}
+                    {r.b !== null && <span className="absolute top-[5px] size-4 -translate-x-1/2 rounded-full border-2 border-card bg-[var(--chart-1)] ring-1 ring-[var(--chart-1)]/40" style={{ left: at(pos(r.b)) }} />}
                   </div>
                   <div className="text-sm tabular-nums md:text-right">
                     <span className="text-muted-foreground">{fmt(r.a)} →</span> <b>{fmt(r.b)}</b> <Delta value={d} />

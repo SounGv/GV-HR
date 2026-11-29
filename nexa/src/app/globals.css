@@ -11,6 +11,8 @@
   /* Times and codes use the same face (one typeface everywhere); callers add tabular-nums so digits still line up. */
   --font-mono: var(--font-sans-thai), ui-monospace, monospace;
   --font-heading: var(--font-sans-thai), "Leelawadee UI", Tahoma, Thonburi, "Noto Sans Thai", system-ui, sans-serif;
+  /* The small text step (12px) gets 1.5 instead of Tailwind's 1.33: Thai tone marks and lower vowels need the room (the rule is 1.35 at the very least). */
+  --text-xs--line-height: 1.5;
 
   /* Semantic status colors (GV One) */
   --color-success: var(--success);

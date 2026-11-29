@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/card";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-import { ChartBox, ColumnChart, PairedColumns, Segmented, toneFill } from "./detail-report-svg";
+import { Dumbbell } from "./detail-report-dumbbell";
+import { ColumnChart, Segmented, toneFill } from "./detail-report-svg";
 import { Delta, fmt } from "./detail-report-tables";
 import type { DetailOverview, DetailPerson } from "./detail-report-types";
 import { bandOf, bestMovers, execHeadline, execTeams, teamNeedsLook, watchPeople, type BandTone, type ExecTeam } from "./exec-summary-rules";
@@ -117,9 +118,7 @@ export function ExecTab({ data, onOpenPerson, onGoTab }: { data: DetailOverview;
             )}
           </ul>
         ) : (
-          <ChartBox min={560}>
-            <TeamColumns teams={shown} companyAvg={head.avg} onPick={openTeam} />
-          </ChartBox>
+          <TeamColumns teams={shown} companyAvg={head.avg} onPick={openTeam} />
         )}
         <p className="text-xs text-muted-foreground">ดี = 90 ขึ้นไป · ปกติ = 80–89 · ควรดู = ต่ำกว่า 80 · “ลดลงมาก” = ลดตั้งแต่ 5 ขึ้นไป · เส้นดำ/เส้นประ = ค่าเฉลี่ยบริษัท · แผนกที่มีไม่ถึง 3 คนไม่แสดงคะแนนรวม</p>
       </Card>
@@ -311,14 +310,13 @@ function ExecSheet({ view, onClose, data, onOpenPerson, onTeam, lists }: { view:
           </>
         )}
         <h4 className="mt-3 mb-1 text-sm font-semibold">เทียบรายคน รอบก่อน → รอบนี้</h4>
-        <ChartBox min={Math.max(440, teamPeople.length * 56 + 60)}>
-          <PairedColumns
-            rows={teamPeople.map((p) => ({ name: p.name.replace(/\s*\(.*\)$/, "").split(" ")[0] ?? p.name, a: p.prev, b: p.total, onPick: () => onOpenPerson(p.participantId) }))}
-            label={`เทียบรายคนของ ${view.department}`}
-            legend={["รอบก่อน", "รอบนี้"]}
-          />
-        </ChartBox>
-        <p className="mb-2 text-xs text-muted-foreground">แท่งเทา = รอบก่อน · แท่งสี = รอบนี้ · แกนเริ่มที่ 50 · กดแท่งเพื่อดูรายละเอียดรายคน</p>
+        <Dumbbell
+          minCount={0}
+          labelA="รอบก่อน"
+          labelB="รอบนี้"
+          rows={teamPeople.map((p) => ({ name: p.name.replace(/\s*\(.*\)$/, ""), count: 1, sub: p.prev === null ? "ไม่มีรอบก่อน" : "", a: p.prev, b: p.total, onPick: () => onOpenPerson(p.participantId) }))}
+        />
+        <p className="mb-2 text-xs text-muted-foreground">กดชื่อเพื่อดูรายละเอียดรายคน</p>
         <h4 className="mt-3 mb-1 text-sm font-semibold">รายคน</h4>
         <PersonList people={teamPeople} onOpen={onOpenPerson} />
       </>
