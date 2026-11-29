@@ -118,7 +118,7 @@ export function HeroCard({
           ) : head.asked > head.submitted ? (
             <b className="text-lg whitespace-nowrap tabular-nums md:text-xl">ค้าง {head.asked - head.submitted} ใบ</b>
           ) : (
-            <b className="text-lg whitespace-nowrap text-success tabular-nums md:text-xl">✓ ครบ {head.asked}</b>
+            <b className="text-base whitespace-nowrap text-success tabular-nums md:text-xl">✓ ครบ {head.asked}</b>
           )}
         </div>
       </div>

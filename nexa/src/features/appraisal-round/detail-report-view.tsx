@@ -79,32 +79,31 @@ export function DetailReportView() {
 
   return (
     <div className="space-y-4">
-      <ReportFilterBar
-        rounds={data.rounds}
-        roundId={data.roundId}
-        onRound={(id) => {
-          setRoundId(id);
-          setPick(null);
-        }}
-        departments={departments}
-        dept={dept}
-        onDept={setDept}
-        search={search}
-        onSearch={setSearch}
-        filterable={filterable}
-        shown={filtered.length}
-        total={data.people.length}
-        onExport={() => setExporting(true)}
-      />
-      <p className="text-sm text-muted-foreground print:hidden">เห็นได้เฉพาะ HR · ตัวเลขเป็นคะแนนที่คำนวณไว้แล้ว ไม่เปลี่ยนคะแนนของใคร</p>
       <ExportDialog data={data} open={exporting} onOpenChange={setExporting} />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="gap-3">
-        <TabsList variant="line" className="w-fit max-w-full justify-start overflow-x-auto [scrollbar-width:none] print:hidden [&::-webkit-scrollbar]:hidden">
+        <TabsList variant="line" className="w-full max-w-full justify-start overflow-x-auto border-b border-border [scrollbar-width:none] print:hidden [&::-webkit-scrollbar]:hidden">
           <TabsTrigger value="overview">ภาพรวม</TabsTrigger>
           <TabsTrigger value="teams">ทีม</TabsTrigger>
           <TabsTrigger value="people">รายคน</TabsTrigger>
         </TabsList>
+        <ReportFilterBar
+          rounds={data.rounds}
+          roundId={data.roundId}
+          onRound={(id) => {
+            setRoundId(id);
+            setPick(null);
+          }}
+          departments={departments}
+          dept={dept}
+          onDept={setDept}
+          search={search}
+          onSearch={setSearch}
+          showPeople={filterable}
+          shown={filtered.length}
+          total={data.people.length}
+          onExport={() => setExporting(true)}
+        />
         <TabsContent value="overview">
           <ExecTab key={data.roundId} data={data} section="overview" onOpenPerson={open} />
         </TabsContent>
@@ -137,6 +136,7 @@ export function DetailReportView() {
           </div>
         </TabsContent>
       </Tabs>
+      <p className="text-xs text-muted-foreground print:hidden">เห็นได้เฉพาะ HR · ตัวเลขเป็นคะแนนที่คำนวณไว้แล้ว ไม่เปลี่ยนคะแนนของใคร · ผู้ถูกประเมิน {data.people.length} คน ไม่รวมคนที่ออกจากระบบแล้ว</p>
       <PersonSheet data={data} pick={pick} onClose={() => setPick(null)} />
     </div>
   );
