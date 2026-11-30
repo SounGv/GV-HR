@@ -60,11 +60,13 @@ export function HeroCard({
   head,
   teamsToLook,
   onOpen,
+  group = "ทั้งบริษัท",
 }: {
   data: DetailOverview;
   head: ExecHeadline;
   teamsToLook: number;
   onOpen: (kind: "low" | "full" | "attn") => void;
+  group?: string;
 }) {
   const tone = head.avg === null ? null : bandOf(head.avg);
   // A box that opens a list has a border, a hover and an arrow; a box that only shows a number is flat, so nobody presses it for nothing.
@@ -75,7 +77,7 @@ export function HeroCard({
     <Card className="gap-3 p-4 md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className={CARD_TITLE}>คะแนนเฉลี่ยทั้งบริษัท</h3>
+          <h3 className={CARD_TITLE}>คะแนนเฉลี่ย{group}</h3>
           <p className={CARD_NOTE}>{data.roundName || "รอบนี้"}</p>
         </div>
         {tone && <ZoneChip tone={tone} />}

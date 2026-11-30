@@ -15,10 +15,10 @@ import { bandOf, MIN_TEAM_SIZE, type BandTone } from "./exec-summary-rules";
 
 type Scope = { kind: "co" } | { kind: "team"; id: string } | { kind: "person"; id: string };
 
-const COMPANY_LINE = (values: (number | null)[]): TrendSeries => ({ key: "co", name: "เฉลี่ยทั้งบริษัท", values, color: "var(--trend-ref)", dash: "6 4" });
+const COMPANY_LINE = (values: (number | null)[], group: string): TrendSeries => ({ key: "co", name: `เฉลี่ย${group}`, values, color: "var(--trend-ref)", dash: "6 4" });
 
 /** One control: whose scores the chart shows, found by typing a team or a nickname (teams of fewer than 3 people show no team score). */
-function ScopePicker({ data, scope, onChange }: { data: DetailOverview; scope: Scope; onChange: (s: Scope) => void }) {
+function ScopePicker({ data, scope, onChange, group }: { data: DetailOverview; scope: Scope; onChange: (s: Scope) => void; group: string }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const teams = useMemo(() => data.teams.filter((t) => t.count >= MIN_TEAM_SIZE && data.history.teams.some((h) => h.department === t.department)), [data]);
@@ -27,7 +27,7 @@ function ScopePicker({ data, scope, onChange }: { data: DetailOverview; scope: S
   const shownTeams = teams.filter((t) => hit(t.department));
   const shownPeople = data.people.filter((p) => hit(p.name) || hit(p.department) || hit(p.code));
   const label =
-    scope.kind === "co" ? "ทั้งบริษัท" : scope.kind === "team" ? scope.id : (() => {
+    scope.kind === "co" ? group : scope.kind === "team" ? scope.id : (() => {
       const p = data.people.find((x) => x.employeeId === scope.id);
       return p ? `${p.name} · ${p.department}` : "เลือก";
     })();
@@ -66,7 +66,7 @@ function ScopePicker({ data, scope, onChange }: { data: DetailOverview; scope: S
           />
         </div>
         <div role="listbox" aria-label="ดูคะแนนของ" className="max-h-80 overflow-y-auto overscroll-contain p-1.5">
-          {hit("ทั้งบริษัท") && <Row on={scope.kind === "co"} onClick={() => pick({ kind: "co" })} title="ทั้งบริษัท" sub={`${data.people.length} คน`} />}
+          {hit(group) && <Row on={scope.kind === "co"} onClick={() => pick({ kind: "co" })} title={group} sub={`${data.people.length} คน`} />}
           {shownTeams.length > 0 && <p className="px-2.5 pt-2 pb-0.5 text-xs font-semibold text-muted-foreground">ทีม</p>}
           {shownTeams.map((t) => (
             <Row key={t.department} on={scope.kind === "team" && scope.id === t.department} onClick={() => pick({ kind: "team", id: t.department })} title={t.department} sub={`${t.count} คน`} />
@@ -75,7 +75,7 @@ function ScopePicker({ data, scope, onChange }: { data: DetailOverview; scope: S
           {shownPeople.map((p) => (
             <Row key={p.employeeId} on={scope.kind === "person" && scope.id === p.employeeId} onClick={() => pick({ kind: "person", id: p.employeeId })} title={p.name} sub={p.department} />
           ))}
-          {!hit("ทั้งบริษัท") && shownTeams.length === 0 && shownPeople.length === 0 && <p className="px-3 py-4 text-center text-sm text-muted-foreground">ไม่พบที่ค้นหา</p>}
+          {!hit(group) && shownTeams.length === 0 && shownPeople.length === 0 && <p className="px-3 py-4 text-center text-sm text-muted-foreground">ไม่พบที่ค้นหา</p>}
         </div>
       </PopoverContent>
     </Popover>
@@ -108,8 +108,8 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
             const narrow = W < 560;
             const L = 34;
             const R = narrow ? 8 : 20;
-            const T = 12;
-            const PH = narrow ? 150 : 170;
+            const T = 26;
+            const PH = narrow ? 180 : 240;
             const iw = W - L - R;
             const cw = iw / n;
             const x = (i: number) => L + cw * (i + 0.5);
@@ -119,8 +119,9 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
             const y = (v: number) => T + PH * (1 - v / max);
             const ticks: number[] = [];
             for (let v = 0; v <= max; v += step) ticks.push(v);
-            const bw = narrow ? 7 : 9;
+            // Columns as wide as the month's space allows (a third of it for the three), between 12 and 40px, with a 3px gap.
             const gap = 3;
+            const bw = Math.max(narrow ? 10 : 12, Math.min(40, (cw * 0.5 - 2 * gap) / 3));
             return (
               <svg viewBox={`0 0 ${W} ${T + PH + 30}`} width={W} height={T + PH + 30} role="img" aria-label={`จำนวนคนตามระดับคะแนนรายเดือน ${scopeName}`} className="block max-w-full">
                 {ticks.map((v) => (
@@ -140,7 +141,14 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
                         if (!c) return null;
                         const top2 = y(c);
                         const xx = x0 + k * (bw + gap);
-                        return <path key={b} d={`M${xx},${y(0)}V${top2 + 2}Q${xx},${top2} ${xx + 2},${top2}H${xx + bw - 2}Q${xx + bw},${top2} ${xx + bw},${top2 + 2}V${y(0)}Z`} fill={BAND_COLOR[b]} />;
+                        return (
+                          <g key={b}>
+                            <path d={`M${xx},${y(0)}V${top2 + 3}Q${xx},${top2} ${xx + 3},${top2}H${xx + bw - 3}Q${xx + bw},${top2} ${xx + bw},${top2 + 3}V${y(0)}Z`} fill={BAND_COLOR[b]} />
+                            <text x={xx + bw / 2} y={top2 - 6} textAnchor="middle" fontSize={bw >= 18 ? 13 : 11.5} fontWeight={600} fill="var(--foreground)" className="tabular-nums">
+                              {c}
+                            </text>
+                          </g>
+                        );
                       })}
                       <text x={x(i)} y={T + PH + 22} textAnchor="middle" fontSize={14} fontWeight={i === n - 1 ? 700 : 400} fill={i === n - 1 ? "var(--foreground)" : "var(--muted-foreground)"}>
                         {narrow ? labels[i]!.replace(/ \d{2}$/, "") : labels[i]}
@@ -198,7 +206,8 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
  * with one searchable control, with the lines it is fairly compared to (a person against their team and the company, a team against
  * the company), and how many people were in each score band each month. Reads the history already cut to the chosen time range.
  */
-export function MonthlyCharts({ data }: { data: DetailOverview }) {
+/** `group` names the whole group the page shows: ทั้งบริษัท, or the departments the filter is set to. */
+export function MonthlyCharts({ data, group = "ทั้งบริษัท" }: { data: DetailOverview; group?: string }) {
   const h = data.history;
   const labels = h.rounds.map((r) => r.label);
   const [scope, setScope] = useState<Scope>({ kind: "co" });
@@ -209,26 +218,28 @@ export function MonthlyCharts({ data }: { data: DetailOverview }) {
 
   let main: TrendSeries;
   let compare: TrendSeries[] = [];
-  let inScope = data.people;
+  // Each month counts everyone scored that month: this round's people and the people the history knows who are not in it.
+  const everyone = [...data.people.map((p) => ({ department: p.department, values: byEmployee.get(p.employeeId) })), ...(h.others ?? [])];
+  let inScope = everyone;
   if (scope.kind === "team") {
     main = { key: "main", name: scope.id, values: teamValues(scope.id), color: "var(--trend-1)" };
-    compare = [COMPANY_LINE(h.company)];
-    inScope = data.people.filter((p) => p.department === scope.id);
+    compare = [COMPANY_LINE(h.company, group)];
+    inScope = everyone.filter((p) => p.department === scope.id);
   } else if (scope.kind === "person") {
     const p = data.people.find((x) => x.employeeId === scope.id);
     main = { key: "main", name: p?.name ?? "คนที่เลือก", values: byEmployee.get(scope.id) ?? labels.map(() => null), color: "var(--trend-1)" };
     compare = [
       ...(p && big.has(p.department) ? [{ key: "team", name: `เฉลี่ยทีม${p.department.replace(/^แผนก/, "")}`, values: teamValues(p.department), color: "var(--trend-2)" }] : []),
-      COMPANY_LINE(h.company),
+      COMPANY_LINE(h.company, group),
     ];
   } else {
-    main = { key: "main", name: "ทั้งบริษัท", values: h.company, color: "var(--trend-1)" };
+    main = { key: "main", name: group, values: h.company, color: "var(--trend-1)" };
   }
 
   const rows = labels.map((_, i) => {
     const out: Record<BandTone, number> = { good: 0, ok: 0, watch: 0 };
-    for (const p of inScope) {
-      const v = byEmployee.get(p.employeeId)?.[i];
+    for (const p of scope.kind === "person" ? [] : inScope) {
+      const v = p.values?.[i];
       if (v !== null && v !== undefined) out[bandOf(v)]++;
     }
     return out;
@@ -237,8 +248,8 @@ export function MonthlyCharts({ data }: { data: DetailOverview }) {
 
   return (
     <div className="space-y-4">
-      <TrendCard key={scopeKey} title="แนวโน้มคะแนนรายเดือน" labels={labels} main={main} compare={compare} headerRight={<ScopePicker data={data} scope={scope} onChange={setScope} />} />
-      {scope.kind !== "person" && <BandCountsCard labels={labels} rows={rows} scopeName={scope.kind === "co" ? "ทั้งบริษัท" : scope.id} />}
+      <TrendCard key={scopeKey} title="แนวโน้มคะแนนรายเดือน" labels={labels} main={main} compare={compare} headerRight={<ScopePicker data={data} scope={scope} onChange={setScope} group={group} />} />
+      {scope.kind !== "person" && <BandCountsCard labels={labels} rows={rows} scopeName={scope.kind === "co" ? group : scope.id} />}
     </div>
   );
 }

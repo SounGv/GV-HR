@@ -42,7 +42,21 @@ type Sheeted =
   | { kind: "attn" }
   | { kind: "team"; department: string };
 
-export function ExecTab({ data, trendData, section, onOpenPerson }: { data: DetailOverview; /** The same report with the history cut to the chosen time range, for the month-by-month chart. */ trendData: DetailOverview; section: "overview" | "teams"; onOpenPerson: (participantId: string) => void }) {
+export function ExecTab({
+  data,
+  trendData,
+  section,
+  onOpenPerson,
+  group = "ทั้งบริษัท",
+}: {
+  data: DetailOverview;
+  /** The same report with the history cut to the chosen time range, for the month-by-month chart. */
+  trendData: DetailOverview;
+  section: "overview" | "teams";
+  onOpenPerson: (participantId: string) => void;
+  /** What the whole group is called: ทั้งบริษัท, or the departments the filter is set to. */
+  group?: string;
+}) {
   const [view, setView] = useState<Sheeted | null>(null);
   const [teamMode, setTeamMode] = useState<"rows" | "cols">("rows");
   const h = data.history;
@@ -63,10 +77,10 @@ export function ExecTab({ data, trendData, section, onOpenPerson }: { data: Deta
     <div className="space-y-4">
       {section === "overview" && (
         <>
-          <HeroCard data={data} head={head} teamsToLook={attn.length} onOpen={(kind) => setView({ kind })} />
+          <HeroCard data={data} head={head} teamsToLook={attn.length} onOpen={(kind) => setView({ kind })} group={group} />
           <DistributionGrouped data={data} />
           <HealthCard data={data} />
-          <MonthlyCharts data={trendData} />
+          <MonthlyCharts data={trendData} group={group} />
         </>
       )}
 

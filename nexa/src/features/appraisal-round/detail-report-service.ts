@@ -176,15 +176,35 @@ export async function getDetailOverview(companyId: string, roundId?: string | nu
         prev,
         delta: deltaOf(s.score, prev),
         raters: perPerson.get(s.participantId)?.raters ?? 0,
+        sheetsAsked: 0,
+        sheetsIn: 0,
         sections: sectionNames.map((n) => perPerson.get(s.participantId)?.sections.get(n) ?? null),
         comment: perPerson.get(s.participantId)?.comment ?? "",
       };
     })
     .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, "th"));
 
-  // Every rater of everyone in the round, by status (the question "is the picture complete").
-  const byStatus = await prisma.appraisalAssignment.groupBy({ by: ["status"], where: { participant: { roundId: round.id, employee: { deletedAt: null } } }, _count: { _all: true } });
-  const progress = { submitted: byStatus.find((x) => x.status === "SUBMITTED")?._count._all ?? 0, total: byStatus.reduce((s, x) => s + x._count._all, 0) };
+  // Every rater of everyone in the round, by person and status (the question "is the picture complete"); kept per person so the page
+  // can count sheets for the departments it is filtered to.
+  const byStatus = await prisma.appraisalAssignment.groupBy({ by: ["participantId", "status"], where: { participant: { roundId: round.id, employee: { deletedAt: null } } }, _count: { _all: true } });
+  const progress = { submitted: 0, total: 0 };
+  const sheetsOf = new Map<string, { asked: number; submitted: number }>();
+  for (const x of byStatus) {
+    const n = x._count._all;
+    const cur = sheetsOf.get(x.participantId) ?? { asked: 0, submitted: 0 };
+    cur.asked += n;
+    progress.total += n;
+    if (x.status === "SUBMITTED") {
+      cur.submitted += n;
+      progress.submitted += n;
+    }
+    sheetsOf.set(x.participantId, cur);
+  }
+  for (const p of people) {
+    const s = sheetsOf.get(p.participantId);
+    p.sheetsAsked = s?.asked ?? 0;
+    p.sheetsIn = s?.submitted ?? 0;
+  }
 
   const departments = [...new Set(mine.map((s) => s.department))];
   const teams: DetailTeam[] = departments

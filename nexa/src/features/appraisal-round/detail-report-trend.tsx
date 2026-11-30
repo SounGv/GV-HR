@@ -76,7 +76,7 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
           const L = 38;
           const R = narrow ? 14 : 112;
           const T = 14;
-          const PH = narrow ? 190 : 230;
+          const PH = narrow ? 200 : 260;
           const G = narrow ? 48 : 52;
           const BH = narrow ? 80 : 92;
           const iw = W - L - R;
@@ -181,9 +181,11 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
                   );
                 const up = d >= 0;
                 const h = Math.max(2, (Math.abs(d) / mx) * (BH / 2 - 14));
+                // As wide as about a sixth of the month's space, 12 to 32px, so a few months do not leave hairlines in a wide card.
+                const bw = Math.max(12, Math.min(32, cw / 6));
                 return (
                   <g key={i}>
-                    <rect x={x(i) - 6} y={up ? base - h : base} width={12} height={h} rx={2.5} fill={up ? UP : DOWN} />
+                    <rect x={x(i) - bw / 2} y={up ? base - h : base} width={bw} height={h} rx={3} fill={up ? UP : DOWN} />
                     <text x={x(i)} y={up ? base - h - 6 : base + h + 17} textAnchor="middle" fontSize={13.5} fill={MUTED} className="tabular-nums">
                       {signed(d)}
                     </text>

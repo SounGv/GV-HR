@@ -20,6 +20,7 @@ import { CARD_TITLE, Segmented } from "./detail-report-svg";
 import { ExecTab } from "./detail-report-exec";
 import { TrendCard } from "./detail-report-trend";
 import { ExportDialog } from "./detail-report-export";
+import { scopeName, scopeToDepartments } from "./detail-report-scope";
 import { ReportFilterBar } from "./detail-report-filters";
 import { monthKeyOf, pickRoundForRange, sliceHistory } from "./detail-report-rules";
 
@@ -64,7 +65,7 @@ export function DetailReportView() {
   const [rangeStart, setRangeStart] = useState<number | null>(null);
   const data = q.data?.data;
 
-  // The search and department filter of the three person tables (the chart page and the team table are never filtered).
+  // The search and department filter of the person tables; the department filter also narrows the overview and team tabs (below).
   const filtered = useMemo(() => {
     const s = search.trim().toLowerCase();
     const chosen = new Set(depts);
@@ -78,7 +79,6 @@ export function DetailReportView() {
 
   /** A person opens in a side panel, on whichever tab they were clicked. */
   const open = (id: string) => setPick(id);
-  const filterable = tab === "people";
   // The time range: its last month picks the round whose scores the page shows (the score card, the spread, the people lists); its
   // first month cuts the month-by-month parts (the chart, the by-month table, the export). The change against the round before still
   // reads the whole history.
@@ -90,6 +90,10 @@ export function DetailReportView() {
   const fromIndex = Math.max(0, firstIn);
   const startKey = historyKeys[fromIndex] ?? endKey;
   const scoped: DetailOverview = fromIndex > 0 ? { ...data, history: sliceHistory(data.history, fromIndex) } : data;
+  // The overview and team tabs narrowed to the departments picked (everything as it is when none is picked).
+  const byDept = scopeToDepartments(data, depts);
+  const byDeptScoped: DetailOverview = fromIndex > 0 ? { ...byDept, history: sliceHistory(byDept.history, fromIndex) } : byDept;
+  const group = scopeName(depts) ?? "ทั้งบริษัท";
   const deptCounts = new Map<string, number>();
   for (const p of data.people) deptCounts.set(p.department, (deptCounts.get(p.department) ?? 0) + 1);
   const departments = [...deptCounts.entries()].sort((a, b) => a[0].localeCompare(b[0], "th")).map(([d, c]) => ({ value: d, label: d, count: c }));
@@ -98,12 +102,15 @@ export function DetailReportView() {
     <div className="space-y-4">
       <ExportDialog key={`${data.roundId}-${fromIndex}`} data={scoped} open={exporting} onOpenChange={setExporting} />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="gap-3">
-        <TabsList variant="line" className="w-full max-w-full justify-start overflow-x-auto border-b border-border [scrollbar-width:none] print:hidden [&::-webkit-scrollbar]:hidden">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="gap-4">
+        {/* One white bar with the tabs and the filters under them (mock-report-filters-v5.html). */}
+        <div className="rounded-lg border border-border bg-card print:hidden">
+        <TabsList variant="line" className="w-full max-w-full justify-start overflow-x-auto border-b border-border px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <TabsTrigger value="overview" className="flex-none px-5 text-base">ภาพรวม</TabsTrigger>
           <TabsTrigger value="teams" className="flex-none px-5 text-base">ทีม</TabsTrigger>
           <TabsTrigger value="people" className="flex-none px-5 text-base">รายคน</TabsTrigger>
         </TabsList>
+        <div className="px-4 pt-3 pb-3.5">
         <ReportFilterBar
           calendar={{
             available: roundKeys.flatMap((r) => (r.key === null ? [] : [r.key])),
@@ -122,8 +129,8 @@ export function DetailReportView() {
           onDepts={setDepts}
           search={search}
           onSearch={setSearch}
-          showPeople={filterable}
-          shown={filtered.length}
+          showSearch={tab === "people"}
+          shown={tab === "people" ? filtered.length : byDept.people.length}
           total={data.people.length}
           onExport={() => setExporting(true)}
           extra={
@@ -132,16 +139,18 @@ export function DetailReportView() {
             </Link>
           }
         />
+        </div>
+        </div>
         <TabsContent value="overview">
-          <ExecTab key={data.roundId} data={data} trendData={scoped} section="overview" onOpenPerson={open} />
+          <ExecTab key={data.roundId} data={byDept} trendData={byDeptScoped} section="overview" onOpenPerson={open} group={group} />
         </TabsContent>
         <TabsContent value="teams">
           <div className="space-y-4">
-            <ExecTab key={data.roundId} data={data} trendData={scoped} section="teams" onOpenPerson={open} />
+            <ExecTab key={data.roundId} data={byDept} trendData={byDeptScoped} section="teams" onOpenPerson={open} group={group} />
             <details className="rounded-sm border border-border bg-card p-3">
               <summary className="min-h-11 cursor-pointer text-sm font-medium md:min-h-0">ดูเป็นตาราง (เฉลี่ย ต่ำสุด สูงสุด เทียบบริษัท) และส่งออก</summary>
               <div className="mt-3">
-                <TeamTab data={data} />
+                <TeamTab data={byDept} />
               </div>
             </details>
           </div>

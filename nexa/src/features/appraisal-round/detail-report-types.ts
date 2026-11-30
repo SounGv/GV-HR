@@ -29,6 +29,9 @@ export interface DetailPerson {
   delta: number | null;
   /** How many raters' sheets were submitted for this person in the round. */
   raters: number;
+  /** Answer sheets asked for this person in the round (all raters) and how many of them were submitted. */
+  sheetsAsked: number;
+  sheetsIn: number;
   /** Mean percent per section, in the order of `DetailOverview.sectionNames`; null where the person's form has no such section. */
   sections: (number | null)[];
   /** What the raters wrote (typed answers and imported comments), joined, for the sheet-style table. */

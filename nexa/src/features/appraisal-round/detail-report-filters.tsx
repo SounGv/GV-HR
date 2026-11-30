@@ -19,10 +19,10 @@ function Field({ title, className, children }: { title: string; className?: stri
 }
 
 /**
- * The filters under the tabs of the detailed report (mock-report-filters-v5.html), one light row: the time range on a year calendar,
- * and on the by-person tab the departments as a searchable tick list and a name search, with the export button at the end. The scores
- * on the page are read from the round about the last month of the range. Chosen departments show as chips that can be removed one
- * by one. Hidden when printing.
+ * The filters under the tabs of the detailed report (mock-report-filters-v5.html), one row in the white bar with the tabs: the time
+ * range on a year calendar and the departments as a searchable tick list on every tab, and a name search on the by-person tab, with
+ * the export button at the end. The scores on the page are read from the round about the last month of the range. Chosen departments
+ * show as chips that can be removed one by one. Hidden when printing.
  */
 export function ReportFilterBar({
   calendar,
@@ -31,7 +31,7 @@ export function ReportFilterBar({
   onDepts,
   search,
   onSearch,
-  showPeople,
+  showSearch,
   shown,
   total,
   onExport,
@@ -44,26 +44,26 @@ export function ReportFilterBar({
   onDepts: (next: string[]) => void;
   search: string;
   onSearch: (s: string) => void;
-  /** True on the tab where the department and name filters apply. */
-  showPeople: boolean;
+  /** True on the tab where the name search applies (by person). */
+  showSearch: boolean;
   shown: number;
   total: number;
   onExport: () => void;
   /** Links shown just before the export button (9 Box Grid). */
   extra?: React.ReactNode;
 }) {
-  const active = depts.length > 0 || search.trim() !== "";
+  const active = depts.length > 0 || (showSearch && search.trim() !== "");
   return (
     <div className="space-y-1.5 print:hidden">
       <div role="search" aria-label="ตัวกรองรายงาน" className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <Field title="ช่วงเวลา" className="min-w-40 flex-1 sm:flex-none">
           <MonthRangePicker available={calendar.available} value={calendar.value} onApply={calendar.onApply} />
         </Field>
-        {showPeople && (
+        <Field title="แผนก" className="min-w-32 flex-1 sm:flex-none">
+          <CheckListPicker name="แผนก" options={departments} selected={depts} onApply={onDepts} />
+        </Field>
+        {showSearch && (
           <>
-            <Field title="แผนก" className="min-w-32 flex-1 sm:flex-none">
-              <CheckListPicker name="แผนก" options={departments} selected={depts} onApply={onDepts} />
-            </Field>
             <Field title="ค้นหาคน" className="min-w-32 flex-1 sm:max-w-64">
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -77,7 +77,7 @@ export function ReportFilterBar({
           <FileDown className="size-4" /> ส่งออก
         </Button>
       </div>
-      {showPeople && active && (
+      {active && (
         <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground" aria-live="polite">
           {depts.slice(0, 4).map((d) => (
             <span key={d} className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/40 bg-primary/10 pr-1 pl-3 text-xs text-foreground">
