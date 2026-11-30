@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 
 import { Delta, fmt } from "./detail-report-tables";
 import { bandOf, type BandTone, type ExecHeadline } from "./exec-summary-rules";
+import { roundHealth } from "./detail-report-rules";
 import { toneFill } from "./detail-report-svg";
 import type { DetailOverview } from "./detail-report-types";
 
@@ -123,6 +124,38 @@ export function HeroCard({
         </div>
       </div>
       {head.full > 0 && head.fullPct >= 50 && <p className="text-sm text-warning">ครึ่งหนึ่งขึ้นไปของผู้ถูกประเมินได้เต็ม 100 อาจให้คะแนนง่ายเกินไป ลองดูรายคนก่อนสรุป</p>}
+    </Card>
+  );
+}
+
+/**
+ * A few plain numbers on how well the round was run, so HR can tell a round with thin or rushed ratings from one with solid ones:
+ * sheets in, raters per person, people with a single rater, how many people got a written comment, and how many sit at 100.
+ * The same rows as the rest of the report; nothing is recalculated.
+ */
+export function HealthCard({ data }: { data: DetailOverview }) {
+  const h = roundHealth(data.people, data.progress);
+  const Stat = ({ label, value, note, warn }: { label: string; value: string; note?: string; warn?: boolean }) => (
+    <div className="rounded-lg border border-border px-3 py-2">
+      <span className="block text-xs text-muted-foreground">{label}</span>
+      <b className={cn("block text-xl leading-snug tabular-nums", warn && "text-warning")}>{warn && <span aria-hidden="true">! </span>}{value}</b>
+      {note && <span className="block text-xs text-muted-foreground">{note}</span>}
+    </div>
+  );
+  return (
+    <Card className="gap-3 p-4 md:p-5 print:hidden">
+      <div>
+        <h3 className="text-base font-semibold">รอบนี้ทำได้ดีแค่ไหน</h3>
+        <p className="text-xs text-muted-foreground">ดูว่าคะแนนมาจากใบประเมินที่ครบและหลายมุมมองแค่ไหน</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+        <Stat label="ส่งใบประเมินแล้ว" value={data.progress.total > 0 ? `${h.submittedPct}%` : "-"} note={data.progress.total > 0 ? `${data.progress.submitted} จาก ${data.progress.total} ใบ` : "ไม่มีข้อมูลจำนวนใบ"} warn={data.progress.total > 0 && h.submittedPct < 100} />
+        <Stat label="ผู้ประเมินเฉลี่ยต่อคน" value={h.avgRaters === null ? "-" : `${fmt(h.avgRaters)} คน`} note="ยิ่งหลายมุมมอง คะแนนยิ่งเชื่อถือได้" />
+        <Stat label="มีผู้ประเมินคนเดียว" value={`${h.oneRater} คน`} note={h.oneRater > 0 ? "ยังไม่มีมุมมองที่สอง" : undefined} warn={h.oneRater > 0} />
+        <Stat label="มีความเห็นเขียนไว้" value={`${h.commentPct}%`} note="ของผู้ถูกประเมิน" />
+        <Stat label="ได้เต็ม 100" value={`${h.atTopPct}%`} note={h.atTopPct >= 50 ? "อาจให้คะแนนง่ายเกินไป" : "ของผู้ถูกประเมิน"} warn={h.atTopPct >= 50} />
+      </div>
+      {h.noSheets > 0 && <p className="text-xs text-muted-foreground">{h.noSheets} คนเป็นคะแนนที่นำเข้าจากระบบเดิม ไม่มีใบประเมินในระบบ จึงไม่นับในตัวเลขผู้ประเมิน</p>}
     </Card>
   );
 }

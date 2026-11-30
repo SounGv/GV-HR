@@ -21,6 +21,7 @@ import { ExecTab } from "./detail-report-exec";
 import { TrendCard } from "./detail-report-trend";
 import { ExportDialog } from "./detail-report-export";
 import { ReportFilterBar } from "./detail-report-filters";
+import { presetFrom, sliceHistory, type RangePreset } from "./detail-report-rules";
 
 const dateTh = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(new Date(iso)) : "-";
@@ -59,6 +60,8 @@ export function DetailReportView() {
   const [search, setSearch] = useState("");
   const [dept, setDept] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [fromId, setFromId] = useState<string | null>(null);
+  const [preset, setPreset] = useState<RangePreset | null>("all");
   const data = q.data?.data;
 
   // The search and department filter of the three person tables (the chart page and the team table are never filtered).
@@ -75,11 +78,16 @@ export function DetailReportView() {
   /** A person opens in a side panel, on whichever tab they were clicked. */
   const open = (id: string) => setPick(id);
   const filterable = tab === "people";
+  // The time range cuts the month-by-month parts (the chart, the by-month table, the export); the score card, the spread and the people
+  // lists stay on the round chosen as "ถึง", and the change against the round before it still reads the whole history.
+  const roundCount = data.history.rounds.length;
+  const fromIndex = fromId ? Math.max(0, data.history.rounds.findIndex((r) => r.id === fromId)) : presetFrom(roundCount, preset ?? "all");
+  const scoped: DetailOverview = fromIndex > 0 ? { ...data, history: sliceHistory(data.history, fromIndex) } : data;
   const departments = [...new Set(data.people.map((p) => p.department))].sort((a, b) => a.localeCompare(b, "th"));
 
   return (
     <div className="space-y-4">
-      <ExportDialog data={data} open={exporting} onOpenChange={setExporting} />
+      <ExportDialog key={`${data.roundId}-${fromIndex}`} data={scoped} open={exporting} onOpenChange={setExporting} />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="gap-3">
         <TabsList variant="line" className="w-full max-w-full justify-start overflow-x-auto border-b border-border [scrollbar-width:none] print:hidden [&::-webkit-scrollbar]:hidden">
@@ -94,6 +102,19 @@ export function DetailReportView() {
             setRoundId(id);
             setPick(null);
           }}
+          range={{
+            options: data.history.rounds.map((r) => ({ value: r.id, label: r.label })),
+            fromValue: data.history.rounds[fromIndex]?.id ?? "",
+            onFrom: (id) => {
+              setFromId(id);
+              setPreset(null);
+            },
+            preset: fromId ? null : preset,
+            onPreset: (p) => {
+              setPreset(p);
+              setFromId(null);
+            },
+          }}
           departments={departments}
           dept={dept}
           onDept={setDept}
@@ -105,11 +126,11 @@ export function DetailReportView() {
           onExport={() => setExporting(true)}
         />
         <TabsContent value="overview">
-          <ExecTab key={data.roundId} data={data} section="overview" onOpenPerson={open} />
+          <ExecTab key={data.roundId} data={data} trendData={scoped} section="overview" onOpenPerson={open} />
         </TabsContent>
         <TabsContent value="teams">
           <div className="space-y-4">
-            <ExecTab key={data.roundId} data={data} section="teams" onOpenPerson={open} />
+            <ExecTab key={data.roundId} data={data} trendData={scoped} section="teams" onOpenPerson={open} />
             <details className="rounded-sm border border-border bg-card p-3">
               <summary className="min-h-11 cursor-pointer text-sm font-medium md:min-h-0">ดูเป็นตาราง (เฉลี่ย ต่ำสุด สูงสุด เทียบบริษัท) และส่งออก</summary>
               <div className="mt-3">
@@ -131,7 +152,7 @@ export function DetailReportView() {
               ]}
             />
             {peopleView === "table" && <PeopleTab data={data} people={filtered} onOpen={open} />}
-            {peopleView === "months" && <MonthsTab data={data} people={filtered} onOpen={open} />}
+            {peopleView === "months" && <MonthsTab data={scoped} people={filtered} onOpen={open} />}
             {peopleView === "sections" && <SectionsTab data={data} people={filtered} onOpen={open} />}
           </div>
         </TabsContent>

@@ -5,6 +5,63 @@
 
 export const r1 = (n: number) => Math.round(n * 10) / 10;
 
+/** The shape of the report history that a time range cuts: everything in it runs oldest to newest, one entry per round. */
+interface RangedHistory {
+  rounds: unknown[];
+  company: unknown[];
+  teams: { values: unknown[] }[];
+  people: { values: unknown[] }[];
+}
+
+/** The history from round `from` (an index, oldest is 0) to the newest; rounds before it are dropped from every series. */
+export function sliceHistory<H extends RangedHistory>(h: H, from: number): H {
+  const at = Math.min(Math.max(0, Math.floor(from)), Math.max(0, h.rounds.length - 1));
+  return {
+    ...h,
+    rounds: h.rounds.slice(at),
+    company: h.company.slice(at),
+    teams: h.teams.map((t) => ({ ...t, values: t.values.slice(at) })),
+    people: h.people.map((p) => ({ ...p, values: p.values.slice(at) })),
+  };
+}
+
+export type RangePreset = "3" | "6" | "all";
+
+/** The index a quick range starts at: the last 3 rounds, the last 6, or all of them. */
+export function presetFrom(roundCount: number, preset: RangePreset): number {
+  if (preset === "all") return 0;
+  return Math.max(0, roundCount - Number(preset));
+}
+
+export interface RoundHealth {
+  /** Sheets submitted out of asked, as a percent (0 when none were asked). */
+  submittedPct: number;
+  /** Mean raters per person among people who have sheets in the system; null when nobody has. */
+  avgRaters: number | null;
+  /** People rated by exactly one person, who therefore have no second view. */
+  oneRater: number;
+  /** People with no sheet in the system (scores imported from the old system). */
+  noSheets: number;
+  /** Share of people whose raters wrote something, as a percent. */
+  commentPct: number;
+  /** Share of people at 100, as a percent. */
+  atTopPct: number;
+}
+
+/** A few plain numbers on how well the round was run, from the same rows as the report. Display only. */
+export function roundHealth(people: readonly { raters: number; comment: string; total: number }[], progress: { submitted: number; total: number }): RoundHealth {
+  const withSheets = people.filter((p) => p.raters > 0);
+  const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0);
+  return {
+    submittedPct: pct(progress.submitted, progress.total),
+    avgRaters: withSheets.length === 0 ? null : r1(withSheets.reduce((s, p) => s + p.raters, 0) / withSheets.length),
+    oneRater: withSheets.filter((p) => p.raters === 1).length,
+    noSheets: people.length - withSheets.length,
+    commentPct: pct(people.filter((p) => p.comment.trim() !== "").length, people.length),
+    atTopPct: pct(people.filter((p) => p.total >= 100).length, people.length),
+  };
+}
+
 /** Plain mean rounded to one decimal, or null for an empty list. */
 export function meanOf(values: readonly number[]): number | null {
   return values.length === 0 ? null : r1(values.reduce((s, v) => s + v, 0) / values.length);

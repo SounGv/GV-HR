@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useCandidates } from "./hooks";
+import { crowdedPeople, PEER_COMFORT, peerLoads } from "./peer-load-rules";
 import { addPair, type RaterPairOverrides } from "./rules";
 import type { Candidate, RoundDetail } from "./types";
 
@@ -71,6 +72,10 @@ export function CrossTeamDialog({
     return { pairs, already, outside };
   }, [rateeSel, raterSel, mutual, inRound, existing]);
 
+  // People who would end up with more peer raters than is comfortable: a warning, never a block (the limit is HR's to decide).
+  const crowded = useMemo(() => crowdedPeople(peerLoads(existing, plan.pairs)), [existing, plan.pairs]);
+  const nameOf = useMemo(() => new Map(cands.map((c) => [c.id, c.name])), [cands]);
+
   async function add() {
     let next = ov;
     for (const p of plan.pairs) next = addPair(next, { participantId: p.participantId, raterId: p.raterId, raterType: "PEER" });
@@ -103,6 +108,13 @@ export function CrossTeamDialog({
           {plan.already > 0 && ` · มีอยู่แล้ว ${plan.already} คู่`}
           {plan.outside > 0 && ` · ข้าม ${plan.outside} คู่ (ผู้ถูกประเมินไม่ได้อยู่ในรอบนี้)`}
         </p>
+        {crowded.length > 0 && (
+          <p className="border-warning/40 bg-warning/10 rounded-lg border px-3.5 py-2.5 text-sm" role="status">
+            <b>! มี {crowded.length} คนที่จะมีผู้ประเมินเพื่อนมากกว่า {PEER_COMFORT} คน</b> (แนะนำ 2 ถึง {PEER_COMFORT} คนต่อคน เพื่อไม่ให้ผู้ประเมินเหนื่อยและความเห็นไม่เจือจาง):{" "}
+            {crowded.slice(0, 5).map((c) => `${nameOf.get(c.id) ?? "ไม่ทราบชื่อ"} ${c.peers} คน`).join(", ")}
+            {crowded.length > 5 && ` และอีก ${crowded.length - 5} คน`} · เพิ่มได้ตามปกติ ถ้าตั้งใจ
+          </p>
+        )}
         <DialogFooter className="sticky bottom-0 z-10 bg-muted">
           <Button variant="outline" className="h-11 md:h-10" onClick={onClose}>
             ปิด

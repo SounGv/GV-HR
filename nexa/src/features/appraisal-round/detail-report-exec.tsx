@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { Dumbbell } from "./detail-report-dumbbell";
 import { MonthlyCharts } from "./detail-report-monthly";
-import { DistributionGrouped, HeroCard } from "./detail-report-overview";
+import { DistributionGrouped, HealthCard, HeroCard } from "./detail-report-overview";
 import { ColumnChart, Segmented, toneFill } from "./detail-report-svg";
 import { Delta, fmt } from "./detail-report-tables";
 import type { DetailOverview, DetailPerson } from "./detail-report-types";
@@ -42,7 +42,7 @@ type Sheeted =
   | { kind: "attn" }
   | { kind: "team"; department: string };
 
-export function ExecTab({ data, section, onOpenPerson }: { data: DetailOverview; section: "overview" | "teams"; onOpenPerson: (participantId: string) => void }) {
+export function ExecTab({ data, trendData, section, onOpenPerson }: { data: DetailOverview; /** The same report with the history cut to the chosen time range, for the month-by-month chart. */ trendData: DetailOverview; section: "overview" | "teams"; onOpenPerson: (participantId: string) => void }) {
   const [view, setView] = useState<Sheeted | null>(null);
   const [teamMode, setTeamMode] = useState<"rows" | "cols">("rows");
   const h = data.history;
@@ -65,7 +65,8 @@ export function ExecTab({ data, section, onOpenPerson }: { data: DetailOverview;
         <>
           <HeroCard data={data} head={head} teamsToLook={attn.length} onOpen={(kind) => setView({ kind })} />
           <DistributionGrouped data={data} />
-          <MonthlyCharts data={data} />
+          <HealthCard data={data} />
+          <MonthlyCharts data={trendData} />
         </>
       )}
 

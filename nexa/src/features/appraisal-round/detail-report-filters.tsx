@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
+import type { RangePreset } from "./detail-report-rules";
 import type { DetailRoundOption } from "./detail-report-types";
 
 /** A control with a small heading above it, so every choice is named without a box around it. */
@@ -30,6 +31,7 @@ export function ReportFilterBar({
   rounds,
   roundId,
   onRound,
+  range,
   departments,
   dept,
   onDept,
@@ -43,6 +45,8 @@ export function ReportFilterBar({
   rounds: DetailRoundOption[];
   roundId: string | null;
   onRound: (id: string) => void;
+  /** The first month shown, among the rounds up to the chosen one, and the quick ranges (null when the range is a hand-picked one). */
+  range: { options: { value: string; label: string }[]; fromValue: string; onFrom: (id: string) => void; preset: RangePreset | null; onPreset: (p: RangePreset) => void };
   departments: string[];
   dept: string;
   onDept: (d: string) => void;
@@ -58,7 +62,23 @@ export function ReportFilterBar({
   return (
     <div className="space-y-1.5 print:hidden">
       <div role="search" aria-label="ตัวกรองรายงาน" className="flex flex-wrap items-end gap-x-3 gap-y-2">
-        <Field title="รอบประเมิน" htmlFor="rf-round" className="min-w-40 flex-1 sm:max-w-sm">
+        {range.options.length > 1 && (
+          <Field title="ช่วงเวลา จาก" htmlFor="rf-from" className="min-w-32 flex-1 sm:max-w-44">
+            <Select value={range.fromValue} onValueChange={(v) => v && range.onFrom(v as string)} items={range.options}>
+              <SelectTrigger id="rf-from" className="h-11 w-full md:h-9" aria-label="เดือนแรกที่ดู">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {range.options.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
+        <Field title={range.options.length > 1 ? "ถึง (รอบที่ดูคะแนน)" : "รอบประเมิน"} htmlFor="rf-round" className="min-w-32 flex-1 sm:min-w-40 sm:max-w-sm">
           <Select value={roundId ?? ""} onValueChange={(v) => v && onRound(v as string)} items={rounds.map((r) => ({ value: r.id, label: r.name }))}>
             <SelectTrigger id="rf-round" className="h-11 w-full md:h-9" aria-label="เลือกรอบ">
               <SelectValue />
@@ -72,6 +92,24 @@ export function ReportFilterBar({
             </SelectContent>
           </Select>
         </Field>
+        {range.options.length > 2 && (
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-semibold text-muted-foreground">ช่วงลัด</span>
+            <div role="group" aria-label="ช่วงลัด" className="inline-flex gap-1">
+              {(["3", "6", "all"] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={range.preset === p}
+                  onClick={() => range.onPreset(p)}
+                  className={cn("min-h-11 rounded-full border px-3 text-sm whitespace-nowrap md:min-h-9", range.preset === p ? "border-primary bg-accent font-semibold" : "border-border bg-card")}
+                >
+                  {p === "all" ? "ทุกเดือน" : `${p} เดือน`}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {showPeople && (
           <>
             <Field title="แผนก" htmlFor="rf-dept" className="min-w-32 flex-1 sm:max-w-56">
