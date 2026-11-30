@@ -36,7 +36,7 @@ function ScopePicker({ data, scope, onChange }: { data: DetailOverview; scope: S
     setQ("");
   };
   const Row = ({ on, onClick, title, sub }: { on: boolean; onClick: () => void; title: string; sub?: string }) => (
-    <button type="button" role="option" aria-selected={on} onClick={onClick} className={cn("flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm md:min-h-10", on ? "bg-accent font-semibold text-foreground" : "hover:bg-muted")}>
+    <button type="button" role="option" aria-selected={on} onClick={onClick} className={cn("flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring md:min-h-10", on ? "bg-accent font-semibold text-foreground" : "hover:bg-muted")}>
       <Check className={cn("size-4 shrink-0", on ? "text-primary" : "invisible")} aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">{title}</span>
       {sub && <span className="shrink-0 text-xs text-muted-foreground">{sub}</span>}
@@ -53,14 +53,18 @@ function ScopePicker({ data, scope, onChange }: { data: DetailOverview; scope: S
         <div className="relative border-b border-border p-2">
           <Search className="pointer-events-none absolute top-1/2 left-4.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
+            type="search"
+            name="report-scope-search"
+            autoComplete="off"
+            spellCheck={false}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="ค้นหาทีมหรือชื่อเล่น"
+            placeholder="ค้นหาทีมหรือชื่อเล่น…"
             aria-label="ค้นหาทีมหรือชื่อเล่น"
-            className="h-11 w-full rounded-md border border-input bg-background pr-3 pl-8 text-base outline-none focus-visible:border-ring md:h-9 md:text-sm"
+            className="h-11 w-full rounded-md border border-input bg-background pr-3 pl-8 text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 md:h-9 md:text-sm"
           />
         </div>
-        <div role="listbox" aria-label="ดูคะแนนของ" className="max-h-80 overflow-y-auto p-1.5">
+        <div role="listbox" aria-label="ดูคะแนนของ" className="max-h-80 overflow-y-auto overscroll-contain p-1.5">
           {hit("ทั้งบริษัท") && <Row on={scope.kind === "co"} onClick={() => pick({ kind: "co" })} title="ทั้งบริษัท" sub={`${data.people.length} คน`} />}
           {shownTeams.length > 0 && <p className="px-2.5 pt-2 pb-0.5 text-xs font-semibold text-muted-foreground">ทีม</p>}
           {shownTeams.map((t) => (
@@ -84,7 +88,7 @@ const BANDS: BandTone[] = ["good", "ok", "watch"];
 /** How many people were ดี, ปกติ and ควรดู each month: three thin columns per month from zero, for the company or one team. */
 function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: Record<BandTone, number>[]; scopeName: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [hover, setHover] = useState<{ i: number; x: number; y: number; w: number } | null>(null);
   const n = labels.length;
   const lastRow = rows[n - 1];
   return (
@@ -149,7 +153,7 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
                         aria-label={`${labels[i]}: ดี ${r.good} คน ปกติ ${r.ok} คน ควรดู ${r.watch} คน`}
                         onPointerMove={(e) => {
                           const b = box.current?.getBoundingClientRect();
-                          if (b) setHover({ i, x: e.clientX - b.left, y: e.clientY - b.top });
+                          if (b) setHover({ i, x: e.clientX - b.left, y: e.clientY - b.top, w: b.width });
                         }}
                         onPointerLeave={() => setHover(null)}
                       />
@@ -163,7 +167,7 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
         {hover && rows[hover.i] && (
           <div
             className="pointer-events-none absolute z-10 min-w-36 rounded-lg border border-border bg-popover px-2.5 py-2 text-xs text-popover-foreground shadow-md"
-            style={{ left: Math.max(0, Math.min(hover.x + 14, (box.current?.clientWidth ?? 300) - 160)), top: Math.max(0, hover.y - 24) }}
+            style={{ left: Math.max(0, Math.min(hover.x + 14, hover.w - 160)), top: Math.max(0, hover.y - 24) }}
           >
             <b className="mb-0.5 block text-sm">{labels[hover.i]}</b>
             {BANDS.map((b) => (

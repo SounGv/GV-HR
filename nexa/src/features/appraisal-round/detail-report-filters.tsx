@@ -67,7 +67,7 @@ export function ReportFilterBar({
             <Field title="ค้นหาคน" className="min-w-32 flex-1 sm:max-w-64">
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input value={search} onChange={(e) => onSearch(e.target.value)} placeholder="ชื่อเล่น รหัส หรือแผนก" aria-label="ค้นหาคน" className="h-11 pl-8 md:h-9" />
+                <Input type="search" name="report-person-search" autoComplete="off" spellCheck={false} value={search} onChange={(e) => onSearch(e.target.value)} placeholder="ชื่อเล่น รหัส หรือแผนก…" aria-label="ค้นหาคน" className="h-11 pl-8 md:h-9" />
               </div>
             </Field>
           </>
@@ -78,11 +78,11 @@ export function ReportFilterBar({
         </Button>
       </div>
       {showPeople && active && (
-        <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground" aria-live="polite">
           {depts.slice(0, 4).map((d) => (
             <span key={d} className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/40 bg-primary/10 pr-1 pl-3 text-xs text-foreground">
               {d}
-              <button type="button" onClick={() => onDepts(depts.filter((x) => x !== d))} className="grid size-7 place-items-center rounded-full hover:bg-primary/15" aria-label={`เอา ${d} ออก`}>
+              <button type="button" onClick={() => onDepts(depts.filter((x) => x !== d))} className="grid size-7 place-items-center rounded-full hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-ring" aria-label={`เอา ${d} ออก`}>
                 <X className="size-3.5" aria-hidden="true" />
               </button>
             </span>

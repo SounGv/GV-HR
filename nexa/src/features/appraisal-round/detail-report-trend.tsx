@@ -61,7 +61,8 @@ export function Triangle({ up, className }: { up: boolean; className?: string })
 
 export function TrendChart({ labels, main, compare = [], label }: { labels: string[]; main: TrendSeries; compare?: TrendSeries[]; label: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
+  // The box width is read in the pointer handler and kept with the hover, so nothing measures the page while rendering.
+  const [hover, setHover] = useState<{ i: number; x: number; y: number; w: number } | null>(null);
   const n = labels.length;
   if (n === 0) return null;
   const steps = stepsOf(main.values);
@@ -202,10 +203,10 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
                   aria-label={`${l}: ${main.name} ${main.values[i] === null ? "ไม่มีคะแนน" : fmt(main.values[i] as number)}${compare.map((c) => `, ${c.name} ${c.values[i] === null ? "ไม่มีคะแนน" : fmt(c.values[i] as number)}`).join("")}`}
                   onPointerMove={(e) => {
                     const b = box.current?.getBoundingClientRect();
-                    if (b) setHover({ i, x: e.clientX - b.left, y: e.clientY - b.top });
+                    if (b) setHover({ i, x: e.clientX - b.left, y: e.clientY - b.top, w: b.width });
                   }}
                   onPointerLeave={() => setHover(null)}
-                  onFocus={() => setHover({ i, x: x(i), y: T + 20 })}
+                  onFocus={() => setHover({ i, x: x(i), y: T + 20, w: W })}
                   onBlur={() => setHover(null)}
                 />
               ))}
@@ -216,7 +217,7 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
       {hover && (
         <div
           className="pointer-events-none absolute z-10 min-w-44 rounded-lg border border-border bg-popover px-2.5 py-2 text-xs text-popover-foreground shadow-md"
-          style={{ left: Math.max(0, Math.min(hover.x + 14, (box.current?.clientWidth ?? 300) - 200)), top: Math.max(0, hover.y - 24) }}
+          style={{ left: Math.max(0, Math.min(hover.x + 14, hover.w - 200)), top: Math.max(0, hover.y - 24) }}
         >
           <b className="mb-0.5 block text-sm">{labels[hover.i]}</b>
           <div className="flex justify-between gap-4 tabular-nums">
@@ -310,7 +311,7 @@ export function TrendCard({
               type="button"
               aria-pressed={on}
               onClick={() => setOff(on ? [...off, c.key] : off.filter((k) => k !== c.key))}
-              className={cn("inline-flex min-h-11 items-center gap-1.5 md:min-h-8", !on && "opacity-40")}
+              className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:min-h-8", !on && "opacity-40")}
             >
               <svg width="22" height="10" aria-hidden="true">
                 <line x1="1" x2="21" y1="5" y2="5" stroke={c.color} strokeWidth="2" strokeDasharray={c.dash} />
@@ -324,7 +325,7 @@ export function TrendCard({
         </span>
       </div>
       <div className="flex justify-end print:hidden">
-        <button type="button" onClick={() => setTable((t) => !t)} className="min-h-11 px-1 text-sm text-muted-foreground hover:text-primary md:min-h-8">
+        <button type="button" onClick={() => setTable((t) => !t)} aria-expanded={table} className="min-h-11 rounded-sm px-1 text-sm text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring md:min-h-8">
           {table ? "ซ่อนตาราง" : "ดูเป็นตาราง"}
         </button>
       </div>

@@ -318,10 +318,10 @@ export function ExportDialog({ data, open, onOpenChange }: { data: DetailOvervie
         <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-border bg-background px-4 py-3">
           <Button className="h-11 flex-1 sm:flex-none md:h-9" onClick={() => run("png")} disabled={busy !== null || table.rows.length <= 1}>
             <ImageDown className="size-4" />
-            {busy === "png" ? "กำลังสร้างรูป" : (<><span className="sm:hidden">รูปภาพ</span><span className="hidden sm:inline">ดาวน์โหลดเป็นรูปภาพ</span></>)}
+            {busy === "png" ? "กำลังสร้างรูป…" : (<><span className="sm:hidden">รูปภาพ</span><span className="hidden sm:inline">ดาวน์โหลดเป็นรูปภาพ</span></>)}
           </Button>
           <Button variant="outline" className="h-11 flex-1 sm:flex-none md:h-9" onClick={() => run("xlsx")} disabled={busy !== null || table.rows.length <= 1}>
-            <FileSpreadsheet className="size-4" /> {busy === "xlsx" ? "กำลังสร้างไฟล์" : "Excel"}
+            <FileSpreadsheet className="size-4" /> {busy === "xlsx" ? "กำลังสร้างไฟล์…" : "Excel"}
           </Button>
           <Button variant="outline" className="h-11 flex-1 sm:flex-none md:h-9" onClick={print} disabled={table.rows.length <= 1}>
             <Printer className="size-4" />

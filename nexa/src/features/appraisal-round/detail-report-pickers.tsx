@@ -95,7 +95,7 @@ export function MonthRangePicker({ available, value, onApply }: { available: num
                 aria-label={`${m} ${year}${ok ? " มีรอบประเมิน" : " ไม่มีรอบประเมิน"}`}
                 onClick={() => press(k)}
                 className={cn(
-                  "relative min-h-11 rounded-md border text-sm transition-colors",
+                  "relative min-h-11 rounded-md border text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   !ok && "cursor-not-allowed border-transparent bg-muted text-muted-foreground/60",
                   ok && !edge && !mid && "border-border bg-card hover:border-primary",
                   ok && mid && "border-primary/30 bg-primary/10",
@@ -114,13 +114,13 @@ export function MonthRangePicker({ available, value, onApply }: { available: num
         </p>
         <div className="flex flex-wrap gap-1.5">
           {([["3", "3 เดือนล่าสุด"], ["6", "6 เดือนล่าสุด"], ["year", `ทั้งปี ${year}`], ["all", "ทุกเดือน"]] as const).map(([p, t]) => (
-            <button key={p} type="button" onClick={() => quick(p)} className="min-h-11 rounded-full border border-border bg-card px-3 text-xs hover:border-primary md:min-h-8">
+            <button key={p} type="button" onClick={() => quick(p)} className="min-h-11 rounded-full border border-border bg-card px-3 text-xs hover:border-primary focus-visible:outline-2 focus-visible:outline-ring md:min-h-8">
               {t}
             </button>
           ))}
         </div>
         <div className="flex items-center gap-2 border-t border-border pt-2.5">
-          <span className="mr-auto text-xs text-muted-foreground tabular-nums">
+          <span className="mr-auto text-xs text-muted-foreground tabular-nums" aria-live="polite">
             {rangeText(lo, hi)} · {inRange} เดือนที่มีรอบ
           </span>
           <Button variant="outline" className="h-11 md:h-8" onClick={() => setOpen(false)}>
@@ -191,14 +191,18 @@ export function CheckListPicker({
         <div className="relative border-b border-border p-2">
           <Search className="pointer-events-none absolute top-1/2 left-4.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
+            type="search"
+            name={`report-filter-${name}`}
+            autoComplete="off"
+            spellCheck={false}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={`ค้นหา${name}`}
+            placeholder={`ค้นหา${name}…`}
             aria-label={`ค้นหา${name}`}
-            className="h-11 w-full rounded-md border border-input bg-background pr-3 pl-8 text-base outline-none focus-visible:border-ring md:h-9 md:text-sm"
+            className="h-11 w-full rounded-md border border-input bg-background pr-3 pl-8 text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 md:h-9 md:text-sm"
           />
         </div>
-        <div className="max-h-72 overflow-y-auto p-1.5">
+        <div className="max-h-72 overflow-y-auto overscroll-contain p-1.5">
           {shown.length === 0 ? (
             <p className="px-3 py-4 text-center text-sm text-muted-foreground">ไม่พบ{name}ที่ค้นหา</p>
           ) : (
@@ -218,7 +222,7 @@ export function CheckListPicker({
           )}
         </div>
         <div className="flex items-center gap-2 border-t border-border p-2.5">
-          <span className="mr-auto text-xs text-muted-foreground tabular-nums">
+          <span className="mr-auto text-xs text-muted-foreground tabular-nums" aria-live="polite">
             เลือก {draft.size} จาก {options.length}
           </span>
           <Button variant="outline" className="h-11 md:h-8" onClick={() => setOpen(false)}>
