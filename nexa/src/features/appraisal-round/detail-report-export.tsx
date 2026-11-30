@@ -275,7 +275,8 @@ function TeamPreview({ t }: { t: ExportTable }) {
  */
 export function ExportDialog({ data, open, onOpenChange }: { data: DetailOverview; open: boolean; onOpenChange: (o: boolean) => void }) {
   const input = useMemo(() => inputOf(data), [data]);
-  const departments = useMemo(() => [...new Set(data.people.map((p) => p.department))].sort((a, b) => a.localeCompare(b, "th")), [data.people]);
+  // Every department with someone in the export, including people scored in earlier months who are not in this round.
+  const departments = useMemo(() => [...new Set(input.people.map((p) => p.department))].sort((a, b) => a.localeCompare(b, "th")), [input.people]);
   const sizeOf = useMemo(() => new Map(data.teams.map((t) => [t.department, t.count])), [data.teams]);
   const n = input.labels.length;
   // Opens on what HR sends to the company group each month: everyone, by nickname, the latest three months side by side.
@@ -298,6 +299,9 @@ export function ExportDialog({ data, open, onOpenChange }: { data: DetailOvervie
   const empty = !table.rows.some((r) => !r.total);
   const pictures = format === "person" ? pageRows(table.rows, PEOPLE_PER_PICTURE).length : 1;
   const smallTeam = (d: string) => format === "team" && (sizeOf.get(d) ?? 0) < MIN_TEAM_SIZE;
+  // The number on a department chip: people of this round for teams; for people, everyone the export would list for the months picked.
+  const shownIn = (d: string) =>
+    format === "team" ? (sizeOf.get(d) ?? 0) : input.people.filter((p) => p.department === d && (!p.optional || picked.some((m) => p.values[m] != null))).length;
   const toggleMonth = (i: number) => setMonths((m) => (m.includes(i) ? (m.length > 1 ? m.filter((x) => x !== i) : m) : [...m, i]));
   const toggleDept = (d: string) => setDepts((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]));
   const allOn = departments.every((d) => depts.includes(d));
@@ -380,7 +384,7 @@ export function ExportDialog({ data, open, onOpenChange }: { data: DetailOvervie
             <div className="flex flex-wrap gap-2" role="group" aria-label="แผนกที่แสดง">
               {departments.map((d) => (
                 <Chip key={d} on={depts.includes(d) && !smallTeam(d)} disabled={smallTeam(d)} onClick={() => toggleDept(d)}>
-                  {d} {sizeOf.get(d) ?? 0}
+                  {d} {shownIn(d)}
                 </Chip>
               ))}
               <button type="button" onClick={() => setDepts(allOn ? [] : departments)} className="min-h-11 px-2 text-sm text-primary md:min-h-9">
