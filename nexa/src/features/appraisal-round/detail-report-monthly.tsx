@@ -120,8 +120,12 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
             const ticks: number[] = [];
             for (let v = 0; v <= max; v += step) ticks.push(v);
             // Columns as wide as the month's space allows (a third of it for the three), between 12 and 40px, with a 3px gap.
-            const gap = 3;
-            const bw = Math.max(narrow ? 10 : 12, Math.min(40, (cw * 0.5 - 2 * gap) / 3));
+            // A year of months in a narrow card: thinner columns, the numbers only on the latest month (the rest are in the tooltip and the label) and every 2nd or 3rd month name.
+            const tight = cw < 52;
+            const gap = tight ? 2 : 3;
+            const bw = Math.max(tight ? 7 : narrow ? 10 : 12, Math.min(40, (cw * 0.5 - 2 * gap) / 3));
+            const shortLabels = narrow || tight;
+            const every = Math.max(1, Math.ceil((shortLabels ? 34 : 58) / cw));
             return (
               <svg viewBox={`0 0 ${W} ${T + PH + 30}`} width={W} height={T + PH + 30} role="img" aria-label={`จำนวนคนตามระดับคะแนนรายเดือน ${scopeName}: ${labels.map((l, i) => `${l} ดี ${rows[i]?.good ?? 0} ปกติ ${rows[i]?.ok ?? 0} ควรดู ${rows[i]?.watch ?? 0} คน`).join(", ")}`} className="block max-w-full">
                 {ticks.map((v) => (
@@ -144,15 +148,19 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
                         return (
                           <g key={b}>
                             <path d={`M${xx},${y(0)}V${top2 + 3}Q${xx},${top2} ${xx + 3},${top2}H${xx + bw - 3}Q${xx + bw},${top2} ${xx + bw},${top2 + 3}V${y(0)}Z`} fill={BAND_COLOR[b]} />
-                            <text x={xx + bw / 2} y={top2 - 6} textAnchor="middle" fontSize={bw >= 18 ? 13 : 11.5} fontWeight={600} fill="var(--foreground)" className="tabular-nums">
-                              {c}
-                            </text>
+                            {(!tight || i === n - 1) && (
+                              <text x={xx + bw / 2} y={top2 - 6} textAnchor="middle" fontSize={bw >= 18 ? 13 : 11.5} fontWeight={600} fill="var(--foreground)" className="tabular-nums">
+                                {c}
+                              </text>
+                            )}
                           </g>
                         );
                       })}
-                      <text x={x(i)} y={T + PH + 22} textAnchor="middle" fontSize={14} fontWeight={i === n - 1 ? 700 : 400} fill={i === n - 1 ? "var(--foreground)" : "var(--muted-foreground)"}>
-                        {narrow ? labels[i]!.replace(/ \d{2}$/, "") : labels[i]}
-                      </text>
+                      {(n - 1 - i) % every === 0 && (
+                        <text x={x(i)} y={T + PH + 22} textAnchor="middle" fontSize={14} fontWeight={i === n - 1 ? 700 : 400} fill={i === n - 1 ? "var(--foreground)" : "var(--muted-foreground)"}>
+                          {shortLabels ? labels[i]!.replace(/ \d{2}$/, "") : labels[i]}
+                        </text>
+                      )}
                       <rect
                         x={L + cw * i}
                         y={T}

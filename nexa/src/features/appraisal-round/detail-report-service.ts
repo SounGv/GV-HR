@@ -76,13 +76,16 @@ async function loadScored(companyId: string) {
 
 const stamps = (rounds: { id: string; at: number }[]): RoundStamp[] => rounds.map((r) => ({ id: r.id, at: r.at }));
 
+/** How many rounds back the month charts and tables reach: a year of monthly rounds (it was 6, which cut January off in October). */
+const HISTORY_MONTHS = 12;
+
 function historyUpTo(
   rounds: (DetailRoundOption & { at: number; label: string })[],
   scored: Scored[],
   roundId: string,
   departments: string[],
   employeeIds: string[],
-  limit = 6,
+  limit = HISTORY_MONTHS,
 ): DetailHistory {
   const upTo = rounds
     .filter((r) => r.at <= (rounds.find((x) => x.id === roundId)?.at ?? 0))
@@ -358,7 +361,7 @@ export async function getDetailPerson(companyId: string, roundId: string, partic
 
   // This person's own scores over the rounds up to this one, with the department and company mean of each round.
   const here = rounds.find((r) => r.id === roundId);
-  const upTo = rounds.filter((r) => r.at <= (here?.at ?? 0)).sort((a, b) => a.at - b.at).slice(-6);
+  const upTo = rounds.filter((r) => r.at <= (here?.at ?? 0)).sort((a, b) => a.at - b.at).slice(-HISTORY_MONTHS);
   const photo = await faces([p.employeeId]);
   const history = {
     rounds: upTo.map((r) => ({ id: r.id, label: r.label, name: r.name })),

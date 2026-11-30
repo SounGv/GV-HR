@@ -16,12 +16,20 @@ import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
 import { useCloneRound, useDeleteRound, useRounds } from "./hooks";
 import { useStartNewRound } from "./overview-view";
+import { THAI_MONTHS } from "./recurrence-rules";
 import { ROUND_STATUS_LABEL, type RoundListItem, type RoundStatus } from "./types";
 
 const TONE: Record<RoundStatus, StatusTone> = { DRAFT: "warning", SCHEDULED: "info", OPEN: "success", CLOSED: "neutral" };
 
-/** "Q4" for a start date in October to December; "-" when the round has no dates yet. */
-const quarterOf = (iso: string | null) => (iso ? `Q${Math.floor((Number(iso.slice(5, 7)) - 1) / 3) + 1}` : "-");
+/**
+ * The quarter of the month the round is about when its name says so ("กันยายน 2569" is Q3 although it opens on 1 October),
+ * otherwise the quarter of its start date; "-" when it has neither.
+ */
+const quarterOf = (name: string, iso: string | null) => {
+  const hit = new RegExp(`(${THAI_MONTHS.join("|")})\\s*25\\d{2}`).exec(name);
+  const month = hit ? THAI_MONTHS.indexOf(hit[1] as (typeof THAI_MONTHS)[number]) + 1 : iso ? Number(iso.slice(5, 7)) : 0;
+  return month > 0 ? `Q${Math.floor((month - 1) / 3) + 1}` : "-";
+};
 
 const fmt = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)) : "-";
@@ -33,7 +41,7 @@ function exportRounds(rounds: RoundListItem[]) {
   const head = ["วันที่เริ่ม", "ถึงวันที่", "ไตรมาส", "ชื่อรอบประเมิน", "แบบประเมิน", "รูปแบบ", "ผู้ถูกประเมิน", "ส่งแล้ว", "สถานะ"];
   const lines = [head.map(cell).join(",")];
   for (const r of rounds) {
-    lines.push([r.startIso ?? "", r.endIso ?? "", quarterOf(r.startIso), r.name, r.formName, r.ratingType, r.participantCount, r.total > 0 ? `${r.submitted}/${r.total}` : "", ROUND_STATUS_LABEL[r.status]].map(cell).join(","));
+    lines.push([r.startIso ?? "", r.endIso ?? "", quarterOf(r.name, r.startIso), r.name, r.formName, r.ratingType, r.participantCount, r.total > 0 ? `${r.submitted}/${r.total}` : "", ROUND_STATUS_LABEL[r.status]].map(cell).join(","));
   }
   const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -127,7 +135,7 @@ export function RoundListView() {
               <TableRow key={r.id}>
                 <TableCell className="tabular-nums">{fmt(r.startIso)}</TableCell>
                 <TableCell className="tabular-nums">{fmt(r.endIso)}</TableCell>
-                <TableCell className="text-center tabular-nums">{quarterOf(r.startIso)}</TableCell>
+                <TableCell className="text-center tabular-nums">{quarterOf(r.name, r.startIso)}</TableCell>
                 <TableCell className="whitespace-normal">
                   <Link href={`/appraisal/rounds/${r.id}`} className="font-medium break-words text-foreground hover:text-primary hover:underline">
                     {r.name}

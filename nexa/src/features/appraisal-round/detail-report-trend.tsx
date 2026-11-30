@@ -124,6 +124,10 @@ export function TrendChart({
           const cTicks: number[] = [];
           for (let c = 0; c <= cTop; c += cStep) cTicks.push(c);
           const bw = Math.max(10, Math.min(26, cw * 0.16));
+          // With a year of months the labels would touch: drop the year when a month's space is under 58px, then show every 2nd or 3rd month
+          // when even the short name does not fit, counting back from the latest month.
+          const shortLabels = narrow || cw < 58;
+          const every = Math.max(1, Math.ceil((shortLabels ? 34 : 58) / cw));
           const mainRuns = runs(main.values, x, y);
           const last = lastReal(main.values);
 
@@ -165,11 +169,13 @@ export function TrendChart({
                   </g>
                 ) : null,
               )}
-              {labels.map((l, i) => (
-                <text key={i} x={x(i)} y={plotB + 24} textAnchor="middle" fontSize={narrow ? 13.5 : 14.5} fontWeight={i === last ? 700 : 400} fill={i === last ? INK : MUTED}>
-                  {narrow ? shortMonth(l) : l}
-                </text>
-              ))}
+              {labels.map((l, i) =>
+                (n - 1 - i) % every === 0 ? (
+                  <text key={i} x={x(i)} y={plotB + 24} textAnchor="middle" fontSize={narrow ? 13.5 : 14.5} fontWeight={i === last ? 700 : 400} fill={i === last ? INK : MUTED}>
+                    {shortLabels ? shortMonth(l) : l}
+                  </text>
+                ) : null,
+              )}
               {compare.map((c) =>
                 runs(c.values, x, y).map((r, k) =>
                   r.length > 1 ? <path key={`${c.key}${k}`} d={monotonePath(r)} fill="none" stroke={c.color} strokeWidth={narrow ? 2 : 2.5} strokeDasharray={c.dash} strokeLinecap="round" /> : null,
