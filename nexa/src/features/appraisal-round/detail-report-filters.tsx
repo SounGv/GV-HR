@@ -12,7 +12,7 @@ import { CheckListPicker, MonthRangePicker } from "./detail-report-pickers";
 function Field({ title, className, children }: { title: string; className?: string; children: React.ReactNode }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <span className="text-xs font-semibold text-muted-foreground">{title}</span>
+      <span className="text-sm font-semibold text-muted-foreground">{title}</span>
       {children}
     </div>
   );

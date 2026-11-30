@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 
 import { Measured } from "./detail-report-charts";
+import { CARD_TITLE } from "./detail-report-svg";
 import { TrendCard, type TrendSeries } from "./detail-report-trend";
 import type { DetailOverview } from "./detail-report-types";
 import { bandOf, MIN_TEAM_SIZE, type BandTone } from "./exec-summary-rules";
@@ -94,7 +95,7 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
   return (
     <Card className="gap-2 p-4 md:p-5 print:break-inside-avoid">
       <div>
-        <h3 className="text-base font-semibold">จำนวนคนตามระดับคะแนน</h3>
+        <h3 className={CARD_TITLE}>จำนวนคนตามระดับคะแนน</h3>
         {lastRow && (
           <p className="text-sm text-muted-foreground tabular-nums">
             {labels[n - 1]}: ดี {lastRow.good} คน · ปกติ {lastRow.ok} คน · ควรดู {lastRow.watch} คน ({scopeName})
@@ -105,7 +106,7 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
         <Measured plain label="จำนวนคนตามระดับคะแนนรายเดือน" min={280}>
           {(W) => {
             const narrow = W < 560;
-            const L = 30;
+            const L = 34;
             const R = narrow ? 8 : 20;
             const T = 12;
             const PH = narrow ? 150 : 170;
@@ -125,7 +126,7 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
                 {ticks.map((v) => (
                   <g key={v}>
                     <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke="var(--chart-grid)" strokeDasharray={v === 0 ? undefined : "3 4"} />
-                    <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={11.5} fill="var(--muted-foreground)" className="tabular-nums">
+                    <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={13} fill="var(--muted-foreground)" className="tabular-nums">
                       {v}
                     </text>
                   </g>
@@ -141,7 +142,7 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
                         const xx = x0 + k * (bw + gap);
                         return <path key={b} d={`M${xx},${y(0)}V${top2 + 2}Q${xx},${top2} ${xx + 2},${top2}H${xx + bw - 2}Q${xx + bw},${top2} ${xx + bw},${top2 + 2}V${y(0)}Z`} fill={BAND_COLOR[b]} />;
                       })}
-                      <text x={x(i)} y={T + PH + 20} textAnchor="middle" fontSize={12} fontWeight={i === n - 1 ? 700 : 400} fill={i === n - 1 ? "var(--foreground)" : "var(--muted-foreground)"}>
+                      <text x={x(i)} y={T + PH + 22} textAnchor="middle" fontSize={14} fontWeight={i === n - 1 ? 700 : 400} fill={i === n - 1 ? "var(--foreground)" : "var(--muted-foreground)"}>
                         {narrow ? labels[i]!.replace(/ \d{2}$/, "") : labels[i]}
                       </text>
                       <rect
@@ -166,10 +167,10 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
         </Measured>
         {hover && rows[hover.i] && (
           <div
-            className="pointer-events-none absolute z-10 min-w-36 rounded-lg border border-border bg-popover px-2.5 py-2 text-xs text-popover-foreground shadow-md"
-            style={{ left: Math.max(0, Math.min(hover.x + 14, hover.w - 160)), top: Math.max(0, hover.y - 24) }}
+            className="pointer-events-none absolute z-10 min-w-36 rounded-lg border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
+            style={{ left: Math.max(0, Math.min(hover.x + 14, hover.w - 170)), top: Math.max(0, hover.y - 24) }}
           >
-            <b className="mb-0.5 block text-sm">{labels[hover.i]}</b>
+            <b className="mb-0.5 block text-base">{labels[hover.i]}</b>
             {BANDS.map((b) => (
               <div key={b} className="flex justify-between gap-4 tabular-nums">
                 <span className="inline-flex items-center gap-1.5">
@@ -182,7 +183,7 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
           </div>
         )}
       </div>
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.good }} aria-hidden="true" />ดี 90 ขึ้นไป</span>
         <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.ok }} aria-hidden="true" />ปกติ 80 ถึง 89</span>
         <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.watch }} aria-hidden="true" />ควรดู ต่ำกว่า 80</span>

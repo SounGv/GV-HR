@@ -14,7 +14,11 @@ import { bandOf, type BandTone } from "./exec-summary-rules";
  * is the only one printed and coloured. Every column, point or group that opens something is a real button for the keyboard.
  */
 
-const TONE_FILL: Record<BandTone, string> = { good: "var(--status-normal-dot)", ok: "var(--status-late-dot)", watch: "var(--status-absent-dot)" };
+/** Card heading and the line under it across the report: the 20px section step on desktop (18px on a phone) and a 14px note. */
+export const CARD_TITLE = "text-lg leading-snug font-semibold md:text-xl";
+export const CARD_NOTE = "text-sm text-muted-foreground";
+
+const TONE_FILL: Record<BandTone, string> ={ good: "var(--status-normal-dot)", ok: "var(--status-late-dot)", watch: "var(--status-absent-dot)" };
 export const toneFill = (percent: number): string => TONE_FILL[bandOf(percent)];
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));

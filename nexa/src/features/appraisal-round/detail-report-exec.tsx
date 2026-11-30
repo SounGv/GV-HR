@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { Dumbbell } from "./detail-report-dumbbell";
 import { MonthlyCharts } from "./detail-report-monthly";
 import { DistributionGrouped, HealthCard, HeroCard } from "./detail-report-overview";
-import { ColumnChart, Segmented, toneFill } from "./detail-report-svg";
+import { CARD_TITLE, ColumnChart, Segmented, toneFill } from "./detail-report-svg";
 import { Delta, fmt } from "./detail-report-tables";
 import type { DetailOverview, DetailPerson } from "./detail-report-types";
 import { bandOf, bestMovers, execHeadline, execTeams, teamNeedsLook, watchPeople, type BandTone, type ExecTeam } from "./exec-summary-rules";
@@ -73,7 +73,7 @@ export function ExecTab({ data, trendData, section, onOpenPerson }: { data: Deta
       {section === "teams" && (
       <Card className="gap-3 p-4 md:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-semibold">แต่ละทีมเป็นอย่างไร <span className="ml-1 text-xs font-normal text-muted-foreground">เรียงจากควรดูก่อน · กดเพื่อดูรายคน</span></h3>
+          <h3 className={CARD_TITLE}>แต่ละทีมเป็นอย่างไร <span className="ml-1 text-sm font-normal text-muted-foreground">เรียงจากควรดูก่อน · กดเพื่อดูรายคน</span></h3>
           <Segmented value={teamMode} onChange={setTeamMode} label="รูปแบบแสดงทีม" options={[{ value: "rows", label: "แถว" }, { value: "cols", label: "แท่งแนวตั้ง" }]} />
         </div>
         {teamMode === "rows" ? (
@@ -97,14 +97,14 @@ export function ExecTab({ data, trendData, section, onOpenPerson }: { data: Deta
         ) : (
           <TeamColumns teams={shown} companyAvg={head.avg} onPick={openTeam} />
         )}
-        <p className="text-xs text-muted-foreground">ดี = 90 ขึ้นไป · ปกติ = 80–89 · ควรดู = ต่ำกว่า 80 · “ลดลงมาก” = ลดตั้งแต่ 5 ขึ้นไป · เส้นดำ/เส้นประ = ค่าเฉลี่ยบริษัท · แผนกที่มีไม่ถึง 3 คนไม่แสดงคะแนนรวม</p>
+        <p className="text-sm text-muted-foreground">ดี = 90 ขึ้นไป · ปกติ = 80–89 · ควรดู = ต่ำกว่า 80 · “ลดลงมาก” = ลดตั้งแต่ 5 ขึ้นไป · เส้นดำ/เส้นประ = ค่าเฉลี่ยบริษัท · แผนกที่มีไม่ถึง 3 คนไม่แสดงคะแนนรวม</p>
       </Card>
       )}
 
       {section === "overview" && (
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="gap-2 p-4 md:p-5">
-          <h3 className="text-base font-semibold">ควรคุยก่อน <span className="ml-1 rounded-full border border-destructive/30 bg-destructive-muted px-2 text-xs text-destructive">{watch.length} คน</span></h3>
+          <h3 className={CARD_TITLE}>ควรคุยก่อน <span className="ml-1 rounded-full border border-destructive/30 bg-destructive-muted px-2 align-middle text-sm text-destructive">{watch.length} คน</span></h3>
           <PeopleTable people={watch.slice(0, 5)} onOpen={onOpenPerson} showTeam />
           {watch.length > 5 && (
             <button type="button" className="min-h-11 text-left text-sm font-medium text-primary" onClick={() => setView({ kind: "low" })}>
@@ -112,10 +112,10 @@ export function ExecTab({ data, trendData, section, onOpenPerson }: { data: Deta
             </button>
           )}
           {watch.length === 0 && <p className="text-sm text-muted-foreground">ไม่มีใครต่ำกว่า 80 หรือลดลงมากในรอบนี้</p>}
-          <p className="text-xs text-muted-foreground">คะแนนต่ำกว่า 80 หรือลดลงตั้งแต่ 10 ขึ้นไป · เห็นเฉพาะ HR</p>
+          <p className="text-sm text-muted-foreground">คะแนนต่ำกว่า 80 หรือลดลงตั้งแต่ 10 ขึ้นไป · เห็นเฉพาะ HR</p>
         </Card>
         <Card className="gap-2 p-4 md:p-5">
-          <h3 className="text-base font-semibold">ดีขึ้นมากสุด <span className="ml-1 rounded-full border border-success/30 bg-success-muted px-2 text-xs text-success">{best.length} คน</span></h3>
+          <h3 className={CARD_TITLE}>ดีขึ้นมากสุด <span className="ml-1 rounded-full border border-success/30 bg-success-muted px-2 align-middle text-sm text-success">{best.length} คน</span></h3>
           <PeopleTable people={best} onOpen={onOpenPerson} showTeam={false} />
           {best.length === 0 && <p className="text-sm text-muted-foreground">ยังไม่มีใครที่คะแนนเพิ่มขึ้นจากรอบก่อน</p>}
         </Card>

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Star } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronRight, Star } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Delta, fmt } from "./detail-report-tables";
 import { bandOf, type BandTone, type ExecHeadline } from "./exec-summary-rules";
 import { roundHealth } from "./detail-report-rules";
-import { toneFill } from "./detail-report-svg";
+import { CARD_NOTE, CARD_TITLE, toneFill } from "./detail-report-svg";
 import type { DetailOverview } from "./detail-report-types";
 
 /**
@@ -26,16 +26,16 @@ const ZONE_CHIP: Record<BandTone, string> = {
 };
 
 function ZoneChip({ tone }: { tone: BandTone }) {
-  return <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", ZONE_CHIP[tone])}>{ZONE_WORD[tone]}</span>;
+  return <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap", ZONE_CHIP[tone])}>{ZONE_WORD[tone]}</span>;
 }
 
 /** 60 to 100 on one bar: ควรดู below 80 is half of it, ปกติ and ดี a quarter each, with a marker where the score is. */
 function Gauge({ value }: { value: number }) {
   const at = Math.min(100, Math.max(0, ((value - 60) / 40) * 100));
   return (
-    <div className="mt-7" aria-hidden="true">
+    <div className="mt-8" aria-hidden="true">
       <div className="relative">
-        <span className="absolute -top-6 flex -translate-x-1/2 flex-col items-center text-xs font-bold tabular-nums" style={{ left: `${at}%` }}>
+        <span className="absolute -top-7 flex -translate-x-1/2 flex-col items-center text-sm font-bold tabular-nums" style={{ left: `${at}%` }}>
           {fmt(value)}
           <span className="size-0 border-x-[6px] border-t-[6px] border-x-transparent border-t-foreground" />
         </span>
@@ -45,7 +45,7 @@ function Gauge({ value }: { value: number }) {
           <i className="block h-full w-1/4 bg-status-normal-bg" />
         </div>
       </div>
-      <div className="relative mt-1 h-4 text-xs text-muted-foreground">
+      <div className="relative mt-1 h-6 text-sm text-muted-foreground">
         <span className="absolute left-0">60</span>
         <span className="absolute -translate-x-1/2" style={{ left: "50%" }}>80 ปกติ</span>
         <span className="absolute -translate-x-1/2" style={{ left: "75%" }}>90 ดี</span>
@@ -67,13 +67,16 @@ export function HeroCard({
   onOpen: (kind: "low" | "full" | "attn") => void;
 }) {
   const tone = head.avg === null ? null : bandOf(head.avg);
-  const stat = "flex min-h-11 flex-col rounded-lg border border-border bg-card px-3 py-2 text-left";
+  // A box that opens a list has a border, a hover and an arrow; a box that only shows a number is flat, so nobody presses it for nothing.
+  const stat = "relative flex min-h-11 flex-col rounded-lg px-3 py-2 text-left";
+  const press = cn(stat, "border border-border bg-card pr-8 transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring");
+  const arrow = <ChevronRight className="absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />;
   return (
     <Card className="gap-3 p-4 md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-base font-semibold">คะแนนเฉลี่ยทั้งบริษัท</h3>
-          <p className="text-xs text-muted-foreground">{data.roundName || "รอบนี้"}</p>
+          <h3 className={CARD_TITLE}>คะแนนเฉลี่ยทั้งบริษัท</h3>
+          <p className={CARD_NOTE}>{data.roundName || "รอบนี้"}</p>
         </div>
         {tone && <ZoneChip tone={tone} />}
       </div>
@@ -95,22 +98,24 @@ export function HeroCard({
       </p>
       {head.avg !== null && <Gauge value={head.avg} />}
       <div className="mt-1 grid grid-cols-3 gap-2">
-        <button type="button" onClick={() => onOpen("low")} className={cn(stat, "hover:bg-primary/5")}>
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+        <button type="button" onClick={() => onOpen("low")} className={press}>
+          <span className="flex items-center gap-1 text-sm text-muted-foreground">
             <AlertTriangle className="size-3.5 text-destructive" aria-hidden="true" />
             ต่ำกว่า 80
           </span>
           <b className={cn("text-lg whitespace-nowrap tabular-nums md:text-xl", head.low > 0 && "text-destructive")}>{head.low} คน</b>
+          {arrow}
         </button>
-        <button type="button" onClick={() => onOpen("full")} className={cn(stat, "hover:bg-primary/5")}>
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+        <button type="button" onClick={() => onOpen("full")} className={press}>
+          <span className="flex items-center gap-1 text-sm text-muted-foreground">
             <Star className="size-3.5 text-success" aria-hidden="true" />
             ได้เต็ม 100
           </span>
           <b className="text-lg whitespace-nowrap tabular-nums md:text-xl">{head.full} คน</b>
+          {arrow}
         </button>
-        <div className={stat}>
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+        <div className={cn(stat, "bg-muted/60")}>
+          <span className="flex items-center gap-1 text-sm text-muted-foreground">
             <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
             ประเมินครบ
           </span>
@@ -136,17 +141,18 @@ export function HeroCard({
 export function HealthCard({ data }: { data: DetailOverview }) {
   const h = roundHealth(data.people, data.progress);
   const Stat = ({ label, value, note, warn }: { label: string; value: string; note?: string; warn?: boolean }) => (
-    <div className="rounded-lg border border-border px-3 py-2">
-      <span className="block text-xs text-muted-foreground">{label}</span>
-      <b className={cn("block text-xl leading-snug tabular-nums", warn && "text-warning")}>{warn && <span aria-hidden="true">! </span>}{value}</b>
-      {note && <span className="block text-xs text-muted-foreground">{note}</span>}
+    // Flat, no border: these only show a number and open nothing.
+    <div className="rounded-lg bg-muted/60 px-3 py-2.5">
+      <span className="block text-sm text-muted-foreground">{label}</span>
+      <b className={cn("block text-2xl leading-snug tabular-nums", warn && "text-warning")}>{warn && <span aria-hidden="true">! </span>}{value}</b>
+      {note && <span className="block text-sm text-muted-foreground">{note}</span>}
     </div>
   );
   return (
     <Card className="gap-3 p-4 md:p-5 print:hidden">
       <div>
-        <h3 className="text-base font-semibold">รอบนี้ทำได้ดีแค่ไหน</h3>
-        <p className="text-xs text-muted-foreground">ดูว่าคะแนนมาจากใบประเมินที่ครบและหลายมุมมองแค่ไหน</p>
+        <h3 className={CARD_TITLE}>รอบนี้ทำได้ดีแค่ไหน</h3>
+        <p className={CARD_NOTE}>ดูว่าคะแนนมาจากใบประเมินที่ครบและหลายมุมมองแค่ไหน</p>
       </div>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
         <Stat label="ส่งใบประเมินแล้ว" value={data.progress.total > 0 ? `${h.submittedPct}%` : "-"} note={data.progress.total > 0 ? `${data.progress.submitted} จาก ${data.progress.total} ใบ` : "ไม่มีข้อมูลจำนวนใบ"} warn={data.progress.total > 0 && h.submittedPct < 100} />
@@ -173,8 +179,8 @@ export function DistributionGrouped({ data }: { data: DetailOverview }) {
   return (
     <Card className="gap-3 p-4 md:p-5 print:break-inside-avoid">
       <div>
-        <h3 className="text-base font-semibold">คะแนนกระจายอย่างไร</h3>
-        <p className="text-xs text-muted-foreground">จำนวนคนในแต่ละช่วงคะแนน {data.roundName}</p>
+        <h3 className={CARD_TITLE}>คะแนนกระจายอย่างไร</h3>
+        <p className={CARD_NOTE}>จำนวนคนในแต่ละช่วงคะแนน {data.roundName}</p>
       </div>
       <div className="max-w-3xl space-y-3">
         {groups

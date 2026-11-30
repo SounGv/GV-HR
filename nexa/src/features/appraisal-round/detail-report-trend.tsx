@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 import { Measured } from "./detail-report-charts";
+import { CARD_TITLE } from "./detail-report-svg";
 import { fmt } from "./detail-report-tables";
 import { axisLow, monotonePath, stepScale, stepsOf } from "./detail-report-trend-rules";
 
@@ -72,12 +73,12 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
       <Measured plain label={label} min={280}>
         {(W) => {
           const narrow = W < 560;
-          const L = 34;
+          const L = 38;
           const R = narrow ? 14 : 112;
           const T = 14;
           const PH = narrow ? 190 : 230;
-          const G = narrow ? 44 : 46;
-          const BH = narrow ? 72 : 84;
+          const G = narrow ? 48 : 52;
+          const BH = narrow ? 80 : 92;
           const iw = W - L - R;
           const cw = iw / n;
           const x = (i: number) => L + cw * (i + 0.5);
@@ -101,14 +102,14 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
             if (li >= 0) ends.push({ y: y(c.values[li] as number), value: c.values[li] as number, name: c.key === "co" ? "บริษัท" : "ทีม", isMain: false });
           }
           ends.sort((a, b) => a.y - b.y);
-          for (let i = 1; i < ends.length; i++) if (ends[i]!.y - ends[i - 1]!.y < 15) ends[i]!.y = ends[i - 1]!.y + 15;
+          for (let i = 1; i < ends.length; i++) if (ends[i]!.y - ends[i - 1]!.y < 18) ends[i]!.y = ends[i - 1]!.y + 18;
 
           return (
             <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={label} className="block max-w-full overflow-visible">
               {ticks.map((v) => (
                 <g key={v}>
                   <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke={GRID} strokeDasharray={v === lo ? undefined : "3 4"} />
-                  <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={11.5} fill={MUTED} className="tabular-nums">
+                  <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={13} fill={MUTED} className="tabular-nums">
                     {v}
                   </text>
                 </g>
@@ -117,14 +118,14 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
                 v > lo ? (
                   <g key={v}>
                     <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke={HAIR} strokeDasharray="4 4" />
-                    <text x={L + 6} y={y(v) - 5} fontSize={11} fill={MUTED}>
+                    <text x={L + 6} y={y(v) - 6} fontSize={13} fontWeight={500} fill={MUTED}>
                       {t}
                     </text>
                   </g>
                 ) : null,
               )}
               {labels.map((l, i) => (
-                <text key={i} x={x(i)} y={plotB + 20} textAnchor="middle" fontSize={12} fontWeight={i === last ? 700 : 400} fill={i === last ? INK : MUTED}>
+                <text key={i} x={x(i)} y={plotB + 22} textAnchor="middle" fontSize={14} fontWeight={i === last ? 700 : 400} fill={i === last ? INK : MUTED}>
                   {narrow ? shortMonth(l) : l}
                 </text>
               ))}
@@ -150,7 +151,7 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
               {!narrow &&
                 last >= 0 &&
                 ends.map((e, k) => (
-                  <text key={k} x={x(n - 1) + 14} y={e.y + 4} fontSize={e.isMain ? 13 : 12} className="tabular-nums">
+                  <text key={k} x={x(n - 1) + 14} y={e.y + 4} fontSize={e.isMain ? 16 : 13.5} className="tabular-nums">
                     {e.isMain ? (
                       <tspan fontWeight={700} fill={INK}>
                         {fmt(e.value)}
@@ -163,18 +164,18 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
                   </text>
                 ))}
               {narrow && last >= 0 && (
-                <text x={x(last)} y={y(main.values[last] as number) - 14} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={INK} stroke="var(--card)" strokeWidth={4} paintOrder="stroke" className="tabular-nums">
+                <text x={x(last)} y={y(main.values[last] as number) - 14} textAnchor="middle" fontSize={15} fontWeight={700} fill={INK} stroke="var(--card)" strokeWidth={4} paintOrder="stroke" className="tabular-nums">
                   {fmt(main.values[last] as number)}
                 </text>
               )}
-              <text x={L} y={bandT - 8} fontSize={11.5} fill={MUTED}>
+              <text x={L} y={bandT - 8} fontSize={13} fill={MUTED}>
                 เปลี่ยนจากเดือนก่อน
               </text>
               <line x1={L} x2={L + iw} y1={base} y2={base} stroke={HAIR} />
               {steps.map((d, i) => {
                 if (d === null)
                   return main.values[i] === null ? null : (
-                    <text key={i} x={x(i)} y={base + 4} textAnchor="middle" fontSize={11.5} fill={MUTED}>
+                    <text key={i} x={x(i)} y={base + 4} textAnchor="middle" fontSize={13} fill={MUTED}>
                       –
                     </text>
                   );
@@ -183,7 +184,7 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
                 return (
                   <g key={i}>
                     <rect x={x(i) - 6} y={up ? base - h : base} width={12} height={h} rx={2.5} fill={up ? UP : DOWN} />
-                    <text x={x(i)} y={up ? base - h - 6 : base + h + 15} textAnchor="middle" fontSize={12} fill={MUTED} className="tabular-nums">
+                    <text x={x(i)} y={up ? base - h - 6 : base + h + 17} textAnchor="middle" fontSize={13.5} fill={MUTED} className="tabular-nums">
                       {signed(d)}
                     </text>
                   </g>
@@ -216,10 +217,10 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
       </Measured>
       {hover && (
         <div
-          className="pointer-events-none absolute z-10 min-w-44 rounded-lg border border-border bg-popover px-2.5 py-2 text-xs text-popover-foreground shadow-md"
+          className="pointer-events-none absolute z-10 min-w-44 rounded-lg border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
           style={{ left: Math.max(0, Math.min(hover.x + 14, hover.w - 200)), top: Math.max(0, hover.y - 24) }}
         >
-          <b className="mb-0.5 block text-sm">{labels[hover.i]}</b>
+          <b className="mb-0.5 block text-base">{labels[hover.i]}</b>
           <div className="flex justify-between gap-4 tabular-nums">
             <span className="inline-flex items-center gap-1.5">
               <i className="inline-block size-2 rounded-full" style={{ background: main.color }} aria-hidden="true" />
@@ -279,7 +280,7 @@ export function TrendCard({
     <Card className={cn("gap-2 p-4 md:p-5 print:break-inside-avoid", className)}>
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold">{title}</h3>
+          <h3 className={CARD_TITLE}>{title}</h3>
           {v !== null && (
             <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {labels[last]} <b className="text-foreground tabular-nums">{fmt(v)}%</b>
@@ -296,7 +297,7 @@ export function TrendCard({
         {headerRight && <div className="w-full sm:ml-auto sm:w-auto">{headerRight}</div>}
       </div>
       <TrendChart labels={labels} main={main} compare={visible} label={`${title}: ${main.name} ${labels.map((l, i) => `${l} ${fmt(main.values[i] ?? null)}`).join(", ")}`} />
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
         <span className="inline-flex min-h-8 items-center gap-1.5">
           <svg width="22" height="10" aria-hidden="true">
             <line x1="1" x2="21" y1="5" y2="5" stroke={main.color} strokeWidth="2.75" strokeLinecap="round" />

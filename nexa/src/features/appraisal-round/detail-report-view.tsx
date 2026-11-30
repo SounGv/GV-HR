@@ -16,7 +16,7 @@ import { useDetailOverview, useDetailPerson } from "./hooks";
 import type { DetailOverview, DetailPerson, DetailPersonView } from "./detail-report-types";
 import { RATER_LABEL } from "./types";
 import { Delta, fmt, MonthsTab, PeopleTab, SectionsTab, TeamTab } from "./detail-report-tables";
-import { Segmented } from "./detail-report-svg";
+import { CARD_TITLE, Segmented } from "./detail-report-svg";
 import { ExecTab } from "./detail-report-exec";
 import { TrendCard } from "./detail-report-trend";
 import { ExportDialog } from "./detail-report-export";
@@ -42,8 +42,8 @@ function ChartCard({ title, hint, children }: { title: string; hint?: string; ch
   return (
     <Card className="gap-2 p-4 print:break-inside-avoid">
       <div>
-        <h3 className="text-sm font-semibold">{title}</h3>
-        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+        <h3 className={CARD_TITLE}>{title}</h3>
+        {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       </div>
       {children}
     </Card>
@@ -100,9 +100,9 @@ export function DetailReportView() {
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="gap-3">
         <TabsList variant="line" className="w-full max-w-full justify-start overflow-x-auto border-b border-border [scrollbar-width:none] print:hidden [&::-webkit-scrollbar]:hidden">
-          <TabsTrigger value="overview" className="flex-none px-5">ภาพรวม</TabsTrigger>
-          <TabsTrigger value="teams" className="flex-none px-5">ทีม</TabsTrigger>
-          <TabsTrigger value="people" className="flex-none px-5">รายคน</TabsTrigger>
+          <TabsTrigger value="overview" className="flex-none px-5 text-base">ภาพรวม</TabsTrigger>
+          <TabsTrigger value="teams" className="flex-none px-5 text-base">ทีม</TabsTrigger>
+          <TabsTrigger value="people" className="flex-none px-5 text-base">รายคน</TabsTrigger>
         </TabsList>
         <ReportFilterBar
           calendar={{
@@ -184,7 +184,7 @@ function TopTen({ people, onOpen }: { people: DetailPerson[]; onOpen: (id: strin
   const low = take([...people].sort((a, b) => a.total - b.total || a.name.localeCompare(b.name, "th")));
   const List = ({ title, rows }: { title: string; rows: DetailPerson[] }) => (
     <Card className="gap-2 p-4">
-      <h3 className="text-base font-semibold">
+      <h3 className={CARD_TITLE}>
         {title} <span className="text-sm font-normal text-muted-foreground">{rows.length} คน</span>
       </h3>
       <ol className="divide-y divide-border">
