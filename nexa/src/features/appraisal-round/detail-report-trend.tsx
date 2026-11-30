@@ -8,14 +8,15 @@ import { cn } from "@/lib/utils";
 import { Measured } from "./detail-report-charts";
 import { CARD_TITLE } from "./detail-report-svg";
 import { fmt } from "./detail-report-tables";
-import { axisLow, monotonePath, stepScale, stepsOf } from "./detail-report-trend-rules";
+import { axisLow, monotonePath, stepsOf } from "./detail-report-trend-rules";
 
 /**
- * The month-by-month score chart of the evaluation report (mock-score-trend-v7.html, after the owner's reference dashboard): one smooth
- * line for whoever is being looked at with a light tint under it, its comparison lines (a team average, the company average) beside
- * it, 80 and 90 as quiet dashed hairlines with their words, the value written only at the end of each line, and thin up and down bars
- * under the line for how far the main line moved from the month before. No zone fills, no month lanes, no second axis. It measures its
- * box, so nothing scrolls sideways on a phone. Display only: every number is a score already calculated.
+ * The month-by-month score chart of the evaluation report, drawn like the daily sales chart of the warehouse dashboard the owner
+ * pointed to (teamklang-warehouse-kpi ยอดขาย): one smooth line with filled points ringed in white and the value over each point, its
+ * comparison lines (a team average, the company average) dashed beside it, 80 and 90 as quiet dashed hairlines, and behind the line
+ * the number of people with a score each month as columns on their own axis at the right (คน), labelled, so a month with few people
+ * is seen at once. The change from the month before is in the line under the title and in the hover box. It measures its box, so
+ * nothing scrolls sideways on a phone. Display only: every number is a score already calculated.
  */
 
 export interface TrendSeries {
@@ -33,6 +34,8 @@ const GRID = "var(--chart-grid)";
 const HAIR = "var(--border)";
 const UP = "var(--status-normal-dot)";
 const DOWN = "var(--status-absent-dot)";
+/** The people-count columns behind the line: the light blue of the comparison scale, half see-through. */
+const COUNT = "var(--trend-2)";
 
 const signed = (d: number) => (d === 0 ? "0" : `${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}`);
 const shortMonth = (l: string) => l.replace(/ \d{2}$/, "");
@@ -60,13 +63,34 @@ export function Triangle({ up, className }: { up: boolean; className?: string })
   );
 }
 
-export function TrendChart({ labels, main, compare = [], label }: { labels: string[]; main: TrendSeries; compare?: TrendSeries[]; label: string }) {
+/** A round step for the people axis: 1, 2, 5, 10, 20, 50… so about four ticks cover the largest count. */
+function countStep(max: number): number {
+  const raw = Math.max(1, max / 4);
+  const p = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? 10 * p;
+}
+
+export function TrendChart({
+  labels,
+  main,
+  compare = [],
+  counts,
+  label,
+}: {
+  labels: string[];
+  main: TrendSeries;
+  compare?: TrendSeries[];
+  /** People with a score each month, drawn as columns behind the line on their own axis at the right (คน). */
+  counts?: (number | null)[];
+  label: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   // The box width is read in the pointer handler and kept with the hover, so nothing measures the page while rendering.
   const [hover, setHover] = useState<{ i: number; x: number; y: number; w: number } | null>(null);
   const n = labels.length;
   if (n === 0) return null;
   const steps = stepsOf(main.values);
+  const hasCounts = !!counts && counts.some((c) => c !== null && c > 0);
 
   return (
     <div ref={box} className="relative">
@@ -74,135 +98,104 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
         {(W) => {
           const narrow = W < 560;
           const L = 42;
-          const R = narrow ? 14 : 112;
-          const T = 14;
-          // On a computer the plot grows with the card (about 0.28 of its width, 300 to 420px), so a wide card does not flatten the line.
-          const PH = narrow ? 200 : Math.round(Math.min(420, Math.max(300, W * 0.28)));
-          const SW = narrow ? 2.75 : 4;
-          const G = narrow ? 48 : 52;
-          const BH = narrow ? 80 : 92;
+          const R = hasCounts ? (narrow ? 34 : 46) : narrow ? 12 : 20;
+          const T = 26;
+          // The plot grows with the card (0.34 of its width, 220 to 360px), so the line keeps its shape in a wide card.
+          const PH = narrow ? 210 : Math.round(Math.min(360, Math.max(240, W * 0.34)));
+          const SW = narrow ? 2.75 : 3.25;
           const iw = W - L - R;
           const cw = iw / n;
           const x = (i: number) => L + cw * (i + 0.5);
           const plotB = T + PH;
-          const bandT = plotB + G;
-          const base = bandT + BH / 2;
-          const H = bandT + BH + 6;
-          // The axis starts just under the lowest score, at 80 or lower so the ปกติ line stays in view; starting at 75 for scores in the 90s left a flat line.
+          const H = plotB + 34;
+          // The axis starts just under the lowest score, at 80 or lower so the ปกติ line stays in view.
           const lo = Math.min(80, axisLow([main.values, ...compare.map((c) => c.values)]));
           const y = (v: number) => T + PH * (1 - (Math.min(Math.max(v, lo), 100) - lo) / (100 - lo));
           const tick = 100 - lo > 30 ? 10 : 5;
           const ticks: number[] = [];
           for (let v = lo; v <= 100; v += tick) ticks.push(v);
-          const mx = stepScale(steps);
+          const cMax = hasCounts ? Math.max(...counts!.map((c) => c ?? 0)) : 0;
+          const cStep = countStep(cMax);
+          const cTop = Math.max(cStep, Math.ceil(cMax / cStep) * cStep);
+          // Columns reach at most 80% of the plot, so the line above them stays clear.
+          const cy = (c: number) => plotB - (PH * 0.8 * c) / cTop;
+          const cTicks: number[] = [];
+          for (let c = 0; c <= cTop; c += cStep) cTicks.push(c);
+          const bw = Math.max(10, Math.min(26, cw * 0.16));
           const mainRuns = runs(main.values, x, y);
           const last = lastReal(main.values);
-          type End = { y: number; value: number; name: string; isMain: boolean };
-          const ends: End[] = [];
-          if (last >= 0) ends.push({ y: y(main.values[last] as number), value: main.values[last] as number, name: "", isMain: true });
-          for (const c of compare) {
-            const li = lastReal(c.values);
-            if (li >= 0) ends.push({ y: y(c.values[li] as number), value: c.values[li] as number, name: c.key === "co" ? "บริษัท" : "ทีม", isMain: false });
-          }
-          ends.sort((a, b) => a.y - b.y);
-          for (let i = 1; i < ends.length; i++) if (ends[i]!.y - ends[i - 1]!.y < 18) ends[i]!.y = ends[i - 1]!.y + 18;
 
           return (
             <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={label} className="block max-w-full overflow-visible">
               {ticks.map((v) => (
                 <g key={v}>
                   <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke={GRID} strokeDasharray={v === lo ? undefined : "3 4"} />
-                  <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={narrow ? 13 : 14} fill={MUTED} className="tabular-nums">
+                  <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={narrow ? 12.5 : 13.5} fill={MUTED} className="tabular-nums">
                     {v}
                   </text>
                 </g>
               ))}
+              <text x={L - 8} y={T - 12} textAnchor="end" fontSize={12} fill={MUTED}>
+                %
+              </text>
+              {hasCounts && (
+                <>
+                  {cTicks.map((c) => (
+                    <text key={c} x={L + iw + 8} y={cy(c) + 4} fontSize={narrow ? 12 : 13} fill={MUTED} className="tabular-nums">
+                      {c}
+                    </text>
+                  ))}
+                  <text x={L + iw + 8} y={T - 12} fontSize={12} fill={MUTED}>
+                    คน
+                  </text>
+                  {counts!.map((c, i) =>
+                    c ? <rect key={i} x={x(i) - bw / 2} y={cy(c)} width={bw} height={plotB - cy(c)} rx={Math.min(6, bw / 2)} fill={COUNT} fillOpacity={0.55} /> : null,
+                  )}
+                </>
+              )}
               {([[90, "ดี 90"], [80, "ปกติ 80"]] as const).map(([v, t]) =>
                 v > lo ? (
                   <g key={v}>
                     <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke={HAIR} strokeDasharray="4 4" />
-                    <text x={L + 6} y={y(v) - 6} fontSize={narrow ? 13 : 14} fontWeight={500} fill={MUTED}>
+                    <text x={L + 6} y={y(v) - 6} fontSize={narrow ? 12.5 : 13.5} fontWeight={500} fill={MUTED} stroke="var(--card)" strokeWidth={4} paintOrder="stroke">
                       {t}
                     </text>
                   </g>
                 ) : null,
               )}
               {labels.map((l, i) => (
-                <text key={i} x={x(i)} y={plotB + 24} textAnchor="middle" fontSize={narrow ? 14 : 15} fontWeight={i === last ? 700 : 400} fill={i === last ? INK : MUTED}>
+                <text key={i} x={x(i)} y={plotB + 24} textAnchor="middle" fontSize={narrow ? 13.5 : 14.5} fontWeight={i === last ? 700 : 400} fill={i === last ? INK : MUTED}>
                   {narrow ? shortMonth(l) : l}
                 </text>
               ))}
-              {mainRuns.map((r, k) =>
-                r.length > 1 ? <path key={`a${k}`} d={`${monotonePath(r)}L${r[r.length - 1]![0]},${plotB}L${r[0]![0]},${plotB}Z`} fill={main.color} fillOpacity={0.08} /> : null,
-              )}
               {compare.map((c) =>
                 runs(c.values, x, y).map((r, k) =>
                   r.length > 1 ? <path key={`${c.key}${k}`} d={monotonePath(r)} fill="none" stroke={c.color} strokeWidth={narrow ? 2 : 2.5} strokeDasharray={c.dash} strokeLinecap="round" /> : null,
                 ),
               )}
-              {mainRuns.map((r, k) => (r.length > 1 ? <path key={`m${k}`} d={monotonePath(r)} fill="none" stroke={main.color} strokeWidth={SW} strokeLinecap="round" /> : null))}
+              {mainRuns.map((r, k) => (r.length > 1 ? <path key={`m${k}`} d={monotonePath(r)} fill="none" stroke={main.color} strokeWidth={SW} strokeLinecap="round" strokeLinejoin="round" /> : null))}
               {main.values.map((v, i) =>
-                v === null ? null : i === last ? (
+                v === null ? null : (
                   <g key={i}>
-                    <circle cx={x(i)} cy={y(v)} r={narrow ? 9 : 12} fill={main.color} fillOpacity={0.15} />
-                    <circle cx={x(i)} cy={y(v)} r={narrow ? 5 : 7} fill={main.color} stroke="var(--card)" strokeWidth={2} />
-                  </g>
-                ) : (
-                  <g key={i}>
-                    <circle cx={x(i)} cy={y(v)} r={narrow ? 4 : 5.5} fill="var(--card)" stroke={main.color} strokeWidth={narrow ? 2 : 2.5} />
-                    {/* On a computer every month carries its value; the last one is written at the end of the line. */}
-                    {!narrow && (
-                      <text x={x(i)} y={y(v) - 14} textAnchor="middle" fontSize={14} fontWeight={600} fill={INK} stroke="var(--card)" strokeWidth={4} paintOrder="stroke" className="tabular-nums">
-                        {fmt(v)}
-                      </text>
-                    )}
+                    {/* A filled point with a white ring, and its value above it. */}
+                    <circle cx={x(i)} cy={y(v)} r={i === last ? (narrow ? 5.5 : 6.5) : narrow ? 4 : 5} fill={main.color} stroke="var(--card)" strokeWidth={2} />
+                    <text
+                      x={x(i)}
+                      y={y(v) - 13}
+                      textAnchor="middle"
+                      fontSize={i === last ? (narrow ? 14 : 16) : narrow ? 12 : 13.5}
+                      fontWeight={i === last ? 700 : 600}
+                      fill={INK}
+                      stroke="var(--card)"
+                      strokeWidth={4}
+                      paintOrder="stroke"
+                      className="tabular-nums"
+                    >
+                      {narrow && i !== last && n > 4 ? "" : fmt(v)}
+                    </text>
                   </g>
                 ),
               )}
-              {!narrow &&
-                last >= 0 &&
-                ends.map((e, k) => (
-                  <text key={k} x={x(n - 1) + 18} y={e.y + 5} fontSize={e.isMain ? 18 : 14} className="tabular-nums">
-                    {e.isMain ? (
-                      <tspan fontWeight={700} fill={INK}>
-                        {fmt(e.value)}
-                      </tspan>
-                    ) : (
-                      <tspan fill={MUTED}>
-                        {fmt(e.value)} {e.name}
-                      </tspan>
-                    )}
-                  </text>
-                ))}
-              {narrow && last >= 0 && (
-                <text x={x(last)} y={y(main.values[last] as number) - 14} textAnchor="middle" fontSize={15} fontWeight={700} fill={INK} stroke="var(--card)" strokeWidth={4} paintOrder="stroke" className="tabular-nums">
-                  {fmt(main.values[last] as number)}
-                </text>
-              )}
-              <text x={L} y={bandT - 8} fontSize={13} fill={MUTED}>
-                เปลี่ยนจากเดือนก่อน
-              </text>
-              <line x1={L} x2={L + iw} y1={base} y2={base} stroke={HAIR} />
-              {steps.map((d, i) => {
-                if (d === null)
-                  return main.values[i] === null ? null : (
-                    <text key={i} x={x(i)} y={base + 4} textAnchor="middle" fontSize={13} fill={MUTED}>
-                      –
-                    </text>
-                  );
-                const up = d >= 0;
-                const h = Math.max(2, (Math.abs(d) / mx) * (BH / 2 - 14));
-                // As wide as about a sixth of the month's space, 12 to 32px, so a few months do not leave hairlines in a wide card.
-                const bw = Math.max(12, Math.min(32, cw / 6));
-                return (
-                  <g key={i}>
-                    <rect x={x(i) - bw / 2} y={up ? base - h : base} width={bw} height={h} rx={3} fill={up ? UP : DOWN} />
-                    <text x={x(i)} y={up ? base - h - 6 : base + h + 17} textAnchor="middle" fontSize={13.5} fill={MUTED} className="tabular-nums">
-                      {signed(d)}
-                    </text>
-                  </g>
-                );
-              })}
               {hover && <line x1={x(hover.i)} x2={x(hover.i)} y1={T} y2={plotB} stroke={MUTED} strokeOpacity={0.5} />}
               {labels.map((l, i) => (
                 <rect
@@ -214,7 +207,7 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
                   fill="transparent"
                   tabIndex={0}
                   className="outline-none focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
-                  aria-label={`${l}: ${main.name} ${main.values[i] === null ? "ไม่มีคะแนน" : fmt(main.values[i] as number)}${compare.map((c) => `, ${c.name} ${c.values[i] === null ? "ไม่มีคะแนน" : fmt(c.values[i] as number)}`).join("")}`}
+                  aria-label={`${l}: ${main.name} ${main.values[i] === null ? "ไม่มีคะแนน" : fmt(main.values[i] as number)}${compare.map((c) => `, ${c.name} ${c.values[i] === null ? "ไม่มีคะแนน" : fmt(c.values[i] as number)}`).join("")}${hasCounts ? `, ได้คะแนน ${counts![i] ?? 0} คน` : ""}`}
                   onPointerMove={(e) => {
                     const b = box.current?.getBoundingClientRect();
                     if (b) setHover({ i, x: e.clientX - b.left, y: e.clientY - b.top, w: b.width });
@@ -257,6 +250,15 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
               <span>{c.values[hover.i] === null ? "-" : fmt(c.values[hover.i] as number)}</span>
             </div>
           ))}
+          {hasCounts && (
+            <div className="flex justify-between gap-4 text-muted-foreground tabular-nums">
+              <span className="inline-flex items-center gap-1.5">
+                <i className="inline-block size-2 rounded-sm" style={{ background: COUNT, opacity: 0.55 }} aria-hidden="true" />
+                ได้คะแนน
+              </span>
+              <span>{counts![hover.i] ?? 0} คน</span>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -272,6 +274,7 @@ export function TrendCard({
   labels,
   main,
   compare = [],
+  counts,
   headerRight,
   className,
 }: {
@@ -279,6 +282,8 @@ export function TrendCard({
   labels: string[];
   main: TrendSeries;
   compare?: TrendSeries[];
+  /** People with a score each month (columns behind the line); left out on a person's own chart. */
+  counts?: (number | null)[];
   headerRight?: React.ReactNode;
   className?: string;
 }) {
@@ -310,11 +315,12 @@ export function TrendCard({
         </div>
         {headerRight && <div className="w-full sm:ml-auto sm:w-auto">{headerRight}</div>}
       </div>
-      <TrendChart labels={labels} main={main} compare={visible} label={`${title}: ${main.name} ${labels.map((l, i) => `${l} ${fmt(main.values[i] ?? null)}`).join(", ")}`} />
+      <TrendChart labels={labels} main={main} compare={visible} counts={counts} label={`${title}: ${main.name} ${labels.map((l, i) => `${l} ${fmt(main.values[i] ?? null)}`).join(", ")}`} />
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
         <span className="inline-flex min-h-8 items-center gap-1.5">
           <svg width="22" height="10" aria-hidden="true">
-            <line x1="1" x2="21" y1="5" y2="5" stroke={main.color} strokeWidth="2.75" strokeLinecap="round" />
+            <line x1="1" x2="21" y1="5" y2="5" stroke={main.color} strokeWidth="3" strokeLinecap="round" />
+            <circle cx="11" cy="5" r="3.5" fill={main.color} stroke="var(--card)" strokeWidth="1.5" />
           </svg>
           {main.name}
         </span>
@@ -335,9 +341,12 @@ export function TrendCard({
             </button>
           );
         })}
-        <span className="inline-flex min-h-8 items-center gap-1">
-          <Triangle up /> เพิ่มขึ้น <Triangle up={false} className="ml-1" /> ลดลง
-        </span>
+        {counts && counts.some((c) => c !== null && c > 0) && (
+          <span className="inline-flex min-h-8 items-center gap-1.5">
+            <i className="inline-block h-3 w-2.5 rounded-sm" style={{ background: COUNT, opacity: 0.55 }} aria-hidden="true" />
+            จำนวนคนที่ได้คะแนน (แกนขวา)
+          </span>
+        )}
       </div>
       <div className="flex justify-end print:hidden">
         <button type="button" onClick={() => setTable((t) => !t)} aria-expanded={table} className="min-h-11 rounded-sm px-1 text-sm text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring md:min-h-8">

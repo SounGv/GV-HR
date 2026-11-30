@@ -247,8 +247,17 @@ export function MonthlyCharts({ data, group = "ทั้งบริษัท" }
   const scopeKey = scope.kind === "co" ? "co" : `${scope.kind}:${scope.id}`;
 
   return (
-    <div className="space-y-4">
-      <TrendCard key={scopeKey} title="แนวโน้มคะแนนรายเดือน" labels={labels} main={main} compare={compare} headerRight={<ScopePicker data={data} scope={scope} onChange={setScope} group={group} />} />
+    // On a wide screen the line and the band counts sit side by side (as on the warehouse dashboard), so neither is stretched flat.
+    <div className={cn("grid gap-4", scope.kind !== "person" && "xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]")}>
+      <TrendCard
+        key={scopeKey}
+        title="แนวโน้มคะแนนรายเดือน"
+        labels={labels}
+        main={main}
+        compare={compare}
+        counts={scope.kind === "person" ? undefined : rows.map((r) => r.good + r.ok + r.watch)}
+        headerRight={<ScopePicker data={data} scope={scope} onChange={setScope} group={group} />}
+      />
       {scope.kind !== "person" && <BandCountsCard labels={labels} rows={rows} scopeName={scope.kind === "co" ? group : scope.id} />}
     </div>
   );
