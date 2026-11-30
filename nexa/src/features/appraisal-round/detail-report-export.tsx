@@ -9,8 +9,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { cn } from "@/lib/utils";
 
 import { Segmented } from "./detail-report-svg";
-import { buildExportTable, exportFileName, monthRangeText, pickMonths, type ExportFormat, type ExportInput, type ExportSort, type ExportTable } from "./detail-report-export-rules";
-import { bandOfScore, changeText, EXPORT_CELL, EXPORT_WORD, exportPng, showNum } from "./detail-report-export-image";
+import { buildExportTable, exportFileName, monthRangeText, pageRows, percentText, pickMonths, type ExportFormat, type ExportInput, type ExportNameMode, type ExportSort, type ExportTable } from "./detail-report-export-rules";
+import { bandOfScore, changeText, EXPORT_CELL, EXPORT_WORD, exportPng, PEOPLE_PER_PICTURE, showNum } from "./detail-report-export-image";
 import type { DetailOverview } from "./detail-report-types";
 import { MIN_TEAM_SIZE } from "./exec-summary-rules";
 
@@ -21,14 +21,19 @@ function inputOf(data: DetailOverview): ExportInput {
   const blank = h.rounds.map(() => null);
   const countOf = new Map(data.teams.map((t) => [t.department, t.count]));
   const byEmployee = new Map(h.people.map((p) => [p.employeeId, p.values]));
+  const at = h.rounds.findIndex((r) => r.id === data.roundId);
   return {
     labels: h.rounds.map((r) => r.label),
     company: h.company,
     companyCount: data.people.length,
     teams: h.teams.map((t) => ({ department: t.department, count: countOf.get(t.department) ?? 0, values: t.values })),
-    people: data.people.map((p) => ({ name: p.name, code: p.code, department: p.department, values: byEmployee.get(p.employeeId) ?? blank })),
+    people: data.people.map((p) => ({ name: p.name, nickname: p.nickname, code: p.code, department: p.department, values: byEmployee.get(p.employeeId) ?? blank, raters: p.raters })),
+    ratersMonth: at >= 0 ? at : null,
   };
 }
+
+/** A score cell's text: a percent like HR's sheet for the person format, the plain number for the team format. */
+const cellText = (t: ExportTable, v: number | null) => (t.format === "person" ? percentText(v) : showNum(v));
 
 function saveBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -44,13 +49,14 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 /** A plain page with only the table, in its own window, so printing (or saving as PDF) never carries the menus of the site. */
 function printHtml(t: ExportTable, date: string): string {
   const hasRank = t.rows.some((r) => r.rank !== null);
-  const head = `<tr>${hasRank ? "<th>ที่</th>" : ""}<th class="l">${hasRank ? "ชื่อ" : "ทีม"}</th>${t.monthLabels.map((l) => `<th>${esc(l)}</th>`).join("")}${t.showAverage ? "<th>เฉลี่ย</th>" : ""}${t.showChange ? "<th>ขึ้นลง</th>" : ""}<th>สถานะ</th></tr>`;
+  const status = t.format === "team";
+  const head = `<tr>${hasRank ? "<th>ที่</th>" : ""}<th class="l">${hasRank ? "ชื่อ" : "ทีม"}</th>${t.showRaters ? "<th>จำนวนผู้ประเมิน</th>" : ""}${t.monthLabels.map((l) => `<th>${esc(l)}</th>`).join("")}${t.showAverage ? "<th>เฉลี่ย</th>" : ""}${t.showChange ? "<th>ขึ้นลง</th>" : ""}${status ? "<th>สถานะ</th>" : ""}</tr>`;
   const rows = t.rows
     .map(
       (r) =>
-        `<tr class="${r.total ? "tot" : ""}">${hasRank ? `<td class="rk">${r.rank ?? ""}</td>` : ""}<td class="nm"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></td>${r.values
-          .map((v) => `<td class="c" style="${v === null ? "" : `background:${EXPORT_CELL[bandOfScore(v)]}`}">${showNum(v)}${v !== null && v < 80 ? " !" : ""}</td>`)
-          .join("")}${t.showAverage ? `<td>${showNum(r.average)}</td>` : ""}${t.showChange ? `<td class="d">${esc(changeText(r.change))}</td>` : ""}<td class="s">${r.band ? esc(EXPORT_WORD[r.band]) : "-"}</td></tr>`,
+        `<tr class="${r.total ? "tot" : ""}">${hasRank ? `<td class="rk">${r.rank ?? ""}</td>` : ""}<td class="nm"><b>${esc(r.name)}</b>${status ? `<small>${esc(r.sub)}</small>` : ""}</td>${t.showRaters ? `<td>${r.raters ?? "-"}</td>` : ""}${r.values
+          .map((v) => `<td class="c" style="${v === null ? "" : `background:${EXPORT_CELL[bandOfScore(v)]}`}">${cellText(t, v)}${v !== null && v < 80 ? " !" : ""}</td>`)
+          .join("")}${t.showAverage ? `<td>${cellText(t, r.average)}</td>` : ""}${t.showChange ? `<td class="d">${esc(changeText(r.change))}</td>` : ""}${status ? `<td class="s">${r.band ? esc(EXPORT_WORD[r.band]) : "-"}</td>` : ""}</tr>`,
     )
     .join("");
   return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${esc(t.title)}</title><style>
@@ -75,21 +81,21 @@ async function saveExcel(t: ExportTable, file: string, date: string) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("รายงานประเมิน");
   const hasRank = t.rows.some((r) => r.rank !== null);
-  const head = [...(hasRank ? ["ที่"] : []), hasRank ? "ชื่อ" : "ทีม", ...(hasRank ? ["แผนก"] : ["จำนวนคน"]), ...t.monthLabels, ...(t.showAverage ? ["เฉลี่ย"] : []), ...(t.showChange ? ["ขึ้นลงจากเดือนก่อน"] : []), "สถานะ"];
+  const head = [...(hasRank ? ["ที่"] : []), hasRank ? "ชื่อ" : "ทีม", ...(hasRank ? ["แผนก"] : ["จำนวนคน"]), ...(t.showRaters ? ["จำนวนผู้ประเมิน"] : []), ...t.monthLabels, ...(t.showAverage ? ["เฉลี่ย"] : []), ...(t.showChange ? ["ขึ้นลงจากเดือนก่อน"] : []), "สถานะ"];
   ws.addRow([t.title]).font = { bold: true, size: 16 };
   ws.addRow([t.subtitle]);
   ws.addRow([]);
   const hr = ws.addRow(head);
   hr.font = { bold: true };
   hr.alignment = { horizontal: "center", vertical: "middle" };
-  const first = hasRank ? 4 : 3;
+  const first = (hasRank ? 4 : 3) + (t.showRaters ? 1 : 0);
   const argb = { good: "FFDFF1E6", ok: "FFFDF0CF", watch: "FFF9DCDC" } as const;
   for (const r of t.rows) {
-    const row = ws.addRow([...(hasRank ? [r.rank ?? ""] : []), r.name, r.sub, ...r.values.map((v) => v ?? ""), ...(t.showAverage ? [r.average ?? ""] : []), ...(t.showChange ? [r.change ?? ""] : []), r.band ? EXPORT_WORD[r.band] : "-"]);
+    const row = ws.addRow([...(hasRank ? [r.rank ?? ""] : []), r.name, r.sub, ...(t.showRaters ? [r.raters ?? ""] : []), ...r.values.map((v) => v ?? "-"), ...(t.showAverage ? [r.average ?? ""] : []), ...(t.showChange ? [r.change ?? ""] : []), r.band ? EXPORT_WORD[r.band] : "-"]);
     r.values.forEach((v, i) => {
       const c = row.getCell(first + i);
       c.alignment = { horizontal: "center" };
-      c.numFmt = "0.0";
+      c.numFmt = t.format === "person" ? '0.00"%"' : "0.0";
       if (v !== null) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb[bandOfScore(v)] } };
     });
     if (r.total) row.font = { bold: true };
@@ -135,6 +141,66 @@ function Chip({ on, onClick, disabled, children }: { on: boolean; onClick: () =>
 
 /** The clean sheet exactly as the picture, the Excel file and the print will show it. */
 function Preview({ t }: { t: ExportTable }) {
+  return t.format === "person" ? <PersonPreview t={t} /> : <TeamPreview t={t} />;
+}
+
+/** The person format as HR's group picture: blue header row, nickname, percent per month, one compact line per person. */
+function PersonPreview({ t }: { t: ExportTable }) {
+  const pages = pageRows(t.rows, PEOPLE_PER_PICTURE).length;
+  const th = "bg-[#1976d2] p-1.5 font-bold text-white";
+  return (
+    <div className="overflow-x-auto rounded-lg border border-border bg-white p-4 text-[#212529]">
+      <div className="min-w-[420px]">
+        <div className="flex items-start justify-between gap-3 pb-2">
+          <div>
+            <h4 className="text-lg leading-snug font-bold">{t.title}</h4>
+            <p className="text-sm text-[#4b5866]">{t.subtitle}</p>
+          </div>
+          {pages > 1 && <span className="shrink-0 text-xs font-semibold text-[#4b5866]">ได้ {pages} รูป รูปละไม่เกิน {PEOPLE_PER_PICTURE} คน</span>}
+        </div>
+        <div className="max-h-[28rem] overflow-y-auto overscroll-contain">
+          <table className="w-full border-collapse text-sm">
+            <thead className="sticky top-0">
+              <tr className="text-xs">
+                <th className={cn(th, "w-10")}>No.</th>
+                <th className={cn(th, "text-left")}>ชื่อเล่น</th>
+                {t.showRaters && <th className={th}>จำนวนผู้ประเมิน</th>}
+                {t.monthLabels.map((l) => (
+                  <th key={l} className={th}>
+                    {l}
+                  </th>
+                ))}
+                {t.showAverage && <th className={th}>เฉลี่ย</th>}
+                {t.showChange && <th className={th}>ขึ้นลง</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {t.rows.map((r, k) => (
+                <tr key={k} className={cn("h-9 text-center tabular-nums", r.total ? "border-t-2 border-[#212529] bg-[#f4f6f9] font-bold" : "border-b border-[#e3e7ec]")}>
+                  <td className="text-xs text-[#5f6b7a]">{r.rank ?? ""}</td>
+                  <td className="pr-2 text-left font-semibold">{r.name}</td>
+                  {t.showRaters && <td>{r.raters ?? "-"}</td>}
+                  {r.values.map((v, i) => (
+                    <td key={i} className="border-x-2 border-white font-bold whitespace-nowrap" style={v === null ? undefined : { background: EXPORT_CELL[bandOfScore(v)] }}>
+                      {percentText(v)}
+                      {v !== null && v < 80 ? <sup> !</sup> : null}
+                    </td>
+                  ))}
+                  {t.showAverage && <td>{percentText(r.average)}</td>}
+                  {t.showChange && <td className={cn("text-xs whitespace-nowrap", r.change === null || r.change === 0 ? "text-[#5f6b7a]" : r.change > 0 ? "text-[#1f6b3b]" : "text-[#a52121]")}>{changeText(r.change)}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {t.rows.length === 0 && <p className="py-6 text-center text-sm text-[#5f6b7a]">ยังไม่ได้เลือกแผนกที่จะแสดง</p>}
+        <p className="mt-2 text-xs text-[#5f6b7a]">สีเขียว 90% ขึ้นไป · สีเหลือง 80% ถึง 89% · สีชมพู ต่ำกว่า 80% (มีเครื่องหมาย !) · - ยังไม่มีคะแนนเดือนนั้น</p>
+      </div>
+    </div>
+  );
+}
+
+function TeamPreview({ t }: { t: ExportTable }) {
   const hasRank = t.rows.some((r) => r.rank !== null);
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-white p-4 text-[#212529]">
@@ -202,12 +268,13 @@ export function ExportDialog({ data, open, onOpenChange }: { data: DetailOvervie
   const departments = useMemo(() => [...new Set(data.people.map((p) => p.department))].sort((a, b) => a.localeCompare(b, "th")), [data.people]);
   const sizeOf = useMemo(() => new Map(data.teams.map((t) => [t.department, t.count])), [data.teams]);
   const n = input.labels.length;
-  const [format, setFormat] = useState<ExportFormat>("team");
+  // Opens on what HR sends to the company group each month: everyone, by nickname, the latest three months side by side.
+  const [format, setFormat] = useState<ExportFormat>("person");
   const [months, setMonths] = useState<number[]>(() => Array.from({ length: Math.min(3, n) }, (_, i) => n - Math.min(3, n) + i));
   const [depts, setDepts] = useState<string[]>(departments);
-  const [showAverage, setShowAverage] = useState(true);
-  const [showChange, setShowChange] = useState(true);
-  const [nameMode, setNameMode] = useState<"name" | "code">("name");
+  const [showAverage, setShowAverage] = useState(false);
+  const [showChange, setShowChange] = useState(false);
+  const [nameMode, setNameMode] = useState<ExportNameMode>("nickname");
   const [sort, setSort] = useState<ExportSort>("latest-desc");
   const [busy, setBusy] = useState<"png" | "xlsx" | null>(null);
 
@@ -218,6 +285,8 @@ export function ExportDialog({ data, open, onOpenChange }: { data: DetailOvervie
     [input, format, months, depts, showAverage, showChange, nameMode, sort],
   );
   const file = exportFileName(format, monthRangeText(input.labels, picked));
+  const empty = !table.rows.some((r) => !r.total);
+  const pictures = format === "person" ? pageRows(table.rows, PEOPLE_PER_PICTURE).length : 1;
   const smallTeam = (d: string) => format === "team" && (sizeOf.get(d) ?? 0) < MIN_TEAM_SIZE;
   const toggleMonth = (i: number) => setMonths((m) => (m.includes(i) ? (m.length > 1 ? m.filter((x) => x !== i) : m) : [...m, i]));
   const toggleDept = (d: string) => setDepts((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]));
@@ -226,9 +295,18 @@ export function ExportDialog({ data, open, onOpenChange }: { data: DetailOvervie
   async function run(kind: "png" | "xlsx") {
     setBusy(kind);
     try {
-      if (kind === "png") saveBlob(await exportPng(table, madeOn()), `${file}.png`);
-      else await saveExcel(table, file, madeOn());
-      toast.success(kind === "png" ? "สร้างรูปภาพแล้ว ส่งเข้ากลุ่มไลน์ได้เลย" : "สร้างไฟล์ Excel แล้ว");
+      if (kind === "png") {
+        const blobs = await exportPng(table, madeOn());
+        for (let i = 0; i < blobs.length; i++) {
+          // A short gap between files, or the browser may keep only the first download.
+          if (i > 0) await new Promise((r) => setTimeout(r, 500));
+          saveBlob(blobs[i]!, blobs.length > 1 ? `${file}-รูป${i + 1}.png` : `${file}.png`);
+        }
+        toast.success(blobs.length > 1 ? `สร้างรูปภาพแล้ว ${blobs.length} รูป ส่งเข้ากลุ่มไลน์ตามลำดับได้เลย` : "สร้างรูปภาพแล้ว ส่งเข้ากลุ่มไลน์ได้เลย");
+      } else {
+        await saveExcel(table, file, madeOn());
+        toast.success("สร้างไฟล์ Excel แล้ว");
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "ส่งออกไม่สำเร็จ ลองใหม่อีกครั้ง");
     } finally {
@@ -256,9 +334,11 @@ export function ExportDialog({ data, open, onOpenChange }: { data: DetailOvervie
         </SheetHeader>
         <div className="space-y-4 px-4 pb-24">
           <Section no={1} title="แบบรายงาน">
-            <Segmented value={format} onChange={setFormat} label="แบบรายงาน" options={[{ value: "team", label: "แบบทีม" }, { value: "person", label: "แบบรายคน" }]} />
+            <Segmented value={format} onChange={setFormat} label="แบบรายงาน" options={[{ value: "person", label: "แบบรายคน" }, { value: "team", label: "แบบทีม" }]} />
             <p className="text-xs text-muted-foreground">
-              {format === "team" ? "ทีมละบรรทัด พร้อมแถวสรุปทั้งบริษัท" : "ทุกคนทั้งบริษัท เรียงตามคะแนน แสดงคะแนนของทุกคน ส่งเข้ากลุ่มที่ควรเห็นเท่านั้น หรือเลือกแสดงรหัสพนักงานแทนชื่อ"}
+              {format === "team"
+                ? "ทีมละบรรทัด พร้อมแถวสรุปทั้งบริษัท"
+                : "หน้าตาเดียวกับรูปที่ HR ส่งกลุ่มบริษัททุกเดือน: ทุกคนเรียงจากคะแนนเดือนล่าสุด เป็น % ต่อเดือน ถ้าเลือกเดือนเดียวจะมีจำนวนผู้ประเมินด้วย"}
             </p>
           </Section>
           <Section no={2} title="เดือนที่แสดง" hint="เลือกได้หลายเดือน ระบบเรียงจากเก่าไปใหม่ให้ ต้องมีอย่างน้อย 1 เดือน">
@@ -302,7 +382,7 @@ export function ExportDialog({ data, open, onOpenChange }: { data: DetailOvervie
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
                 <span className="flex items-center gap-2">
                   ชื่อที่แสดง
-                  <Segmented value={nameMode} onChange={setNameMode} label="ชื่อที่แสดง" options={[{ value: "name", label: "ชื่อเล่น" }, { value: "code", label: "รหัสพนักงาน" }]} />
+                  <Segmented value={nameMode} onChange={setNameMode} label="ชื่อที่แสดง" options={[{ value: "nickname", label: "ชื่อเล่น" }, { value: "name", label: "ชื่อ-นามสกุล" }, { value: "code", label: "รหัสพนักงาน" }]} />
                 </span>
                 <span className="flex items-center gap-2">
                   เรียงตาม
@@ -316,14 +396,14 @@ export function ExportDialog({ data, open, onOpenChange }: { data: DetailOvervie
           </Section>
         </div>
         <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-border bg-background px-4 py-3">
-          <Button className="h-11 flex-1 sm:flex-none md:h-9" onClick={() => run("png")} disabled={busy !== null || table.rows.length <= 1}>
+          <Button className="h-11 flex-1 sm:flex-none md:h-9" onClick={() => run("png")} disabled={busy !== null || empty}>
             <ImageDown className="size-4" />
-            {busy === "png" ? "กำลังสร้างรูป…" : (<><span className="sm:hidden">รูปภาพ</span><span className="hidden sm:inline">ดาวน์โหลดเป็นรูปภาพ</span></>)}
+            {busy === "png" ? "กำลังสร้างรูป…" : (<><span className="sm:hidden">รูปภาพ</span><span className="hidden sm:inline">ดาวน์โหลดเป็นรูปภาพ</span>{pictures > 1 && <span className="tabular-nums"> ({pictures} รูป)</span>}</>)}
           </Button>
-          <Button variant="outline" className="h-11 flex-1 sm:flex-none md:h-9" onClick={() => run("xlsx")} disabled={busy !== null || table.rows.length <= 1}>
+          <Button variant="outline" className="h-11 flex-1 sm:flex-none md:h-9" onClick={() => run("xlsx")} disabled={busy !== null || empty}>
             <FileSpreadsheet className="size-4" /> {busy === "xlsx" ? "กำลังสร้างไฟล์…" : "Excel"}
           </Button>
-          <Button variant="outline" className="h-11 flex-1 sm:flex-none md:h-9" onClick={print} disabled={table.rows.length <= 1}>
+          <Button variant="outline" className="h-11 flex-1 sm:flex-none md:h-9" onClick={print} disabled={empty}>
             <Printer className="size-4" />
             <span className="sm:hidden">พิมพ์ / PDF</span>
             <span className="hidden sm:inline">พิมพ์ / บันทึก PDF</span>

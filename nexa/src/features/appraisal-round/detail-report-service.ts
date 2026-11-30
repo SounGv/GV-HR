@@ -164,6 +164,7 @@ export async function getDetailOverview(companyId: string, roundId?: string | nu
         participantId: s.participantId,
         employeeId: s.employeeId,
         name: d ? displayName(d.employee) : "-",
+        nickname: d?.employee.nickname?.trim() ?? "",
         code: d?.employee.employeeCode ?? "",
         department: s.department,
         position: d?.positionName ?? "",

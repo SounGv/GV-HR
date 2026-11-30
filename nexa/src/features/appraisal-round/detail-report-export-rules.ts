@@ -11,13 +11,21 @@ export type ExportBand = "good" | "ok" | "watch";
 /** ดี from 90, ปกติ 80-89, ควรดู below 80 (the same cut points as the rest of the report). */
 export const bandFor = (percent: number): ExportBand => (percent >= 90 ? "good" : percent >= 80 ? "ok" : "watch");
 
+export type ExportNameMode = "nickname" | "name" | "code";
+
 export interface ExportInput {
   /** One label per month, oldest first, such as "ก.ย. 69". */
   labels: string[];
   company: (number | null)[];
   companyCount: number;
   teams: { department: string; count: number; values: (number | null)[] }[];
-  people: { name: string; code: string; department: string; values: (number | null)[] }[];
+  /**
+   * `nickname` may be empty (the full name is used then). `raters` is the number of sheets submitted in the month at
+   * `ratersMonth`, the round the page is on; the other months have no count.
+   */
+  people: { name: string; nickname?: string; code: string; department: string; values: (number | null)[]; raters?: number }[];
+  /** Index into `labels` of the round whose rater counts `people.raters` holds, or null. */
+  ratersMonth?: number | null;
 }
 
 export interface ExportOptions {
@@ -28,7 +36,7 @@ export interface ExportOptions {
   departments: string[];
   showAverage: boolean;
   showChange: boolean;
-  nameMode: "name" | "code";
+  nameMode: ExportNameMode;
   sort: ExportSort;
   /** Teams with fewer people than this show no team score. */
   minTeamSize: number;
@@ -44,16 +52,50 @@ export interface ExportRow {
   change: number | null;
   band: ExportBand | null;
   total: boolean;
+  /** Sheets submitted for this person in the one month shown, when that month is the round the page is on. */
+  raters: number | null;
 }
 
 export interface ExportTable {
+  format: ExportFormat;
   title: string;
   subtitle: string;
   monthLabels: string[];
   rows: ExportRow[];
   showAverage: boolean;
   showChange: boolean;
+  /** The จำนวนผู้ประเมิน column of HR's group picture: only for the person format with one month that has the counts. */
+  showRaters: boolean;
   notes: string[];
+}
+
+const TH_SHORT = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const TH_FULL = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+
+/** "ต.ค. 69" → "ตุลาคม 2569", for the title of a one-month picture; anything else comes back as it is. */
+export function fullMonthLabel(label: string): string {
+  const m = /^(\S+)\s+(\d{2}|\d{4})\b/.exec(label.trim());
+  const i = m ? TH_SHORT.indexOf(m[1]!) : -1;
+  if (!m || i < 0) return label;
+  return `${TH_FULL[i]} ${m[2]!.length === 2 ? `25${m[2]}` : m[2]}`;
+}
+
+/** A percent as HR writes it in the group picture: two decimals and a percent sign, "-" for no score. */
+export const percentText = (v: number | null): string => (v === null ? "-" : `${v.toFixed(2)}%`);
+
+/**
+ * The names shown for people: the nickname (the full name when there is none). Two people with the same nickname get their
+ * department after it, as HR writes "โจ (การตลาด)", and the employee code too if that is still not enough.
+ */
+export function displayNames(people: readonly { name: string; nickname?: string; code: string; department: string }[], mode: ExportNameMode): string[] {
+  if (mode === "code") return people.map((p) => p.code);
+  if (mode === "name") return people.map((p) => p.name);
+  const base = people.map((p) => p.nickname?.trim() || p.name);
+  const count = (xs: string[]) => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
+  const c1 = count(base);
+  const withDept = base.map((b, i) => (c1.get(b)! > 1 ? `${b} (${people[i]!.department})` : b));
+  const c2 = count(withDept);
+  return withDept.map((b, i) => (c2.get(b)! > 1 ? `${b} ${people[i]!.code}` : b));
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -89,10 +131,20 @@ function rowOf(rank: number | null, name: string, sub: string, all: readonly (nu
     change: last !== null && before !== null ? r1(last - before) : null,
     band: latest === null ? null : bandFor(latest),
     total,
+    raters: null,
   };
 }
 
 const lastOf = (r: ExportRow): number | null => r.values[r.values.length - 1] ?? null;
+
+/** Higher last month first; a tie is broken by the month before, and so on back; no score counts as lowest. */
+function byLatest(a: ExportRow, b: ExportRow): number {
+  for (let k = a.values.length - 1; k >= 0; k--) {
+    const d = (b.values[k] ?? -1) - (a.values[k] ?? -1);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
 
 /** The table behind the picture, the Excel file and the print: the same rows in all three. */
 export function buildExportTable(input: ExportInput, o: ExportOptions): ExportTable {
@@ -117,27 +169,41 @@ export function buildExportTable(input: ExportInput, o: ExportOptions): ExportTa
     if (small.length > 0) notes.push(`ไม่แสดงคะแนนทีม ${small.map((t) => t.department).join(", ")} เพราะมีไม่ถึง ${o.minTeamSize} คน`);
   } else {
     const people = input.people.filter((p) => chosen.has(p.department));
-    const asc = people.map((p) => rowOf(null, o.nameMode === "name" ? p.name : p.code, p.department, p.values, months));
-    const ordered = asc
-      .map((r, i) => ({ r, dept: people[i]!.department }))
+    const names = displayNames(people, o.nameMode);
+    const withRaters = months.length === 1 && input.ratersMonth != null && months[0] === input.ratersMonth;
+    const ordered = people
+      .map((p, i) => ({ r: { ...rowOf(null, names[i]!, p.department, p.values, months), raters: withRaters ? (p.raters ?? null) : null }, dept: p.department }))
       .sort((a, b) =>
         o.sort === "team"
-          ? a.dept.localeCompare(b.dept, "th") || (lastOf(b.r) ?? -1) - (lastOf(a.r) ?? -1)
+          ? a.dept.localeCompare(b.dept, "th") || byLatest(a.r, b.r) || a.r.name.localeCompare(b.r.name, "th")
           : o.sort === "latest-asc"
-            ? (lastOf(a.r) ?? 101) - (lastOf(b.r) ?? 101)
-            : (lastOf(b.r) ?? -1) - (lastOf(a.r) ?? -1),
+            ? (lastOf(a.r) ?? 101) - (lastOf(b.r) ?? 101) || a.r.name.localeCompare(b.r.name, "th")
+            : byLatest(a.r, b.r) || a.r.name.localeCompare(b.r.name, "th"),
       )
       .map((x) => x.r);
     rows = ordered.map((r, i) => ({ ...r, rank: i + 1 }));
-    if (people.length > 0) {
+    if (people.length > 0 && o.showAverage) {
       const avgs = months.map((m) => mean(real(people.map((p) => p.values[m] ?? null))));
       rows.push(rowOf(null, "เฉลี่ย", `${people.length} คน`, avgs.reduce<(number | null)[]>((acc, v, k) => ((acc[months[k]!] = v), acc), []), months, true));
     }
-    const names = [...chosen].length === new Set(input.people.map((p) => p.department)).size ? "ทุกแผนก" : [...chosen].join(", ");
-    title = "คะแนนประเมินรายคน ทั้งบริษัท";
-    subtitle = `${range} · ${names} · ${people.length} คน`;
+    const depts = [...chosen].length === new Set(input.people.map((p) => p.department)).size ? "ทุกแผนก" : [...chosen].join(", ");
+    title = months.length === 1 ? `ผลประเมินเดือน${fullMonthLabel(monthLabels[0] ?? "")}` : "ผลประเมินเทียบรายเดือน";
+    subtitle = `${range} · ${depts} · ${people.length} คน`;
+    return { format: o.format, title, subtitle, monthLabels, rows, showAverage: o.showAverage && months.length > 1, showChange: o.showChange && months.length > 1, showRaters: withRaters, notes };
   }
-  return { title, subtitle, monthLabels, rows, showAverage: o.showAverage && months.length > 1, showChange: o.showChange && months.length > 1, notes };
+  return { format: o.format, title, subtitle, monthLabels, rows, showAverage: o.showAverage && months.length > 1, showChange: o.showChange && months.length > 1, showRaters: false, notes };
+}
+
+/** Rows of the person picture split into pages of at most `per` people (balanced, so the last page is not a stub); the average row stays on the last page. */
+export function pageRows(rows: readonly ExportRow[], per: number): ExportRow[][] {
+  const body = rows.filter((r) => !r.total);
+  const tail = rows.filter((r) => r.total);
+  const pages = Math.max(1, Math.ceil(body.length / per));
+  const size = Math.ceil(body.length / pages);
+  const out: ExportRow[][] = [];
+  for (let k = 0; k < pages; k++) out.push(body.slice(k * size, (k + 1) * size));
+  out[out.length - 1]!.push(...tail);
+  return out;
 }
 
 /** The file name for a download: "รายงานประเมิน-รายทีม-ก.ย. 69 ถึง พ.ย. 69" without characters a file name cannot hold. */

@@ -1,7 +1,7 @@
 // Checks the table behind the clean export (picture, Excel, print) of the detailed evaluation report.
 // Run: node --experimental-strip-types scripts/check-detail-report-export.mjs
 import assert from "node:assert/strict";
-import { bandFor, buildExportTable, exportFileName, monthRangeText, pickMonths } from "../src/features/appraisal-round/detail-report-export-rules.ts";
+import { bandFor, buildExportTable, displayNames, exportFileName, fullMonthLabel, monthRangeText, pageRows, percentText, pickMonths } from "../src/features/appraisal-round/detail-report-export-rules.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -64,14 +64,15 @@ check("one month picked: no average and no change columns", () => {
 });
 check("person format: everyone of the chosen departments, highest first, ranked, with an average row", () => {
   const t = buildExportTable(input, { ...base, format: "person" });
-  assert.deepEqual(t.rows.map((r) => r.name), ["ฟ้า", "ปอ", "กัน", "ต้น", "มิ้นท์", "เฉลี่ย"]);
+  // ปอ and กัน tie on both months, so they go by name.
+  assert.deepEqual(t.rows.map((r) => r.name), ["ฟ้า", "กัน", "ปอ", "ต้น", "มิ้นท์", "เฉลี่ย"]);
   assert.deepEqual(t.rows.slice(0, 5).map((r) => r.rank), [1, 2, 3, 4, 5]);
   assert.deepEqual(t.rows[5].values, [90.8, 84]);
   assert.equal(t.rows[5].total, true);
 });
 check("person format filtered to one department and sorted low first or by team", () => {
   const one = buildExportTable(input, { ...base, format: "person", departments: ["ขนส่ง"] });
-  assert.deepEqual(one.rows.map((r) => r.name), ["ปอ", "กัน", "เฉลี่ย"]);
+  assert.deepEqual(one.rows.map((r) => r.name), ["กัน", "ปอ", "เฉลี่ย"]);
   const low = buildExportTable(input, { ...base, format: "person", sort: "latest-asc" });
   assert.equal(low.rows[0].name, "มิ้นท์");
   const team = buildExportTable(input, { ...base, format: "person", sort: "team" });
@@ -86,6 +87,59 @@ check("a person with no score in the latest month sits last and has no band when
   const t = buildExportTable({ ...input, people: [{ name: "ใหม่", code: "9", department: "ขนส่ง", values: [null, null, null, null] }, ...input.people] }, { ...base, format: "person", departments: ["ขนส่ง"] });
   assert.equal(t.rows[2].name, "ใหม่");
   assert.equal(t.rows[2].band, null);
+});
+check("HR's group picture: one month gives the title ประเมินเดือน… and the rater counts of the round the page is on", () => {
+  const withCounts = { ...input, ratersMonth: 3, people: input.people.map((p, i) => ({ ...p, raters: i + 1 })) };
+  const one = buildExportTable(withCounts, { ...base, format: "person", months: [3], showAverage: false });
+  assert.equal(one.title, "ผลประเมินเดือนตุลาคม 2569");
+  assert.equal(one.showRaters, true);
+  assert.equal(one.rows[0].name, "ฟ้า");
+  assert.equal(one.rows[0].raters, 1);
+  assert.ok(!one.rows.some((r) => r.total), "no average row unless asked");
+  const other = buildExportTable(withCounts, { ...base, format: "person", months: [2] });
+  assert.equal(other.showRaters, false, "another month has no counts");
+  assert.ok(other.rows.every((r) => r.raters === null));
+  const many = buildExportTable(withCounts, { ...base, format: "person" });
+  assert.equal(many.title, "ผลประเมินเทียบรายเดือน");
+  assert.equal(many.showRaters, false);
+});
+check("a tie on the last month is broken by the month before", () => {
+  const people = [
+    { name: "ก", code: "1", department: "ขนส่ง", values: [null, null, 75, 100] },
+    { name: "ข", code: "2", department: "ขนส่ง", values: [null, null, 100, 100] },
+  ];
+  const t = buildExportTable({ ...input, people }, { ...base, format: "person", departments: ["ขนส่ง"], showAverage: false });
+  assert.deepEqual(t.rows.map((r) => r.name), ["ข", "ก"]);
+});
+check("nicknames: the nickname alone, the department added when two share one, the code when that is still not enough", () => {
+  const ppl = [
+    { name: "สมชาย ใจดี (โจ)", nickname: "โจ", code: "1", department: "การตลาด" },
+    { name: "สมหญิง ดีใจ (โจ)", nickname: "โจ", code: "2", department: "ฝ่ายเซอร์วิส" },
+    { name: "ปิติ มานะ (บีม)", nickname: "บีม", code: "3", department: "ขนส่ง" },
+    { name: "ชูใจ ยิ้ม (บีม)", nickname: "บีม", code: "4", department: "ขนส่ง" },
+    { name: "มานี มีนา", nickname: "", code: "5", department: "ขนส่ง" },
+  ];
+  assert.deepEqual(displayNames(ppl, "nickname"), ["โจ (การตลาด)", "โจ (ฝ่ายเซอร์วิส)", "บีม (ขนส่ง) 3", "บีม (ขนส่ง) 4", "มานี มีนา"]);
+  assert.deepEqual(displayNames(ppl, "name")[0], "สมชาย ใจดี (โจ)");
+  assert.deepEqual(displayNames(ppl, "code")[4], "5");
+});
+check("percent and month words as HR writes them", () => {
+  assert.equal(percentText(100), "100.00%");
+  assert.equal(percentText(83.333), "83.33%");
+  assert.equal(percentText(null), "-");
+  assert.equal(fullMonthLabel("ก.ค. 69"), "กรกฎาคม 2569");
+  assert.equal(fullMonthLabel("พ.ย. 2569"), "พฤศจิกายน 2569");
+  assert.equal(fullMonthLabel("รอบพิเศษ"), "รอบพิเศษ");
+});
+check("pictures: 81 people make two balanced pictures of at most 45, the average row stays on the last one", () => {
+  const row = (i, total = false) => ({ rank: total ? null : i + 1, name: String(i), sub: "", values: [90], average: 90, change: null, band: "good", total, raters: null });
+  const rows = [...Array.from({ length: 81 }, (_, i) => row(i)), row(99, true)];
+  const pages = pageRows(rows, 45);
+  assert.deepEqual(pages.map((p) => p.length), [41, 41]);
+  assert.equal(pages[1][40].total, true);
+  assert.equal(pages[1][0].rank, 42, "ranks run on across pictures");
+  assert.deepEqual(pageRows(rows.slice(0, 30), 45).map((p) => p.length), [30]);
+  assert.deepEqual(pageRows([], 45), [[]]);
 });
 check("file name has no characters a file cannot hold", () => {
   assert.equal(exportFileName("team", "ก.ย. 69 ถึง ต.ค. 69"), "รายงานประเมิน-รายทีม-ก.ย. 69 ถึง ต.ค. 69");

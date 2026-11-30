@@ -1,4 +1,4 @@
-import type { ExportBand, ExportRow, ExportTable } from "./detail-report-export-rules";
+import { pageRows, percentText, type ExportBand, type ExportRow, type ExportTable } from "./detail-report-export-rules";
 
 /**
  * Draws the export table as a picture (for the LINE group) with the canvas, so no library is needed and the Thai text uses the same
@@ -16,6 +16,7 @@ const FONT = '"Leelawadee UI","Noto Sans Thai",Roboto,sans-serif';
 const INK = "#212529";
 const MUTED = "#5f6b7a";
 const NAVY = "#0d47a1";
+const HEAD_BLUE = "#1976d2";
 const LINE = "#e3e7ec";
 const SCALE = 2;
 const PAD = 40;
@@ -32,7 +33,163 @@ function pill(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h:
   ctx.closePath();
 }
 
-export async function exportPng(t: ExportTable, madeOn: string): Promise<Blob> {
+const toBlob = (canvas: HTMLCanvasElement) =>
+  new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("สร้างรูปภาพไม่สำเร็จ"))), "image/png"));
+
+/** People per picture: about the 40 to 45 rows HR fits in one LINE picture, so names stay readable when a phone opens it. */
+export const PEOPLE_PER_PICTURE = 45;
+
+/**
+ * The person format drawn like HR's monthly group picture (ประเมินเดือน…): a blue header row, No. | ชื่อเล่น | จำนวนผู้ประเมิน
+ * (one month) | a percent column per month with the band colour, one compact line per person. Long lists become several pictures.
+ */
+async function personPictures(t: ExportTable, madeOn: string): Promise<Blob[]> {
+  const pages = pageRows(t.rows, PEOPLE_PER_PICTURE);
+  const ROWH = 46;
+  const HEADH = 58;
+  const P = 32;
+  const probe = document.createElement("canvas").getContext("2d");
+  if (!probe) throw new Error("เบราว์เซอร์นี้สร้างรูปภาพไม่ได้");
+  probe.font = `600 24px ${FONT}`;
+  const nameW = Math.max(220, Math.ceil(Math.max(0, ...t.rows.map((r) => probe.measureText(r.name).width))) + 28);
+  const cols: { key: string; w: number; head: string }[] = [{ key: "rank", w: 70, head: "No." }, { key: "name", w: nameW, head: "ชื่อเล่น" }];
+  if (t.showRaters) cols.push({ key: "raters", w: 150, head: "จำนวนผู้ประเมิน" });
+  t.monthLabels.forEach((l, i) => cols.push({ key: `m${i}`, w: 150, head: l }));
+  if (t.showAverage) cols.push({ key: "avg", w: 140, head: "เฉลี่ย" });
+  if (t.showChange) cols.push({ key: "chg", w: 160, head: "ขึ้นลง" });
+  const inner = cols.reduce((s, c) => s + c.w, 0);
+  const W = Math.max(720, inner + P * 2);
+  const out: Blob[] = [];
+
+  for (let pg = 0; pg < pages.length; pg++) {
+    const rows = pages[pg]!;
+    const H = P + 104 + HEADH + rows.length * ROWH + 136;
+    const canvas = document.createElement("canvas");
+    canvas.width = W * SCALE;
+    canvas.height = H * SCALE;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("เบราว์เซอร์นี้สร้างรูปภาพไม่ได้");
+    ctx.scale(SCALE, SCALE);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = "middle";
+
+    // title
+    ctx.textAlign = "left";
+    ctx.fillStyle = INK;
+    ctx.font = `700 34px ${FONT}`;
+    ctx.fillText(t.title, P, P + 22);
+    ctx.fillStyle = MUTED;
+    ctx.font = `400 22px ${FONT}`;
+    ctx.fillText(t.subtitle, P, P + 64);
+    if (pages.length > 1) {
+      ctx.textAlign = "right";
+      ctx.font = `600 22px ${FONT}`;
+      ctx.fillText(`รูป ${pg + 1} จาก ${pages.length}`, W - P, P + 22);
+    }
+
+    // blue header row, as in HR's sheet
+    let y = P + 96;
+    ctx.fillStyle = HEAD_BLUE;
+    ctx.fillRect(P, y, inner, HEADH);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `700 22px ${FONT}`;
+    let x = P;
+    for (const c of cols) {
+      ctx.textAlign = c.key === "name" ? "left" : "center";
+      ctx.fillText(c.head, c.key === "name" ? x + 12 : x + c.w / 2, y + HEADH / 2);
+      x += c.w;
+    }
+    y += HEADH;
+
+    for (const r of rows) {
+      if (r.total) {
+        ctx.fillStyle = "#f4f6f9";
+        ctx.fillRect(P, y, inner, ROWH);
+        ctx.fillStyle = INK;
+        ctx.fillRect(P, y, inner, 2);
+      }
+      let cx = P;
+      for (const c of cols) {
+        const mid = y + ROWH / 2;
+        if (c.key === "rank") {
+          ctx.textAlign = "center";
+          ctx.fillStyle = MUTED;
+          ctx.font = `400 22px ${FONT}`;
+          ctx.fillText(r.rank === null ? "" : String(r.rank), cx + c.w / 2, mid);
+        } else if (c.key === "name") {
+          ctx.textAlign = "left";
+          ctx.fillStyle = INK;
+          ctx.font = `${r.total ? 700 : 600} 24px ${FONT}`;
+          ctx.fillText(r.name, cx + 12, mid);
+        } else if (c.key === "raters") {
+          ctx.textAlign = "center";
+          ctx.fillStyle = INK;
+          ctx.font = `400 22px ${FONT}`;
+          ctx.fillText(r.raters === null ? "-" : String(r.raters), cx + c.w / 2, mid);
+        } else if (c.key.startsWith("m")) {
+          const v = r.values[Number(c.key.slice(1))] ?? null;
+          if (v !== null) {
+            ctx.fillStyle = EXPORT_CELL[bandOfScore(v)];
+            ctx.fillRect(cx + 2, y + 2, c.w - 4, ROWH - 4);
+          }
+          ctx.textAlign = "center";
+          ctx.fillStyle = INK;
+          ctx.font = `700 24px ${FONT}`;
+          ctx.fillText(`${percentText(v)}${v !== null && v < 80 ? " !" : ""}`, cx + c.w / 2, mid);
+        } else if (c.key === "avg") {
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#34414f";
+          ctx.font = `400 22px ${FONT}`;
+          ctx.fillText(percentText(r.average), cx + c.w / 2, mid);
+        } else {
+          ctx.textAlign = "center";
+          ctx.fillStyle = r.change === null || r.change === 0 ? MUTED : r.change > 0 ? "#1f6b3b" : "#a52121";
+          ctx.font = `500 21px ${FONT}`;
+          ctx.fillText(changeText(r.change), cx + c.w / 2, mid);
+        }
+        cx += c.w;
+      }
+      if (!r.total) {
+        ctx.fillStyle = LINE;
+        ctx.fillRect(P, y + ROWH - 1, inner, 1);
+      }
+      y += ROWH;
+    }
+
+    // legend and footer
+    y += 26;
+    let lx = P;
+    ctx.textAlign = "left";
+    for (const [band, text] of [["good", "90% ขึ้นไป"], ["ok", "80% ถึง 89%"], ["watch", "ต่ำกว่า 80% (มี !)"]] as const) {
+      ctx.fillStyle = EXPORT_CELL[band];
+      ctx.fillRect(lx, y - 9, 26, 18);
+      ctx.fillStyle = MUTED;
+      ctx.font = `400 20px ${FONT}`;
+      ctx.fillText(text, lx + 34, y);
+      lx += 34 + ctx.measureText(text).width + 26;
+    }
+    ctx.fillText("- ยังไม่มีคะแนนเดือนนั้น", lx, y);
+    y += 30;
+    ctx.fillStyle = LINE;
+    ctx.fillRect(P, y, W - P * 2, 1);
+    ctx.fillStyle = MUTED;
+    ctx.font = `400 20px ${FONT}`;
+    ctx.fillText(`ทำเมื่อ ${madeOn} โดย HR`, P, y + 26);
+    ctx.textAlign = "right";
+    ctx.fillText("ข้อมูลภายในบริษัท", W - P, y + 26);
+    out.push(await toBlob(canvas));
+  }
+  return out;
+}
+
+/** One picture for the team format, one or more for the person format (see PEOPLE_PER_PICTURE). */
+export async function exportPng(t: ExportTable, madeOn: string): Promise<Blob[]> {
+  if (t.format === "person") return personPictures(t, madeOn);
+  return [await teamPicture(t, madeOn)];
+}
+
+async function teamPicture(t: ExportTable, madeOn: string): Promise<Blob> {
   const hasRank = t.rows.some((r) => r.rank !== null);
   const cols: { w: number; key: string }[] = [];
   if (hasRank) cols.push({ w: 64, key: "rank" });
@@ -178,5 +335,5 @@ export async function exportPng(t: ExportTable, madeOn: string): Promise<Blob> {
   ctx.textAlign = "right";
   ctx.fillText("ข้อมูลภายในบริษัท ส่งต่อเฉพาะผู้ที่เกี่ยวข้อง", W - PAD, y + 30);
 
-  return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("สร้างรูปภาพไม่สำเร็จ"))), "image/png"));
+  return await toBlob(canvas);
 }

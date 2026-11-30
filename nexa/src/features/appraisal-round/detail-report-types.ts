@@ -14,6 +14,8 @@ export interface DetailPerson {
   participantId: string;
   employeeId: string;
   name: string;
+  /** The nickname alone (empty when none), for HR's group picture where people go by nickname. */
+  nickname: string;
   code: string;
   department: string;
   position: string;
