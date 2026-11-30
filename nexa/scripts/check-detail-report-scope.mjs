@@ -55,7 +55,7 @@ check("the original report is not changed", () => {
 check("names of the group", () => {
   assert.equal(scopeName([]), null);
   assert.equal(scopeName(["คลัง"]), "คลัง");
-  assert.equal(scopeName(["คลัง", "ขาย"]), "2 แผนกที่เลือก");
+  assert.equal(scopeName(["คลัง", "ขาย"]), "แผนกที่เลือก 2 แผนก");
 });
 
 console.log(`\n${n} checks passed`);

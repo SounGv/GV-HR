@@ -34,8 +34,10 @@ const GRID = "var(--chart-grid)";
 const HAIR = "var(--border)";
 const UP = "var(--status-normal-dot)";
 const DOWN = "var(--status-absent-dot)";
-/** The people-count columns behind the line: the light blue of the comparison scale, half see-through. */
+/** The people-count columns behind the line: the light blue of the comparison scale, see-through. */
 const COUNT = "var(--trend-2)";
+/** Light enough that the line and its white-ringed points stay clearly in front, in light and dark mode. */
+const COUNT_OPACITY = 0.38;
 
 const signed = (d: number) => (d === 0 ? "0" : `${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}`);
 const shortMonth = (l: string) => l.replace(/ \d{2}$/, "");
@@ -126,7 +128,7 @@ export function TrendChart({
           const last = lastReal(main.values);
 
           return (
-            <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={label} className="block max-w-full overflow-visible">
+            <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="group" aria-label={label} className="block max-w-full overflow-visible">
               {ticks.map((v) => (
                 <g key={v}>
                   <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke={GRID} strokeDasharray={v === lo ? undefined : "3 4"} />
@@ -149,7 +151,7 @@ export function TrendChart({
                     คน
                   </text>
                   {counts!.map((c, i) =>
-                    c ? <rect key={i} x={x(i) - bw / 2} y={cy(c)} width={bw} height={plotB - cy(c)} rx={Math.min(6, bw / 2)} fill={COUNT} fillOpacity={0.55} /> : null,
+                    c ? <rect key={i} x={x(i) - bw / 2} y={cy(c)} width={bw} height={plotB - cy(c)} rx={Math.min(6, bw / 2)} fill={COUNT} fillOpacity={COUNT_OPACITY} /> : null,
                   )}
                 </>
               )}
@@ -206,6 +208,7 @@ export function TrendChart({
                   height={H - T}
                   fill="transparent"
                   tabIndex={0}
+                  role="img"
                   className="outline-none focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
                   aria-label={`${l}: ${main.name} ${main.values[i] === null ? "ไม่มีคะแนน" : fmt(main.values[i] as number)}${compare.map((c) => `, ${c.name} ${c.values[i] === null ? "ไม่มีคะแนน" : fmt(c.values[i] as number)}`).join("")}${hasCounts ? `, ได้คะแนน ${counts![i] ?? 0} คน` : ""}`}
                   onPointerMove={(e) => {
@@ -253,7 +256,7 @@ export function TrendChart({
           {hasCounts && (
             <div className="flex justify-between gap-4 text-muted-foreground tabular-nums">
               <span className="inline-flex items-center gap-1.5">
-                <i className="inline-block size-2 rounded-sm" style={{ background: COUNT, opacity: 0.55 }} aria-hidden="true" />
+                <i className="inline-block size-2 rounded-sm" style={{ background: COUNT, opacity: COUNT_OPACITY }} aria-hidden="true" />
                 ได้คะแนน
               </span>
               <span>{counts![hover.i] ?? 0} คน</span>
@@ -343,7 +346,7 @@ export function TrendCard({
         })}
         {counts && counts.some((c) => c !== null && c > 0) && (
           <span className="inline-flex min-h-8 items-center gap-1.5">
-            <i className="inline-block h-3 w-2.5 rounded-sm" style={{ background: COUNT, opacity: 0.55 }} aria-hidden="true" />
+            <i className="inline-block h-3 w-2.5 rounded-sm" style={{ background: COUNT, opacity: COUNT_OPACITY }} aria-hidden="true" />
             จำนวนคนที่ได้คะแนน (แกนขวา)
           </span>
         )}

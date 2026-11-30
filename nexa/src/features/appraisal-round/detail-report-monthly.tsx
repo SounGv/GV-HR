@@ -123,7 +123,7 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
             const gap = 3;
             const bw = Math.max(narrow ? 10 : 12, Math.min(40, (cw * 0.5 - 2 * gap) / 3));
             return (
-              <svg viewBox={`0 0 ${W} ${T + PH + 30}`} width={W} height={T + PH + 30} role="img" aria-label={`จำนวนคนตามระดับคะแนนรายเดือน ${scopeName}`} className="block max-w-full">
+              <svg viewBox={`0 0 ${W} ${T + PH + 30}`} width={W} height={T + PH + 30} role="img" aria-label={`จำนวนคนตามระดับคะแนนรายเดือน ${scopeName}: ${labels.map((l, i) => `${l} ดี ${rows[i]?.good ?? 0} ปกติ ${rows[i]?.ok ?? 0} ควรดู ${rows[i]?.watch ?? 0} คน`).join(", ")}`} className="block max-w-full">
                 {ticks.map((v) => (
                   <g key={v}>
                     <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke="var(--chart-grid)" strokeDasharray={v === 0 ? undefined : "3 4"} />

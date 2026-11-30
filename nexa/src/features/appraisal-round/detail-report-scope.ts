@@ -36,10 +36,13 @@ export function scopeToDepartments(data: DetailOverview, departments: readonly s
   };
 }
 
-/** What the filtered group is called on the page: the department itself, or "3 แผนกที่เลือก". */
+/**
+ * What the filtered group is called on the page: the department itself, or "แผนกที่เลือก 3 แผนก". It follows words such as
+ * คะแนนเฉลี่ย with no space, so it starts with a word, not a number ("คะแนนเฉลี่ยแผนกที่เลือก 3 แผนก").
+ */
 export function scopeName(departments: readonly string[]): string | null {
   if (departments.length === 0) return null;
-  return departments.length === 1 ? departments[0]! : `${departments.length} แผนกที่เลือก`;
+  return departments.length === 1 ? departments[0]! : `แผนกที่เลือก ${departments.length} แผนก`;
 }
 
 function mean(values: readonly (number | null)[]): number | null {
