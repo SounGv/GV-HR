@@ -173,6 +173,54 @@ const MONTHS: [string, string][] = [
  * ("กันยายน 2569 หัวหน้าประเมินลูกน้อง" gives "ก.ย. 69"), otherwise null. A round about September is often opened in October,
  * so the start date alone would put it under the wrong month in the comparison columns.
  */
+/**
+ * The month a round is about as one sortable number (Buddhist year × 12 + month, January = 0), for the year calendar of the report:
+ * from a name that starts with a Thai month and year, else from a short label such as "ก.ย. 69", else from the start date. Null when
+ * none of them says.
+ */
+export function monthKeyOf(r: { name?: string | null; label?: string | null; dateIso?: string | null }): number | null {
+  const named = r.name ? /^\s*(\S+)\s+(25\d{2})(?!\d)/.exec(r.name) : null;
+  if (named) {
+    const m = MONTHS.findIndex(([full]) => full === named[1]);
+    if (m >= 0) return Number(named[2]) * 12 + m;
+  }
+  for (const text of [r.label, r.name]) {
+    const short = text ? /^\s*(\S+)\s+(\d{2})(?!\d)/.exec(text) : null;
+    if (!short) continue;
+    const m = MONTHS.findIndex(([, s]) => s === short[1]);
+    if (m >= 0) return (2500 + Number(short[2])) * 12 + m;
+  }
+  if (r.dateIso && /^\d{4}-\d{2}/.test(r.dateIso)) return (Number(r.dateIso.slice(0, 4)) + 543) * 12 + Number(r.dateIso.slice(5, 7)) - 1;
+  return null;
+}
+
+/** "ก.ย. 69" for a month key. */
+export const monthKeyLabel = (key: number): string => `${MONTHS[((key % 12) + 12) % 12]![1]} ${String(Math.floor(key / 12)).slice(2)}`;
+
+/** The round whose scores a range shows: the one about the latest month inside it (the most recent start date when two share it). */
+export function pickRoundForRange(rounds: readonly { id: string; key: number | null; dateIso: string | null }[], start: number, end: number): string | null {
+  const inside = rounds.filter((r) => r.key !== null && r.key >= start && r.key <= end);
+  inside.sort((a, b) => (b.key as number) - (a.key as number) || (b.dateIso ?? "").localeCompare(a.dateIso ?? ""));
+  return inside[0]?.id ?? null;
+}
+
+export type CalendarPreset = "3" | "6" | "year" | "all";
+
+/** A quick range over the months that have a round: the last 3 or 6 of them, every one of a year, or all of them. */
+export function presetRange(keys: readonly number[], preset: CalendarPreset, year?: number): { start: number; end: number } | null {
+  const ks = [...new Set(keys)].sort((a, b) => a - b);
+  if (ks.length === 0) return null;
+  const end = ks[ks.length - 1]!;
+  if (preset === "all") return { start: ks[0]!, end };
+  if (preset === "year") {
+    const y = year ?? Math.floor(end / 12);
+    const inYear = ks.filter((k) => Math.floor(k / 12) === y);
+    return inYear.length ? { start: inYear[0]!, end: inYear[inYear.length - 1]! } : null;
+  }
+  const take = ks.slice(-Number(preset));
+  return { start: take[0]!, end };
+}
+
 export function monthLabelFromName(name: string): string | null {
   const m = /^\s*(\S+)\s+(25\d{2})(?!\d)/.exec(name);
   if (!m) return null;

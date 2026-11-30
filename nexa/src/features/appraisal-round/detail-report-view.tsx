@@ -21,7 +21,7 @@ import { ExecTab } from "./detail-report-exec";
 import { TrendCard } from "./detail-report-trend";
 import { ExportDialog } from "./detail-report-export";
 import { ReportFilterBar } from "./detail-report-filters";
-import { presetFrom, sliceHistory, type RangePreset } from "./detail-report-rules";
+import { monthKeyOf, pickRoundForRange, sliceHistory } from "./detail-report-rules";
 
 const dateTh = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(new Date(iso)) : "-";
@@ -58,17 +58,18 @@ export function DetailReportView() {
   const [peopleView, setPeopleView] = useState<"table" | "months" | "sections">("table");
   const [pick, setPick] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [dept, setDept] = useState("");
+  const [depts, setDepts] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false);
-  const [fromId, setFromId] = useState<string | null>(null);
-  const [preset, setPreset] = useState<RangePreset | null>("all");
+  /** First month of the time range (a month key); null = from the first round there is. The last month is the chosen round's. */
+  const [rangeStart, setRangeStart] = useState<number | null>(null);
   const data = q.data?.data;
 
   // The search and department filter of the three person tables (the chart page and the team table are never filtered).
   const filtered = useMemo(() => {
     const s = search.trim().toLowerCase();
-    return (data?.people ?? []).filter((p) => (!dept || p.department === dept) && (!s || `${p.name} ${p.code} ${p.department}`.toLowerCase().includes(s)));
-  }, [data?.people, search, dept]);
+    const chosen = new Set(depts);
+    return (data?.people ?? []).filter((p) => (chosen.size === 0 || chosen.has(p.department)) && (!s || `${p.name} ${p.code} ${p.department}`.toLowerCase().includes(s)));
+  }, [data?.people, search, depts]);
 
   if (q.isLoading) return <TableLoadingState rows={8} />;
   if (q.isError || !data) return <ErrorState error={q.error} onRetry={() => q.refetch()} title="โหลดรายงานไม่สำเร็จ" />;
@@ -78,12 +79,20 @@ export function DetailReportView() {
   /** A person opens in a side panel, on whichever tab they were clicked. */
   const open = (id: string) => setPick(id);
   const filterable = tab === "people";
-  // The time range cuts the month-by-month parts (the chart, the by-month table, the export); the score card, the spread and the people
-  // lists stay on the round chosen as "ถึง", and the change against the round before it still reads the whole history.
-  const roundCount = data.history.rounds.length;
-  const fromIndex = fromId ? Math.max(0, data.history.rounds.findIndex((r) => r.id === fromId)) : presetFrom(roundCount, preset ?? "all");
+  // The time range: its last month picks the round whose scores the page shows (the score card, the spread, the people lists); its
+  // first month cuts the month-by-month parts (the chart, the by-month table, the export). The change against the round before still
+  // reads the whole history.
+  const historyLabel = new Map(data.history.rounds.map((r) => [r.id, r.label]));
+  const roundKeys = data.rounds.map((r) => ({ id: r.id, key: monthKeyOf({ name: r.name, dateIso: r.dateIso }) ?? monthKeyOf({ label: historyLabel.get(r.id) }), dateIso: r.dateIso }));
+  const historyKeys = data.history.rounds.map((r) => monthKeyOf({ name: r.name, label: r.label }));
+  const endKey = roundKeys.find((r) => r.id === data.roundId)?.key ?? historyKeys[historyKeys.length - 1] ?? 0;
+  const firstIn = rangeStart === null ? 0 : historyKeys.findIndex((k) => k !== null && k >= rangeStart);
+  const fromIndex = Math.max(0, firstIn);
+  const startKey = historyKeys[fromIndex] ?? endKey;
   const scoped: DetailOverview = fromIndex > 0 ? { ...data, history: sliceHistory(data.history, fromIndex) } : data;
-  const departments = [...new Set(data.people.map((p) => p.department))].sort((a, b) => a.localeCompare(b, "th"));
+  const deptCounts = new Map<string, number>();
+  for (const p of data.people) deptCounts.set(p.department, (deptCounts.get(p.department) ?? 0) + 1);
+  const departments = [...deptCounts.entries()].sort((a, b) => a[0].localeCompare(b[0], "th")).map(([d, c]) => ({ value: d, label: d, count: c }));
 
   return (
     <div className="space-y-4">
@@ -96,28 +105,21 @@ export function DetailReportView() {
           <TabsTrigger value="people" className="flex-none px-5">รายคน</TabsTrigger>
         </TabsList>
         <ReportFilterBar
-          rounds={data.rounds}
-          roundId={data.roundId}
-          onRound={(id) => {
-            setRoundId(id);
-            setPick(null);
-          }}
-          range={{
-            options: data.history.rounds.map((r) => ({ value: r.id, label: r.label })),
-            fromValue: data.history.rounds[fromIndex]?.id ?? "",
-            onFrom: (id) => {
-              setFromId(id);
-              setPreset(null);
-            },
-            preset: fromId ? null : preset,
-            onPreset: (p) => {
-              setPreset(p);
-              setFromId(null);
+          calendar={{
+            available: roundKeys.flatMap((r) => (r.key === null ? [] : [r.key])),
+            value: { start: Math.min(startKey, endKey), end: endKey },
+            onApply: ({ start, end }) => {
+              const id = pickRoundForRange(roundKeys, start, end);
+              if (id && id !== data.roundId) {
+                setRoundId(id);
+                setPick(null);
+              }
+              setRangeStart(start);
             },
           }}
           departments={departments}
-          dept={dept}
-          onDept={setDept}
+          depts={depts}
+          onDepts={setDepts}
           search={search}
           onSearch={setSearch}
           showPeople={filterable}

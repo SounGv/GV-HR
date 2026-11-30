@@ -4,37 +4,31 @@ import { FileDown, Search, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-import type { RangePreset } from "./detail-report-rules";
-import type { DetailRoundOption } from "./detail-report-types";
+import { CheckListPicker, MonthRangePicker } from "./detail-report-pickers";
 
 /** A control with a small heading above it, so every choice is named without a box around it. */
-function Field({ title, htmlFor, className, children }: { title: string; htmlFor: string; className?: string; children: React.ReactNode }) {
+function Field({ title, className, children }: { title: string; className?: string; children: React.ReactNode }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <label htmlFor={htmlFor} className="text-xs font-semibold text-muted-foreground">
-        {title}
-      </label>
+      <span className="text-xs font-semibold text-muted-foreground">{title}</span>
       {children}
     </div>
   );
 }
 
 /**
- * The filters under the tabs of the detailed report, kept to one light row: the round, and on the by-person tab the department and
- * a name search, with the export button at the end. No box, no title strip: each control has a small heading above it. The
- * department and name filters show only where they apply. Hidden when printing.
+ * The filters under the tabs of the detailed report (mock-report-filters-v5.html), one light row: the time range on a year calendar,
+ * and on the by-person tab the departments as a searchable tick list and a name search, with the export button at the end. The scores
+ * on the page are read from the round about the last month of the range. Chosen departments show as chips that can be removed one
+ * by one. Hidden when printing.
  */
 export function ReportFilterBar({
-  rounds,
-  roundId,
-  onRound,
-  range,
+  calendar,
   departments,
-  dept,
-  onDept,
+  depts,
+  onDepts,
   search,
   onSearch,
   showPeople,
@@ -42,14 +36,11 @@ export function ReportFilterBar({
   total,
   onExport,
 }: {
-  rounds: DetailRoundOption[];
-  roundId: string | null;
-  onRound: (id: string) => void;
-  /** The first month shown, among the rounds up to the chosen one, and the quick ranges (null when the range is a hand-picked one). */
-  range: { options: { value: string; label: string }[]; fromValue: string; onFrom: (id: string) => void; preset: RangePreset | null; onPreset: (p: RangePreset) => void };
-  departments: string[];
-  dept: string;
-  onDept: (d: string) => void;
+  calendar: { available: number[]; value: { start: number; end: number }; onApply: (v: { start: number; end: number }) => void };
+  departments: { value: string; label: string; count: number }[];
+  /** Chosen departments; empty means all of them. */
+  depts: string[];
+  onDepts: (next: string[]) => void;
   search: string;
   onSearch: (s: string) => void;
   /** True on the tab where the department and name filters apply. */
@@ -58,79 +49,22 @@ export function ReportFilterBar({
   total: number;
   onExport: () => void;
 }) {
-  const active = (dept ? 1 : 0) + (search.trim() ? 1 : 0);
+  const active = depts.length > 0 || search.trim() !== "";
   return (
     <div className="space-y-1.5 print:hidden">
       <div role="search" aria-label="ตัวกรองรายงาน" className="flex flex-wrap items-end gap-x-3 gap-y-2">
-        {range.options.length > 1 && (
-          <Field title="ช่วงเวลา จาก" htmlFor="rf-from" className="min-w-32 flex-1 sm:max-w-44">
-            <Select value={range.fromValue} onValueChange={(v) => v && range.onFrom(v as string)} items={range.options}>
-              <SelectTrigger id="rf-from" className="h-11 w-full md:h-9" aria-label="เดือนแรกที่ดู">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {range.options.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        )}
-        <Field title={range.options.length > 1 ? "ถึง (รอบที่ดูคะแนน)" : "รอบประเมิน"} htmlFor="rf-round" className="min-w-32 flex-1 sm:min-w-40 sm:max-w-sm">
-          <Select value={roundId ?? ""} onValueChange={(v) => v && onRound(v as string)} items={rounds.map((r) => ({ value: r.id, label: r.name }))}>
-            <SelectTrigger id="rf-round" className="h-11 w-full md:h-9" aria-label="เลือกรอบ">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {rounds.map((r) => (
-                <SelectItem key={r.id} value={r.id}>
-                  {r.name} ({r.people} คน)
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <Field title="ช่วงเวลา" className="min-w-40 flex-1 sm:flex-none">
+          <MonthRangePicker available={calendar.available} value={calendar.value} onApply={calendar.onApply} />
         </Field>
-        {range.options.length > 2 && (
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-muted-foreground">ช่วงลัด</span>
-            <div role="group" aria-label="ช่วงลัด" className="inline-flex gap-1">
-              {(["3", "6", "all"] as const).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  aria-pressed={range.preset === p}
-                  onClick={() => range.onPreset(p)}
-                  className={cn("min-h-11 rounded-full border px-3 text-sm whitespace-nowrap md:min-h-9", range.preset === p ? "border-primary bg-accent font-semibold" : "border-border bg-card")}
-                >
-                  {p === "all" ? "ทุกเดือน" : `${p} เดือน`}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
         {showPeople && (
           <>
-            <Field title="แผนก" htmlFor="rf-dept" className="min-w-32 flex-1 sm:max-w-56">
-              <Select value={dept || "__all"} onValueChange={(v) => onDept(!v || v === "__all" ? "" : (v as string))} items={[{ value: "__all", label: "ทุกแผนก" }, ...departments.map((d) => ({ value: d, label: d }))]}>
-                <SelectTrigger id="rf-dept" className="h-11 w-full md:h-9" aria-label="เลือกแผนก">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__all">ทุกแผนก</SelectItem>
-                  {departments.map((d) => (
-                    <SelectItem key={d} value={d}>
-                      {d}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <Field title="แผนก" className="min-w-32 flex-1 sm:flex-none">
+              <CheckListPicker name="แผนก" options={departments} selected={depts} onApply={onDepts} />
             </Field>
-            <Field title="ค้นหาคน" htmlFor="rf-search" className="min-w-32 flex-1 sm:max-w-64">
+            <Field title="ค้นหาคน" className="min-w-32 flex-1 sm:max-w-64">
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input id="rf-search" value={search} onChange={(e) => onSearch(e.target.value)} placeholder="ชื่อเล่น รหัส หรือแผนก" className="h-11 pl-8 md:h-9" />
+                <Input value={search} onChange={(e) => onSearch(e.target.value)} placeholder="ชื่อเล่น รหัส หรือแผนก" aria-label="ค้นหาคน" className="h-11 pl-8 md:h-9" />
               </div>
             </Field>
           </>
@@ -139,13 +73,22 @@ export function ReportFilterBar({
           <FileDown className="size-4" /> ส่งออก
         </Button>
       </div>
-      {showPeople && active > 0 && (
-        <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-          แสดง {shown} จาก {total} คน
+      {showPeople && active && (
+        <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+          {depts.slice(0, 4).map((d) => (
+            <span key={d} className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/40 bg-primary/10 pr-1 pl-3 text-xs text-foreground">
+              {d}
+              <button type="button" onClick={() => onDepts(depts.filter((x) => x !== d))} className="grid size-7 place-items-center rounded-full hover:bg-primary/15" aria-label={`เอา ${d} ออก`}>
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+          {depts.length > 4 && <span className="text-xs">และอีก {depts.length - 4} แผนก</span>}
+          <span className="ml-1 tabular-nums">แสดง {shown} จาก {total} คน</span>
           <button
             type="button"
             onClick={() => {
-              onDept("");
+              onDepts([]);
               onSearch("");
             }}
             className="inline-flex min-h-11 items-center gap-1 text-primary hover:underline md:min-h-8"
@@ -153,7 +96,7 @@ export function ReportFilterBar({
             <X className="size-3.5" aria-hidden="true" />
             ล้างตัวกรอง
           </button>
-        </p>
+        </div>
       )}
     </div>
   );
