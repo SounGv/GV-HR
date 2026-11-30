@@ -7,6 +7,7 @@ import {
   dueOccurrences,
   occurrencesBetween,
   roundName,
+  roundQuarter,
   upcomingOccurrences,
 } from "../src/features/appraisal-round/recurrence-rules.ts";
 
@@ -94,6 +95,17 @@ check("days must be 1 to 28 with the close not before the open, and a name and a
   assert.match(checkRecurrence({ ...ok, name: "   " }), /ชื่อรอบ/);
   assert.match(checkRecurrence({ ...ok, preset: "45" }), /ผู้ประเมิน/);
   assert.match(checkRecurrence({ ...ok, frequency: "WEEKLY" }), /ความถี่/);
+});
+
+check("the quarter of a round follows the month or quarter its name gives, then the start date", () => {
+  assert.equal(roundQuarter("กันยายน 2569 หัวหน้าประเมินลูกน้อง (นำเข้าจาก Favpo)", "2026-10-01"), "Q3", "September opens on 1 October but is Q3");
+  assert.equal(roundQuarter("ตุลาคม 2569 หัวหน้าประเมินลูกน้อง", "2026-11-02"), "Q4");
+  assert.equal(roundQuarter("กุมภาพันธ์ 2569 หัวหน้าประเมินลูกน้อง", "2026-03-02"), "Q1");
+  assert.equal(roundQuarter("ประเมินประจำเดือน ธันวาคม 2569", "2027-01-01"), "Q4", "a monthly recurring name");
+  assert.equal(roundQuarter("ประเมินประจำไตรมาส 3 2569", "2026-10-01"), "Q3", "a quarterly recurring name gives the quarter itself");
+  assert.equal(roundQuarter("รอบทดลอง", "2026-05-10"), "Q2", "no month in the name: the start date");
+  assert.equal(roundQuarter("กันยายน 2026", "2026-10-01"), "Q4", "a year that is not Buddhist is not read as a month of the round: the start date");
+  assert.equal(roundQuarter("รอบทดลอง", null), "-");
 });
 
 console.log(`\n${n} checks passed`);

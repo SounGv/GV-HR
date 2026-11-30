@@ -93,6 +93,18 @@ export function dueOccurrences(todayIso: string, cfg: RecurrenceConfig): Occurre
   return occurrencesBetween(cfg, y - 1, y + 1).filter((o) => o.draftFromIso <= todayIso && todayIso <= o.endIso);
 }
 
+/**
+ * The quarter a round is about, "Q1" to "Q4": the one its name gives ("ไตรมาส 3 2569"), else the month its name gives
+ * ("กันยายน 2569" is Q3 although that round opens on 1 October), else the quarter of its start date; "-" when it has none of these.
+ */
+export function roundQuarter(name: string, startIso: string | null): string {
+  const q = /ไตรมาส\s*([1-4])(?!\d)/.exec(name);
+  if (q) return `Q${q[1]}`;
+  const m = new RegExp(`(${THAI_MONTHS.join("|")})\\s*25\\d{2}`).exec(name);
+  const month = m ? THAI_MONTHS.indexOf(m[1] as (typeof THAI_MONTHS)[number]) + 1 : startIso ? Number(startIso.slice(5, 7)) : 0;
+  return month >= 1 && month <= 12 ? `Q${Math.floor((month - 1) / 3) + 1}` : "-";
+}
+
 /** Fills {เดือน} {ไตรมาส} {ปี} in the name pattern; anything else is left as typed. */
 export function roundName(pattern: string, o: Occurrence): string {
   return pattern.replaceAll("{เดือน}", o.monthText).replaceAll("{ไตรมาส}", o.quarterText).replaceAll("{ปี}", o.yearText).trim().slice(0, 200);

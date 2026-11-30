@@ -125,11 +125,13 @@ export function TrendChart({
           for (let c = 0; c <= cTop; c += cStep) cTicks.push(c);
           const bw = Math.max(10, Math.min(26, cw * 0.16));
           // With a year of months the labels would touch: drop the year when a month's space is under 58px, then show every 2nd or 3rd month
-          // when even the short name does not fit, counting back from the latest month.
+          // when even the short name does not fit.
           const shortLabels = narrow || cw < 58;
           const every = Math.max(1, Math.ceil((shortLabels ? 34 : 58) / cw));
           const mainRuns = runs(main.values, x, y);
           const last = lastReal(main.values);
+          // Month names are thinned counting back from the latest month that has a score, so that month always keeps its name.
+          const anchor = last >= 0 ? last : n - 1;
 
           return (
             <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="group" aria-label={label} className="block max-w-full overflow-visible">
@@ -170,7 +172,7 @@ export function TrendChart({
                 ) : null,
               )}
               {labels.map((l, i) =>
-                (n - 1 - i) % every === 0 ? (
+                (((anchor - i) % every) + every) % every === 0 ? (
                   <text key={i} x={x(i)} y={plotB + 24} textAnchor="middle" fontSize={narrow ? 13.5 : 14.5} fontWeight={i === last ? 700 : 400} fill={i === last ? INK : MUTED}>
                     {shortLabels ? shortMonth(l) : l}
                   </text>
