@@ -89,7 +89,8 @@ function RoundOverview({ round }: { round: RoundDetail }) {
   const { can } = useAuth();
   const live = round.status === "OPEN" || round.status === "CLOSED";
   const progress = useRoundProgress(round.id, live);
-  // Rounds brought in from Favpo have scores but no tasks: say so instead of "0 of 0 (0%)".
+  // Rounds brought in from Favpo: the sheets Favpo kept are here (sent date and score per sheet), so progress is shown as for any closed round.
+  // Only a round that came in with scores and no sheets at all says there is nothing to follow.
   const results = useRoundResults(round.id, live);
   const imported = (results.data?.data.length ?? 0) > 0 && results.data!.data.every((r) => r.imported);
   const remind = useRemindRound(round.id);
@@ -98,6 +99,7 @@ function RoundOverview({ round }: { round: RoundDetail }) {
   const [confirmClose, setConfirmClose] = useState(false);
   const p = progress.data?.data;
   const pct = p && p.total > 0 ? Math.round((p.submitted / p.total) * 100) : 0;
+  const scoresOnly = imported && p?.total === 0;
 
   async function doRemind() {
     try {
@@ -159,7 +161,7 @@ function RoundOverview({ round }: { round: RoundDetail }) {
         )}
       </Card>
 
-      {live && !imported && (
+      {live && !scoresOnly && (
         <section aria-label="ศูนย์รวมของรอบนี้" className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-3">
           <div>
             <h2 className="mb-2 text-base font-medium">ผู้ประเมิน</h2>
@@ -202,9 +204,9 @@ function RoundOverview({ round }: { round: RoundDetail }) {
       {live && (
         <Card className="gap-3 p-4" aria-label="ความคืบหน้า">
           <h2 className="text-base font-semibold">ความคืบหน้า</h2>
-          {imported ? (
+          {scoresOnly ? (
             <p className="text-sm text-muted-foreground">
-              นำเข้าจาก Favpo: มีเฉพาะคะแนนรวมของแต่ละคน ไม่มีงานประเมินรายข้อในระบบนี้ จึงไม่มีความคืบหน้าให้ติดตาม
+              นำเข้าจาก Favpo: มีเฉพาะคะแนนรวมของแต่ละคน ไม่มีใบประเมินรายใบในระบบนี้ จึงไม่มีความคืบหน้าให้ติดตาม
             </p>
           ) : !p ? (
             <p className="text-sm text-muted-foreground">กำลังโหลด…</p>
@@ -216,6 +218,7 @@ function RoundOverview({ round }: { round: RoundDetail }) {
               <div role="progressbar" aria-label="ส่งแล้ว" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 overflow-hidden rounded-full bg-muted">
                 <div className="h-full rounded-full bg-[var(--flip7-teal-dark)]" style={{ width: `${pct}%` }} />
               </div>
+              {imported && <p className="text-sm text-muted-foreground">นำเข้าจาก Favpo: วันที่ส่งและคะแนนต่อใบเป็นตามที่ Favpo เก็บไว้ รอบนี้ปิดแล้ว ไม่มีการเตือน</p>}
             </>
           )}
           {round.status === "OPEN" && can("campaign:update") && (

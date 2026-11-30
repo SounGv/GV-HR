@@ -71,7 +71,7 @@ export function RoundResults({ roundId, status }: { roundId: string; status: Rou
         <p className="rounded-lg bg-muted px-3 py-2 text-sm">ยังไม่ได้ตั้งค่าวิธีคิดคะแนน คำนวณได้ด้วยค่าเริ่มต้น (ถ่วงน้ำหนัก ไม่มีเกรด) ควรตั้งค่าก่อนประกาศผล</p>
       )}
       {allImported && (
-        <p className="rounded-lg bg-muted px-3 py-2 text-sm">นำเข้าจาก Favpo: มีเฉพาะคะแนนรวมของแต่ละคน ไม่มีเกรดและไม่ต้องคำนวณซ้ำ ไปที่ทบทวนผลเพื่อดูการกระจายคะแนน</p>
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm">นำเข้าจาก Favpo: คะแนนรวมของแต่ละคนเป็นตัวเลขจาก Favpo ไม่คำนวณซ้ำและไม่มีเกรด ไปที่ทบทวนผลเพื่อดูการกระจายคะแนน</p>
       )}
       <p className="text-sm tabular-nums text-muted-foreground">
         ยังไม่คำนวณ {counts("NOT_CALCULATED")} · คำนวณแล้ว {counts("CALCULATED")} · อนุมัติแล้ว {counts("APPROVED")} · ประกาศแล้ว {counts("PUBLISHED") + counts("ACKNOWLEDGED")}
