@@ -83,9 +83,9 @@ export function DetailReportView() {
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="gap-3">
         <TabsList variant="line" className="w-full max-w-full justify-start overflow-x-auto border-b border-border [scrollbar-width:none] print:hidden [&::-webkit-scrollbar]:hidden">
-          <TabsTrigger value="overview">ภาพรวม</TabsTrigger>
-          <TabsTrigger value="teams">ทีม</TabsTrigger>
-          <TabsTrigger value="people">รายคน</TabsTrigger>
+          <TabsTrigger value="overview" className="flex-none px-5">ภาพรวม</TabsTrigger>
+          <TabsTrigger value="teams" className="flex-none px-5">ทีม</TabsTrigger>
+          <TabsTrigger value="people" className="flex-none px-5">รายคน</TabsTrigger>
         </TabsList>
         <ReportFilterBar
           rounds={data.rounds}

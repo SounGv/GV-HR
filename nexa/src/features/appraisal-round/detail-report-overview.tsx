@@ -143,7 +143,7 @@ export function DistributionGrouped({ data }: { data: DetailOverview }) {
         <h3 className="text-base font-semibold">คะแนนกระจายอย่างไร</h3>
         <p className="text-xs text-muted-foreground">จำนวนคนในแต่ละช่วงคะแนน {data.roundName}</p>
       </div>
-      <div className="space-y-3">
+      <div className="max-w-3xl space-y-3">
         {groups
           .filter((g) => g.rows.length > 0)
           .map((g) => {

@@ -1,7 +1,7 @@
 // Checks who counts as using the clock-in app on a given day (calendar head-counts and the personal calendar).
 // Run: node --experimental-strip-types scripts/check-calendar-activity.mjs
 import assert from "node:assert/strict";
-import { ACTIVITY_LOOKBACK_DAYS, usedClockInBy } from "../src/features/calendar/attendance-activity.ts";
+import { ACTIVITY_LOOKBACK_DAYS, showsLeaveCount, usedClockInBy } from "../src/features/calendar/attendance-activity.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -31,6 +31,12 @@ check("someone who scanned in August, stopped, and resumed later is not counted 
 });
 check("no records at all means not using the app", () => {
   assert.equal(usedClockInBy(day("2026-11-10"), []), false);
+});
+check("a weekend or a holiday shows no leave number, a working day does", () => {
+  assert.equal(showsLeaveCount(true, false), false);
+  assert.equal(showsLeaveCount(false, true), false);
+  assert.equal(showsLeaveCount(true, true), false);
+  assert.equal(showsLeaveCount(false, false), true);
 });
 
 console.log(`\n${n} checks passed`);

@@ -17,3 +17,12 @@ export function usedClockInBy(dayMs: number, recordDays: readonly number[]): boo
   const from = dayMs - ACTIVITY_LOOKBACK_DAYS * DAY_MS;
   return recordDays.some((t) => t >= from && t <= dayMs);
 }
+
+/**
+ * Whether a cell of the month calendar may show the "ลา" number taken from the approved leave list. A weekend or a company holiday
+ * counts no absence, leave or lateness (the day panel says so), but a leave that runs over it is still a row of the leave list, so
+ * drawing that row as "ลา 1" on a Saturday sent people into a panel with no leave in it.
+ */
+export function showsLeaveCount(isWeekend: boolean, isHoliday: boolean): boolean {
+  return !isWeekend && !isHoliday;
+}

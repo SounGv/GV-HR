@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/auth-context";
 import { cn } from "@/lib/utils";
 
+import { showsLeaveCount } from "./attendance-activity";
 import { DayPanel, dayLabel, SOLID_STATUS } from "./day-panel";
 import { useMonth, useDeleteEvent, useDayAttendance, useMonthCounts } from "./hooks";
 import type { CalendarItem, CalendarSource, MyDayStatus } from "./types";
@@ -266,16 +267,17 @@ export function CalendarView() {
                     const allItems = bucket.get(c.iso) ?? [];
                     const dayItems = allItems.filter((it) => it.source !== "leave");
                     const counted = canSeeAttendance ? dayCounts?.[c.iso] : undefined;
+                    const isWeekend = idx % 7 === 0 || idx % 7 === 6;
+                    const isHoliday = allItems.some((it) => it.source === "holiday");
                     const chips: { status: "ABSENT" | "ON_LEAVE" | "LATE"; n: number; short: string; label: string }[] = counted
                       ? [
                           { status: "ABSENT", n: counted.absent, short: "ขาด", label: "ขาดงาน" },
                           { status: "ON_LEAVE", n: counted.leave, short: "ลา", label: "ลางาน" },
                           { status: "LATE", n: counted.late, short: "สาย", label: "มาสาย" },
                         ]
-                      : [{ status: "ON_LEAVE", n: leavePeople.get(c.iso)?.size ?? 0, short: "ลา", label: "ลางาน" }];
+                      : [{ status: "ON_LEAVE", n: showsLeaveCount(isWeekend, isHoliday) ? (leavePeople.get(c.iso)?.size ?? 0) : 0, short: "ลา", label: "ลางาน" }];
                     const status = myStatus[c.iso];
                     const isToday = c.iso === today;
-                    const isWeekend = idx % 7 === 0 || idx % 7 === 6;
                     return (
                       <button
                         key={c.iso}
