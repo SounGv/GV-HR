@@ -50,12 +50,12 @@ function ChartCard({ title, hint, children }: { title: string; hint?: string; ch
   );
 }
 
-/** "รายงานประเมินละเอียด": every score, who gave it and what they wrote, by person, by team and across rounds. HR only. */
+/** "รายงานประเมิน" (was รายงานประเมินละเอียด): every score, who gave it and what they wrote, by person, by team and across months. HR only. */
 export function DetailReportView() {
   const [roundId, setRoundId] = useState<string | null>(null);
   const q = useDetailOverview(roundId);
   const [tab, setTab] = useState<"overview" | "teams" | "people">("overview");
-  const [peopleView, setPeopleView] = useState<"table" | "months" | "sections">("table");
+  const [peopleView, setPeopleView] = useState<"table" | "months" | "sections" | "top">("table");
   const [pick, setPick] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [depts, setDepts] = useState<string[]>([]);
@@ -126,6 +126,11 @@ export function DetailReportView() {
           shown={filtered.length}
           total={data.people.length}
           onExport={() => setExporting(true)}
+          extra={
+            <Link href="/performance" className="inline-flex min-h-11 items-center rounded-md px-2.5 text-sm text-muted-foreground hover:text-primary md:min-h-9">
+              9 Box Grid ›
+            </Link>
+          }
         />
         <TabsContent value="overview">
           <ExecTab key={data.roundId} data={data} trendData={scoped} section="overview" onOpenPerson={open} />
@@ -151,11 +156,13 @@ export function DetailReportView() {
                 { value: "table", label: "ตารางคะแนน" },
                 { value: "months", label: "เทียบรายเดือน" },
                 { value: "sections", label: "รายหมวดและความเห็น" },
+                { value: "top", label: "10 อันดับ" },
               ]}
             />
             {peopleView === "table" && <PeopleTab data={data} people={filtered} onOpen={open} />}
             {peopleView === "months" && <MonthsTab data={scoped} people={filtered} onOpen={open} />}
             {peopleView === "sections" && <SectionsTab data={data} people={filtered} onOpen={open} />}
+            {peopleView === "top" && <TopTen people={filtered} onOpen={open} />}
           </div>
         </TabsContent>
       </Tabs>
@@ -166,6 +173,47 @@ export function DetailReportView() {
 }
 
 /* ─────────────────────────────── รายคน ─────────────────────────────── */
+
+/** The highest and the lowest ten of the people shown (the old สรุปผลประเมิน report "10 อันดับคะแนน"); people tied with the tenth are kept. */
+function TopTen({ people, onOpen }: { people: DetailPerson[]; onOpen: (id: string) => void }) {
+  const take = (list: DetailPerson[]) => {
+    const cut = list[9]?.total;
+    return cut === undefined ? list : list.filter((p, i) => i < 10 || p.total === cut);
+  };
+  const high = take([...people].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "th")));
+  const low = take([...people].sort((a, b) => a.total - b.total || a.name.localeCompare(b.name, "th")));
+  const List = ({ title, rows }: { title: string; rows: DetailPerson[] }) => (
+    <Card className="gap-2 p-4">
+      <h3 className="text-base font-semibold">
+        {title} <span className="text-sm font-normal text-muted-foreground">{rows.length} คน</span>
+      </h3>
+      <ol className="divide-y divide-border">
+        {rows.map((p, i) => (
+          <li key={p.participantId}>
+            <button type="button" onClick={() => onOpen(p.participantId)} className="flex min-h-11 w-full items-center gap-3 py-2 text-left hover:bg-muted/50">
+              <span className="w-6 shrink-0 text-right text-sm text-muted-foreground tabular-nums">{i + 1}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block leading-snug font-semibold text-primary">{p.name}</span>
+                <span className="block text-xs text-muted-foreground">{p.department}</span>
+              </span>
+              <b className="tabular-nums">{fmt(p.total)}%</b>
+              <span className="w-24 text-right text-sm">
+                <Delta value={p.delta} />
+              </span>
+            </button>
+          </li>
+        ))}
+        {rows.length === 0 && <li className="py-3 text-sm text-muted-foreground">ไม่มีคนที่ตรงกับตัวกรอง</li>}
+      </ol>
+    </Card>
+  );
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <List title="คะแนนสูงสุด" rows={high} />
+      <List title="คะแนนต่ำสุด" rows={low} />
+    </div>
+  );
+}
 
 /** One person's whole sheet (who rated, the questions, the comments, history) in a side panel over the page they were opened from. */
 function PersonSheet({ data, pick, onClose }: { data: DetailOverview; pick: string | null; onClose: () => void }) {

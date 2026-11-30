@@ -175,9 +175,10 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "สรุปการเข้างานรายเดือน", href: "/reports?view=attendance", icon: BarChart3, permission: "report:read", ready: true },
       { label: "รายงานการลา", href: "/reports?view=leave", icon: BarChart3, permission: "report:read", ready: true },
-      // Named like the page it opens (its header says สรุปผลประเมิน), so it is not mistaken for รายงานประเมินละเอียด next to it.
-      { label: "สรุปผลประเมิน", href: "/reports?view=performance", icon: BarChart3, permission: "report:read", ready: true },
-      { label: "รายงานประเมินละเอียด", href: "/appraisal/report", icon: BarChart3, permission: "campaign:update", ready: true },
+      // One evaluation report per person (30 Nov 2026): HR, who can open รายงานประเมิน, no longer also gets สรุปผลประเมิน beside it;
+      // people who read reports but are not HR keep สรุปผลประเมิน, which shows them what it always did (nobody sees more than before).
+      { label: "สรุปผลประเมิน", href: "/reports?view=performance", icon: BarChart3, permission: "report:read&!campaign:update", ready: true },
+      { label: "รายงานประเมิน", href: "/appraisal/report", icon: BarChart3, permission: "campaign:update", ready: true },
       { label: "รายงานและวิเคราะห์ทั้งหมด", href: "/reports", icon: BarChart3, permission: "report:read", ready: true },
     ],
   },

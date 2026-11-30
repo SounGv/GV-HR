@@ -28,9 +28,11 @@ check("the admin page and the company page keep one name on the phone as in the 
   assert.equal(labelOf(nav, "/company"), "ข้อมูลบริษัท");
   assert.match(routes, /"\/company": \{ title: "ข้อมูลบริษัท"/);
 });
-check("the evaluation summary tab is named like its page and not like the detailed report beside it", () => {
+check("one evaluation report per person: HR gets รายงานประเมิน, other report readers keep สรุปผลประเมิน", () => {
   assert.equal(labelOf(nav, "/reports?view=performance"), "สรุปผลประเมิน");
-  assert.equal(labelOf(nav, "/appraisal/report"), "รายงานประเมินละเอียด");
+  assert.equal(labelOf(nav, "/appraisal/report"), "รายงานประเมิน");
+  assert.match(nav, /href: "\/reports\?view=performance", icon: BarChart3, permission: "report:read&!campaign:update"/);
+  assert.match(nav, /href: "\/appraisal\/report", icon: BarChart3, permission: "campaign:update"/);
 });
 check("the phone menu has no group names that were mistaken for each other", () => {
   const titles = [...mobile.matchAll(/title: "([^"]+)"/g)].map((m) => m[1]);

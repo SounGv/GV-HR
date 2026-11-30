@@ -35,6 +35,7 @@ export function ReportFilterBar({
   shown,
   total,
   onExport,
+  extra,
 }: {
   calendar: { available: number[]; value: { start: number; end: number }; onApply: (v: { start: number; end: number }) => void };
   departments: { value: string; label: string; count: number }[];
@@ -48,6 +49,8 @@ export function ReportFilterBar({
   shown: number;
   total: number;
   onExport: () => void;
+  /** Links shown just before the export button (9 Box Grid). */
+  extra?: React.ReactNode;
 }) {
   const active = depts.length > 0 || search.trim() !== "";
   return (
@@ -69,7 +72,8 @@ export function ReportFilterBar({
             </Field>
           </>
         )}
-        <Button variant="outline" className="ml-auto h-11 md:h-9" onClick={onExport}>
+        <div className="ml-auto flex items-center gap-1">{extra}</div>
+        <Button variant="outline" className="h-11 md:h-9" onClick={onExport}>
           <FileDown className="size-4" /> ส่งออก
         </Button>
       </div>

@@ -144,7 +144,7 @@ function ReportHub({ hasCompare, active, onSection }: { hasCompare: boolean; act
         { key: "bands", label: "รายงานสรุปคะแนน (ระดับผลการประเมิน)" },
         { key: "top", label: "รายงานสรุป 10 อันดับคะแนน" },
         { href: "/performance", label: "9 Box Grid (สมรรถนะ / KPI)" },
-        { href: "/appraisal/report", label: "รายงานประเมินละเอียด (ใครประเมินใคร คะแนน ความเห็น กราฟ)" },
+        { href: "/appraisal/report", label: "รายงานประเมิน (ใครประเมินใคร คะแนน ความเห็น กราฟ)" },
       ],
     },
     {
