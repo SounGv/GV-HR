@@ -73,10 +73,12 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
       <Measured plain label={label} min={280}>
         {(W) => {
           const narrow = W < 560;
-          const L = 38;
+          const L = 42;
           const R = narrow ? 14 : 112;
           const T = 14;
-          const PH = narrow ? 200 : 260;
+          // On a computer the plot grows with the card (about 0.28 of its width, 300 to 420px), so a wide card does not flatten the line.
+          const PH = narrow ? 200 : Math.round(Math.min(420, Math.max(300, W * 0.28)));
+          const SW = narrow ? 2.75 : 4;
           const G = narrow ? 48 : 52;
           const BH = narrow ? 80 : 92;
           const iw = W - L - R;
@@ -86,7 +88,8 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
           const bandT = plotB + G;
           const base = bandT + BH / 2;
           const H = bandT + BH + 6;
-          const lo = Math.min(75, axisLow([main.values, ...compare.map((c) => c.values)]));
+          // The axis starts just under the lowest score, at 80 or lower so the ปกติ line stays in view; starting at 75 for scores in the 90s left a flat line.
+          const lo = Math.min(80, axisLow([main.values, ...compare.map((c) => c.values)]));
           const y = (v: number) => T + PH * (1 - (Math.min(Math.max(v, lo), 100) - lo) / (100 - lo));
           const tick = 100 - lo > 30 ? 10 : 5;
           const ticks: number[] = [];
@@ -109,7 +112,7 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
               {ticks.map((v) => (
                 <g key={v}>
                   <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke={GRID} strokeDasharray={v === lo ? undefined : "3 4"} />
-                  <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={13} fill={MUTED} className="tabular-nums">
+                  <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={narrow ? 13 : 14} fill={MUTED} className="tabular-nums">
                     {v}
                   </text>
                 </g>
@@ -118,14 +121,14 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
                 v > lo ? (
                   <g key={v}>
                     <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke={HAIR} strokeDasharray="4 4" />
-                    <text x={L + 6} y={y(v) - 6} fontSize={13} fontWeight={500} fill={MUTED}>
+                    <text x={L + 6} y={y(v) - 6} fontSize={narrow ? 13 : 14} fontWeight={500} fill={MUTED}>
                       {t}
                     </text>
                   </g>
                 ) : null,
               )}
               {labels.map((l, i) => (
-                <text key={i} x={x(i)} y={plotB + 22} textAnchor="middle" fontSize={14} fontWeight={i === last ? 700 : 400} fill={i === last ? INK : MUTED}>
+                <text key={i} x={x(i)} y={plotB + 24} textAnchor="middle" fontSize={narrow ? 14 : 15} fontWeight={i === last ? 700 : 400} fill={i === last ? INK : MUTED}>
                   {narrow ? shortMonth(l) : l}
                 </text>
               ))}
@@ -134,24 +137,32 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
               )}
               {compare.map((c) =>
                 runs(c.values, x, y).map((r, k) =>
-                  r.length > 1 ? <path key={`${c.key}${k}`} d={monotonePath(r)} fill="none" stroke={c.color} strokeWidth={2} strokeDasharray={c.dash} strokeLinecap="round" /> : null,
+                  r.length > 1 ? <path key={`${c.key}${k}`} d={monotonePath(r)} fill="none" stroke={c.color} strokeWidth={narrow ? 2 : 2.5} strokeDasharray={c.dash} strokeLinecap="round" /> : null,
                 ),
               )}
-              {mainRuns.map((r, k) => (r.length > 1 ? <path key={`m${k}`} d={monotonePath(r)} fill="none" stroke={main.color} strokeWidth={2.75} strokeLinecap="round" /> : null))}
+              {mainRuns.map((r, k) => (r.length > 1 ? <path key={`m${k}`} d={monotonePath(r)} fill="none" stroke={main.color} strokeWidth={SW} strokeLinecap="round" /> : null))}
               {main.values.map((v, i) =>
                 v === null ? null : i === last ? (
                   <g key={i}>
-                    <circle cx={x(i)} cy={y(v)} r={9} fill={main.color} fillOpacity={0.15} />
-                    <circle cx={x(i)} cy={y(v)} r={5} fill={main.color} stroke="var(--card)" strokeWidth={2} />
+                    <circle cx={x(i)} cy={y(v)} r={narrow ? 9 : 12} fill={main.color} fillOpacity={0.15} />
+                    <circle cx={x(i)} cy={y(v)} r={narrow ? 5 : 7} fill={main.color} stroke="var(--card)" strokeWidth={2} />
                   </g>
                 ) : (
-                  <circle key={i} cx={x(i)} cy={y(v)} r={4} fill="var(--card)" stroke={main.color} strokeWidth={2} />
+                  <g key={i}>
+                    <circle cx={x(i)} cy={y(v)} r={narrow ? 4 : 5.5} fill="var(--card)" stroke={main.color} strokeWidth={narrow ? 2 : 2.5} />
+                    {/* On a computer every month carries its value; the last one is written at the end of the line. */}
+                    {!narrow && (
+                      <text x={x(i)} y={y(v) - 14} textAnchor="middle" fontSize={14} fontWeight={600} fill={INK} stroke="var(--card)" strokeWidth={4} paintOrder="stroke" className="tabular-nums">
+                        {fmt(v)}
+                      </text>
+                    )}
+                  </g>
                 ),
               )}
               {!narrow &&
                 last >= 0 &&
                 ends.map((e, k) => (
-                  <text key={k} x={x(n - 1) + 14} y={e.y + 4} fontSize={e.isMain ? 16 : 13.5} className="tabular-nums">
+                  <text key={k} x={x(n - 1) + 18} y={e.y + 5} fontSize={e.isMain ? 18 : 14} className="tabular-nums">
                     {e.isMain ? (
                       <tspan fontWeight={700} fill={INK}>
                         {fmt(e.value)}
