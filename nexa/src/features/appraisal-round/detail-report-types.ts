@@ -60,6 +60,12 @@ export interface DetailHistory {
   teams: { department: string; values: (number | null)[] }[];
   /** Each person of the chosen round, with the score they had in each of `rounds` (null where not scored). */
   people: { employeeId: string; values: (number | null)[] }[];
+  /**
+   * People with a score in some of `rounds` who are not in the chosen round (left, moved or not rated this time), so the
+   * month-by-month export lists them like HR's sheet, with "-" for the months they have no score. Department is the one of
+   * their latest round in the list.
+   */
+  others?: { employeeId: string; name: string; nickname: string; code: string; department: string; values: (number | null)[] }[];
 }
 
 export interface DetailOverview {

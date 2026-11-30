@@ -217,8 +217,9 @@ export function TrendChart({ labels, main, compare = [], label }: { labels: stri
       </Measured>
       {hover && (
         <div
-          className="pointer-events-none absolute z-10 min-w-44 rounded-lg border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
-          style={{ left: Math.max(0, Math.min(hover.x + 14, hover.w - 200)), top: Math.max(0, hover.y - 24) }}
+          // A fixed width (16rem), so keeping it inside the chart is exact whatever the names in it.
+          className="pointer-events-none absolute z-10 w-64 max-w-full rounded-lg border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
+          style={{ left: Math.max(0, Math.min(hover.x + 14, hover.w - 256)), top: Math.max(0, hover.y - 24) }}
         >
           <b className="mb-0.5 block text-base">{labels[hover.i]}</b>
           <div className="flex justify-between gap-4 tabular-nums">

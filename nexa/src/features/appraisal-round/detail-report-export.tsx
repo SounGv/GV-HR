@@ -27,7 +27,11 @@ function inputOf(data: DetailOverview): ExportInput {
     company: h.company,
     companyCount: data.people.length,
     teams: h.teams.map((t) => ({ department: t.department, count: countOf.get(t.department) ?? 0, values: t.values })),
-    people: data.people.map((p) => ({ name: p.name, nickname: p.nickname, code: p.code, department: p.department, values: byEmployee.get(p.employeeId) ?? blank, raters: p.raters })),
+    people: [
+      ...data.people.map((p) => ({ name: p.name, nickname: p.nickname, code: p.code, department: p.department, values: byEmployee.get(p.employeeId) ?? blank, raters: p.raters })),
+      // People scored in earlier months but not in this round: listed only when they have a score in a month picked.
+      ...(h.others ?? []).map((p) => ({ name: p.name, nickname: p.nickname, code: p.code, department: p.department, values: p.values, optional: true })),
+    ],
     ratersMonth: at >= 0 ? at : null,
   };
 }
@@ -40,8 +44,12 @@ function saveBlob(blob: Blob, name: string) {
   const a = document.createElement("a");
   a.href = url;
   a.download = name;
+  a.style.display = "none";
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  // Some browsers start the download after the click returns; revoking at once can cancel it.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);
@@ -49,14 +57,14 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 /** A plain page with only the table, in its own window, so printing (or saving as PDF) never carries the menus of the site. */
 function printHtml(t: ExportTable, date: string): string {
   const hasRank = t.rows.some((r) => r.rank !== null);
-  const status = t.format === "team";
-  const head = `<tr>${hasRank ? "<th>ที่</th>" : ""}<th class="l">${hasRank ? "ชื่อ" : "ทีม"}</th>${t.showRaters ? "<th>จำนวนผู้ประเมิน</th>" : ""}${t.monthLabels.map((l) => `<th>${esc(l)}</th>`).join("")}${t.showAverage ? "<th>เฉลี่ย</th>" : ""}${t.showChange ? "<th>ขึ้นลง</th>" : ""}${status ? "<th>สถานะ</th>" : ""}</tr>`;
+  const team = t.format === "team";
+  const head = `<tr>${hasRank ? "<th>ที่</th>" : ""}<th class="l">${esc(t.nameHead)}</th>${t.showRaters ? "<th>จำนวนผู้ประเมิน</th>" : ""}${t.monthLabels.map((l) => `<th>${esc(l)}</th>`).join("")}${t.showAverage ? "<th>เฉลี่ย</th>" : ""}${t.showChange ? "<th>ขึ้นลง</th>" : ""}<th>สถานะ</th></tr>`;
   const rows = t.rows
     .map(
       (r) =>
-        `<tr class="${r.total ? "tot" : ""}">${hasRank ? `<td class="rk">${r.rank ?? ""}</td>` : ""}<td class="nm"><b>${esc(r.name)}</b>${status ? `<small>${esc(r.sub)}</small>` : ""}</td>${t.showRaters ? `<td>${r.raters ?? "-"}</td>` : ""}${r.values
+        `<tr class="${r.total ? "tot" : ""}">${hasRank ? `<td class="rk">${r.rank ?? ""}</td>` : ""}<td class="nm"><b>${esc(r.name)}</b>${team ? `<small>${esc(r.sub)}</small>` : ""}</td>${t.showRaters ? `<td>${r.raters ?? "-"}</td>` : ""}${r.values
           .map((v) => `<td class="c" style="${v === null ? "" : `background:${EXPORT_CELL[bandOfScore(v)]}`}">${cellText(t, v)}${v !== null && v < 80 ? " !" : ""}</td>`)
-          .join("")}${t.showAverage ? `<td>${cellText(t, r.average)}</td>` : ""}${t.showChange ? `<td class="d">${esc(changeText(r.change))}</td>` : ""}${status ? `<td class="s">${r.band ? esc(EXPORT_WORD[r.band]) : "-"}</td>` : ""}</tr>`,
+          .join("")}${t.showAverage ? `<td>${cellText(t, r.average)}</td>` : ""}${t.showChange ? `<td class="d">${esc(changeText(r.change))}</td>` : ""}<td class="s">${r.total ? "" : r.band ? esc(EXPORT_WORD[r.band]) : "-"}</td></tr>`,
     )
     .join("");
   return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${esc(t.title)}</title><style>
@@ -81,7 +89,7 @@ async function saveExcel(t: ExportTable, file: string, date: string) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("รายงานประเมิน");
   const hasRank = t.rows.some((r) => r.rank !== null);
-  const head = [...(hasRank ? ["ที่"] : []), hasRank ? "ชื่อ" : "ทีม", ...(hasRank ? ["แผนก"] : ["จำนวนคน"]), ...(t.showRaters ? ["จำนวนผู้ประเมิน"] : []), ...t.monthLabels, ...(t.showAverage ? ["เฉลี่ย"] : []), ...(t.showChange ? ["ขึ้นลงจากเดือนก่อน"] : []), "สถานะ"];
+  const head = [...(hasRank ? ["ที่"] : []), t.nameHead, ...(hasRank ? ["แผนก"] : ["จำนวนคน"]), ...(t.showRaters ? ["จำนวนผู้ประเมิน"] : []), ...t.monthLabels, ...(t.showAverage ? ["เฉลี่ย"] : []), ...(t.showChange ? ["ขึ้นลงจากเดือนก่อน"] : []), "สถานะ"];
   ws.addRow([t.title]).font = { bold: true, size: 16 };
   ws.addRow([t.subtitle]);
   ws.addRow([]);
@@ -91,7 +99,7 @@ async function saveExcel(t: ExportTable, file: string, date: string) {
   const first = (hasRank ? 4 : 3) + (t.showRaters ? 1 : 0);
   const argb = { good: "FFDFF1E6", ok: "FFFDF0CF", watch: "FFF9DCDC" } as const;
   for (const r of t.rows) {
-    const row = ws.addRow([...(hasRank ? [r.rank ?? ""] : []), r.name, r.sub, ...(t.showRaters ? [r.raters ?? ""] : []), ...r.values.map((v) => v ?? "-"), ...(t.showAverage ? [r.average ?? ""] : []), ...(t.showChange ? [r.change ?? ""] : []), r.band ? EXPORT_WORD[r.band] : "-"]);
+    const row = ws.addRow([...(hasRank ? [r.rank ?? ""] : []), r.name, r.sub, ...(t.showRaters ? [r.raters ?? ""] : []), ...r.values.map((v) => v), ...(t.showAverage ? [r.average ?? ""] : []), ...(t.showChange ? [r.change ?? ""] : []), r.total ? "" : r.band ? EXPORT_WORD[r.band] : "-"]);
     r.values.forEach((v, i) => {
       const c = row.getCell(first + i);
       c.alignment = { horizontal: "center" };
@@ -163,7 +171,7 @@ function PersonPreview({ t }: { t: ExportTable }) {
             <thead className="sticky top-0">
               <tr className="text-xs">
                 <th className={cn(th, "w-10")}>No.</th>
-                <th className={cn(th, "text-left")}>ชื่อเล่น</th>
+                <th className={cn(th, "text-left")}>{t.nameHead}</th>
                 {t.showRaters && <th className={th}>จำนวนผู้ประเมิน</th>}
                 {t.monthLabels.map((l) => (
                   <th key={l} className={th}>
@@ -172,6 +180,7 @@ function PersonPreview({ t }: { t: ExportTable }) {
                 ))}
                 {t.showAverage && <th className={th}>เฉลี่ย</th>}
                 {t.showChange && <th className={th}>ขึ้นลง</th>}
+                <th className={th}>สถานะ</th>
               </tr>
             </thead>
             <tbody>
@@ -188,13 +197,14 @@ function PersonPreview({ t }: { t: ExportTable }) {
                   ))}
                   {t.showAverage && <td>{percentText(r.average)}</td>}
                   {t.showChange && <td className={cn("text-xs whitespace-nowrap", r.change === null || r.change === 0 ? "text-[#5f6b7a]" : r.change > 0 ? "text-[#1f6b3b]" : "text-[#a52121]")}>{changeText(r.change)}</td>}
+                  <td className="text-xs font-semibold whitespace-nowrap">{r.total ? "" : r.band ? EXPORT_WORD[r.band] : "-"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         {t.rows.length === 0 && <p className="py-6 text-center text-sm text-[#5f6b7a]">ยังไม่ได้เลือกแผนกที่จะแสดง</p>}
-        <p className="mt-2 text-xs text-[#5f6b7a]">สีเขียว 90% ขึ้นไป · สีเหลือง 80% ถึง 89% · สีชมพู ต่ำกว่า 80% (มีเครื่องหมาย !) · - ยังไม่มีคะแนนเดือนนั้น</p>
+        <p className="mt-2 text-xs text-[#5f6b7a]">ดี 90% ขึ้นไป (เขียว) · ปกติ 80% ถึง 89% (เหลือง) · ควรดู ต่ำกว่า 80% (ชมพู มีเครื่องหมาย !) · - ยังไม่มีคะแนนเดือนนั้น · สถานะคือของเดือนสุดท้ายในตาราง</p>
       </div>
     </div>
   );
@@ -302,7 +312,12 @@ export function ExportDialog({ data, open, onOpenChange }: { data: DetailOvervie
           if (i > 0) await new Promise((r) => setTimeout(r, 500));
           saveBlob(blobs[i]!, blobs.length > 1 ? `${file}-รูป${i + 1}.png` : `${file}.png`);
         }
-        toast.success(blobs.length > 1 ? `สร้างรูปภาพแล้ว ${blobs.length} รูป ส่งเข้ากลุ่มไลน์ตามลำดับได้เลย` : "สร้างรูปภาพแล้ว ส่งเข้ากลุ่มไลน์ได้เลย");
+        toast.success(
+          blobs.length > 1
+            ? `สร้างรูปภาพแล้ว ${blobs.length} รูป ถ้าได้ไฟล์ไม่ครบ กดอนุญาตให้เว็บนี้ดาวน์โหลดหลายไฟล์ แล้วกดดาวน์โหลดอีกครั้ง`
+            : "สร้างรูปภาพแล้ว ส่งเข้ากลุ่มไลน์ได้เลย",
+          blobs.length > 1 ? { duration: 10_000 } : undefined,
+        );
       } else {
         await saveExcel(table, file, madeOn());
         toast.success("สร้างไฟล์ Excel แล้ว");
@@ -340,6 +355,12 @@ export function ExportDialog({ data, open, onOpenChange }: { data: DetailOvervie
                 ? "ทีมละบรรทัด พร้อมแถวสรุปทั้งบริษัท"
                 : "หน้าตาเดียวกับรูปที่ HR ส่งกลุ่มบริษัททุกเดือน: ทุกคนเรียงจากคะแนนเดือนล่าสุด เป็น % ต่อเดือน ถ้าเลือกเดือนเดียวจะมีจำนวนผู้ประเมินด้วย"}
             </p>
+            {format === "person" && (
+              <p className="flex items-start gap-1.5 text-xs text-warning">
+                <span aria-hidden="true">!</span>
+                รูปนี้มีคะแนนของทุกคน ส่งเฉพาะกลุ่มที่ควรเห็น หรือเลือกแสดงรหัสพนักงานแทนชื่อในข้อ 4
+              </p>
+            )}
           </Section>
           <Section no={2} title="เดือนที่แสดง" hint="เลือกได้หลายเดือน ระบบเรียงจากเก่าไปใหม่ให้ ต้องมีอย่างน้อย 1 เดือน">
             <div className="flex flex-wrap gap-2" role="group" aria-label="เดือนที่แสดง">

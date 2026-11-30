@@ -50,13 +50,15 @@ async function personPictures(t: ExportTable, madeOn: string): Promise<Blob[]> {
   const P = 32;
   const probe = document.createElement("canvas").getContext("2d");
   if (!probe) throw new Error("เบราว์เซอร์นี้สร้างรูปภาพไม่ได้");
-  probe.font = `600 24px ${FONT}`;
-  const nameW = Math.max(220, Math.ceil(Math.max(0, ...t.rows.map((r) => probe.measureText(r.name).width))) + 28);
-  const cols: { key: string; w: number; head: string }[] = [{ key: "rank", w: 70, head: "No." }, { key: "name", w: nameW, head: "ชื่อเล่น" }];
+  probe.font = `700 24px ${FONT}`;
+  const nameW = Math.max(220, Math.ceil(Math.max(0, ...[t.nameHead, ...t.rows.map((r) => r.name)].map((s) => probe.measureText(s).width))) + 28);
+  const cols: { key: string; w: number; head: string }[] = [{ key: "rank", w: 70, head: "No." }, { key: "name", w: nameW, head: t.nameHead }];
   if (t.showRaters) cols.push({ key: "raters", w: 150, head: "จำนวนผู้ประเมิน" });
   t.monthLabels.forEach((l, i) => cols.push({ key: `m${i}`, w: 150, head: l }));
   if (t.showAverage) cols.push({ key: "avg", w: 140, head: "เฉลี่ย" });
   if (t.showChange) cols.push({ key: "chg", w: 160, head: "ขึ้นลง" });
+  // The band of the latest month as a word, so ดี and ปกติ are not told apart by colour alone.
+  cols.push({ key: "status", w: 130, head: "สถานะ" });
   const inner = cols.reduce((s, c) => s + c.w, 0);
   const W = Math.max(720, inner + P * 2);
   const out: Blob[] = [];
@@ -142,11 +144,16 @@ async function personPictures(t: ExportTable, madeOn: string): Promise<Blob[]> {
           ctx.fillStyle = "#34414f";
           ctx.font = `400 22px ${FONT}`;
           ctx.fillText(percentText(r.average), cx + c.w / 2, mid);
-        } else {
+        } else if (c.key === "chg") {
           ctx.textAlign = "center";
           ctx.fillStyle = r.change === null || r.change === 0 ? MUTED : r.change > 0 ? "#1f6b3b" : "#a52121";
           ctx.font = `500 21px ${FONT}`;
           ctx.fillText(changeText(r.change), cx + c.w / 2, mid);
+        } else {
+          ctx.textAlign = "center";
+          ctx.fillStyle = INK;
+          ctx.font = `600 22px ${FONT}`;
+          ctx.fillText(r.total ? "" : r.band ? EXPORT_WORD[r.band] : "-", cx + c.w / 2, mid);
         }
         cx += c.w;
       }
@@ -161,7 +168,7 @@ async function personPictures(t: ExportTable, madeOn: string): Promise<Blob[]> {
     y += 26;
     let lx = P;
     ctx.textAlign = "left";
-    for (const [band, text] of [["good", "90% ขึ้นไป"], ["ok", "80% ถึง 89%"], ["watch", "ต่ำกว่า 80% (มี !)"]] as const) {
+    for (const [band, text] of [["good", "ดี 90% ขึ้นไป"], ["ok", "ปกติ 80% ถึง 89%"], ["watch", "ควรดู ต่ำกว่า 80% (มี !)"]] as const) {
       ctx.fillStyle = EXPORT_CELL[band];
       ctx.fillRect(lx, y - 9, 26, 18);
       ctx.fillStyle = MUTED;

@@ -24,6 +24,11 @@ check("a range cuts every series from the same round and keeps the rest of each 
   assert.deepEqual(h.teams, [{ department: "x", values: [3, 4] }]);
   assert.deepEqual(h.people, [{ employeeId: "e1", values: [75, 80] }]);
 });
+check("a range also cuts the people who are not in the chosen round, and adds nothing when there are none", () => {
+  const h = sliceHistory({ ...history, others: [{ employeeId: "e9", values: [60, 70, 80, null] }] }, 2);
+  assert.deepEqual(h.others, [{ employeeId: "e9", values: [80, null] }]);
+  assert.ok(!("others" in sliceHistory(history, 2)));
+});
 check("a range never empties the history and never changes the original", () => {
   assert.deepEqual(sliceHistory(history, 99).rounds, ["d"]);
   assert.deepEqual(sliceHistory(history, -3).rounds, ["a", "b", "c", "d"]);

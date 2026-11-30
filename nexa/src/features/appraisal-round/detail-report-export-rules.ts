@@ -21,9 +21,10 @@ export interface ExportInput {
   teams: { department: string; count: number; values: (number | null)[] }[];
   /**
    * `nickname` may be empty (the full name is used then). `raters` is the number of sheets submitted in the month at
-   * `ratersMonth`, the round the page is on; the other months have no count.
+   * `ratersMonth`, the round the page is on; the other months have no count. `optional` marks someone who is not in that
+   * round (left, moved, not rated): they are listed only when they have a score in one of the months picked.
    */
-  people: { name: string; nickname?: string; code: string; department: string; values: (number | null)[]; raters?: number }[];
+  people: { name: string; nickname?: string; code: string; department: string; values: (number | null)[]; raters?: number; optional?: boolean }[];
   /** Index into `labels` of the round whose rater counts `people.raters` holds, or null. */
   ratersMonth?: number | null;
 }
@@ -58,6 +59,8 @@ export interface ExportRow {
 
 export interface ExportTable {
   format: ExportFormat;
+  /** Heading of the name column: ชื่อเล่น, ชื่อ-นามสกุล or รหัสพนักงาน for people, ทีม for teams. */
+  nameHead: string;
   title: string;
   subtitle: string;
   monthLabels: string[];
@@ -119,7 +122,6 @@ export function monthRangeText(labels: readonly string[], months: readonly numbe
 
 function rowOf(rank: number | null, name: string, sub: string, all: readonly (number | null)[], months: readonly number[], total = false): ExportRow {
   const values = months.map((m) => all[m] ?? null);
-  const latest = [...values].reverse().find((v) => v !== null) ?? null;
   const last = values[values.length - 1] ?? null;
   const before = values.length > 1 ? values[values.length - 2] ?? null : null;
   return {
@@ -129,7 +131,8 @@ function rowOf(rank: number | null, name: string, sub: string, all: readonly (nu
     values,
     average: mean(real(values)),
     change: last !== null && before !== null ? r1(last - before) : null,
-    band: latest === null ? null : bandFor(latest),
+    // The band of the last month shown; none when that month has no score (an older month would read as this month's status).
+    band: last === null ? null : bandFor(last),
     total,
     raters: null,
   };
@@ -168,7 +171,7 @@ export function buildExportTable(input: ExportInput, o: ExportOptions): ExportTa
     notes.push(`ทั้งบริษัท คือค่าเฉลี่ยทุกคนทุกแผนก (${input.companyCount} คน)`);
     if (small.length > 0) notes.push(`ไม่แสดงคะแนนทีม ${small.map((t) => t.department).join(", ")} เพราะมีไม่ถึง ${o.minTeamSize} คน`);
   } else {
-    const people = input.people.filter((p) => chosen.has(p.department));
+    const people = input.people.filter((p) => chosen.has(p.department) && (!p.optional || months.some((m) => p.values[m] != null)));
     const names = displayNames(people, o.nameMode);
     const withRaters = months.length === 1 && input.ratersMonth != null && months[0] === input.ratersMonth;
     const ordered = people
@@ -189,9 +192,10 @@ export function buildExportTable(input: ExportInput, o: ExportOptions): ExportTa
     const depts = [...chosen].length === new Set(input.people.map((p) => p.department)).size ? "ทุกแผนก" : [...chosen].join(", ");
     title = months.length === 1 ? `ผลประเมินเดือน${fullMonthLabel(monthLabels[0] ?? "")}` : "ผลประเมินเทียบรายเดือน";
     subtitle = `${range} · ${depts} · ${people.length} คน`;
-    return { format: o.format, title, subtitle, monthLabels, rows, showAverage: o.showAverage && months.length > 1, showChange: o.showChange && months.length > 1, showRaters: withRaters, notes };
+    const nameHead = o.nameMode === "code" ? "รหัสพนักงาน" : o.nameMode === "name" ? "ชื่อ-นามสกุล" : "ชื่อเล่น";
+    return { format: o.format, nameHead, title, subtitle, monthLabels, rows, showAverage: o.showAverage && months.length > 1, showChange: o.showChange && months.length > 1, showRaters: withRaters, notes };
   }
-  return { format: o.format, title, subtitle, monthLabels, rows, showAverage: o.showAverage && months.length > 1, showChange: o.showChange && months.length > 1, showRaters: false, notes };
+  return { format: o.format, nameHead: "ทีม", title, subtitle, monthLabels, rows, showAverage: o.showAverage && months.length > 1, showChange: o.showChange && months.length > 1, showRaters: false, notes };
 }
 
 /** Rows of the person picture split into pages of at most `per` people (balanced, so the last page is not a stub); the average row stays on the last page. */

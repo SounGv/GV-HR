@@ -11,6 +11,7 @@ interface RangedHistory {
   company: unknown[];
   teams: { values: unknown[] }[];
   people: { values: unknown[] }[];
+  others?: { values: unknown[] }[];
 }
 
 /** The history from round `from` (an index, oldest is 0) to the newest; rounds before it are dropped from every series. */
@@ -22,6 +23,7 @@ export function sliceHistory<H extends RangedHistory>(h: H, from: number): H {
     company: h.company.slice(at),
     teams: h.teams.map((t) => ({ ...t, values: t.values.slice(at) })),
     people: h.people.map((p) => ({ ...p, values: p.values.slice(at) })),
+    ...(h.others ? { others: h.others.map((p) => ({ ...p, values: p.values.slice(at) })) } : {}),
   };
 }
 

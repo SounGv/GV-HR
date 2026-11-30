@@ -141,6 +141,24 @@ check("pictures: 81 people make two balanced pictures of at most 45, the average
   assert.deepEqual(pageRows(rows.slice(0, 30), 45).map((p) => p.length), [30]);
   assert.deepEqual(pageRows([], 45), [[]]);
 });
+check("the name column is headed by what it shows", () => {
+  assert.equal(buildExportTable(input, { ...base, format: "person", nameMode: "nickname" }).nameHead, "ชื่อเล่น");
+  assert.equal(buildExportTable(input, { ...base, format: "person", nameMode: "name" }).nameHead, "ชื่อ-นามสกุล");
+  assert.equal(buildExportTable(input, { ...base, format: "person", nameMode: "code" }).nameHead, "รหัสพนักงาน");
+  assert.equal(buildExportTable(input, base).nameHead, "ทีม");
+});
+check("someone not in the round is listed only for months they have a score in, with - for the rest", () => {
+  const left = { name: "ออกไปแล้ว", code: "1009", department: "ขนส่ง", values: [90, 85, null, null], optional: true };
+  const withLeft = { ...input, people: [...input.people, left] };
+  const early = buildExportTable(withLeft, { ...base, format: "person", months: [1, 2, 3], showAverage: false });
+  const row = early.rows.find((r) => r.name === "ออกไปแล้ว");
+  assert.ok(row, "listed when a picked month has a score");
+  assert.deepEqual(row.values, [85, null, null]);
+  assert.equal(early.rows[early.rows.length - 1].name, "ออกไปแล้ว", "no latest score sorts last");
+  assert.equal(row.band, null, "no status from an older month");
+  const late = buildExportTable(withLeft, { ...base, format: "person", months: [2, 3] });
+  assert.ok(!late.rows.some((r) => r.name === "ออกไปแล้ว"), "left out when none of the picked months has a score");
+});
 check("file name has no characters a file cannot hold", () => {
   assert.equal(exportFileName("team", "ก.ย. 69 ถึง ต.ค. 69"), "รายงานประเมิน-รายทีม-ก.ย. 69 ถึง ต.ค. 69");
   assert.ok(!/[\\/:*?"<>|]/.test(exportFileName("person", 'a/b:c')));

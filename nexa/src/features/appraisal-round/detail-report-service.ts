@@ -196,6 +196,9 @@ export async function getDetailOverview(companyId: string, roundId?: string | nu
     })
     .sort((a, b) => b.avg - a.avg);
 
+  const history = historyUpTo(rounds, scored, round.id, departments, mine.map((s) => s.employeeId));
+  history.others = await othersInHistory(history, scored, new Set(mine.map((s) => s.employeeId)));
+
   return {
     rounds: rounds.map((r) => ({ id: r.id, name: r.name, status: r.status, dateIso: r.dateIso, people: r.people })),
     roundId: round.id,
@@ -208,8 +211,35 @@ export async function getDetailOverview(companyId: string, roundId?: string | nu
     sectionNames,
     people,
     teams,
-    history: historyUpTo(rounds, scored, round.id, departments, mine.map((s) => s.employeeId)),
+    history,
   };
+}
+
+/** People scored in the history's rounds but not in the chosen round, with their names (one query) and the department of their latest round there. */
+async function othersInHistory(history: DetailHistory, scored: Scored[], inRound: Set<string>): Promise<NonNullable<DetailHistory["others"]>> {
+  const ids = history.rounds.map((r) => r.id);
+  const at = new Map(ids.map((id, i) => [id, i]));
+  const byEmployee = new Map<string, { values: (number | null)[]; department: string; last: number }>();
+  for (const s of scored) {
+    const i = at.get(s.roundId);
+    if (i === undefined || inRound.has(s.employeeId)) continue;
+    const cur = byEmployee.get(s.employeeId) ?? { values: ids.map(() => null), department: s.department, last: -1 };
+    cur.values[i] = s.score;
+    if (i > cur.last) {
+      cur.last = i;
+      cur.department = s.department;
+    }
+    byEmployee.set(s.employeeId, cur);
+  }
+  if (byEmployee.size === 0) return [];
+  const employees = await prisma.employee.findMany({
+    where: { id: { in: [...byEmployee.keys()] } },
+    select: { id: true, firstName: true, lastName: true, nickname: true, employeeCode: true },
+  });
+  return employees.map((e) => {
+    const h = byEmployee.get(e.id)!;
+    return { employeeId: e.id, name: displayName(e), nickname: e.nickname?.trim() ?? "", code: e.employeeCode ?? "", department: h.department, values: h.values };
+  });
 }
 
 export async function getDetailPerson(companyId: string, roundId: string, participantId: string): Promise<DetailPersonView> {

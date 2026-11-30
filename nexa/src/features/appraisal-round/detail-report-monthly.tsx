@@ -167,8 +167,9 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
         </Measured>
         {hover && rows[hover.i] && (
           <div
-            className="pointer-events-none absolute z-10 min-w-36 rounded-lg border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
-            style={{ left: Math.max(0, Math.min(hover.x + 14, hover.w - 170)), top: Math.max(0, hover.y - 24) }}
+            // Fixed width (12rem), so the clamp below keeps it inside the chart exactly.
+            className="pointer-events-none absolute z-10 w-48 max-w-full rounded-lg border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
+            style={{ left: Math.max(0, Math.min(hover.x + 14, hover.w - 192)), top: Math.max(0, hover.y - 24) }}
           >
             <b className="mb-0.5 block text-base">{labels[hover.i]}</b>
             {BANDS.map((b) => (
