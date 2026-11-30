@@ -82,7 +82,7 @@ function ScopePicker({ data, scope, onChange, group }: { data: DetailOverview; s
   );
 }
 
-const BAND_COLOR: Record<BandTone, string> = { good: "var(--status-normal-dot)", ok: "var(--status-late-dot)", watch: "var(--status-absent-dot)" };
+const BAND_COLOR: Record<BandTone, string> = { good: "var(--band-good-dot)", ok: "var(--band-ok-dot)", watch: "var(--band-watch-dot)" };
 const BAND_WORD: Record<BandTone, string> = { good: "ดี", ok: "ปกติ", watch: "ควรดู" };
 const BANDS: BandTone[] = ["good", "ok", "watch"];
 

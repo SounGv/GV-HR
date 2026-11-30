@@ -50,6 +50,18 @@
   --color-status-notyet-dot: var(--status-notyet-dot);
   --color-leave-sick-bg: var(--leave-sick-bg);
   --color-leave-sick-fg: var(--leave-sick-fg);
+  --color-band-good-bg: var(--band-good-bg);
+  --color-band-good-border: var(--band-good-border);
+  --color-band-good-fg: var(--band-good-fg);
+  --color-band-good-dot: var(--band-good-dot);
+  --color-band-ok-bg: var(--band-ok-bg);
+  --color-band-ok-border: var(--band-ok-border);
+  --color-band-ok-fg: var(--band-ok-fg);
+  --color-band-ok-dot: var(--band-ok-dot);
+  --color-band-watch-bg: var(--band-watch-bg);
+  --color-band-watch-border: var(--band-watch-border);
+  --color-band-watch-fg: var(--band-watch-fg);
+  --color-band-watch-dot: var(--band-watch-dot);
   --color-surface-muted: var(--surface-muted);
   --color-icon-chip-bg: var(--icon-chip-bg);
   --color-icon-chip-fg: var(--icon-chip-fg);
@@ -312,6 +324,21 @@
   --status-notyet-dot: #9aa1a9;
   --leave-sick-bg: #ffedd5;
   --leave-sick-fg: #9a3412;
+  /* Evaluation score bands (ดี 90+, ปกติ 80-89, ควรดู below 80): green, orange, red, as the owner asked (30 Nov 2026).
+     Separate from the attendance colours so late stays yellow. Always shown with the band's word.
+     The three dots pass the dataviz palette check in light and dark (red and orange 17 apart). */
+  --band-good-bg: #e3f4ea;
+  --band-good-border: #bfe3ce;
+  --band-good-fg: #0f5a37;
+  --band-good-dot: #2db36b;
+  --band-ok-bg: #fff0e0;
+  --band-ok-border: #f6c08a;
+  --band-ok-fg: #8a3c00;
+  --band-ok-dot: #f57c00;
+  --band-watch-bg: #fde3e3;
+  --band-watch-border: #f1b0b0;
+  --band-watch-fg: #a11d1d;
+  --band-watch-dot: #d32f2f;
 }
 
 /* Comfortable touch targets on phones — 44px minimum height for the
@@ -462,6 +489,18 @@
   --status-notyet-dot: #8a9199;
   --leave-sick-bg: #3a2210;
   --leave-sick-fg: #fdba74;
+  --band-good-bg: #123024;
+  --band-good-border: #1f4a35;
+  --band-good-fg: #7fe0a8;
+  --band-good-dot: #2fa871;
+  --band-ok-bg: #33200a;
+  --band-ok-border: #6b4310;
+  --band-ok-fg: #ffb866;
+  --band-ok-dot: #c87d00;
+  --band-watch-bg: #3d1820;
+  --band-watch-border: #6e2a36;
+  --band-watch-fg: #ff9aa8;
+  --band-watch-dot: #e23d55;
 }
 
 @layer base {

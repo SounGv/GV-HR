@@ -24,9 +24,9 @@ import { bandOf, bestMovers, execHeadline, execTeams, teamNeedsLook, watchPeople
 
 const TONE_TEXT: Record<BandTone, string> = { good: "ดี", ok: "ปกติ", watch: "ควรดู" };
 const TONE_CHIP: Record<BandTone, string> = {
-  good: "border-success/30 bg-success-muted text-success",
-  ok: "border-warning/30 bg-warning/10 text-warning",
-  watch: "border-destructive/30 bg-destructive-muted text-destructive",
+  good: "border-band-good-border bg-band-good-bg text-band-good-fg",
+  ok: "border-band-ok-border bg-band-ok-bg text-band-ok-fg",
+  watch: "border-band-watch-border bg-band-watch-bg text-band-watch-fg",
 };
 
 function ToneChip({ tone, drop }: { tone: BandTone; drop?: boolean }) {

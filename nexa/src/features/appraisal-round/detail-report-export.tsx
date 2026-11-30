@@ -79,7 +79,7 @@ function printHtml(t: ExportTable, date: string): string {
   tr{break-inside:avoid}@page{margin:12mm}</style></head><body>
   <span class="brand">GV One</span><h1>${esc(t.title)}</h1><p class="sub">${esc(t.subtitle)}</p>
   <table>${head}${rows}</table>${t.notes.map((n) => `<p class="n">${esc(n)}</p>`).join("")}
-  <p class="n">ดี 90 ขึ้นไป (เขียว) · ปกติ 80 ถึง 89 (เหลือง) · ควรดู ต่ำกว่า 80 (ชมพู มีเครื่องหมาย !)</p>
+  <p class="n">ดี 90 ขึ้นไป (เขียว) · ปกติ 80 ถึง 89 (ส้ม) · ควรดู ต่ำกว่า 80 (แดง มีเครื่องหมาย !)</p>
   <div class="ft"><span>ทำเมื่อ ${esc(date)} โดย HR</span><span>ข้อมูลภายในบริษัท ส่งต่อเฉพาะผู้ที่เกี่ยวข้อง</span></div>
   <script>window.onload=function(){window.print()}</script></body></html>`;
 }
@@ -204,7 +204,7 @@ function PersonPreview({ t }: { t: ExportTable }) {
           </table>
         </div>
         {t.rows.length === 0 && <p className="py-6 text-center text-sm text-[#5f6b7a]">ยังไม่ได้เลือกแผนกที่จะแสดง</p>}
-        <p className="mt-2 text-xs text-[#5f6b7a]">ดี 90% ขึ้นไป (เขียว) · ปกติ 80% ถึง 89% (เหลือง) · ควรดู ต่ำกว่า 80% (ชมพู มีเครื่องหมาย !) · - ยังไม่มีคะแนนเดือนนั้น · สถานะคือของเดือนสุดท้ายในตาราง</p>
+        <p className="mt-2 text-xs text-[#5f6b7a]">ดี 90% ขึ้นไป (เขียว) · ปกติ 80% ถึง 89% (ส้ม) · ควรดู ต่ำกว่า 80% (แดง มีเครื่องหมาย !) · - ยังไม่มีคะแนนเดือนนั้น · สถานะคือของเดือนสุดท้ายในตาราง</p>
       </div>
     </div>
   );

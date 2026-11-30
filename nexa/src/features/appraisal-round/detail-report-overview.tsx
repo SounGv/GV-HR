@@ -20,9 +20,9 @@ import type { DetailOverview } from "./detail-report-types";
 
 const ZONE_WORD: Record<BandTone, string> = { good: "✓ ดี", ok: "ปกติ", watch: "! ควรดู" };
 const ZONE_CHIP: Record<BandTone, string> = {
-  good: "border-success/30 bg-success-muted text-success",
-  ok: "border-warning/30 bg-warning/10 text-warning",
-  watch: "border-destructive/30 bg-destructive-muted text-destructive",
+  good: "border-band-good-border bg-band-good-bg text-band-good-fg",
+  ok: "border-band-ok-border bg-band-ok-bg text-band-ok-fg",
+  watch: "border-band-watch-border bg-band-watch-bg text-band-watch-fg",
 };
 
 function ZoneChip({ tone }: { tone: BandTone }) {
@@ -40,9 +40,9 @@ function Gauge({ value }: { value: number }) {
           <span className="size-0 border-x-[6px] border-t-[6px] border-x-transparent border-t-foreground" />
         </span>
         <div className="flex h-3.5 overflow-hidden rounded-full">
-          <i className="block h-full w-1/2 bg-status-absent-bg" />
-          <i className="block h-full w-1/4 bg-status-late-bg" />
-          <i className="block h-full w-1/4 bg-status-normal-bg" />
+          <i className="block h-full w-1/2 bg-band-watch-bg" />
+          <i className="block h-full w-1/4 bg-band-ok-bg" />
+          <i className="block h-full w-1/4 bg-band-good-bg" />
         </div>
       </div>
       <div className="relative mt-1 h-6 text-sm text-muted-foreground">

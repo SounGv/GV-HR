@@ -18,7 +18,7 @@ import { bandOf, type BandTone } from "./exec-summary-rules";
 export const CARD_TITLE = "text-lg leading-snug font-semibold md:text-xl";
 export const CARD_NOTE = "text-sm text-muted-foreground";
 
-const TONE_FILL: Record<BandTone, string> ={ good: "var(--status-normal-dot)", ok: "var(--status-late-dot)", watch: "var(--status-absent-dot)" };
+const TONE_FILL: Record<BandTone, string> = { good: "var(--band-good-dot)", ok: "var(--band-ok-dot)", watch: "var(--band-watch-dot)" };
 export const toneFill = (percent: number): string => TONE_FILL[bandOf(percent)];
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));

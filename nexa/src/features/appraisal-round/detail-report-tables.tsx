@@ -35,10 +35,10 @@ export function Delta({ value, className }: { value: number | null; className?: 
 
 /** The score colour of the HR sheets: the number always stays in the cell, the colour only says which group it is in (see the legend). */
 const TONE_CLASS: Record<ScoreTone, string> = {
-  full: "bg-status-normal-bg text-status-normal-fg",
-  high: "bg-status-normal-bg/60 text-status-normal-fg",
-  mid: "bg-status-late-bg text-status-late-fg",
-  low: "bg-status-absent-bg text-status-absent-fg",
+  full: "bg-band-good-bg text-band-good-fg",
+  high: "bg-band-good-bg/60 text-band-good-fg",
+  mid: "bg-band-ok-bg text-band-ok-fg",
+  low: "bg-band-watch-bg text-band-watch-fg",
 };
 
 function ScoreCell({ value, suffix = "%", only }: { value: number | null; suffix?: string; only?: ScoreTone[] }) {

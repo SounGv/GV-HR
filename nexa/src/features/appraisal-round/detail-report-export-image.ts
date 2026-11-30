@@ -6,7 +6,7 @@ import { pageRows, percentText, type ExportBand, type ExportRow, type ExportTabl
  * when a phone zooms it.
  */
 
-export const EXPORT_CELL: Record<ExportBand, string> = { good: "#dff1e6", ok: "#fdf0cf", watch: "#f9dcdc" };
+export const EXPORT_CELL: Record<ExportBand, string> = { good: "#dff1e6", ok: "#ffdcb5", watch: "#f6bdbd" };
 export const EXPORT_WORD: Record<ExportBand, string> = { good: "✓ ดี", ok: "ปกติ", watch: "! ควรดู" };
 export const bandOfScore = (v: number): ExportBand => (v >= 90 ? "good" : v >= 80 ? "ok" : "watch");
 export const showNum = (v: number | null) => (v === null ? "-" : Number.isInteger(v) ? String(v) : v.toFixed(1));
@@ -63,9 +63,25 @@ async function personPictures(t: ExportTable, madeOn: string): Promise<Blob[]> {
   const W = Math.max(720, inner + P * 2);
   const out: Blob[] = [];
 
+  // The legend goes onto a second line when the picture is narrow (one or two months) instead of running off the edge.
+  probe.font = `400 20px ${FONT}`;
+  const legend: { band: ExportBand | null; text: string; x: number; line: number }[] = [];
+  let lx = P;
+  let line = 0;
+  for (const [band, text] of [["good", "ดี 90% ขึ้นไป"], ["ok", "ปกติ 80% ถึง 89%"], ["watch", "ควรดู ต่ำกว่า 80% (มี !)"], [null, "- ยังไม่มีคะแนนเดือนนั้น"]] as const) {
+    const w = (band ? 34 : 0) + probe.measureText(text).width;
+    if (lx > P && lx + w > W - P) {
+      line++;
+      lx = P;
+    }
+    legend.push({ band, text, x: lx, line });
+    lx += w + 26;
+  }
+  const extraLines = line * 30;
+
   for (let pg = 0; pg < pages.length; pg++) {
     const rows = pages[pg]!;
-    const H = P + 104 + HEADH + rows.length * ROWH + 136;
+    const H = P + 104 + HEADH + rows.length * ROWH + 136 + extraLines;
     const canvas = document.createElement("canvas");
     canvas.width = W * SCALE;
     canvas.height = H * SCALE;
@@ -166,18 +182,18 @@ async function personPictures(t: ExportTable, madeOn: string): Promise<Blob[]> {
 
     // legend and footer
     y += 26;
-    let lx = P;
     ctx.textAlign = "left";
-    for (const [band, text] of [["good", "ดี 90% ขึ้นไป"], ["ok", "ปกติ 80% ถึง 89%"], ["watch", "ควรดู ต่ำกว่า 80% (มี !)"]] as const) {
-      ctx.fillStyle = EXPORT_CELL[band];
-      ctx.fillRect(lx, y - 9, 26, 18);
+    ctx.font = `400 20px ${FONT}`;
+    for (const it of legend) {
+      const ly = y + it.line * 30;
+      if (it.band) {
+        ctx.fillStyle = EXPORT_CELL[it.band];
+        ctx.fillRect(it.x, ly - 9, 26, 18);
+      }
       ctx.fillStyle = MUTED;
-      ctx.font = `400 20px ${FONT}`;
-      ctx.fillText(text, lx + 34, y);
-      lx += 34 + ctx.measureText(text).width + 26;
+      ctx.fillText(it.text, it.band ? it.x + 34 : it.x, ly);
     }
-    ctx.fillText("- ยังไม่มีคะแนนเดือนนั้น", lx, y);
-    y += 30;
+    y += 30 + extraLines;
     ctx.fillStyle = LINE;
     ctx.fillRect(P, y, W - P * 2, 1);
     ctx.fillStyle = MUTED;

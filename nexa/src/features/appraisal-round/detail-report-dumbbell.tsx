@@ -27,7 +27,7 @@ const IN = 8;
 const at = (p: number) => `calc(${IN}px + (100% - ${IN * 2}px) * ${p / 100})`;
 const span = (p: number) => `calc((100% - ${IN * 2}px) * ${p / 100})`;
 const mix = (token: string, pct: number) => `color-mix(in srgb, ${token} ${pct}%, var(--card))`;
-const TRACK = `linear-gradient(to right, ${mix("var(--status-absent-dot)", 16)} 0 ${at(50)}, ${mix("var(--status-late-dot)", 22)} ${at(50)} ${at(75)}, ${mix("var(--status-normal-dot)", 16)} ${at(75)} 100%)`;
+const TRACK = `linear-gradient(to right, ${mix("var(--band-watch-dot)", 16)} 0 ${at(50)}, ${mix("var(--band-ok-dot)", 18)} ${at(50)} ${at(75)}, ${mix("var(--band-good-dot)", 16)} ${at(75)} 100%)`;
 const COLS = "md:grid-cols-[10rem_minmax(0,1fr)_13rem]";
 
 function Axis() {
