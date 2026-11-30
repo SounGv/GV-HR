@@ -1,87 +1,238 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Search } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
-import { Dumbbell, type DumbbellRow } from "./detail-report-dumbbell";
+import { Measured } from "./detail-report-charts";
 import { TrendCard, type TrendSeries } from "./detail-report-trend";
 import type { DetailOverview } from "./detail-report-types";
-import { MIN_TEAM_SIZE } from "./exec-summary-rules";
+import { bandOf, MIN_TEAM_SIZE, type BandTone } from "./exec-summary-rules";
 
-/** The lines of the month chart: the company in a grey dashed reference line, then one blue or grey line per team, told apart by shade and dash. */
-const TEAM_COLORS = ["var(--trend-1)", "var(--trend-2)", "var(--trend-3)"] as const;
-const TEAM_DASH = [undefined, undefined, undefined, "2 4", "10 4", "2 4"] as const;
+type Scope = { kind: "co" } | { kind: "team"; id: string } | { kind: "person"; id: string };
 
-export function trendSeries(data: DetailOverview, teams: { department: string; values: (number | null)[] }[]): TrendSeries[] {
-  return [
-    { key: "co", name: "ทั้งบริษัท", values: data.history.company, color: "var(--trend-ref)", dash: "8 6" },
-    ...teams.map((t, i) => ({ key: `t:${t.department}`, name: t.department.replace(/^แผนก/, ""), values: t.values, color: TEAM_COLORS[i % TEAM_COLORS.length]!, dash: TEAM_DASH[i % TEAM_DASH.length] })),
-  ];
-}
+const COMPANY_LINE = (values: (number | null)[]): TrendSeries => ({ key: "co", name: "เฉลี่ยทั้งบริษัท", values, color: "var(--trend-ref)", dash: "6 4" });
 
-/**
- * Charts above the by-round table (mock-trend-chart-v3.html, mock-appraisal-compare.html): the month-by-month line with the up and
- * down bars under it, and any two rounds side by side as a dumbbell per team. Every chart draws at the width of its box, so none of
- * them scrolls sideways on a phone. Reads the same history as the table.
- */
-export function MonthlyCharts({ data }: { data: DetailOverview }) {
-  const h = data.history;
-  const n = h.rounds.length;
-  const labels = h.rounds.map((r) => r.label);
-  const [a, setA] = useState(Math.max(0, n - 2));
-  const [b, setB] = useState(Math.max(0, n - 1));
-  const big = useMemo(() => new Set(data.teams.filter((t) => t.count >= MIN_TEAM_SIZE).map((t) => t.department)), [data.teams]);
-  const teams = h.teams.filter((t) => big.has(t.department));
-  const sizeOf = useMemo(() => new Map(data.teams.map((t) => [t.department, t.count])), [data.teams]);
-  if (n < 2) return null;
-
-  const rows: DumbbellRow[] = [
-    { name: "ทั้งบริษัท", count: data.people.length, a: h.company[a] ?? null, b: h.company[b] ?? null },
-    ...teams.map((t) => ({ name: t.department.replace(/^แผนก/, ""), count: sizeOf.get(t.department) ?? 0, a: t.values[a] ?? null, b: t.values[b] ?? null })),
-    ...data.teams.filter((t) => t.count < MIN_TEAM_SIZE).map((t) => ({ name: t.department.replace(/^แผนก/, ""), count: t.count, a: null, b: null })),
-  ];
-  const series = trendSeries(data, teams);
+/** One control: whose scores the chart shows, found by typing a team or a nickname (teams of fewer than 3 people show no team score). */
+function ScopePicker({ data, scope, onChange }: { data: DetailOverview; scope: Scope; onChange: (s: Scope) => void }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const teams = useMemo(() => data.teams.filter((t) => t.count >= MIN_TEAM_SIZE && data.history.teams.some((h) => h.department === t.department)), [data]);
+  const term = q.trim().toLowerCase();
+  const hit = (s: string) => !term || s.toLowerCase().includes(term);
+  const shownTeams = teams.filter((t) => hit(t.department));
+  const shownPeople = data.people.filter((p) => hit(p.name) || hit(p.department) || hit(p.code));
+  const label =
+    scope.kind === "co" ? "ทั้งบริษัท" : scope.kind === "team" ? scope.id : (() => {
+      const p = data.people.find((x) => x.employeeId === scope.id);
+      return p ? `${p.name} · ${p.department}` : "เลือก";
+    })();
+  const pick = (s: Scope) => {
+    onChange(s);
+    setOpen(false);
+    setQ("");
+  };
+  const Row = ({ on, onClick, title, sub }: { on: boolean; onClick: () => void; title: string; sub?: string }) => (
+    <button type="button" role="option" aria-selected={on} onClick={onClick} className={cn("flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm md:min-h-10", on ? "bg-accent font-semibold text-foreground" : "hover:bg-muted")}>
+      <Check className={cn("size-4 shrink-0", on ? "text-primary" : "invisible")} aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate">{title}</span>
+      {sub && <span className="shrink-0 text-xs text-muted-foreground">{sub}</span>}
+    </button>
+  );
 
   return (
-    <div className="space-y-4 print:hidden">
-      <TrendCard
-        title="แนวโน้มคะแนนรายเดือน"
-        hint={`กราฟบนดูระดับคะแนนของแต่ละเดือน แถบล่างดูว่าขึ้นหรือลงจากเดือนก่อนเท่าไร · แสดงเฉพาะทีมที่มีตั้งแต่ ${MIN_TEAM_SIZE} คน`}
-        labels={labels}
-        series={series}
-        focusKey="co"
-        pickFocus
-        toggle
-        defaultOff={series.slice(4).map((s) => s.key)}
-      />
-
-      <Card className="gap-3 p-4">
-        <h3 className="text-base font-semibold">เทียบ 2 รอบ แยกตามทีม</h3>
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <label className="flex items-center gap-2">
-            จาก
-            <RoundSelect value={a} onChange={setA} labels={labels} />
-          </label>
-          <label className="flex items-center gap-2">
-            เป็น
-            <RoundSelect value={b} onChange={setB} labels={labels} />
-          </label>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger className="inline-flex min-h-11 w-full items-center gap-2 rounded-md border border-input bg-card px-3 text-left text-sm sm:w-64 md:min-h-9" aria-label="เลือกว่าจะดูคะแนนของใคร">
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[min(20rem,calc(100vw-2rem))] gap-0 p-0">
+        <div className="relative border-b border-border p-2">
+          <Search className="pointer-events-none absolute top-1/2 left-4.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="ค้นหาทีมหรือชื่อเล่น"
+            aria-label="ค้นหาทีมหรือชื่อเล่น"
+            className="h-11 w-full rounded-md border border-input bg-background pr-3 pl-8 text-base outline-none focus-visible:border-ring md:h-9 md:text-sm"
+          />
         </div>
-        <Dumbbell rows={rows} labelA={labels[a] ?? "รอบแรก"} labelB={labels[b] ?? "รอบหลัง"} />
-      </Card>
-    </div>
+        <div role="listbox" aria-label="ดูคะแนนของ" className="max-h-80 overflow-y-auto p-1.5">
+          {hit("ทั้งบริษัท") && <Row on={scope.kind === "co"} onClick={() => pick({ kind: "co" })} title="ทั้งบริษัท" sub={`${data.people.length} คน`} />}
+          {shownTeams.length > 0 && <p className="px-2.5 pt-2 pb-0.5 text-xs font-semibold text-muted-foreground">ทีม</p>}
+          {shownTeams.map((t) => (
+            <Row key={t.department} on={scope.kind === "team" && scope.id === t.department} onClick={() => pick({ kind: "team", id: t.department })} title={t.department} sub={`${t.count} คน`} />
+          ))}
+          {shownPeople.length > 0 && <p className="px-2.5 pt-2 pb-0.5 text-xs font-semibold text-muted-foreground">รายคน</p>}
+          {shownPeople.map((p) => (
+            <Row key={p.employeeId} on={scope.kind === "person" && scope.id === p.employeeId} onClick={() => pick({ kind: "person", id: p.employeeId })} title={p.name} sub={p.department} />
+          ))}
+          {!hit("ทั้งบริษัท") && shownTeams.length === 0 && shownPeople.length === 0 && <p className="px-3 py-4 text-center text-sm text-muted-foreground">ไม่พบที่ค้นหา</p>}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
-function RoundSelect({ value, onChange, labels }: { value: number; onChange: (i: number) => void; labels: string[] }) {
+const BAND_COLOR: Record<BandTone, string> = { good: "var(--status-normal-dot)", ok: "var(--status-late-dot)", watch: "var(--status-absent-dot)" };
+const BAND_WORD: Record<BandTone, string> = { good: "ดี", ok: "ปกติ", watch: "ควรดู" };
+const BANDS: BandTone[] = ["good", "ok", "watch"];
+
+/** How many people were ดี, ปกติ and ควรดู each month: three thin columns per month from zero, for the company or one team. */
+function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: Record<BandTone, number>[]; scopeName: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
+  const n = labels.length;
+  const lastRow = rows[n - 1];
   return (
-    <select value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-11 rounded-md border border-input bg-card px-3 text-sm md:h-9" aria-label="เลือกรอบ">
-      {labels.map((l, i) => (
-        <option key={`${l}-${i}`} value={i}>
-          {l}
-        </option>
-      ))}
-    </select>
+    <Card className="gap-2 p-4 md:p-5 print:break-inside-avoid">
+      <div>
+        <h3 className="text-base font-semibold">จำนวนคนตามระดับคะแนน</h3>
+        {lastRow && (
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {labels[n - 1]}: ดี {lastRow.good} คน · ปกติ {lastRow.ok} คน · ควรดู {lastRow.watch} คน ({scopeName})
+          </p>
+        )}
+      </div>
+      <div ref={box} className="relative">
+        <Measured plain label="จำนวนคนตามระดับคะแนนรายเดือน" min={280}>
+          {(W) => {
+            const narrow = W < 560;
+            const L = 30;
+            const R = narrow ? 8 : 20;
+            const T = 12;
+            const PH = narrow ? 150 : 170;
+            const iw = W - L - R;
+            const cw = iw / n;
+            const x = (i: number) => L + cw * (i + 0.5);
+            const top = Math.max(2, ...rows.flatMap((r) => BANDS.map((b) => r[b])));
+            const step = top > 8 ? Math.ceil(top / 4) : top > 4 ? 2 : 1;
+            const max = Math.ceil(top / step) * step;
+            const y = (v: number) => T + PH * (1 - v / max);
+            const ticks: number[] = [];
+            for (let v = 0; v <= max; v += step) ticks.push(v);
+            const bw = narrow ? 7 : 9;
+            const gap = 3;
+            return (
+              <svg viewBox={`0 0 ${W} ${T + PH + 30}`} width={W} height={T + PH + 30} role="img" aria-label={`จำนวนคนตามระดับคะแนนรายเดือน ${scopeName}`} className="block max-w-full">
+                {ticks.map((v) => (
+                  <g key={v}>
+                    <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke="var(--chart-grid)" strokeDasharray={v === 0 ? undefined : "3 4"} />
+                    <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={11.5} fill="var(--muted-foreground)" className="tabular-nums">
+                      {v}
+                    </text>
+                  </g>
+                ))}
+                {rows.map((r, i) => {
+                  const x0 = x(i) - (3 * bw + 2 * gap) / 2;
+                  return (
+                    <g key={i}>
+                      {BANDS.map((b, k) => {
+                        const c = r[b];
+                        if (!c) return null;
+                        const top2 = y(c);
+                        const xx = x0 + k * (bw + gap);
+                        return <path key={b} d={`M${xx},${y(0)}V${top2 + 2}Q${xx},${top2} ${xx + 2},${top2}H${xx + bw - 2}Q${xx + bw},${top2} ${xx + bw},${top2 + 2}V${y(0)}Z`} fill={BAND_COLOR[b]} />;
+                      })}
+                      <text x={x(i)} y={T + PH + 20} textAnchor="middle" fontSize={12} fontWeight={i === n - 1 ? 700 : 400} fill={i === n - 1 ? "var(--foreground)" : "var(--muted-foreground)"}>
+                        {narrow ? labels[i]!.replace(/ \d{2}$/, "") : labels[i]}
+                      </text>
+                      <rect
+                        x={L + cw * i}
+                        y={T}
+                        width={cw}
+                        height={PH + 24}
+                        fill="transparent"
+                        aria-label={`${labels[i]}: ดี ${r.good} คน ปกติ ${r.ok} คน ควรดู ${r.watch} คน`}
+                        onPointerMove={(e) => {
+                          const b = box.current?.getBoundingClientRect();
+                          if (b) setHover({ i, x: e.clientX - b.left, y: e.clientY - b.top });
+                        }}
+                        onPointerLeave={() => setHover(null)}
+                      />
+                    </g>
+                  );
+                })}
+              </svg>
+            );
+          }}
+        </Measured>
+        {hover && rows[hover.i] && (
+          <div
+            className="pointer-events-none absolute z-10 min-w-36 rounded-lg border border-border bg-popover px-2.5 py-2 text-xs text-popover-foreground shadow-md"
+            style={{ left: Math.max(0, Math.min(hover.x + 14, (box.current?.clientWidth ?? 300) - 160)), top: Math.max(0, hover.y - 24) }}
+          >
+            <b className="mb-0.5 block text-sm">{labels[hover.i]}</b>
+            {BANDS.map((b) => (
+              <div key={b} className="flex justify-between gap-4 tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <i className="inline-block size-2 rounded-sm" style={{ background: BAND_COLOR[b] }} aria-hidden="true" />
+                  {BAND_WORD[b]}
+                </span>
+                <b>{rows[hover.i]![b]} คน</b>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.good }} aria-hidden="true" />ดี 90 ขึ้นไป</span>
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.ok }} aria-hidden="true" />ปกติ 80 ถึง 89</span>
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.watch }} aria-hidden="true" />ควรดู ต่ำกว่า 80</span>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * The month-by-month part of the overview (mock-score-trend-v7.html): the score line for the company, a team or one person, picked
+ * with one searchable control, with the lines it is fairly compared to (a person against their team and the company, a team against
+ * the company), and how many people were in each score band each month. Reads the history already cut to the chosen time range.
+ */
+export function MonthlyCharts({ data }: { data: DetailOverview }) {
+  const h = data.history;
+  const labels = h.rounds.map((r) => r.label);
+  const [scope, setScope] = useState<Scope>({ kind: "co" });
+  const big = useMemo(() => new Set(data.teams.filter((t) => t.count >= MIN_TEAM_SIZE).map((t) => t.department)), [data.teams]);
+  const byEmployee = useMemo(() => new Map(h.people.map((p) => [p.employeeId, p.values])), [h.people]);
+  const teamValues = (dept: string) => h.teams.find((t) => t.department === dept)?.values ?? labels.map(() => null);
+  if (labels.length < 2) return null;
+
+  let main: TrendSeries;
+  let compare: TrendSeries[] = [];
+  let inScope = data.people;
+  if (scope.kind === "team") {
+    main = { key: "main", name: scope.id, values: teamValues(scope.id), color: "var(--trend-1)" };
+    compare = [COMPANY_LINE(h.company)];
+    inScope = data.people.filter((p) => p.department === scope.id);
+  } else if (scope.kind === "person") {
+    const p = data.people.find((x) => x.employeeId === scope.id);
+    main = { key: "main", name: p?.name ?? "คนที่เลือก", values: byEmployee.get(scope.id) ?? labels.map(() => null), color: "var(--trend-1)" };
+    compare = [
+      ...(p && big.has(p.department) ? [{ key: "team", name: `เฉลี่ยทีม${p.department.replace(/^แผนก/, "")}`, values: teamValues(p.department), color: "var(--trend-2)" }] : []),
+      COMPANY_LINE(h.company),
+    ];
+  } else {
+    main = { key: "main", name: "ทั้งบริษัท", values: h.company, color: "var(--trend-1)" };
+  }
+
+  const rows = labels.map((_, i) => {
+    const out: Record<BandTone, number> = { good: 0, ok: 0, watch: 0 };
+    for (const p of inScope) {
+      const v = byEmployee.get(p.employeeId)?.[i];
+      if (v !== null && v !== undefined) out[bandOf(v)]++;
+    }
+    return out;
+  });
+  const scopeKey = scope.kind === "co" ? "co" : `${scope.kind}:${scope.id}`;
+
+  return (
+    <div className="space-y-4">
+      <TrendCard key={scopeKey} title="แนวโน้มคะแนนรายเดือน" labels={labels} main={main} compare={compare} headerRight={<ScopePicker data={data} scope={scope} onChange={setScope} />} />
+      {scope.kind !== "person" && <BandCountsCard labels={labels} rows={rows} scopeName={scope.kind === "co" ? "ทั้งบริษัท" : scope.id} />}
+    </div>
   );
 }

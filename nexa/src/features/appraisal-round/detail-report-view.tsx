@@ -232,15 +232,12 @@ function PersonBody({ roundId, d }: { roundId: string; d: DetailPersonView }) {
       {hasHistory && (
         <TrendCard
           title="คะแนนย้อนหลังเดือนต่อเดือน"
-          hint="คะแนนรวมของคนนี้เทียบค่าเฉลี่ยแผนกและบริษัท"
           labels={d.history.rounds.map((r) => r.label)}
-          series={[
-            { key: "me", name: d.name, values: d.history.me, color: "var(--trend-1)" },
-            { key: "dept", name: "เฉลี่ยแผนก", values: d.history.dept, color: "var(--trend-2)" },
-            { key: "co", name: "ทั้งบริษัท", values: d.history.company, color: "var(--trend-ref)", dash: "8 6" },
+          main={{ key: "me", name: d.name, values: d.history.me, color: "var(--trend-1)" }}
+          compare={[
+            { key: "team", name: "เฉลี่ยแผนก", values: d.history.dept, color: "var(--trend-2)" },
+            { key: "co", name: "เฉลี่ยทั้งบริษัท", values: d.history.company, color: "var(--trend-ref)", dash: "6 4" },
           ]}
-          focusKey="me"
-          toggle
         />
       )}
       <Card className="gap-3 p-4">

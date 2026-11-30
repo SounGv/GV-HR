@@ -1,7 +1,7 @@
 // Checks the pure helpers of the month-by-month line chart of the detailed evaluation report.
 // Run: node --experimental-strip-types scripts/check-detail-report-trend.mjs
 import assert from "node:assert/strict";
-import { axisLow, stepScale, stepsOf } from "../src/features/appraisal-round/detail-report-trend-rules.ts";
+import { axisLow, monotonePath, stepScale, stepsOf } from "../src/features/appraisal-round/detail-report-trend-rules.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -28,6 +28,24 @@ check("the strip scale is the biggest change rounded up to an even number, at le
   assert.equal(stepScale([null, 1.2, -0.5]), 4);
   assert.equal(stepScale([null, 4.2, -9.4]), 10);
   assert.equal(stepScale([]), 4);
+});
+
+check("the smooth line never bends past its points (a score line never draws above its highest month)", () => {
+  const pts = [[0, 50], [100, 10], [200, 10], [300, 60], [400, 20]];
+  const d = monotonePath(pts);
+  assert.ok(d.startsWith("M0,50C"));
+  const nums = [...d.matchAll(/C([\d.-]+),([\d.-]+) ([\d.-]+),([\d.-]+) ([\d.-]+),([\d.-]+)/g)];
+  assert.equal(nums.length, 4);
+  nums.forEach((c, i) => {
+    const lo = Math.min(pts[i][1], pts[i + 1][1]);
+    const hi = Math.max(pts[i][1], pts[i + 1][1]);
+    for (const y of [Number(c[2]), Number(c[4])]) assert.ok(y >= lo - 0.05 && y <= hi + 0.05, `segment ${i} control ${y} outside ${lo}-${hi}`);
+  });
+});
+check("the smooth line of one or two points is a dot or a straight segment", () => {
+  assert.equal(monotonePath([]), "");
+  assert.equal(monotonePath([[5, 5]]), "M5,5");
+  assert.equal(monotonePath([[0, 0], [10, 20]]), "M0,0L10,20");
 });
 
 console.log(`\n${n} checks passed`);

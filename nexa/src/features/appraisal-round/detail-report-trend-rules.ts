@@ -32,3 +32,36 @@ export function stepScale(steps: readonly (number | null)[]): number {
 
 /** Where the label of a change sits on the line: above a rising segment, below a falling one (so it never covers the line). */
 export const stepIsUp = (d: number): boolean => d >= 0;
+
+/**
+ * A smooth SVG path through the points that never bends past them (monotone cubic, Fritsch-Carlson): between two months the curve
+ * stays between their two values, so a line of scores never draws above 100 or below its real lowest month. Points go left to right.
+ */
+export function monotonePath(points: readonly (readonly [number, number])[]): string {
+  const n = points.length;
+  if (n === 0) return "";
+  const f = (v: number) => (Math.round(v * 10) / 10).toString();
+  if (n === 1) return `M${f(points[0]![0])},${f(points[0]![1])}`;
+  if (n === 2) return `M${f(points[0]![0])},${f(points[0]![1])}L${f(points[1]![0])},${f(points[1]![1])}`;
+  const dx: number[] = [];
+  const m: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = points[i + 1]![0] - points[i]![0];
+    m[i] = (points[i + 1]![1] - points[i]![1]) / (dx[i] || 1);
+  }
+  const t: number[] = [m[0]!];
+  for (let i = 1; i < n - 1; i++) {
+    const a = m[i - 1]!;
+    const b = m[i]!;
+    t[i] = a * b <= 0 ? 0 : (3 * (dx[i - 1]! + dx[i]!)) / ((2 * dx[i]! + dx[i - 1]!) / a + (dx[i]! + 2 * dx[i - 1]!) / b);
+  }
+  t[n - 1] = m[n - 2]!;
+  let d = `M${f(points[0]![0])},${f(points[0]![1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i]! / 3;
+    const [x0, y0] = points[i]!;
+    const [x1, y1] = points[i + 1]!;
+    d += `C${f(x0 + h)},${f(y0 + t[i]! * h)} ${f(x1 - h)},${f(y1 - t[i + 1]! * h)} ${f(x1)},${f(y1)}`;
+  }
+  return d;
+}
