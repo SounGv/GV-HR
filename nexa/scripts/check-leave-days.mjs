@@ -60,7 +60,7 @@ check("an end date before the start counts 0", () => {
   assert.equal(computeLeaveDays(day(NEXT_MON), day(MON), false), 0);
 });
 
-// Sick leave and the medical certificate: the 3rd use of a year onward, or more than 2 days in one request.
+// Sick leave and the medical certificate: the 3rd use of a month onward, or more than 2 days in one request.
 const sick = (status, startDate, type = "SICK") => ({ type, status, startDate });
 check("the first two uses of sick leave need no certificate, the third does", () => {
   assert.equal(SICK_USES_WITHOUT_CERT, 2);
@@ -82,30 +82,36 @@ check("the old rule still asks for it: more than 2 days in one request, from the
 check("other leave types never need a certificate", () => {
   for (const t of ["ANNUAL", "PERSONAL", "UNPAID", "OTHER"]) assert.equal(needsMedicalCertificate(t, "DAY", 9, 9), false);
 });
-check("a use is a waiting or approved sick request of that year; rejected, cancelled, other types and other years do not count", () => {
+check("a use is a waiting or approved sick request of that month; rejected, cancelled, other types and other months do not count", () => {
   const list = [
-    sick("APPROVED", "2030-01-10"),
-    sick("PENDING", "2030-02-10"),
-    sick("REJECTED", "2030-03-10"),
-    sick("CANCELLED", "2030-04-10"),
-    sick("APPROVED", "2030-05-10", "ANNUAL"),
-    sick("APPROVED", "2029-12-31"),
-    sick("APPROVED", day("2030-12-31")),
+    sick("APPROVED", "2030-03-04"),
+    sick("PENDING", "2030-03-10"),
+    sick("REJECTED", "2030-03-11"),
+    sick("CANCELLED", "2030-03-12"),
+    sick("APPROVED", "2030-03-13", "ANNUAL"),
+    sick("APPROVED", "2030-02-28"),
+    sick("APPROVED", "2029-03-10"),
+    sick("APPROVED", day("2030-03-31")),
   ];
-  assert.equal(countSickUses(list, 2030), 3);
-  assert.equal(countSickUses(list, 2029), 1);
-  assert.equal(countSickUses([], 2030), 0);
+  assert.equal(countSickUses(list, 2030, 2), 3, "March 2030");
+  assert.equal(countSickUses(list, 2030, 1), 1, "February 2030");
+  assert.equal(countSickUses(list, 2029, 2), 1, "March 2029");
+  assert.equal(countSickUses([], 2030, 2), 0);
 });
-check("two uses so far means the next request is the third and needs the certificate", () => {
-  const uses = countSickUses([sick("APPROVED", "2030-01-10"), sick("PENDING", "2030-02-10")], 2030);
-  assert.equal(uses, 2);
-  assert.equal(needsMedicalCertificate("SICK", "DAY", 1, uses), true);
+check("two uses in a month are free, the third of that month needs the certificate, and the next month starts again", () => {
+  const list = [sick("APPROVED", "2030-01-10"), sick("PENDING", "2030-01-20")];
+  const jan = countSickUses(list, 2030, 0);
+  assert.equal(jan, 2);
+  assert.equal(needsMedicalCertificate("SICK", "DAY", 1, jan), true);
+  const feb = countSickUses(list, 2030, 1);
+  assert.equal(feb, 0);
+  assert.equal(needsMedicalCertificate("SICK", "DAY", 1, feb), false);
 });
-check("the message says the yearly count once it applies, else the length of the request", () => {
+check("the message says the monthly count once it applies, else the length of the request", () => {
   assert.equal(medicalCertMessage(0), MEDICAL_CERT_MESSAGE);
   assert.equal(medicalCertMessage(1), MEDICAL_CERT_MESSAGE);
   assert.equal(medicalCertMessage(2), MEDICAL_CERT_NTH_MESSAGE);
-  assert.ok(MEDICAL_CERT_NTH_MESSAGE.includes("ครั้งที่ 3"));
+  assert.ok(MEDICAL_CERT_NTH_MESSAGE.includes("ครั้งที่ 3 ของเดือนนี้"));
 });
 
 console.log(`\n${n} checks passed`);

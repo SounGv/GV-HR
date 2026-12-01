@@ -26,10 +26,17 @@ export function useLeave(scope: LeaveScope, status?: LeaveStatus, options?: { en
   });
 }
 
-/** Sick-leave uses so far this year for the signed-in person, so the forms can ask for the certificate before sending (see countSickUses). */
-export function useSickUses(year: number): number {
+/**
+ * Sick-leave uses so far in the month the leave starts, for the signed-in person, so the forms can ask for the
+ * certificate before sending (see countSickUses). `start` is the form's start date (YYYY-MM-DD); empty means this month.
+ */
+export function useSickUses(start: string | undefined): number {
   const { data } = useLeave("me");
-  return countSickUses(data?.data ?? [], year);
+  const d = start ? new Date(start) : null;
+  const now = new Date();
+  const year = d ? d.getUTCFullYear() : now.getFullYear();
+  const month = d ? d.getUTCMonth() : now.getMonth();
+  return countSickUses(data?.data ?? [], year, month);
 }
 
 export function useBalances() {

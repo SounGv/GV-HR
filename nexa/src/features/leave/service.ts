@@ -178,21 +178,22 @@ export async function createLeave(
     throw BadRequest("วันที่เลือกเป็นวันอาทิตย์ ซึ่งไม่ใช่วันทำงาน (นับวันลาจันทร์–เสาร์) กรุณาเลือกวันอื่น");
   }
 
-  // Sick leave: the 3rd use of the year onward (or more than 2 days in one request) needs a medical certificate attached.
+  // Sick leave: the 3rd use of the month onward (or more than 2 days in one request) needs a medical certificate attached.
   let sickUses = 0;
   if (input.type === "SICK") {
     const year = input.startDate.getUTCFullYear();
-    const thisYear = await prisma.leaveRequest.findMany({
+    const month = input.startDate.getUTCMonth();
+    const thisMonth = await prisma.leaveRequest.findMany({
       where: {
         companyId,
         employeeId,
         type: "SICK",
         deletedAt: null,
-        startDate: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) },
+        startDate: { gte: new Date(Date.UTC(year, month, 1)), lt: new Date(Date.UTC(year, month + 1, 1)) },
       },
       select: { type: true, status: true, startDate: true },
     });
-    sickUses = countSickUses(thisYear, year);
+    sickUses = countSickUses(thisMonth, year, month);
   }
   if (needsMedicalCertificate(input.type, input.unit, days, sickUses) && !input.attachmentUrl) {
     throw BadRequest(medicalCertMessage(sickUses));
