@@ -252,6 +252,9 @@ export function MobileLeaveForm() {
   }
 
   const blockedIsSunday = isHourly ? !!start && isSunday(new Date(start)) : preview === 0;
+  // The button says what is missing: the certificate is a different fix from a short balance.
+  const blockedIsCert = !blockedIsSunday && certNeeded && !attachment;
+  const blockedLabel = blockedIsSunday ? "เลือกวันอื่นก่อนส่ง" : blockedIsCert ? "แนบใบรับรองแพทย์ก่อนส่ง" : "วันลาไม่พอ — แก้ไขก่อนส่ง";
 
   async function onSubmit(values: FormSchema) {
     if (blockedMessage) return;
@@ -329,7 +332,7 @@ export function MobileLeaveForm() {
             form={FORM_ID}
             disabled={!!blockedMessage || createMutation.isPending}
           >
-            {blockedMessage ? (blockedIsSunday ? "เลือกวันอื่นก่อนส่ง" : "วันลาไม่พอ — แก้ไขก่อนส่ง") : createMutation.isPending ? "กำลังส่ง…" : "ส่งคำขอลา"}
+            {blockedMessage ? blockedLabel : createMutation.isPending ? "กำลังส่ง…" : "ส่งคำขอลา"}
           </MobilePrimaryButton>
         </MobileActionFooter>
       }
