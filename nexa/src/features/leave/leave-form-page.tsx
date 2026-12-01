@@ -174,8 +174,8 @@ export function LeaveFormPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [durationValue, start]);
 
-  // Sick leave used so far this month (counted by the month the leave starts): the 3rd one onward needs a medical certificate.
-  const sickUses = useSickUses(start);
+  // Sick leave used so far in the months this leave runs through: the 3rd one of a month onward needs a medical certificate.
+  const sickUses = useSickUses(start, end);
   const certRequired = needsMedicalCertificate(leaveType, isHourly ? "HOUR" : "DAY", preview, sickUses);
   const certMessage = medicalCertMessage(sickUses);
 

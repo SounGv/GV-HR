@@ -8,7 +8,7 @@ import {
   fetchBalances,
   fetchLeave,
 } from "./api";
-import { countSickUses } from "./days";
+import { sickCountRange, sickUsesBefore } from "./days";
 import type { LeaveFormValues, LeaveScope, LeaveStatus } from "./types";
 
 export const leaveKeys = {
@@ -27,16 +27,13 @@ export function useLeave(scope: LeaveScope, status?: LeaveStatus, options?: { en
 }
 
 /**
- * Sick-leave uses so far in the month the leave starts, for the signed-in person, so the forms can ask for the
- * certificate before sending (see countSickUses). `start` is the form's start date (YYYY-MM-DD); empty means this month.
+ * Sick-leave uses so far in the months the leave runs through, for the signed-in person, so the forms can ask for the
+ * certificate before sending (see sickUsesBefore). `start` and `end` are the form's dates (YYYY-MM-DD); empty means this month.
  */
-export function useSickUses(start: string | undefined): number {
+export function useSickUses(start: string | undefined, end: string | undefined): number {
   const { data } = useLeave("me");
-  const d = start ? new Date(start) : null;
-  const now = new Date();
-  const year = d ? d.getUTCFullYear() : now.getFullYear();
-  const month = d ? d.getUTCMonth() : now.getMonth();
-  return countSickUses(data?.data ?? [], year, month);
+  const range = sickCountRange(start, end, new Date());
+  return sickUsesBefore(data?.data ?? [], range.start, range.end);
 }
 
 export function useBalances() {

@@ -30,29 +30,81 @@ export const MEDICAL_CERT_AFTER_DAYS = 2;
  */
 export const SICK_USES_WITHOUT_CERT = 2;
 
+/** First day of the month (inclusive) and of the next month (exclusive), in UTC; month 11 rolls into January of the next year. */
+export function monthRangeUtc(year: number, month: number): { from: Date; to: Date } {
+  return { from: new Date(Date.UTC(year, month, 1)), to: new Date(Date.UTC(year, month + 1, 1)) };
+}
+
+/** Every month (UTC) from the one `start` is in to the one `end` is in, oldest first. An end before the start counts as the start. */
+export function monthsTouched(start: Date, end: Date): { year: number; month: number }[] {
+  const last = end < start ? start : end;
+  const out: { year: number; month: number }[] = [];
+  let y = start.getUTCFullYear();
+  let m = start.getUTCMonth();
+  const endKey = last.getUTCFullYear() * 12 + last.getUTCMonth();
+  // A leave never runs for years; the cap only stops a bad date from looping.
+  while (y * 12 + m <= endKey && out.length < 36) {
+    out.push({ year: y, month: m });
+    m += 1;
+    if (m === 12) {
+      m = 0;
+      y += 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * The dates a form's start and end ("YYYY-MM-DD") stand for. An empty or unreadable start means the month of `now`
+ * (leave dates are UTC calendar dates, `now` is the person's own clock, so each is read the way it is stored);
+ * an empty or unreadable end, or one before the start, means the start.
+ */
+export function sickCountRange(start: string | undefined, end: string | undefined, now: Date): { start: Date; end: Date } {
+  const s = start ? new Date(start) : null;
+  const from = s && !Number.isNaN(s.getTime()) ? s : new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+  const e = end ? new Date(end) : null;
+  const to = e && !Number.isNaN(e.getTime()) && e >= from ? e : from;
+  return { start: from, end: to };
+}
+
 /**
  * How many times the person has used sick leave in one month: requests that are waiting or approved (a rejected or
- * cancelled request is not a use), counted per request whatever its length, by the month the leave starts. A waiting
+ * cancelled request is not a use), counted per request whatever its length. A request counts in every month it runs
+ * through (month by month, owner 1 Dec 2026); without an end date it counts in the month it starts. A waiting
  * request counts so that sending several at once cannot get around the rule.
  * @param month 0 to 11, as in Date.getUTCMonth()
  */
 export function countSickUses(
-  requests: readonly { type: string; status: string; startDate: Date | string }[],
+  requests: readonly { type: string; status: string; startDate: Date | string; endDate?: Date | string | null }[],
   year: number,
   month: number,
 ): number {
+  const { from, to } = monthRangeUtc(year, month);
   return requests.filter((r) => {
     if (r.type !== "SICK" || (r.status !== "PENDING" && r.status !== "APPROVED")) return false;
-    const d = new Date(r.startDate);
-    return d.getUTCFullYear() === year && d.getUTCMonth() === month;
+    const s = new Date(r.startDate);
+    const e = r.endDate ? new Date(r.endDate) : s;
+    return s < to && e >= from;
   }).length;
+}
+
+/**
+ * The prior sick-leave uses that count against a new request running from `start` to `end`: the highest monthly count
+ * among the months it runs through, because the certificate is asked for as soon as any one of them already has 2 uses.
+ */
+export function sickUsesBefore(
+  requests: readonly { type: string; status: string; startDate: Date | string; endDate?: Date | string | null }[],
+  start: Date,
+  end: Date,
+): number {
+  return Math.max(0, ...monthsTouched(start, end).map(({ year, month }) => countSickUses(requests, year, month)));
 }
 
 /**
  * Whether this request has to carry a medical certificate before it can be sent. Either rule asks for one:
  * the request is sick leave of more than {@link MEDICAL_CERT_AFTER_DAYS} days (hourly sick leave is within one day, so
  * this part never applies to it), or it is the {@link SICK_USES_WITHOUT_CERT}+1 th use of sick leave this month or later.
- * @param priorSickUses sick-leave uses already made in the month the leave starts (countSickUses), not counting this request
+ * @param priorSickUses sick-leave uses already made in the months the leave runs through (sickUsesBefore), not counting this request
  */
 export function needsMedicalCertificate(type: string, unit: string | undefined, days: number | null, priorSickUses = 0): boolean {
   if (type !== "SICK") return false;

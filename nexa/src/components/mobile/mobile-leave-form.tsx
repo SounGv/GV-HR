@@ -192,8 +192,8 @@ export function MobileLeaveForm() {
   }, [balanceData]);
 
   const attachment = form.watch("attachmentUrl");
-  // Sick leave used so far this month (counted by the month the leave starts): the 3rd one onward needs a medical certificate.
-  const sickUses = useSickUses(start);
+  // Sick leave used so far in the months this leave runs through: the 3rd one of a month onward needs a medical certificate.
+  const sickUses = useSickUses(start, end);
   const certNeeded = needsMedicalCertificate(type, isHourly ? "HOUR" : "DAY", preview, sickUses);
   const blockedMessage = useMemo(() => {
     // Monday to Saturday is the working week: a request that only covers a Sunday cannot be sent.

@@ -12,7 +12,7 @@ import { notifyApprovalOwners } from "@/features/notification/approval-routing";
 import { broadcastToLineGroups } from "@/lib/integrations/line-group-broadcast";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { can } from "@/lib/auth/rbac";
-import { canTakeHourly, computeLeaveDays, computeLeaveHours, deductsBalance, isSunday, PAID_LEAVE_TYPES, timeRangesOverlap, needsMedicalCertificate, countSickUses, medicalCertMessage } from "./days";
+import { canTakeHourly, computeLeaveDays, computeLeaveHours, deductsBalance, isSunday, PAID_LEAVE_TYPES, timeRangesOverlap, needsMedicalCertificate, sickUsesBefore, medicalCertMessage, monthRangeUtc, monthsTouched } from "./days";
 import { HALF_DAY_PERIOD_LABEL } from "./labels";
 import type { DecideInput, LeaveCreateInput, LeaveListQuery } from "./schema";
 import { appBaseUrl } from "@/lib/app-url";
@@ -162,21 +162,18 @@ export async function getRemainingHourBalance(
   return remainingLeaveHours({ totalDays: dayQuota[type] ?? 0, usedDays: 0, totalHours: hourQuota[type] ?? 0, usedHours: 0 });
 }
 
-/** Sick-leave uses in the month the leave starts (see countSickUses). `db` is `prisma`, or `tx` inside the lock. */
-async function countSickUsesInStartMonth(db: LockedDb, companyId: string, employeeId: string, startDate: Date): Promise<number> {
-  const year = startDate.getUTCFullYear();
-  const month = startDate.getUTCMonth();
-  const thisMonth = await db.leaveRequest.findMany({
-    where: {
-      companyId,
-      employeeId,
-      type: "SICK",
-      deletedAt: null,
-      startDate: { gte: new Date(Date.UTC(year, month, 1)), lt: new Date(Date.UTC(year, month + 1, 1)) },
-    },
-    select: { type: true, status: true, startDate: true },
+/** Sick-leave uses already made in the months a new leave from `startDate` to `endDate` runs through (see sickUsesBefore). `db` is `prisma`, or `tx` inside the lock. */
+async function sickUsesInMonthsOf(db: LockedDb, companyId: string, employeeId: string, startDate: Date, endDate: Date): Promise<number> {
+  const months = monthsTouched(startDate, endDate);
+  const first = months[0]!;
+  const last = months[months.length - 1]!;
+  const window = { from: monthRangeUtc(first.year, first.month).from, to: monthRangeUtc(last.year, last.month).to };
+  // Any request that overlaps the window: it started before the window ends and has not ended before it begins.
+  const overlapping = await db.leaveRequest.findMany({
+    where: { companyId, employeeId, type: "SICK", deletedAt: null, startDate: { lt: window.to }, endDate: { gte: window.from } },
+    select: { type: true, status: true, startDate: true, endDate: true },
   });
-  return countSickUses(thisMonth, year, month);
+  return sickUsesBefore(overlapping, startDate, endDate);
 }
 
 export async function createLeave(
@@ -195,9 +192,9 @@ export async function createLeave(
     throw BadRequest("วันที่เลือกเป็นวันอาทิตย์ ซึ่งไม่ใช่วันทำงาน (นับวันลาจันทร์–เสาร์) กรุณาเลือกวันอื่น");
   }
 
-  // Sick leave: the 3rd use of the month onward (or more than 2 days in one request) needs a medical certificate attached.
+  // Sick leave: the 3rd use of a month onward (in any month the leave runs through), or more than 2 days in one request, needs a medical certificate attached.
   // Checked here first so the person gets this message before any other one; checked again under the lock below.
-  const sickUses = input.type === "SICK" ? await countSickUsesInStartMonth(prisma, companyId, employeeId, input.startDate) : 0;
+  const sickUses = input.type === "SICK" ? await sickUsesInMonthsOf(prisma, companyId, employeeId, input.startDate, input.endDate) : 0;
   if (needsMedicalCertificate(input.type, input.unit, days, sickUses) && !input.attachmentUrl) {
     throw BadRequest(medicalCertMessage(sickUses));
   }
@@ -235,7 +232,7 @@ export async function createLeave(
     // The sick-leave count is read again here: two quick requests can both have counted before either was saved,
     // and then both skip the certificate. Only needed when no certificate came with the request.
     if (input.type === "SICK" && !input.attachmentUrl) {
-      const inLock = await countSickUsesInStartMonth(tx, companyId, employeeId, input.startDate);
+      const inLock = await sickUsesInMonthsOf(tx, companyId, employeeId, input.startDate, input.endDate);
       if (needsMedicalCertificate(input.type, input.unit, days, inLock)) throw BadRequest(medicalCertMessage(inLock));
     }
     const overlap = await tx.leaveRequest.findFirst({

@@ -9,7 +9,11 @@ import {
   countSickUses,
   isSunday,
   medicalCertMessage,
+  monthRangeUtc,
+  monthsTouched,
   needsMedicalCertificate,
+  sickCountRange,
+  sickUsesBefore,
 } from "../src/features/leave/days.ts";
 
 let n = 0;
@@ -112,6 +116,57 @@ check("the message says the monthly count once it applies, else the length of th
   assert.equal(medicalCertMessage(1), MEDICAL_CERT_MESSAGE);
   assert.equal(medicalCertMessage(2), MEDICAL_CERT_NTH_MESSAGE);
   assert.ok(MEDICAL_CERT_NTH_MESSAGE.includes("ครั้งที่ 3 ของเดือนนี้"));
+});
+
+check("the month window is the first of the month up to the first of the next, December rolls into January, February follows leap years", () => {
+  const iso = (r) => [r.from.toISOString().slice(0, 10), r.to.toISOString().slice(0, 10)];
+  assert.deepEqual(iso(monthRangeUtc(2030, 2)), ["2030-03-01", "2030-04-01"]);
+  assert.deepEqual(iso(monthRangeUtc(2030, 11)), ["2030-12-01", "2031-01-01"]);
+  assert.deepEqual(iso(monthRangeUtc(2028, 1)), ["2028-02-01", "2028-03-01"]);
+  // A request on the last day of the month is inside its own window, the first of the next month is not.
+  const dec = monthRangeUtc(2030, 11);
+  assert.ok(day("2030-12-31") >= dec.from && day("2030-12-31") < dec.to);
+  assert.ok(!(day("2031-01-01") < dec.to));
+});
+check("the form's dates come from the start and end, or from the person's clock when the start is empty or unreadable", () => {
+  const now = new Date(2030, 6, 15, 10, 0, 0); // local time, July
+  const iso = (r) => [r.start.toISOString().slice(0, 10), r.end.toISOString().slice(0, 10)];
+  assert.deepEqual(iso(sickCountRange("2030-03-04", "2030-03-06", now)), ["2030-03-04", "2030-03-06"]);
+  assert.deepEqual(iso(sickCountRange("2030-03-04", "", now)), ["2030-03-04", "2030-03-04"]);
+  assert.deepEqual(iso(sickCountRange("2030-03-04", "2030-03-01", now)), ["2030-03-04", "2030-03-04"], "an end before the start means the start");
+  assert.deepEqual(iso(sickCountRange("", "", now)), ["2030-07-01", "2030-07-01"]);
+  assert.deepEqual(iso(sickCountRange(undefined, undefined, now)), ["2030-07-01", "2030-07-01"]);
+  assert.deepEqual(iso(sickCountRange("2030-0", "2030-0", now)), ["2030-07-01", "2030-07-01"]);
+});
+check("months touched runs from the start month to the end month and rolls over the year", () => {
+  const m = (a, b) => monthsTouched(day(a), day(b)).map((x) => `${x.year}-${x.month + 1}`);
+  assert.deepEqual(m("2030-03-04", "2030-03-31"), ["2030-3"]);
+  assert.deepEqual(m("2030-01-30", "2030-02-02"), ["2030-1", "2030-2"]);
+  assert.deepEqual(m("2030-12-30", "2031-01-02"), ["2030-12", "2031-1"]);
+  assert.deepEqual(m("2030-03-04", "2030-03-01"), ["2030-3"], "an end before the start is the start");
+});
+check("a leave that runs through two months counts as a use in each (month by month)", () => {
+  const span = { type: "SICK", status: "APPROVED", startDate: "2030-01-30", endDate: "2030-02-02" };
+  assert.equal(countSickUses([span], 2030, 0), 1, "January");
+  assert.equal(countSickUses([span], 2030, 1), 1, "February");
+  assert.equal(countSickUses([span], 2030, 2), 0, "March");
+  assert.equal(countSickUses([{ ...span, status: "REJECTED" }], 2030, 1), 0);
+  // Dates only on one side of the month do not count: it ended on the last day before, or starts on the first day after.
+  assert.equal(countSickUses([{ ...span, startDate: "2030-01-10", endDate: "2030-01-31" }], 2030, 1), 0);
+  assert.equal(countSickUses([{ ...span, startDate: "2030-03-01", endDate: "2030-03-02" }], 2030, 1), 0);
+});
+check("a new leave needs the certificate when any month it runs through already has two uses", () => {
+  const list = [
+    { type: "SICK", status: "APPROVED", startDate: "2030-02-05", endDate: "2030-02-05" },
+    { type: "SICK", status: "PENDING", startDate: "2030-02-20", endDate: "2030-02-20" },
+  ];
+  // Starts on 30 January (no uses there) but runs into February (2 uses).
+  const prior = sickUsesBefore(list, day("2030-01-30"), day("2030-02-01"));
+  assert.equal(prior, 2);
+  assert.equal(needsMedicalCertificate("SICK", "DAY", 2, prior), true);
+  // Entirely in January: free.
+  assert.equal(sickUsesBefore(list, day("2030-01-30"), day("2030-01-31")), 0);
+  assert.equal(sickUsesBefore([], day("2030-01-30"), day("2030-02-01")), 0);
 });
 
 console.log(`\n${n} checks passed`);
