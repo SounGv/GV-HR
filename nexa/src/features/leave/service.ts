@@ -5,7 +5,7 @@ import { displayName } from "@/lib/format";
 import { Prisma, type LeaveType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
-import { withAdvisoryLock } from "@/lib/db-lock";
+import { withAdvisoryLock, type LockedDb } from "@/lib/db-lock";
 import { BadRequest, Conflict, Forbidden, NotFound } from "@/lib/api/errors";
 import { createNotification, markNotificationsByLinkRead } from "@/features/notification/service";
 import { notifyApprovalOwners } from "@/features/notification/approval-routing";
@@ -162,6 +162,23 @@ export async function getRemainingHourBalance(
   return remainingLeaveHours({ totalDays: dayQuota[type] ?? 0, usedDays: 0, totalHours: hourQuota[type] ?? 0, usedHours: 0 });
 }
 
+/** Sick-leave uses in the month the leave starts (see countSickUses). `db` is `prisma`, or `tx` inside the lock. */
+async function countSickUsesInStartMonth(db: LockedDb, companyId: string, employeeId: string, startDate: Date): Promise<number> {
+  const year = startDate.getUTCFullYear();
+  const month = startDate.getUTCMonth();
+  const thisMonth = await db.leaveRequest.findMany({
+    where: {
+      companyId,
+      employeeId,
+      type: "SICK",
+      deletedAt: null,
+      startDate: { gte: new Date(Date.UTC(year, month, 1)), lt: new Date(Date.UTC(year, month + 1, 1)) },
+    },
+    select: { type: true, status: true, startDate: true },
+  });
+  return countSickUses(thisMonth, year, month);
+}
+
 export async function createLeave(
   companyId: string,
   session: AccessClaims,
@@ -179,22 +196,8 @@ export async function createLeave(
   }
 
   // Sick leave: the 3rd use of the month onward (or more than 2 days in one request) needs a medical certificate attached.
-  let sickUses = 0;
-  if (input.type === "SICK") {
-    const year = input.startDate.getUTCFullYear();
-    const month = input.startDate.getUTCMonth();
-    const thisMonth = await prisma.leaveRequest.findMany({
-      where: {
-        companyId,
-        employeeId,
-        type: "SICK",
-        deletedAt: null,
-        startDate: { gte: new Date(Date.UTC(year, month, 1)), lt: new Date(Date.UTC(year, month + 1, 1)) },
-      },
-      select: { type: true, status: true, startDate: true },
-    });
-    sickUses = countSickUses(thisMonth, year, month);
-  }
+  // Checked here first so the person gets this message before any other one; checked again under the lock below.
+  const sickUses = input.type === "SICK" ? await countSickUsesInStartMonth(prisma, companyId, employeeId, input.startDate) : 0;
   if (needsMedicalCertificate(input.type, input.unit, days, sickUses) && !input.attachmentUrl) {
     throw BadRequest(medicalCertMessage(sickUses));
   }
@@ -229,6 +232,12 @@ export async function createLeave(
   // and LeaveBalance debited twice for the same day(s).
   // The check and the insert run under one lock per person, so two quick requests (a double tap, a retry) cannot both pass it.
   const record = await withAdvisoryLock(`leave:${employeeId}`, async (tx) => {
+    // The sick-leave count is read again here: two quick requests can both have counted before either was saved,
+    // and then both skip the certificate. Only needed when no certificate came with the request.
+    if (input.type === "SICK" && !input.attachmentUrl) {
+      const inLock = await countSickUsesInStartMonth(tx, companyId, employeeId, input.startDate);
+      if (needsMedicalCertificate(input.type, input.unit, days, inLock)) throw BadRequest(medicalCertMessage(inLock));
+    }
     const overlap = await tx.leaveRequest.findFirst({
       where: {
         companyId,

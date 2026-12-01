@@ -254,7 +254,13 @@ export function MobileLeaveForm() {
   const blockedIsSunday = isHourly ? !!start && isSunday(new Date(start)) : preview === 0;
   // The button says what is missing: the certificate is a different fix from a short balance.
   const blockedIsCert = !blockedIsSunday && certNeeded && !attachment;
-  const blockedLabel = blockedIsSunday ? "เลือกวันอื่นก่อนส่ง" : blockedIsCert ? "แนบใบรับรองแพทย์ก่อนส่ง" : "วันลาไม่พอ — แก้ไขก่อนส่ง";
+  const blockedLabel = blockedIsSunday
+    ? "เลือกวันอื่นก่อนส่ง"
+    : blockedIsCert
+      ? "แนบใบรับรองแพทย์ก่อนส่ง"
+      : isHourly
+        ? "ชั่วโมงลาไม่พอ — แก้ไขก่อนส่ง"
+        : "วันลาไม่พอ — แก้ไขก่อนส่ง";
 
   async function onSubmit(values: FormSchema) {
     if (blockedMessage) return;
