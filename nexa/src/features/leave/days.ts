@@ -55,6 +55,18 @@ export function monthsTouched(start: Date, end: Date): { year: number; month: nu
 }
 
 /**
+ * The stretch of time to read existing requests from for a new leave: the first day of the first month it runs through
+ * (inclusive) up to the first day of the month after the last one (exclusive). Existing requests that overlap it are the
+ * only ones that can count.
+ */
+export function sickWindow(start: Date, end: Date): { from: Date; to: Date } {
+  const months = monthsTouched(start, end);
+  const first = months[0]!;
+  const last = months[months.length - 1]!;
+  return { from: monthRangeUtc(first.year, first.month).from, to: monthRangeUtc(last.year, last.month).to };
+}
+
+/**
  * The dates a form's start and end ("YYYY-MM-DD") stand for. An empty or unreadable start means the month of `now`
  * (leave dates are UTC calendar dates, `now` is the person's own clock, so each is read the way it is stored);
  * an empty or unreadable end, or one before the start, means the start.
@@ -113,7 +125,7 @@ export function needsMedicalCertificate(type: string, unit: string | undefined, 
 }
 
 export const MEDICAL_CERT_MESSAGE = `ลาป่วยเกิน ${MEDICAL_CERT_AFTER_DAYS} วัน ต้องแนบใบรับรองแพทย์ก่อนส่งคำขอ`;
-export const MEDICAL_CERT_NTH_MESSAGE = `ลาป่วยครั้งที่ ${SICK_USES_WITHOUT_CERT + 1} ของเดือนนี้เป็นต้นไป ต้องแนบใบรับรองแพทย์ก่อนส่งคำขอ`;
+export const MEDICAL_CERT_NTH_MESSAGE = `ลาป่วยครั้งที่ ${SICK_USES_WITHOUT_CERT + 1} ขึ้นไปในเดือนเดียวกัน ต้องแนบใบรับรองแพทย์ก่อนส่งคำขอ`;
 
 /** The message that says why the certificate is needed: the monthly count when it applies, else the length of the request. */
 export function medicalCertMessage(priorSickUses: number): string {

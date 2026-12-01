@@ -14,6 +14,7 @@ import {
   needsMedicalCertificate,
   sickCountRange,
   sickUsesBefore,
+  sickWindow,
 } from "../src/features/leave/days.ts";
 
 let n = 0;
@@ -115,7 +116,8 @@ check("the message says the monthly count once it applies, else the length of th
   assert.equal(medicalCertMessage(0), MEDICAL_CERT_MESSAGE);
   assert.equal(medicalCertMessage(1), MEDICAL_CERT_MESSAGE);
   assert.equal(medicalCertMessage(2), MEDICAL_CERT_NTH_MESSAGE);
-  assert.ok(MEDICAL_CERT_NTH_MESSAGE.includes("ครั้งที่ 3 ของเดือนนี้"));
+  assert.ok(MEDICAL_CERT_NTH_MESSAGE.includes("ครั้งที่ 3 ขึ้นไปในเดือนเดียวกัน"));
+  assert.ok(!MEDICAL_CERT_NTH_MESSAGE.includes("เดือนนี้"), "a leave that runs into another month must not be told \"this month\"");
 });
 
 check("the month window is the first of the month up to the first of the next, December rolls into January, February follows leap years", () => {
@@ -167,6 +169,21 @@ check("a new leave needs the certificate when any month it runs through already 
   // Entirely in January: free.
   assert.equal(sickUsesBefore(list, day("2030-01-30"), day("2030-01-31")), 0);
   assert.equal(sickUsesBefore([], day("2030-01-30"), day("2030-02-01")), 0);
+});
+
+check("the window read for a new leave covers whole months, and its edges decide which requests count", () => {
+  const w = sickWindow(day("2030-01-30"), day("2030-02-02"));
+  assert.equal(w.from.toISOString().slice(0, 10), "2030-01-01");
+  assert.equal(w.to.toISOString().slice(0, 10), "2030-03-01");
+  const one = sickWindow(day("2030-12-15"), day("2030-12-15"));
+  assert.deepEqual([one.from.toISOString().slice(0, 10), one.to.toISOString().slice(0, 10)], ["2030-12-01", "2031-01-01"]);
+  // The server reads requests with startDate < to and endDate >= from. A request ending the day before the window, or
+  // starting on the day it closes, is outside it; one ending on its first day or starting on its last day is inside.
+  const inside = (r) => day(r.s) < w.to && day(r.e) >= w.from;
+  assert.equal(inside({ s: "2029-12-20", e: "2029-12-31" }), false, "ends the day before");
+  assert.equal(inside({ s: "2029-12-20", e: "2030-01-01" }), true, "ends on the first day");
+  assert.equal(inside({ s: "2030-02-28", e: "2030-02-28" }), true, "starts on the last day");
+  assert.equal(inside({ s: "2030-03-01", e: "2030-03-02" }), false, "starts the day the window closes");
 });
 
 console.log(`\n${n} checks passed`);
