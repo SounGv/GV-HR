@@ -1,9 +1,10 @@
 import { api, type Envelope } from "@/lib/api/client";
-import type { LeaveBalance, LeaveFormValues, LeaveRequest, LeaveScope, LeaveStatus } from "./types";
+import type { LeaveBalance, LeaveFormValues, LeaveRequest, LeaveScope, LeaveStatus, LeaveType } from "./types";
 
-export function fetchLeave(scope: LeaveScope, status?: LeaveStatus) {
+export function fetchLeave(scope: LeaveScope, status?: LeaveStatus, type?: LeaveType) {
   const params = new URLSearchParams({ scope });
   if (status) params.set("status", status);
+  if (type) params.set("type", type);
   return api.get<Envelope<LeaveRequest[]>>(`/api/leave?${params.toString()}`);
 }
 

@@ -175,9 +175,20 @@ export function LeaveFormPage() {
   }, [durationValue, start]);
 
   // Sick leave used so far in the months this leave runs through: the 3rd one of a month onward needs a medical certificate.
-  const sickUses = useSickUses(start, end);
+  const { uses: sickUses, loading: sickLoading } = useSickUses(start, end);
+  // The first load of the sick-leave count: wait for it so the form does not say no certificate is needed too early.
+  const sickChecking = leaveType === "SICK" && sickLoading;
   const certRequired = needsMedicalCertificate(leaveType, isHourly ? "HOUR" : "DAY", preview, sickUses);
   const certMessage = medicalCertMessage(sickUses);
+
+  // Closing or reloading the tab with a half-filled request asks first; nothing to lose once it has been sent.
+  const unsaved = form.formState.isDirty && !createMutation.isSuccess;
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
 
   async function onSubmit(values: FormSchema) {
     if (certRequired && !values.attachmentUrl) {
@@ -187,7 +198,7 @@ export function LeaveFormPage() {
     }
     try {
       await createMutation.mutateAsync(values);
-      toast.success("ส่งคำขอลาเรียบร้อย");
+      toast.success("ส่งคำขอลาแล้ว รอหัวหน้าอนุมัติ");
       if (againRef.current) {
         form.reset();
         if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -214,7 +225,7 @@ export function LeaveFormPage() {
       title="ขอลา"
       description="กรอกรายละเอียดการลาเพื่อส่งให้หัวหน้างานอนุมัติ"
       formId={FORM_ID}
-      pending={createMutation.isPending}
+      pending={createMutation.isPending || sickChecking}
       onCancel={() => router.push(LIST)}
       actions={actions}
     >
@@ -281,6 +292,7 @@ export function LeaveFormPage() {
                     <FormControl>
                       <Input
                         type="date"
+                        autoComplete="off"
                         {...field}
                         onChange={(e) => {
                           field.onChange(e);
@@ -301,7 +313,7 @@ export function LeaveFormPage() {
                   <FormItem>
                     <FormLabel>วันสิ้นสุด</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input type="date" autoComplete="off" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -316,7 +328,7 @@ export function LeaveFormPage() {
                 <FormItem>
                   <FormLabel>วันที่ลา</FormLabel>
                   <FormControl>
-                    <Input type="date" {...field} />
+                    <Input type="date" autoComplete="off" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -356,7 +368,7 @@ export function LeaveFormPage() {
               <FormItem>
                 <FormLabel>เหตุผล</FormLabel>
                 <FormControl>
-                  <Textarea rows={3} placeholder="ระบุเหตุผลการลา (ถ้ามี)" {...field} />
+                  <Textarea rows={3} placeholder="ระบุเหตุผลการลา (ถ้ามี)" autoComplete="off" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -370,7 +382,7 @@ export function LeaveFormPage() {
               <FormItem>
                 <FormLabel>{certRequired ? "แนบใบรับรองแพทย์ *" : "แนบไฟล์ประกอบ (ถ้ามี)"}</FormLabel>
                 {certRequired && !field.value && (
-                  <p className="text-sm text-destructive">{certMessage}</p>
+                  <p role="alert" className="text-sm text-destructive">{certMessage}</p>
                 )}
                 <FormControl>
                   <FileAttachField value={field.value} onChange={field.onChange} label="แนบใบรับรองแพทย์" />

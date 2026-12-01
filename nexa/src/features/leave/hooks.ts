@@ -29,11 +29,18 @@ export function useLeave(scope: LeaveScope, status?: LeaveStatus, options?: { en
 /**
  * Sick-leave uses so far in the months the leave runs through, for the signed-in person, so the forms can ask for the
  * certificate before sending (see sickUsesBefore). `start` and `end` are the form's dates (YYYY-MM-DD); empty means this month.
+ * (`useQuery` is used directly so `isPending` is the first load only: a failed load has `isPending` false.)
  */
-export function useSickUses(start: string | undefined, end: string | undefined): number {
-  const { data } = useLeave("me");
+export function useSickUses(start: string | undefined, end: string | undefined): { uses: number; loading: boolean } {
+  // Sick leave alone, so the list's 200-row cap cannot cut the count short. Any create or decision refreshes it.
+  const { data, isPending } = useQuery({
+    queryKey: [...leaveKeys.all, "mine-sick"] as const,
+    queryFn: () => fetchLeave("me", undefined, "SICK"),
+  });
   const range = sickCountRange(start, end, new Date());
-  return sickUsesBefore(data?.data ?? [], range.start, range.end);
+  // `loading` is only the first load: the forms wait for it before sending, so the person is not told "no certificate
+  // needed" by a count that has not arrived. A failed load does not block; the server still checks.
+  return { uses: sickUsesBefore(data?.data ?? [], range.start, range.end), loading: isPending };
 }
 
 export function useBalances() {

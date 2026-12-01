@@ -350,6 +350,7 @@ export async function listLeave(
       deletedAt: null,
       ...(employeeIds ? { employeeId: { in: employeeIds } } : {}),
       ...(query.status ? { status: query.status } : {}),
+      ...(query.type ? { type: query.type } : {}),
     },
     select: requestListSelect,
     orderBy: { createdAt: "desc" },

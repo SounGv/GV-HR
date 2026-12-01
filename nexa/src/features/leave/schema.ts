@@ -94,5 +94,7 @@ export type DecideInput = z.infer<typeof decideSchema>;
 export const leaveListQuerySchema = z.object({
   scope: z.enum(["me", "team", "all"]).default("me"),
   status: z.enum(LEAVE_STATUSES).optional(),
+  /** Only this leave type; the forms ask for sick leave alone so the 200-row cap never cuts the count short. */
+  type: z.enum(LEAVE_TYPES).optional(),
 });
 export type LeaveListQuery = z.infer<typeof leaveListQuerySchema>;

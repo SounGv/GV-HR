@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -193,7 +193,18 @@ export function MobileLeaveForm() {
 
   const attachment = form.watch("attachmentUrl");
   // Sick leave used so far in the months this leave runs through: the 3rd one of a month onward needs a medical certificate.
-  const sickUses = useSickUses(start, end);
+  const { uses: sickUses, loading: sickLoading } = useSickUses(start, end);
+  // The first load of the sick-leave count: wait for it so the form does not say no certificate is needed too early.
+  const sickChecking = type === "SICK" && sickLoading;
+
+  // Closing or reloading the tab with a half-filled request asks first; nothing to lose once it has been sent.
+  const unsaved = form.formState.isDirty && !submitted;
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
   const certNeeded = needsMedicalCertificate(type, isHourly ? "HOUR" : "DAY", preview, sickUses);
   const blockedMessage = useMemo(() => {
     // Monday to Saturday is the working week: a request that only covers a Sunday cannot be sent.
@@ -236,8 +247,14 @@ export function MobileLeaveForm() {
   function onInvalid(errors: Partial<Record<keyof FormSchema, { message?: string }>>) {
     const firstKey = (Object.keys(errors) as (keyof FormSchema)[]).find((k) => errors[k]?.message);
     toast.error((firstKey && errors[firstKey]?.message) || "กรุณากรอกข้อมูลให้ครบ");
-    // The message is also shown under its field; bring that field into view once it has rendered.
-    if (firstKey) setTimeout(() => document.getElementById(`leave-err-${firstKey}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+    // The message is also shown under its field; bring it into view and move focus to it (a screen reader reads it) once it has rendered.
+    if (firstKey) {
+      setTimeout(() => {
+        const el = document.getElementById(`leave-err-${firstKey}`);
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        el?.focus({ preventScroll: true });
+      }, 60);
+    }
   }
 
   /** The message for one field, shown right under it (the toast alone disappears and does not say which field). */
@@ -245,7 +262,7 @@ export function MobileLeaveForm() {
     const name = names.find((n) => form.formState.errors[n]?.message);
     if (!name) return null;
     return (
-      <p id={`leave-err-${name}`} role="alert" className="mt-1.5 text-sm text-destructive">
+      <p id={`leave-err-${name}`} role="alert" tabIndex={-1} className="mt-1.5 text-sm text-destructive outline-none">
         {form.formState.errors[name]?.message}
       </p>
     );
@@ -263,13 +280,19 @@ export function MobileLeaveForm() {
         : "วันลาไม่พอ — แก้ไขก่อนส่ง";
 
   async function onSubmit(values: FormSchema) {
-    if (blockedMessage) return;
+    if (blockedMessage) {
+      // The button stays pressable so it can answer: bring the reason into view and read it out.
+      const el = document.getElementById("leave-blocked");
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus({ preventScroll: true });
+      return;
+    }
     try {
       const res = await createMutation.mutateAsync(values);
       setRoutedTo(res.data.routedTo ?? null);
       setLastRequest(values);
       setSubmitted(true);
-      toast.success("ส่งคำขอลาเรียบร้อย");
+      toast.success("ส่งคำขอลาแล้ว รอหัวหน้าอนุมัติ");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "ส่งคำขอไม่สำเร็จ");
     }
@@ -336,14 +359,18 @@ export function MobileLeaveForm() {
           <MobilePrimaryButton
             type="submit"
             form={FORM_ID}
-            disabled={!!blockedMessage || createMutation.isPending}
+            disabled={createMutation.isPending || sickChecking}
           >
-            {blockedMessage ? blockedLabel : createMutation.isPending ? "กำลังส่ง…" : "ส่งคำขอลา"}
+            {sickChecking ? "กำลังตรวจจำนวนครั้งลาป่วย…" : blockedMessage ? blockedLabel : createMutation.isPending ? "กำลังส่ง…" : "ส่งคำขอลา"}
           </MobilePrimaryButton>
         </MobileActionFooter>
       }
     >
-      {blockedMessage && <MobileAlertBanner tone="danger">{blockedMessage}</MobileAlertBanner>}
+      {blockedMessage && (
+        <div id="leave-blocked" tabIndex={-1} className="outline-none">
+          <MobileAlertBanner tone="danger">{blockedMessage}</MobileAlertBanner>
+        </div>
+      )}
 
       <form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-3.5">
         <div className="rounded-lg border border-border bg-card p-4">
@@ -392,7 +419,7 @@ export function MobileLeaveForm() {
           <label className="block rounded-lg border border-[var(--field-border)] px-3 py-2.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
             <span className="block text-sm text-muted-foreground">เลือกระยะเวลา</span>
             <select
-              className="mt-0.5 w-full border-0 bg-transparent p-0 text-base font-semibold text-foreground outline-none"
+              className="mt-0.5 w-full border-0 bg-transparent p-0 text-base font-semibold text-foreground outline-none [&_option]:bg-card [&_option]:text-foreground"
               value={durationValue}
               onChange={(e) => onDurationChange(e.target.value)}
             >
@@ -478,7 +505,11 @@ export function MobileLeaveForm() {
           <p className="mb-2 mt-4 text-[15px] font-semibold text-foreground">
             {certNeeded ? "แนบใบรับรองแพทย์ *" : "แนบไฟล์ประกอบ (ถ้ามี)"}
           </p>
-          {certNeeded && !attachment && <p className="-mt-1 mb-2 text-sm text-destructive">{medicalCertMessage(sickUses)}</p>}
+          {certNeeded && !attachment && (
+            <p role="alert" className="-mt-1 mb-2 text-sm text-destructive">
+              {medicalCertMessage(sickUses)}
+            </p>
+          )}
           <FileAttachField
             value={form.watch("attachmentUrl")}
             onChange={(v) => form.setValue("attachmentUrl", v, { shouldValidate: true })}
@@ -490,6 +521,7 @@ export function MobileLeaveForm() {
             rows={3}
             placeholder="ระบุเหตุผลการลา"
             aria-label="เหตุผลการลา"
+            autoComplete="off"
             className="min-h-[72px] w-full resize-none rounded-lg border border-[var(--field-border)] bg-transparent px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             {...form.register("reason")}
           />
