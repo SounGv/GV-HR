@@ -603,6 +603,15 @@ export async function sendInvitations(companyId: string, roundId: string, actorU
     select: { id: true, name: true, endDate: true, notifyLine: true, status: true },
   });
   if (!round) throw NotFound("ไม่พบรอบประเมิน");
+  // A scheduled round is claimed (SCHEDULED to OPEN) before anything is sent, so it cannot be unscheduled while messages go out, and
+  // one that HR has just unscheduled is left alone. A send that fails part way is retried by the daily run, which picks up OPEN rounds
+  // with assignments not yet notified.
+  if (round.status === "SCHEDULED") {
+    const claimed = await prisma.appraisalRound.updateMany({ where: { id: roundId, companyId, status: "SCHEDULED", deletedAt: null }, data: { status: "OPEN" } });
+    if (claimed.count !== 1) return { sent: 0, failed: 0 };
+  } else if (round.status !== "OPEN") {
+    return { sent: 0, failed: 0 };
+  }
 
   const pending = await prisma.appraisalAssignment.findMany({
     where: { participant: { roundId }, notifiedAt: null },
@@ -639,10 +648,7 @@ export async function sendInvitations(companyId: string, roundId: string, actorU
       failed++;
     }
   }
-  await prisma.appraisalRound.update({
-    where: { id: roundId },
-    data: { notifiedAt: new Date(), ...(round.status === "SCHEDULED" ? { status: "OPEN" } : {}) },
-  });
+  await prisma.appraisalRound.update({ where: { id: roundId }, data: { notifiedAt: new Date() } });
   return { sent, failed };
 }
 
@@ -760,13 +766,16 @@ export async function createProbationRound(companyId: string, session: AccessCla
 export async function unscheduleRound(companyId: string, session: AccessClaims, id: string, meta?: Meta) {
   const round = await loadDraft(companyId, id);
   if (round.status !== "SCHEDULED") throw BadRequest("ยกเลิกการตั้งเวลาได้เฉพาะรอบที่ตั้งเวลาไว้และยังไม่ได้ส่งข้อความ");
-  await prisma.$transaction([
-    prisma.appraisalAssignment.deleteMany({ where: { participant: { roundId: id } } }),
-    prisma.appraisalRound.update({
-      where: { id },
-      data: { status: "DRAFT", openedAt: null, formSnapshot: undefined, updatedById: session.sub },
-    }),
-  ]);
+  // The round is claimed back only while it is still SCHEDULED: if the scheduled send has just opened it, this stops before any
+  // assignment (whose invitation already went out) is deleted. The frozen forms are cleared; opening again takes a fresh copy.
+  await prisma.$transaction(async (tx) => {
+    const claimed = await tx.appraisalRound.updateMany({
+      where: { id, companyId, status: "SCHEDULED", deletedAt: null },
+      data: { status: "DRAFT", openedAt: null, formSnapshot: Prisma.DbNull, updatedById: session.sub },
+    });
+    if (claimed.count !== 1) throw BadRequest("รอบนี้เริ่มส่งข้อความแล้ว ยกเลิกการตั้งเวลาไม่ได้");
+    await tx.appraisalAssignment.deleteMany({ where: { participant: { roundId: id } } });
+  });
   await writeAudit({ companyId, actorUserId: session.sub, action: "appraisal_round.unschedule", entity: "AppraisalRound", entityId: id, ...meta });
   return { id };
 }

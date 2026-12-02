@@ -186,7 +186,9 @@ function RoundOverview({ round }: { round: RoundDetail }) {
           <div>
             <h2 className="mb-2 text-base font-medium">แจ้งเตือนและปิดรอบ</h2>
             <HubBox>
-              {round.status === "OPEN" && can("campaign:update") ? (
+              {round.status !== "OPEN" ? (
+                <p className="px-3 py-2 text-sm text-muted-foreground">รอบนี้ปิดแล้ว ไม่มีการเตือนหรือปิดรอบเพิ่ม</p>
+              ) : can("campaign:update") ? (
                 <>
                   <HubButton onClick={doRemind} disabled={remind.isPending}>
                     เตือนทุกคนที่ยังไม่ส่ง
@@ -194,7 +196,7 @@ function RoundOverview({ round }: { round: RoundDetail }) {
                   <HubButton onClick={() => setConfirmClose(true)}>ปิดรอบ</HubButton>
                 </>
               ) : (
-                <p className="px-3 py-2 text-sm text-muted-foreground">รอบนี้ปิดแล้ว ไม่มีการเตือนหรือปิดรอบเพิ่ม</p>
+                <p className="px-3 py-2 text-sm text-muted-foreground">รอบนี้ยังเปิดอยู่ ฝ่ายบุคคลเป็นผู้เตือนและปิดรอบ</p>
               )}
             </HubBox>
           </div>

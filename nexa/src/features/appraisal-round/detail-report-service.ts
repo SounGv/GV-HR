@@ -6,7 +6,7 @@ import { commentsFor, parseImportedComments } from "./imported-comments";
 import { pickForm, type RoundSnapshot } from "./form-snapshot";
 import { sheetPercent } from "./rater-sheet";
 import type { Answer, SnapQuestion } from "./answers";
-import { deltaOf, meanOf, monthLabelFromName, previousDepartmentMean, previousScore, ranksFor, sectionPercents, type RoundStamp, type ScoredRow } from "./detail-report-rules";
+import { deltaOf, meanOf, monthLabelFromName, previousDepartmentMean, previousScore, ranksFor, roundKind, sectionPercents, type RoundKind, type RoundStamp, type ScoredRow } from "./detail-report-rules";
 import { resolveDepartment } from "./exec-summary-rules";
 import type { DetailHistory, DetailOverview, DetailPerson, DetailPersonView, DetailRoundOption, DetailRoundPoint, DetailTeam } from "./detail-report-types";
 import type { RaterType } from "./types";
@@ -49,16 +49,26 @@ async function loadScored(companyId: string) {
       grade: true,
       scoreBreakdown: true,
       employee: { select: { department: { select: { name: true } } } },
-      round: { select: { name: true, status: true, startDate: true, openedAt: true, createdAt: true } },
+      round: { select: { name: true, status: true, startDate: true, openedAt: true, createdAt: true, raterTypes: true } },
     },
   });
-  const rounds = new Map<string, DetailRoundOption & { at: number; label: string }>();
+  const rounds = new Map<string, LoadedRound>();
   const scored: Scored[] = [];
   for (const r of rows) {
     const when = r.round.startDate ?? r.round.openedAt ?? r.round.createdAt;
     const cur = rounds.get(r.roundId);
     if (cur) cur.people += 1;
-    else rounds.set(r.roundId, { id: r.roundId, name: r.round.name, status: r.round.status, dateIso: when.toISOString().slice(0, 10), people: 1, at: when.getTime(), label: monthLabelFromName(r.round.name) ?? monthLabel(when) });
+    else
+      rounds.set(r.roundId, {
+        id: r.roundId,
+        name: r.round.name,
+        status: r.round.status,
+        dateIso: when.toISOString().slice(0, 10),
+        people: 1,
+        at: when.getTime(),
+        label: monthLabelFromName(r.round.name) ?? monthLabel(when),
+        kind: roundKind(r.round.raterTypes, r.round.name),
+      });
     const types = (r.scoreBreakdown as { types?: { raterType: string; percent: number }[] } | null)?.types ?? [];
     scored.push({
       roundId: r.roundId,
@@ -74,13 +84,21 @@ async function loadScored(companyId: string) {
   return { rounds: ordered, scored, live };
 }
 
+type LoadedRound = DetailRoundOption & { at: number; label: string; kind: RoundKind };
+
 const stamps = (rounds: { id: string; at: number }[]): RoundStamp[] => rounds.map((r) => ({ id: r.id, at: r.at }));
+
+/** The rounds of the same kind as `roundId` (staff rating their manager are compared only with each other, and the same for the rest). */
+const sameKind = (rounds: LoadedRound[], roundId: string) => {
+  const kind = rounds.find((r) => r.id === roundId)?.kind ?? "down";
+  return rounds.filter((r) => r.kind === kind);
+};
 
 /** How many rounds back the month charts and tables reach: a year of monthly rounds (it was 6, which cut January off in October). */
 const HISTORY_MONTHS = 12;
 
 function historyUpTo(
-  rounds: (DetailRoundOption & { at: number; label: string })[],
+  rounds: LoadedRound[],
   scored: Scored[],
   roundId: string,
   departments: string[],
@@ -123,7 +141,10 @@ export async function getDetailOverview(companyId: string, roundId?: string | nu
     history: { rounds: [], company: [], teams: [], people: [] },
   };
   if (rounds.length === 0) return empty;
-  const round = rounds.find((r) => r.id === roundId) ?? rounds[0];
+  // With no round asked for, the newest manager-rates-staff round: a month can also hold a staff-rate-their-manager round, which
+  // starts later and would otherwise open as the company's score.
+  const round = rounds.find((r) => r.id === roundId) ?? rounds.find((r) => r.kind === "down") ?? rounds[0];
+  const kindRounds = sameKind(rounds, round.id);
   const mine = scored.filter((s) => s.roundId === round.id);
   const detail = await prisma.appraisalParticipant.findMany({
     where: { roundId: round.id, id: { in: mine.map((s) => s.participantId) } },
@@ -157,7 +178,7 @@ export async function getDetailOverview(companyId: string, roundId?: string | nu
     perPerson.set(d.id, { sections, comment: [...typed, ...imported].join(" / "), raters: sheets.length || importedRaw?.raters || 0 });
   }
   const photo = await faces(mine.map((s) => s.employeeId));
-  const stamp = stamps(rounds);
+  const stamp = stamps(kindRounds);
   const ranks = ranksFor(mine.map((s) => s.score));
   const people: DetailPerson[] = mine
     .map((s, i) => {
@@ -219,11 +240,11 @@ export async function getDetailOverview(companyId: string, roundId?: string | nu
     })
     .sort((a, b) => b.avg - a.avg);
 
-  const history = historyUpTo(rounds, scored, round.id, departments, mine.map((s) => s.employeeId));
+  const history = historyUpTo(kindRounds, scored, round.id, departments, mine.map((s) => s.employeeId));
   history.others = await othersInHistory(history, scored, new Set(mine.map((s) => s.employeeId)));
 
   return {
-    rounds: rounds.map((r) => ({ id: r.id, name: r.name, status: r.status, dateIso: r.dateIso, people: r.people })),
+    rounds: rounds.map((r) => ({ id: r.id, name: r.name, status: r.status, dateIso: r.dateIso, people: r.people, kind: r.kind })),
     roundId: round.id,
     roundName: round.name,
     status: round.status,
@@ -301,7 +322,8 @@ export async function getDetailPerson(companyId: string, roundId: string, partic
   const rank = mineRow ? ranks[inRound.indexOf(mineRow)] : null;
   const deptAvg = meanOf(inRound.filter((s) => s.department === department).map((s) => s.score));
   const companyAvg = meanOf(inRound.map((s) => s.score));
-  const stamp = stamps(rounds);
+  const kindRounds = sameKind(rounds, roundId);
+  const stamp = stamps(kindRounds);
 
   // Sections: this person's mean per section against the mean of the same department in this round (everyone's submitted sheets).
   const submitted = p.assignments.filter((a) => a.status === "SUBMITTED");
@@ -360,8 +382,8 @@ export async function getDetailPerson(companyId: string, roundId: string, partic
   });
 
   // This person's own scores over the rounds up to this one, with the department and company mean of each round.
-  const here = rounds.find((r) => r.id === roundId);
-  const upTo = rounds.filter((r) => r.at <= (here?.at ?? 0)).sort((a, b) => a.at - b.at).slice(-HISTORY_MONTHS);
+  const here = kindRounds.find((r) => r.id === roundId);
+  const upTo = kindRounds.filter((r) => r.at <= (here?.at ?? 0)).sort((a, b) => a.at - b.at).slice(-HISTORY_MONTHS);
   const photo = await faces([p.employeeId]);
   const history = {
     rounds: upTo.map((r) => ({ id: r.id, label: r.label, name: r.name })),

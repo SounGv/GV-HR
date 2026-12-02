@@ -82,12 +82,30 @@ export function DetailReportView() {
   // The time range: its last month picks the round whose scores the page shows (the score card, the spread, the people lists); its
   // first month cuts the month-by-month parts (the chart, the by-month table, the export). The change against the round before still
   // reads the whole history.
+  // A round where staff rate their manager is shown and compared only with rounds of its own kind (the server builds the history the
+  // same way), so the calendar offers the months of the kind on screen.
+  const kindOf = (r: { kind?: "down" | "up" }) => r.kind ?? "down";
+  const kind = kindOf(data.rounds.find((r) => r.id === data.roundId) ?? {});
+  const hasUp = data.rounds.some((r) => kindOf(r) === "up") && data.rounds.some((r) => kindOf(r) === "down");
   const historyLabel = new Map(data.history.rounds.map((r) => [r.id, r.label]));
-  const roundKeys = data.rounds.map((r) => ({ id: r.id, key: monthKeyOf({ name: r.name, dateIso: r.dateIso }) ?? monthKeyOf({ label: historyLabel.get(r.id) }), dateIso: r.dateIso }));
+  const roundKeys = data.rounds
+    .filter((r) => kindOf(r) === kind)
+    .map((r) => ({ id: r.id, key: monthKeyOf({ name: r.name, dateIso: r.dateIso }) ?? monthKeyOf({ label: historyLabel.get(r.id) }), dateIso: r.dateIso }));
   const historyKeys = data.history.rounds.map((r) => monthKeyOf({ name: r.name, label: r.label }));
   const endKey = roundKeys.find((r) => r.id === data.roundId)?.key ?? historyKeys[historyKeys.length - 1] ?? 0;
   const firstIn = rangeStart === null ? 0 : historyKeys.findIndex((k) => k !== null && k >= rangeStart);
   const fromIndex = Math.max(0, firstIn);
+  // The history reaches back a fixed number of rounds; a range starting before it is cut, and the page says so.
+  const firstHistoryKey = historyKeys.find((k): k is number => k !== null) ?? null;
+  const clipped = rangeStart !== null && firstHistoryKey !== null && rangeStart < firstHistoryKey;
+  const switchKind = (next: "down" | "up") => {
+    if (next === kind) return;
+    const latest = data.rounds.find((r) => kindOf(r) === next);
+    if (!latest) return;
+    setRoundId(latest.id);
+    setRangeStart(null);
+    setPick(null);
+  };
   const startKey = historyKeys[fromIndex] ?? endKey;
   const scoped: DetailOverview = fromIndex > 0 ? { ...data, history: sliceHistory(data.history, fromIndex) } : data;
   // The overview and team tabs narrowed to the departments picked (everything as it is when none is picked).
@@ -100,7 +118,7 @@ export function DetailReportView() {
 
   return (
     <div className="space-y-4">
-      <ExportDialog key={`${data.roundId}-${fromIndex}`} data={scoped} open={exporting} onOpenChange={setExporting} />
+      <ExportDialog key={`${data.roundId}-${fromIndex}-${depts.join("|")}`} data={scoped} startDepts={depts} open={exporting} onOpenChange={setExporting} />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="gap-4">
         {/* One white bar with the tabs and the filters under them (mock-report-filters-v5.html). */}
@@ -111,6 +129,19 @@ export function DetailReportView() {
           <TabsTrigger value="people" className="flex-none px-5 text-base">รายคน</TabsTrigger>
         </TabsList>
         <div className="px-4 pt-3 pb-3.5">
+        {hasUp && (
+          <div className="mb-2.5">
+            <Segmented
+              value={kind}
+              onChange={switchKind}
+              label="รอบที่ดู: หัวหน้าประเมินลูกน้อง หรือ ลูกน้องประเมินหัวหน้า"
+              options={[
+                { value: "down", label: "ประเมินลูกน้อง" },
+                { value: "up", label: "ประเมินหัวหน้า" },
+              ]}
+            />
+          </div>
+        )}
         <ReportFilterBar
           calendar={{
             available: roundKeys.flatMap((r) => (r.key === null ? [] : [r.key])),
@@ -139,6 +170,11 @@ export function DetailReportView() {
             </Link>
           }
         />
+        {clipped && (
+          <p className="mt-1.5 text-xs text-muted-foreground" aria-live="polite">
+            กราฟและตารางรายเดือนย้อนหลังได้ {data.history.rounds.length} รอบ จึงเริ่มที่ {data.history.rounds[0]?.label}
+          </p>
+        )}
         </div>
         </div>
         <TabsContent value="overview">
@@ -278,11 +314,14 @@ function Stat({ label, value, small }: { label: string; value: React.ReactNode; 
 }
 
 function PersonBody({ roundId, d }: { roundId: string; d: DetailPersonView }) {
-  const radar = d.sections.map((s) => ({ name: s.name, me: s.me, dept: s.dept ?? 0 }));
+  // A missing average is left out, never drawn as 0: the department line shows only when every section has one, and a perspective
+  // with no company mean has no grey bar.
+  const deptComplete = d.sections.every((s) => s.dept !== null);
+  const radar = d.sections.map((s) => ({ name: s.name, me: s.me, dept: s.dept }));
   const types = d.types.map((t) => ({
     name: RATER_LABEL[t.raterType],
     me: t.percent,
-    company: d.companyTypes.find((c) => c.raterType === t.raterType)?.percent ?? 0,
+    company: d.companyTypes.find((c) => c.raterType === t.raterType)?.percent ?? null,
   }));
   const hasHistory = d.history.me.filter((v) => v !== null).length >= 2;
 
@@ -302,7 +341,7 @@ function PersonBody({ roundId, d }: { roundId: string; d: DetailPersonView }) {
       <Card className="gap-3 p-4">
         <div>
           <h3 className="text-sm font-semibold">ใครประเมินใคร ให้คะแนนเท่าไร</h3>
-          <p className="text-xs text-muted-foreground">ทุกใบประเมินของคนนี้ในรอบนี้ คะแนนคือค่าเฉลี่ยของใบนั้นเทียบเต็มสเกล กดชื่อเพื่อเปิดใบเต็ม</p>
+          <p className="text-xs text-muted-foreground">ทุกใบประเมินของคนนี้ในรอบนี้ คะแนนคือค่าเฉลี่ยของใบนั้นเทียบเต็มสเกล กดชื่อของใบที่ส่งแล้วเพื่อดูคำตอบทั้งใบ</p>
         </div>
         <div className="relative overflow-x-auto rounded-lg border border-border">
           <Table className="min-w-[560px]">
@@ -320,9 +359,14 @@ function PersonBody({ roundId, d }: { roundId: string; d: DetailPersonView }) {
               {d.raters.map((r) => (
                 <TableRow key={r.assignmentId}>
                   <TableCell>
-                    <Link href={`/appraisal/rounds/${roundId}/fill/${r.assignmentId}`} className="font-medium text-primary hover:underline">
-                      {r.name}
-                    </Link>
+                    {/* Only a sent sheet links out: it opens read only. An unsent one would open HR's fill-in-for-them form. */}
+                    {r.status === "SUBMITTED" ? (
+                      <Link href={`/appraisal/rounds/${roundId}/fill/${r.assignmentId}?from=report`} className="font-medium text-primary hover:underline">
+                        {r.name}
+                      </Link>
+                    ) : (
+                      <span className="font-medium">{r.name}</span>
+                    )}
                   </TableCell>
                   <TableCell>{RATER_LABEL[r.raterType]}</TableCell>
                   <TableCell className="text-right tabular-nums">{r.weightUsed === null ? "-" : `${fmt(r.weightUsed)}%`}</TableCell>
@@ -405,7 +449,7 @@ function PersonBody({ roundId, d }: { roundId: string; d: DetailPersonView }) {
         <div className="mt-3">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
             {radar.length >= 2 && (
-            <ChartCard title="คะแนนแยกตามหมวด" hint="เทียบค่าเฉลี่ยของแผนกเดียวกัน (เส้นเทา)">
+            <ChartCard title="คะแนนแยกตามหมวด" hint={deptComplete ? "เทียบค่าเฉลี่ยของแผนกเดียวกัน (เส้นเทา)" : "ไม่มีค่าเฉลี่ยของแผนกให้เทียบครบทุกหมวด จึงแสดงเฉพาะคนนี้"}>
               {radar.length >= 3 ? (
                 <div role="img" aria-label="กราฟใยแมงมุมคะแนนแยกตามหมวด" className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
@@ -413,7 +457,7 @@ function PersonBody({ roundId, d }: { roundId: string; d: DetailPersonView }) {
                       <PolarGrid stroke={GRID} />
                       <PolarAngleAxis dataKey="name" tick={TICK} />
                       <Radar name="คนนี้" dataKey="me" stroke={BLUE} fill={BLUE} fillOpacity={0.18} strokeWidth={2} />
-                      <Radar name="ค่าเฉลี่ยแผนก" dataKey="dept" stroke={GREY} fill="none" strokeDasharray="4 3" strokeWidth={1.5} />
+                      {deptComplete && <Radar name="ค่าเฉลี่ยแผนก" dataKey="dept" stroke={GREY} fill="none" strokeDasharray="4 3" strokeWidth={1.5} />}
                       <Tooltip contentStyle={tooltipStyle} formatter={(v) => `${fmt(Number(v))}%`} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
                     </RadarChart>
@@ -432,7 +476,7 @@ function PersonBody({ roundId, d }: { roundId: string; d: DetailPersonView }) {
                       <CartesianGrid stroke={GRID} vertical={false} />
                       <XAxis dataKey="name" tick={TICK} tickLine={false} />
                       <YAxis domain={[0, 100]} tick={TICK} tickLine={false} axisLine={false} />
-                      <Tooltip contentStyle={tooltipStyle} formatter={(v) => `${fmt(Number(v))}%`} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v) => (v == null ? "-" : `${fmt(Number(v))}%`)} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
                       <Bar dataKey="me" name="คนนี้" fill={BLUE} radius={[3, 3, 0, 0]} maxBarSize={48} />
                       <Bar dataKey="company" name="ค่าเฉลี่ยทั้งรอบ" fill="#c3cad4" radius={[3, 3, 0, 0]} maxBarSize={48} />

@@ -180,6 +180,17 @@ export function Wizard({ round }: { round: RoundDetail }) {
 
   const pending = patchOf(draft, round);
   const dirty = Object.keys(pending).length > 0;
+
+  // Edits are saved when a step button is pressed; closing or reloading the tab before that asks first.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const badDates = !!(draft.start && draft.end && draft.end < draft.start);
   const blocker = !draft.name.trim()
     ? "กรุณาตั้งชื่อรอบ"
@@ -1444,9 +1455,14 @@ function SetManager({ row }: { row: MatchRow }) {
 
   async function confirm() {
     if (!pick) return;
+    // The org-chart save writes the department too, so without this person's current department it stops rather than clear it.
+    if (!me) {
+      toast.error("ยังโหลดข้อมูลพนักงานคนนี้ไม่ได้ จึงยังไม่ตั้งหัวหน้า ลองใหม่ หรือตั้งที่หน้าผังองค์กร");
+      return;
+    }
     try {
       await saveMoves.mutateAsync([
-        { employeeId: row.employeeId, departmentId: me?.departmentId ?? null, managerId: pick },
+        { employeeId: row.employeeId, departmentId: me.departmentId ?? null, managerId: pick },
       ]);
       await invalidateRound();
       toast.success(`ตั้ง ${chosen?.name ?? ""} เป็นหัวหน้าของ ${row.name} แล้ว`);
@@ -1601,11 +1617,11 @@ function StepReview({ round, goTo }: { round: RoundDetail; goTo: (i: number) => 
               </span>
               GV One HR{round.notifyLine && inv.lineConfigured ? " · LINE" : " · ในแอป"}
             </div>
-            <div className="rounded-[4px_16px_16px_16px] bg-white px-3 py-3 text-sm leading-relaxed ">
+            <div className="rounded-[4px_16px_16px_16px] bg-card px-3 py-3 text-sm leading-relaxed text-card-foreground">
               <b className="mb-1 block text-sm break-words">ถึงรอบประเมิน: {round.name}</b>
               คุณมี {ex?.count ?? "–"} คนที่ต้องประเมิน
               {round.endIso ? ` ปิดรอบวันที่ ${fmtLong(round.endIso)}` : ""}
-              <span className="mt-2.5 block rounded-lg bg-primary py-2 text-center font-bold text-white">
+              <span className="mt-2.5 block rounded-lg bg-primary py-2 text-center font-bold text-primary-foreground">
                 เปิดงานประเมิน →
               </span>
             </div>

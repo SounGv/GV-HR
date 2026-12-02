@@ -273,7 +273,18 @@ function TeamPreview({ t }: { t: ExportTable }) {
  * the departments, sees the clean sheet, and takes it as a picture for the LINE group, an Excel file, or a print / PDF page.
  * Display only: it reads the report's own numbers, nothing is recalculated or written.
  */
-export function ExportDialog({ data, open, onOpenChange }: { data: DetailOverview; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function ExportDialog({
+  data,
+  open,
+  onOpenChange,
+  startDepts = [],
+}: {
+  data: DetailOverview;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  /** The departments the page is filtered to; the export starts with just those ticked (all when the page has no filter). */
+  startDepts?: readonly string[];
+}) {
   const input = useMemo(() => inputOf(data), [data]);
   // Every department with someone in the export, including people scored in earlier months who are not in this round.
   const departments = useMemo(() => [...new Set(input.people.map((p) => p.department))].sort((a, b) => a.localeCompare(b, "th")), [input.people]);
@@ -282,7 +293,10 @@ export function ExportDialog({ data, open, onOpenChange }: { data: DetailOvervie
   // Opens on what HR sends to the company group each month: everyone, by nickname, the latest three months side by side.
   const [format, setFormat] = useState<ExportFormat>("person");
   const [months, setMonths] = useState<number[]>(() => Array.from({ length: Math.min(3, n) }, (_, i) => n - Math.min(3, n) + i));
-  const [depts, setDepts] = useState<string[]>(departments);
+  const [depts, setDepts] = useState<string[]>(() => {
+    const fromPage = departments.filter((d) => startDepts.includes(d));
+    return fromPage.length > 0 ? fromPage : departments;
+  });
   const [showAverage, setShowAverage] = useState(false);
   const [showChange, setShowChange] = useState(false);
   const [nameMode, setNameMode] = useState<ExportNameMode>("nickname");

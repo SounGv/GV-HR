@@ -8,6 +8,8 @@ export interface DetailRoundOption {
   dateIso: string | null;
   /** People with a calculated score in this round. */
   people: number;
+  /** "up" = staff rate their manager; the page compares a round only with rounds of the same kind. Absent means "down". */
+  kind?: "down" | "up";
 }
 
 export interface DetailPerson {

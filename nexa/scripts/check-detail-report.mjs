@@ -1,7 +1,7 @@
 // Checks the pure helpers of the detailed evaluation report.
 // Run: node --experimental-strip-types scripts/check-detail-report.mjs
 import assert from "node:assert/strict";
-import { deltaOf, meanOf, previousDepartmentMean, previousScore, ranksFor, sectionPercents, toneOf, monthLabelFromName } from "../src/features/appraisal-round/detail-report-rules.ts";
+import { deltaOf, meanOf, previousDepartmentMean, previousScore, ranksFor, roundKind, sectionPercents, toneOf, monthLabelFromName } from "../src/features/appraisal-round/detail-report-rules.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -75,6 +75,20 @@ check("section percents average rating answers per section and ignore text and o
   assert.equal(m.get("ผลงาน"), 80);
   assert.equal(m.get("ทั่วไป"), 80);
   assert.equal(m.size, 2);
+});
+
+check("roundKind: staff rating their manager is 'up', by rater types or by the Favpo name", () => {
+  assert.equal(roundKind(["SUBORDINATE"], "รอบใดก็ได้"), "up");
+  assert.equal(roundKind([], "พฤศจิกายน 2569 ลูกน้องประเมินหัวหน้า (นำเข้าจาก Favpo)"), "up");
+  assert.equal(roundKind(["MANAGER"], "พฤศจิกายน 2569 ลูกน้องประเมินหัวหน้า"), "up");
+  assert.equal(roundKind(null, "ลูกน้อง ประเมิน หัวหน้า"), "up");
+});
+
+check("roundKind: everything else is 'down' (360 includes SUBORDINATE but is not upward)", () => {
+  assert.equal(roundKind(["MANAGER"], "ตุลาคม 2569 หัวหน้าประเมินลูกน้อง (นำเข้าจาก Favpo)"), "down");
+  assert.equal(roundKind(["MANAGER", "SELF", "PEER", "SUBORDINATE"], "รอบปี 2569"), "down");
+  assert.equal(roundKind([], "มกราคม 2569"), "down");
+  assert.equal(roundKind(undefined, ""), "down");
 });
 
 console.log(`\n${n} checks passed`);

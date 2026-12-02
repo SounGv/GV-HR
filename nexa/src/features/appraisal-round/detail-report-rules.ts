@@ -171,10 +171,18 @@ const MONTHS: [string, string][] = [
 ];
 
 /**
- * The month a round is about, read from its name when the name starts with a Thai month and a Buddhist year
- * ("กันยายน 2569 หัวหน้าประเมินลูกน้อง" gives "ก.ย. 69"), otherwise null. A round about September is often opened in October,
- * so the start date alone would put it under the wrong month in the comparison columns.
+ * Which way a round rates: "up" when staff rate their manager (the ประเมินขึ้น preset, only SUBORDINATE raters, or a round brought in
+ * from Favpo named "ลูกน้องประเมินหัวหน้า"), otherwise "down". The report compares a round only with rounds of the same kind, so a
+ * month that has both does not mix managers' scores from their staff into everyone's monthly line.
  */
+export type RoundKind = "down" | "up";
+
+export function roundKind(raterTypes: readonly string[] | null | undefined, name: string): RoundKind {
+  const types = raterTypes ?? [];
+  if (types.length > 0 && types.every((t) => t === "SUBORDINATE")) return "up";
+  return /ลูกน้อง\s*ประเมิน\s*หัวหน้า/.test(name) ? "up" : "down";
+}
+
 /**
  * The month a round is about as one sortable number (Buddhist year × 12 + month, January = 0), for the year calendar of the report:
  * from a name that starts with a Thai month and year, else from a short label such as "ก.ย. 69", else from the start date. Null when
@@ -223,6 +231,11 @@ export function presetRange(keys: readonly number[], preset: CalendarPreset, yea
   return { start: take[0]!, end };
 }
 
+/**
+ * The month a round is about, read from its name when the name starts with a Thai month and a Buddhist year
+ * ("กันยายน 2569 หัวหน้าประเมินลูกน้อง" gives "ก.ย. 69"), otherwise null. A round about September is often opened in October,
+ * so the start date alone would put it under the wrong month in the comparison columns.
+ */
 export function monthLabelFromName(name: string): string | null {
   const m = /^\s*(\S+)\s+(25\d{2})(?!\d)/.exec(name);
   if (!m) return null;

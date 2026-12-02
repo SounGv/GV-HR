@@ -82,14 +82,23 @@ function RaterTaskForm({ task }: { task: TaskDetail }) {
 }
 
 /** HR fills in a rater's job for them (e.g. someone who cannot sign in). The audit log records who did it. */
-export function HrFillPage({ roundId, assignmentId }: { roundId: string; assignmentId: string }) {
+/** `fromReport`: opened from a name in รายงานประเมิน, so "back" returns there instead of to the round. */
+export function HrFillPage({ roundId, assignmentId, fromReport = false }: { roundId: string; assignmentId: string; fromReport?: boolean }) {
   const { data, isLoading, isError, refetch } = useHrAssignment(roundId, assignmentId);
   if (isError) return <ErrorState onRetry={() => refetch()} />;
   if (isLoading || !data) return <TableLoadingState rows={4} />;
-  return <HrFillForm key={data.data.id} roundId={roundId} task={data.data} />;
+  return <HrFillForm key={data.data.id} roundId={roundId} task={data.data} fromReport={fromReport} />;
 }
 
-function HrFillForm({ roundId, task }: { roundId: string; task: HrAssignmentDetail }) {
+function HrFillForm({ roundId, task, fromReport }: { roundId: string; task: HrAssignmentDetail; fromReport: boolean }) {
   const save = useSaveHrAssignment(roundId, task.id);
-  return <TaskForm task={task} save={save} backHref={`/appraisal/rounds/${roundId}`} backLabel="รอบประเมิน" onBehalfOf={task.raterName} />;
+  return (
+    <TaskForm
+      task={task}
+      save={save}
+      backHref={fromReport ? "/appraisal/report" : `/appraisal/rounds/${roundId}`}
+      backLabel={fromReport ? "รายงานประเมิน" : "รอบประเมิน"}
+      onBehalfOf={task.raterName}
+    />
+  );
 }
