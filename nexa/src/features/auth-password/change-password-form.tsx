@@ -100,14 +100,14 @@ export function ChangePasswordForm() {
           <p className="mt-1 text-[13.5px] leading-relaxed text-foreground">ตั้งรหัสใหม่ที่เดาได้ยาก และไม่ใช้ซ้ำกับเว็บอื่น</p>
         </div>
         <p className="gv-glass mt-auto flex items-start gap-2 px-3.5 py-3 text-[12.5px] leading-relaxed text-foreground">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#90caf9]" aria-hidden="true" />
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
           หลังเปลี่ยนแล้ว อุปกรณ์อื่นที่เคยเข้าสู่ระบบไว้จะถูกออกจากระบบทั้งหมด ยกเว้นเครื่องนี้
         </p>
       </div>
 
       <div className="p-5 sm:p-6">
         {done && (
-          <p className="mb-4 flex items-center gap-2 rounded-lg border border-[#bbf7d0] bg-[#f0fdf4] px-3.5 py-2.5 text-sm font-semibold text-[#15803d]" role="status">
+          <p className="mb-4 flex items-center gap-2 rounded-lg border border-success/30 bg-success-muted px-3.5 py-2.5 text-sm font-semibold text-success" role="status">
             <Check className="size-4 shrink-0" aria-hidden="true" />
             เปลี่ยนรหัสผ่านแล้ว ใช้รหัสใหม่ครั้งถัดไปที่เข้าสู่ระบบ
           </p>
@@ -152,7 +152,7 @@ export function ChangePasswordForm() {
                       {RULES.map((r) => {
                         const ok = r.test(newPw);
                         return (
-                          <li key={r.label} className={cn("flex items-center gap-1.5 text-[12.5px]", ok ? "font-medium text-[#15803d]" : "text-muted-foreground")}>
+                          <li key={r.label} className={cn("flex items-center gap-1.5 text-[12.5px]", ok ? "font-medium text-success" : "text-muted-foreground")}>
                             {ok ? <Check className="size-3.5 shrink-0" aria-hidden="true" /> : <Circle className="size-3 shrink-0" aria-hidden="true" />}
                             {r.label}
                             <span className="sr-only">{ok ? "ผ่าน" : "ยังไม่ผ่าน"}</span>
@@ -175,7 +175,7 @@ export function ChangePasswordForm() {
                     <PasswordInput autoComplete="new-password" placeholder="พิมพ์รหัสผ่านใหม่อีกครั้ง" {...field} />
                   </FormControl>
                   {matches && (
-                    <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-[#15803d]">
+                    <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-success">
                       <Check className="size-3.5" aria-hidden="true" /> ตรงกัน
                     </p>
                   )}

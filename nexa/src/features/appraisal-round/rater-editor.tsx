@@ -174,7 +174,7 @@ export function RaterPairsPanel({ round }: { round: RoundDetail }) {
                       type="button"
                       aria-pressed={raterOpen?.id === g.id}
                       onClick={() => setRaterSel(g.id)}
-                      className={cn("border-border flex min-h-11 w-full items-center justify-between gap-2 border-b px-3 py-2 text-left text-sm hover:bg-[#f6f9fe]", raterOpen?.id === g.id && "bg-accent font-bold")}
+                      className={cn("border-border flex min-h-11 w-full items-center justify-between gap-2 border-b px-3 py-2 text-left text-sm hover:bg-accent/50", raterOpen?.id === g.id && "bg-accent font-bold")}
                     >
                       <span className="min-w-0 break-words">{g.name}</span>
                       <span className="text-muted-foreground tabular-nums">{g.lines.length}</span>

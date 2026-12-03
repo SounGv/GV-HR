@@ -445,7 +445,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
             type="button"
             onClick={newChat}
             disabled={chat.isPending || turns.length === 0}
-            className="ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors hover:border-[#b9c2c9] disabled:opacity-50"
+            className="ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors hover:border-muted-foreground/40 disabled:opacity-50"
           >
             <Plus className="size-3.5" aria-hidden="true" /> แชทใหม่
           </button>
@@ -569,7 +569,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
       </section>
 
       {/* Right: the selected answer, laid out wide */}
-      <section aria-label="ผลลัพธ์" className="min-w-0 overflow-y-auto bg-[#eef3f3] px-6 py-5 dark:bg-none">
+      <section aria-label="ผลลัพธ์" className="min-w-0 overflow-y-auto bg-background px-6 py-5">
         <div className="mb-3 flex justify-end">
           <PanelWidthSwitch value={panelWidth} onChange={(w) => { setChatWidth(null); setPanelWidth(w); }} />
         </div>
@@ -586,7 +586,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
               <button
                 type="button"
                 onClick={copyAnswer}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cfd6dc] bg-card px-3 text-[13px] font-medium transition-colors hover:border-[#b9c2c9] dark:border-border"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cfd6dc] bg-card px-3 text-[13px] font-medium transition-colors hover:border-muted-foreground/40 dark:border-border"
               >
                 {copied ? <Check className="size-4 text-success" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
                 {copied ? "คัดลอกแล้ว" : "คัดลอก"}
@@ -595,7 +595,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
                 type="button"
                 onClick={downloadExcel}
                 disabled={exporting}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cfd6dc] bg-card px-3 text-[13px] font-medium transition-colors hover:border-[#b9c2c9] disabled:opacity-60 dark:border-border"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cfd6dc] bg-card px-3 text-[13px] font-medium transition-colors hover:border-muted-foreground/40 disabled:opacity-60 dark:border-border"
               >
                 {exporting ? <Loader2 className="size-4 animate-spin motion-reduce:animate-[spin_2.5s_linear_infinite]" aria-hidden="true" /> : <FileSpreadsheet className="size-4 text-[#15803d]" aria-hidden="true" />}
                 {exporting ? "กำลังสร้างไฟล์…" : "ดาวน์โหลด Excel"}
@@ -676,7 +676,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
                     key={p.q}
                     type="button"
                     onClick={() => submit(p.q)}
-                    className="gv-lift flex items-start gap-3 rounded-lg border border-border bg-card px-3.5 py-3 text-left  hover:border-[#b9c2c9]"
+                    className="gv-lift flex items-start gap-3 rounded-lg border border-border bg-card px-3.5 py-3 text-left  hover:border-muted-foreground/40"
                   >
                     <span className={cn("flex size-[30px] shrink-0 items-center justify-center rounded-lg border", p.tone)}>
                       <Icon className="size-4" aria-hidden="true" />

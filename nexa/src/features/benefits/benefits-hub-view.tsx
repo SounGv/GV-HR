@@ -108,7 +108,7 @@ export function BenefitsHubView() {
         </Link>
         {canApprove && (
           <Link href="/benefits/report" className="flex flex-1 items-center gap-3 rounded-lg p-1 hover:bg-muted">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-[#EC4899]/15 text-[#EC4899]">
+            <span className="flex size-9 items-center justify-center rounded-lg bg-icon-chip-bg text-icon-chip-fg">
               <BarChart3 className="size-[18px]" strokeWidth={2.5} />
             </span>
             <span className="flex-1 text-base font-semibold text-foreground">รายงานสวัสดิการ (HR/Admin)</span>

@@ -84,7 +84,7 @@ export function ApprovalsDesk() {
                   "h-8 rounded-sm border px-3 text-[12.5px] font-medium transition-colors",
                   filter === c.key
                     ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-foreground hover:border-[#b9c2c9]",
+                    : "border-border bg-card text-foreground hover:border-muted-foreground/40",
                 )}
               >
                 {c.label} <span className="tabular-nums">{c.n}</span>

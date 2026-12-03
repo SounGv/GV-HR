@@ -159,7 +159,7 @@ function ReportHub({ hasCompare, active, onSection }: { hasCompare: boolean; act
       links: hasCompare ? [{ key: "compare", label: "รายงานเปรียบเทียบกับรอบก่อน (รายแผนก / รายพนักงาน)" }] : [],
     },
   ];
-  const row = "flex min-h-11 w-full items-center px-3 py-2 text-left text-sm hover:bg-[#f6f9fe] hover:text-primary";
+  const row = "flex min-h-11 w-full items-center px-3 py-2 text-left text-sm hover:bg-accent/50 hover:text-primary";
   return (
     <section aria-label="รายงานประเมินพนักงาน" className="space-y-3 print:hidden">
       <div className="grid gap-4 md:grid-cols-3">

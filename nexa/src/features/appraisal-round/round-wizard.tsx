@@ -63,7 +63,7 @@ function HubBox({ children }: { children: React.ReactNode }) {
   return <div className="divide-y divide-border rounded-sm border border-border">{children}</div>;
 }
 
-const HUB_ROW = "flex min-h-11 w-full items-center px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-[#f6f9fe] hover:text-primary disabled:opacity-50";
+const HUB_ROW = "flex min-h-11 w-full items-center px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent/50 hover:text-primary disabled:opacity-50";
 
 function HubLink({ href, next, children }: { href: string; next?: boolean; children: React.ReactNode }) {
   return next ? (

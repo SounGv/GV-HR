@@ -561,7 +561,7 @@ function FavpoHub() {
           <h2 className="mb-2 text-base font-medium">{g.title}</h2>
           <div className="divide-y divide-border rounded-sm border border-border">
             {g.links.map((l) => (
-              <Link key={l.href} href={l.href} className="flex min-h-11 items-center px-3 py-2 text-sm text-foreground transition-colors hover:bg-[#f6f9fe] hover:text-primary">
+              <Link key={l.href} href={l.href} className="flex min-h-11 items-center px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent/50 hover:text-primary">
                 {l.label}
               </Link>
             ))}

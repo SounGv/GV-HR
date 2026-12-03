@@ -33,7 +33,7 @@ export function PersonAvatar({
     ) : (
       <span
         aria-hidden="true"
-        className="flex size-full items-center justify-center rounded-full bg-[#bbdefb] font-semibold text-[#1565c0]"
+        className="flex size-full items-center justify-center rounded-full bg-accent font-semibold text-accent-foreground"
       >
         {avatarInitials(name)}
       </span>

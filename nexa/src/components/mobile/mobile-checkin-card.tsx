@@ -107,7 +107,7 @@ function MobileCheckinCardForEmployee() {
       <section className="gv-lg-card relative overflow-hidden p-5 text-foreground">
         <div className="relative flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="size-1.5 rounded-full bg-[#1976d2]" />
+            <span className="size-1.5 rounded-full bg-primary" />
             สถานะวันนี้
           </span>
           {!hasOut && !isWfh && (
@@ -164,7 +164,7 @@ function MobileCheckinCardForEmployee() {
             <button
               type="button"
               onClick={() => setFlowMode(hasIn ? "out" : "in")}
-              className="flex h-13 w-full items-center justify-center gap-2 rounded bg-primary text-base font-semibold text-primary-foreground hover:bg-[#1565c0] active:scale-[0.99]"
+              className="flex h-13 w-full items-center justify-center gap-2 rounded bg-primary text-base font-semibold text-primary-foreground hover:bg-[#1565c0] active:scale-[0.99] dark:hover:bg-primary/85"
             >
               <Camera className="size-5" /> {hasIn ? "ลงเวลาออกงาน" : "ลงเวลาเข้างาน"}
             </button>
