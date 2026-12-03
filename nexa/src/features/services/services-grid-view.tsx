@@ -59,7 +59,7 @@ export function ServicesGridView() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm leading-snug text-foreground transition-colors hover:bg-accent hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]"
+                      className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm leading-snug text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]"
                     >
                       <span className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-primary/10 text-primary">
                         {navIconArt(item.href) ? <NavIcon href={item.href} className="size-5" /> : <item.icon className="size-4" />}

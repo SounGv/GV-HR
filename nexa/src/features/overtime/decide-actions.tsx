@@ -6,6 +6,7 @@ import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { focusOutline } from "@/components/ui/selectable-card";
 import { ApiError } from "@/lib/api/client";
 import { arrowSelect } from "@/lib/arrow-select";
 import { cn } from "@/lib/utils";
@@ -70,6 +71,7 @@ export function OvertimeDecideActions({
             onClick={() => setDayType(value)}
             className={cn(
               "min-h-11 rounded-md px-2.5 text-xs font-semibold transition md:min-h-8",
+              focusOutline,
               dayType === value ? "bg-card text-primary " : "text-muted-foreground",
             )}
           >

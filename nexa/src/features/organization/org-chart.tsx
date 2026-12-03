@@ -369,7 +369,7 @@ function DivisionCard({
           <span className="truncate">
             {division.isOther ? `ฝ่ายเล็กไม่มีแผนกย่อย (≤${OTHER_MAX_PEOPLE} คน)` : division.code}
           </span>
-          <span className="dark:bg-accent dark:text-primary shrink-0 rounded-sm bg-[#e3f2fd] px-2.5 text-xs font-bold text-primary tabular-nums">
+          <span className="bg-accent text-accent-foreground shrink-0 rounded-sm px-2.5 text-xs font-bold tabular-nums">
             {division.headcount} คน
           </span>
         </div>
@@ -718,7 +718,7 @@ function PersonCard({ node, tag, top }: { node: PersonNode; tag: string; top?: b
     </span>
   );
   const tagEl = (
-    <span className="dark:bg-accent dark:text-primary shrink-0 rounded-sm bg-[#e3f2fd] px-2 text-xs font-bold whitespace-nowrap text-primary tabular-nums">
+    <span className="bg-accent text-accent-foreground shrink-0 rounded-sm px-2 text-xs font-bold whitespace-nowrap tabular-nums">
       {tag}
     </span>
   );
@@ -777,7 +777,7 @@ function TeamBox({ team, index }: { team: TeamColumn; index: number }) {
     >
       <div className="border-border bg-muted/50 flex items-center justify-between gap-2 border-b px-3.5 py-2 text-[13.5px] font-bold">
         <span className="min-w-0 truncate">{team.name}</span>
-        <span className="dark:bg-accent dark:text-primary shrink-0 rounded-sm bg-[#e3f2fd] px-2.5 text-xs font-bold text-primary tabular-nums">
+        <span className="bg-accent text-accent-foreground shrink-0 rounded-sm px-2.5 text-xs font-bold tabular-nums">
           {team.count}
         </span>
       </div>

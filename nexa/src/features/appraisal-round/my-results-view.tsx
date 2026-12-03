@@ -4,7 +4,7 @@ import { CircleCheck, Lock, ListChecks } from "lucide-react";
 import { useAuth } from "@/features/auth/auth-context";
 import { toast } from "sonner";
 
-import { EmptyState, ErrorState, NoEmployeeState, TableLoadingState } from "@/components/shared/states";
+import { CardsLoadingState, EmptyState, ErrorState, NoEmployeeState } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ApiError } from "@/lib/api/client";
@@ -32,7 +32,7 @@ export function MyResultsView() {
 
   if (!hasEmployee) return <NoEmployeeState />;
   if (isError) return <ErrorState error={error} onRetry={() => refetch()} />;
-  if (isLoading) return <TableLoadingState rows={3} />;
+  if (isLoading) return <CardsLoadingState cards={2} />;
   if (results.length === 0) {
     return <EmptyState icon={ListChecks} title="ยังไม่มีผลประเมินที่ประกาศ" description="เมื่อ HR ประกาศผลและเปิดให้ดู ผลของคุณจะแสดงที่นี่" />;
   }

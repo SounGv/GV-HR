@@ -65,9 +65,10 @@ const CARD = "relative flex min-w-0 flex-col overflow-hidden rounded-lg border b
 
 /** Full-width 44px button used at the foot of every card. */
 const BTN =
-  "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border px-4 text-[14px] leading-[1.5] font-semibold transition-colors";
+  "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border px-4 text-[14px] leading-[1.5] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const BTN_PRIMARY = "border-primary bg-primary text-primary-foreground hover:brightness-110";
-const BTN_OUTLINE = "border-primary bg-card text-[#0d47a1] hover:bg-accent dark:text-primary";
+// Dark blue text holds 4.5:1 on the card and on the pale-blue hover in both themes (a token, not a raw hex).
+const BTN_OUTLINE = "border-primary bg-card text-accent-foreground hover:bg-accent";
 
 /** The 40px solid square that holds the card's icon. */
 function Tile({ icon: Icon, tone }: { icon: IconType; tone: FollowTone }) {

@@ -176,7 +176,7 @@ function ReportHub({ hasCompare, active, onSection }: { hasCompare: boolean; act
                       {l.label}
                     </Link>
                   ) : (
-                    <button key={l.label} type="button" aria-pressed={active === l.key} onClick={() => onSection(active === l.key ? null : l.key!)} className={cn(row, active === l.key && "bg-accent font-medium text-primary")}>
+                    <button key={l.label} type="button" aria-pressed={active === l.key} onClick={() => onSection(active === l.key ? null : l.key!)} className={cn(row, active === l.key && "bg-accent text-accent-foreground font-medium")}>
                       {l.label}
                     </button>
                   ),

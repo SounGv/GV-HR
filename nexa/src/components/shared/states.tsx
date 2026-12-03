@@ -133,6 +133,17 @@ export function ErrorState({
   );
 }
 
+/** Loading skeleton for a stack of tall cards (results, summaries), so the page does not jump from thin rows to big cards. */
+export function CardsLoadingState({ cards = 2, className = "h-56" }: { cards?: number; className?: string }) {
+  return (
+    <div className="space-y-4" role="status" aria-label="กำลังโหลด">
+      {Array.from({ length: cards }).map((_, i) => (
+        <Skeleton key={i} className={cn("w-full rounded-lg", className)} />
+      ))}
+    </div>
+  );
+}
+
 /** Loading skeleton for table-like content. */
 export function TableLoadingState({ rows = 6 }: { rows?: number }) {
   return (

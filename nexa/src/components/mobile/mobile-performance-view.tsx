@@ -5,7 +5,7 @@ import { Check, ClipboardCheck, ChevronRight, Clock, ListChecks } from "lucide-r
 
 import { MobileScreen } from "./mobile-screen";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/states";
+import { CardsLoadingState, EmptyState, ErrorState } from "@/components/shared/states";
 import { useQuery } from "@tanstack/react-query";
 import { useReviews } from "@/features/performance/hooks";
 import { ReviewCard } from "@/features/performance/review-card";
@@ -183,7 +183,7 @@ function MyReviews() {
   const reviews = data?.data ?? [];
 
   if (isError) return <ErrorState onRetry={() => refetch()} />;
-  if (isLoading) return <TableLoadingState rows={2} />;
+  if (isLoading) return <CardsLoadingState cards={2} className="h-40" />;
   if (reviews.length === 0) {
     return <EmptyState icon={ClipboardCheck} title="ยังไม่มีผลประเมิน" description="ผลประเมินจากหัวหน้างานจะแสดงที่นี่" />;
   }

@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ErrorState, TableLoadingState } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
+import { focusOutline } from "@/components/ui/selectable-card";
 import { Card } from "@/components/ui/card";
 import {
   Dialog,
@@ -895,7 +896,7 @@ function Outline({
                   </b>
                 )}
                 {sw > 0 && (
-                  <span className="shrink-0 rounded-sm bg-accent px-2 text-xs font-bold text-primary tabular-nums">
+                  <span className="shrink-0 rounded-sm bg-accent px-2 text-xs font-bold text-accent-foreground tabular-nums">
                     {pct}%
                   </span>
                 )}
@@ -998,7 +999,7 @@ function Outline({
                   <button
                     type="button"
                     onClick={() => onAddTopic(s.key)}
-                    className="border-border hover:bg-accent mt-0.5 flex min-h-10 w-full items-center gap-1.5 rounded-lg border-[1.5px] border-dashed px-2.5 text-sm font-semibold text-primary hover:border-ring hover:bg-accent"
+                    className="border-border hover:text-accent-foreground mt-0.5 flex min-h-10 w-full items-center gap-1.5 rounded-lg border-[1.5px] border-dashed px-2.5 text-sm font-semibold text-primary hover:border-ring hover:bg-accent"
                   >
                     <Plus className="size-3.5" aria-hidden="true" /> เพิ่มหัวข้อ
                     {s.name ? `ใน${s.name}` : ""}
@@ -1174,6 +1175,7 @@ function TopicEditor({
                   }
                   className={cn(
                     "text-muted-foreground min-h-11 rounded-lg px-3 text-sm font-semibold disabled:opacity-60 md:min-h-9",
+                    focusOutline,
                     q.answerType === t && "bg-card text-foreground ",
                   )}
                 >

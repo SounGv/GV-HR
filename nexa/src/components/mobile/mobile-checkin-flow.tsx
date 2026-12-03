@@ -598,8 +598,8 @@ function ProcessingStep({ stage, hasPhoto }: { stage: "gps" | "save"; hasPhoto: 
                 className={cn(
                   "flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold",
                   r.state === "done" && "bg-primary text-primary-foreground",
-                  r.state === "wait" && "bg-accent text-primary",
-                  r.state === "now" && "bg-accent text-primary",
+                  r.state === "wait" && "bg-accent text-accent-foreground",
+                  r.state === "now" && "bg-accent text-accent-foreground",
                 )}
               >
                 {r.state === "done" ? (

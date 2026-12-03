@@ -274,7 +274,7 @@ export function InstallPrompt() {
 
 function Perk({ icon: Icon, text }: { icon: typeof Zap; text: string }) {
   return (
-    <span className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full bg-accent px-3 text-xs font-semibold text-primary">
+    <span className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full bg-accent px-3 text-xs font-semibold text-accent-foreground">
       <Icon className="size-4" aria-hidden="true" /> {text}
     </span>
   );

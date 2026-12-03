@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AiMark } from "@/components/shared/ai-mark";
+import { focusOutline } from "@/components/ui/selectable-card";
 import { cn } from "@/lib/utils";
 import { useAiAccess, useChat, useQuick } from "./hooks";
 import { EngineBadge, FallbackBanner, QuickChips, QuickForm, useEngineMode } from "./fallback-ui";
@@ -141,6 +142,7 @@ function PanelWidthSwitch({ value, onChange }: { value: PanelWidth; onChange: (w
           onClick={() => onChange(w.id)}
           className={cn(
             "h-7 rounded-lg px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors",
+            focusOutline,
             value === w.id ? "bg-[var(--flip7-teal-dark)] text-white" : "text-muted-foreground hover:text-foreground",
           )}
         >

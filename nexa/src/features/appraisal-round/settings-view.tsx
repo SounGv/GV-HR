@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { selectableCard } from "@/components/ui/selectable-card";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
 import { arrowSelect } from "@/lib/arrow-select";
@@ -42,16 +43,13 @@ function Choice<T extends string | number>({
             aria-checked={value === o.v}
             tabIndex={value === o.v || (oi === 0 && !options.some((x) => x.v === value)) ? 0 : -1}
             onClick={() => onChange(o.v)}
-            className={cn(
-              "flex min-h-12 items-start gap-2.5 rounded-lg border px-3 py-2 text-left disabled:opacity-60",
-              value === o.v ? "border-2 border-primary bg-accent" : "border-muted-foreground/30 bg-card hover:border-ring",
-            )}
+            className={cn(selectableCard({ size: "lg", tint: "soft" }), "min-h-12 gap-2.5 py-2")}
           >
             <span
               aria-hidden="true"
               className={cn(
                 "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2",
-                value === o.v ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/50",
+                value === o.v ? "border-primary bg-primary text-primary-foreground" : "border-border-interactive",
               )}
             >
               {value === o.v && <Check className="size-3" strokeWidth={3} />}
@@ -59,7 +57,7 @@ function Choice<T extends string | number>({
             <span className="min-w-0">
               <span className="block text-sm font-semibold">
                 {o.label}
-                {value === o.v && <span className="ml-1.5 text-xs font-semibold text-primary">✓ เลือกอยู่</span>}
+                {value === o.v && <span className="text-accent-foreground ml-1.5 text-xs font-semibold">✓ เลือกอยู่</span>}
               </span>
               {o.hint && <span className="block text-sm text-muted-foreground">{o.hint}</span>}
             </span>

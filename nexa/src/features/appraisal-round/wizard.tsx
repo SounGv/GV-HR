@@ -22,6 +22,7 @@ import { PersonAvatar } from "@/components/shared/person-avatar";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { ErrorState, TableLoadingState } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
+import { focusOutline } from "@/components/ui/selectable-card";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -733,7 +734,7 @@ function Timeline({ start, end, remind }: { start: string; end: string; remind: 
             <span
               className={cn(
                 "bg-card relative z-[1] block size-[15px] shrink-0 rounded-full border-[3px] sm:mx-auto",
-                p.later ? "border-dashed border-muted-foreground/50" : "border-ring",
+                p.later ? "border-border-interactive border-dashed" : "border-ring",
               )}
               aria-hidden="true"
             />
@@ -844,6 +845,7 @@ function StepPeople({
               onClick={() => toggle(ids, !on)}
               className={cn(
                 "rounded-lg border-[1.5px] p-3.5 text-left transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-px",
+                focusOutline,
                 on
                   ? "border-ring bg-accent  dark:shadow-none"
                   : some
@@ -865,7 +867,7 @@ function StepPeople({
                       ? "border-primary bg-primary text-primary-foreground"
                       : some
                         ? "border-ring text-ring"
-                        : "border-muted-foreground/50",
+                        : "border-border-interactive",
                   )}
                   aria-hidden="true"
                 >
