@@ -84,6 +84,15 @@ export function cleanAnswers(
 export const needsNote = (q: SnapQuestion, a: Answer | undefined, noteAtLowest: boolean): boolean =>
   noteAtLowest && q.answerType === "RATING" && a?.value === 1 && !a.note?.trim();
 
+/**
+ * A sheet's status after a save: submitted, started (a draft with at least one answer), or not started (a draft with none,
+ * e.g. after the rater took back the only score they had tapped).
+ */
+export function draftStatus(submit: boolean, answered: number): "SUBMITTED" | "IN_PROGRESS" | "PENDING" {
+  if (submit) return "SUBMITTED";
+  return answered > 0 ? "IN_PROGRESS" : "PENDING";
+}
+
 /** What is still missing before this rater can submit (empty = ready). */
 export function unansweredRequired(
   questions: readonly SnapQuestion[],

@@ -12,7 +12,7 @@ import { isLineConfigured } from "@/lib/integrations/line";
 import { createNotification } from "@/features/notification/service";
 import { loadProbationDue } from "@/features/dashboard-people/service";
 import { formsInUse, pickForm, type RoundSnapshot } from "./form-snapshot";
-import { cleanAnswers, summarizeAnswers, unansweredRequired, visibleQuestions, type Answer, type QuestionSummary, type SnapQuestion } from "./answers";
+import { cleanAnswers, draftStatus, summarizeAnswers, unansweredRequired, visibleQuestions, type Answer, type QuestionSummary, type SnapQuestion } from "./answers";
 import {
   applyRaterOverrides,
   autoRaterTypes,
@@ -982,6 +982,7 @@ export async function listMyAssignments(companyId: string, session: AccessClaims
       id: true,
       raterType: true,
       status: true,
+      answers: true,
       participantId: true,
       participant: {
         select: {
@@ -1007,6 +1008,8 @@ export async function listMyAssignments(companyId: string, session: AccessClaims
     id: r.id,
     raterType: r.raterType,
     status: r.status,
+    // Shown beside "กำลังทำ" so a sheet with one stray answer is easy to recognise.
+    answered: Array.isArray(r.answers) ? r.answers.length : 0,
     personName: fullName(r.participant.employee),
     personCode: r.participant.employee.employeeCode,
     roundId: r.participant.round.id,
@@ -1086,13 +1089,15 @@ export async function saveMyAnswers(
     const missing = unansweredRequired(snap.questions, a.raterType, answers, { noteAtLowest: snap.noteAtLowest });
     if (missing.length) throw BadRequest(`ยังตอบไม่ครบ: ${missing.join(", ")}`);
   }
+  const status = draftStatus(input.submit, answers.length);
   // Guarded at write time too: a draft save that was already in flight must never undo a sheet that was just submitted.
   const saved = await prisma.appraisalAssignment.updateMany({
     where: { id, status: { not: "SUBMITTED" } },
     data: {
       answers: answers as unknown as Prisma.InputJsonValue,
-      status: input.submit ? "SUBMITTED" : "IN_PROGRESS",
-      startedAt: a.status === "PENDING" ? new Date() : undefined,
+      status,
+      // A draft emptied again (the rater took back a stray tap) is "not started" again, with no start time.
+      startedAt: status === "PENDING" ? null : a.status === "PENDING" ? new Date() : undefined,
       submittedAt: input.submit ? new Date() : null,
     },
   });
@@ -1100,7 +1105,7 @@ export async function saveMyAnswers(
   if (input.submit) {
     await writeAudit({ companyId, actorUserId: session.sub, action: "appraisal_assignment.submit", entity: "AppraisalAssignment", entityId: id, ...meta });
   }
-  return { id, status: input.submit ? "SUBMITTED" : "IN_PROGRESS", answered: answers.length };
+  return { id, status, answered: answers.length };
 }
 
 /* ───────────────────────────── Reminders and daily job ───────────────────────────── */

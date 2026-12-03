@@ -147,6 +147,8 @@ export interface TaskItem {
   id: string;
   raterType: RaterType;
   status: AssignmentStatus;
+  /** Questions answered so far (a draft's answers; all of them once submitted). */
+  answered: number;
   personName: string;
   personCode: string;
   roundId: string;

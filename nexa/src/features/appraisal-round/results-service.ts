@@ -7,7 +7,7 @@ import { BadRequest, NotFound, NoEmployee } from "@/lib/api/errors";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { participantScope, viewableEmployeeIds } from "./viewer-scope";
 import { createNotification } from "@/features/notification/service";
-import { cleanAnswers, summarizeAnswers, unansweredRequired, visibleQuestions, type Answer, type SnapQuestion } from "./answers";
+import { cleanAnswers, draftStatus, summarizeAnswers, unansweredRequired, visibleQuestions, type Answer, type SnapQuestion } from "./answers";
 import { pickForm, type RoundSnapshot } from "./form-snapshot";
 import { ANON_MIN, NAMED_TYPES } from "./imported-comments";
 import { bandsProblem, computeResult, type Band, type CalcMode, type PersonResult } from "./scoring";
@@ -454,12 +454,13 @@ export async function saveAssignmentAsHr(
     const missing = unansweredRequired(form.questions as SnapQuestion[], a.raterType, answers, { noteAtLowest: !!form.noteAtLowest });
     if (missing.length) throw BadRequest(`ยังตอบไม่ครบ: ${missing.join(", ")}`);
   }
+  const status = draftStatus(input.submit, answers.length);
   const saved = await prisma.appraisalAssignment.updateMany({
     where: { id: assignmentId, status: { not: "SUBMITTED" } },
     data: {
       answers: answers as unknown as Prisma.InputJsonValue,
-      status: input.submit ? "SUBMITTED" : "IN_PROGRESS",
-      startedAt: a.status === "PENDING" ? new Date() : undefined,
+      status,
+      startedAt: status === "PENDING" ? null : a.status === "PENDING" ? new Date() : undefined,
       submittedAt: input.submit ? new Date() : null,
       submittedByUserId: input.submit ? session.sub : null,
     },
@@ -473,5 +474,5 @@ export async function saveAssignmentAsHr(
     entityId: assignmentId,
     ...meta,
   });
-  return { id: assignmentId, status: input.submit ? "SUBMITTED" : "IN_PROGRESS", answered: answers.length };
+  return { id: assignmentId, status, answered: answers.length };
 }

@@ -48,7 +48,16 @@ export function TaskListView() {
           {t.endIso ? ` · ปิด ${fmtDay(t.endIso)}` : ""}
         </span>
       </span>
-      <StatusChip tone={t.roundStatus === "CLOSED" && t.status !== "SUBMITTED" ? "neutral" : TONE[t.status]} label={t.roundStatus === "CLOSED" && t.status !== "SUBMITTED" ? "ปิดรอบแล้ว" : ASSIGNMENT_STATUS_LABEL[t.status]} />
+      <StatusChip
+        tone={t.roundStatus === "CLOSED" && t.status !== "SUBMITTED" ? "neutral" : TONE[t.status]}
+        label={
+          t.roundStatus === "CLOSED" && t.status !== "SUBMITTED"
+            ? "ปิดรอบแล้ว"
+            : t.status === "IN_PROGRESS" && t.answered > 0
+              ? `${ASSIGNMENT_STATUS_LABEL.IN_PROGRESS} · ตอบแล้ว ${t.answered} ข้อ`
+              : ASSIGNMENT_STATUS_LABEL[t.status]
+        }
+      />
     </Link>
   );
 

@@ -154,6 +154,15 @@ export function TaskForm({
     dirty.current = true;
     setValues((c) => ({ ...c, [qid]: v }));
   }
+  /** Takes a score back (tapping the chosen one again); with nothing left the sheet is "not started" again after the save. */
+  function clearValue(qid: string) {
+    dirty.current = true;
+    setValues((c) => {
+      const next = { ...c };
+      delete next[qid];
+      return next;
+    });
+  }
   function setNote(qid: string, t: string) {
     dirty.current = true;
     setNotes((c) => ({ ...c, [qid]: t }));
@@ -388,6 +397,7 @@ export function TaskForm({
           noteRequired={task.noteAtLowest && q.answerType === "RATING" && values[q.id] === 1}
           disabled={locked}
           onValue={(v) => setValue(q.id, v)}
+          onClear={() => clearValue(q.id)}
           onNote={(t) => setNote(q.id, t)}
         />
       )}
@@ -574,6 +584,45 @@ export function TaskForm({
   );
 }
 
+/** How far a finger may move during a tap before it counts as scrolling (px). */
+const TAP_SLOP = 10;
+/** Taps this soon after a question appears are ignored (ms): a second tap meant for the previous screen. */
+const SETTLE_MS = 500;
+
+/**
+ * Tells a deliberate tap on an answer from a finger that was scrolling or reading. On a phone a scroll that starts on a big
+ * score card and barely moves still counts as a tap, which picked "5" for raters who only meant to read (owner's report,
+ * 3 Dec 2026). Keyboard presses (`detail === 0`) always count.
+ */
+function useTapGuard() {
+  const shownAt = useRef(0);
+  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  useEffect(() => {
+    shownAt.current = performance.now();
+  }, []);
+  return {
+    handlers: {
+      onPointerDown: (e: React.PointerEvent) => {
+        press.current = { x: e.clientX, y: e.clientY, moved: false };
+      },
+      onPointerMove: (e: React.PointerEvent) => {
+        const p = press.current;
+        if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TAP_SLOP) p.moved = true;
+      },
+      onPointerCancel: () => {
+        if (press.current) press.current.moved = true;
+      },
+    },
+    accept(e: React.MouseEvent): boolean {
+      const p = press.current;
+      press.current = null;
+      if (e.detail === 0) return true;
+      if (performance.now() - shownAt.current < SETTLE_MS) return false;
+      return !p?.moved;
+    },
+  };
+}
+
 /** One question: the full-width score rows (number, name and what it looks like together), or the choice / text input. */
 export function QuestionStep({
   q,
@@ -586,6 +635,7 @@ export function QuestionStep({
   noteRequired,
   disabled,
   onValue,
+  onClear,
   onNote,
 }: {
   q: SnapQuestion;
@@ -598,9 +648,12 @@ export function QuestionStep({
   noteRequired: boolean;
   disabled: boolean;
   onValue: (v: AnswerValue) => void;
+  /** Tapping the chosen score again takes it back; without this the choice can only be changed. */
+  onClear?: () => void;
   onNote: (t: string) => void;
 }) {
   const own = new Map((q.levelDescriptions ?? []).map((l) => [l.score, l.text]));
+  const tap = useTapGuard();
   const noteMissing = noteRequired && !note.trim();
   const [helpOpen, setHelpOpen] = useState(false);
   const picked = q.answerType === "RATING" && value !== undefined;
@@ -669,7 +722,13 @@ export function QuestionStep({
                 aria-checked={on}
                 tabIndex={on || (value === undefined && ri === 0) ? 0 : -1}
                 disabled={disabled}
-                onClick={() => onValue(r.score)}
+                {...tap.handlers}
+                onClick={(e) => {
+                  if (!tap.accept(e)) return;
+                  // Only a real tap takes a score back; keys (arrows, Space) keep choosing, as a radio group does.
+                  if (on && onClear && e.detail > 0) onClear();
+                  else onValue(r.score);
+                }}
                 className={cn(
                   selectableCard({ size: "lg", tone: low ? "danger" : "default" }),
                   picked && !on && "opacity-85",
@@ -702,6 +761,10 @@ export function QuestionStep({
                     >
                       {desc}
                     </span>
+                  )}
+                  {/* On the chosen card itself, where the finger is: the tap counted, and the same tap takes it back. */}
+                  {on && onClear && !disabled && (
+                    <span className="text-foreground mt-1 block text-[13px] font-medium">แตะอีกครั้งเพื่อยกเลิก</span>
                   )}
                 </span>
                 <span
@@ -779,8 +842,11 @@ export function QuestionStep({
                 aria-checked={picked}
                 tabIndex={q.answerType === "CHOICE" && !picked && (value !== undefined || oi > 0) ? -1 : 0}
                 disabled={disabled}
-                onClick={() =>
-                  q.answerType === "CHOICE"
+                {...tap.handlers}
+                onClick={(e) =>
+                  !tap.accept(e)
+                    ? undefined
+                    : q.answerType === "CHOICE"
                     ? onValue(o.value)
                     : onValue(
                         picked
