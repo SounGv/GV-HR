@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- test doubles stand in for Next */
-// Creates, through the app's own services, the two November 2569 rounds as Favpo has them set up (1-4 Dec 2026), as DRAFTS:
+// Creates, through the app's own services, the two November 2569 rounds as Favpo has them set up (2-4 Dec 2026), as DRAFTS:
 //   "หัวหน้าประเมินลูกน้อง" (Favpo round 2327) and "ลูกน้องประเมินหัวหน้า" (Favpo round 2328), the published form
 //   "แบบประเมิน 2026 New (สเกล 1-3)", the people rated and Favpo's "who rates whom" list as the round's rater pairs
 //   (on top of the org-chart matching, so the round holds exactly Favpo's list). Nothing is opened, nobody is notified,
@@ -21,7 +21,7 @@ const MODE = process.argv[3] === "apply" ? "apply" : "dry";
 class Rollback extends Error {}
 
 const FORM_NAME = "แบบประเมิน 2026 New (สเกล 1-3)";
-const START = "2026-12-01";
+const START = "2026-12-02";
 const END = "2026-12-04";
 const ROUNDS = {
   down: { name: "พฤศจิกายน 2569 หัวหน้าประเมินลูกน้อง", raterType: "MANAGER" as RaterType },
