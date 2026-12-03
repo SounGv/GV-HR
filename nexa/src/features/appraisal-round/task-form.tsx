@@ -16,8 +16,11 @@ import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { PersonAvatar } from "@/components/shared/person-avatar";
+import { StepProgress } from "@/components/shared/step-progress";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { focusOutline, selectableCard } from "@/components/ui/selectable-card";
 import { Textarea } from "@/components/ui/textarea";
 import { rubricFor } from "@/features/appraisal-form/rating-labels";
 import { ApiError } from "@/lib/api/client";
@@ -146,7 +149,6 @@ export function TaskForm({
   const missing = unansweredRequired(questions, task.raterType, list as never, {
     noteAtLowest: task.noteAtLowest,
   });
-  const answeredCount = questions.filter((q) => isAnswered(values[q.id])).length;
 
   function setValue(qid: string, v: AnswerValue) {
     dirty.current = true;
@@ -210,7 +212,8 @@ export function TaskForm({
   function go(next: "start" | "q" | "review", index = cur) {
     setView(next);
     setCur(index);
-    topRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    topRef.current?.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
   }
 
   async function onSubmit() {
@@ -241,7 +244,7 @@ export function TaskForm({
             <h1 className="text-base leading-snug font-bold text-balance break-words">
               ประเมิน {task.personName}
             </h1>
-            <p className="text-muted-foreground text-xs break-words">
+            <p className="text-muted-foreground type-meta break-words">
               {task.roundName} · ในฐานะ{RATER_LABEL[task.raterType]}
               {task.endIso ? ` · ปิด ${fmtDay(task.endIso)}` : ""}
             </p>
@@ -250,7 +253,10 @@ export function TaskForm({
             <button
               type="button"
               onClick={saveNow}
-              className="relative flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-destructive-muted px-2.5 text-xs font-bold text-destructive before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
+              className={cn(
+                "relative flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-destructive-muted px-2.5 text-xs font-bold text-destructive before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']",
+                focusOutline,
+              )}
             >
               <span className="size-1.5 rounded-full bg-destructive" aria-hidden="true" />
               ยังไม่บันทึก · ลองใหม่
@@ -277,26 +283,13 @@ export function TaskForm({
             )
           )}
         </div>
-        <div
-          className="mt-3 flex gap-1"
-          aria-label={`ตอบแล้ว ${answeredCount} จาก ${questions.length} ข้อ`}
-          role="img"
-        >
-          {questions.map((x, i) => (
-            <span
-              key={x.id}
-              className="h-[6px] flex-1 rounded-full transition-colors"
-              style={{
-                background:
-                  view === "q" && i === cur
-                    ? "var(--ring)"
-                    : isAnswered(values[x.id])
-                      ? "var(--primary)"
-                      : "color-mix(in srgb, var(--primary) 16%, transparent)",
-              }}
-            />
-          ))}
-        </div>
+        <StepProgress
+          className="mt-3"
+          done={questions.map((x) => isAnswered(values[x.id]))}
+          current={view === "q" ? cur : null}
+          label="ตอบแล้ว"
+          unit="ข้อ"
+        />
       </section>
 
       {onBehalfOf && !locked && (
@@ -329,12 +322,8 @@ export function TaskForm({
                 <p className="text-muted-foreground text-sm">{task.personRole}</p>
               )}
               <p className="mt-1.5 flex flex-wrap gap-1.5">
-                <span className="rounded-sm bg-accent px-2.5 text-xs font-bold text-primary">
-                  {questions.length} หัวข้อ
-                </span>
-                <span className="rounded-sm bg-accent px-2.5 text-xs font-bold text-primary">
-                  ราว {Math.max(2, Math.ceil(questions.length * 0.6))} นาที
-                </span>
+                <Badge variant="soft">{questions.length} หัวข้อ</Badge>
+                <Badge variant="soft">ราว {Math.max(2, Math.ceil(questions.length * 0.6))} นาที</Badge>
               </p>
             </div>
           </div>
@@ -438,7 +427,12 @@ export function TaskForm({
                     type="button"
                     disabled={locked}
                     onClick={() => go("q", i)}
-                    className="hover:bg-muted/60 flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left disabled:cursor-default disabled:hover:bg-transparent"
+                    className={cn(
+                      "hover:bg-muted/60 flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left disabled:cursor-default disabled:hover:bg-transparent",
+                      // Inside a rounded list that clips overflow, so the outline sits just inside the row.
+                      focusOutline,
+                      "focus-visible:-outline-offset-2",
+                    )}
                   >
                     <span
                       className={cn(
@@ -464,7 +458,7 @@ export function TaskForm({
                       <b className="block text-sm leading-snug break-words">{x.text}</b>
                       <span
                         className={cn(
-                          "block text-xs break-words",
+                          "type-hint block break-words",
                           (done && !noNote) || (!done && !x.required)
                             ? "text-muted-foreground"
                             : "text-status-late-fg",
@@ -493,7 +487,7 @@ export function TaskForm({
             </p>
           )}
           {!locked && (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground type-hint">
               ส่งแล้วแก้ไม่ได้ · ผู้ถูกประเมินเห็นผลหลัง HR ประกาศ
             </p>
           )}
@@ -611,15 +605,20 @@ export function QuestionStep({
   const noteMissing = noteRequired && !note.trim();
   const [helpOpen, setHelpOpen] = useState(false);
   const picked = q.answerType === "RATING" && value !== undefined;
+  const titleId = `q-title-${q.id}`;
+  const noteErrId = `q-note-err-${q.id}`;
   return (
-    <div className="gv-rise space-y-3.5">
+    <div className="gv-step space-y-3.5">
       <div>
-        <span className="inline-flex rounded-sm bg-accent px-2.5 py-0.5 text-xs font-bold text-primary tabular-nums">
+        {/* A long section name wraps instead of being cut off. */}
+        <Badge variant="soft" className="h-auto px-2.5 whitespace-normal tabular-nums">
           ข้อ {index + 1} จาก {total}
           {q.section ? ` · ${q.section}` : ""}
           {!q.required && " · ไม่บังคับ"}
-        </span>
-        <h2 className="mt-2 text-xl leading-snug font-bold break-words text-balance">{q.text}</h2>
+        </Badge>
+        <h2 id={titleId} className="mt-2 text-xl leading-snug font-bold break-words text-balance">
+          {q.text}
+        </h2>
       </div>
       {q.helpText && (
         <div className="gv-frost flex items-start gap-2.5 rounded-lg px-3 py-2.5">
@@ -640,7 +639,10 @@ export function QuestionStep({
                 type="button"
                 aria-expanded={helpOpen}
                 onClick={() => setHelpOpen((o) => !o)}
-                className="text-primary relative min-h-8 text-sm font-bold before:absolute before:-inset-x-2 before:-inset-y-1.5 before:content-['']"
+                className={cn(
+                  "text-primary relative min-h-8 rounded-sm text-sm font-bold before:absolute before:-inset-x-2 before:-inset-y-1.5 before:content-['']",
+                  focusOutline,
+                )}
               >
                 {helpOpen ? "ย่อ" : "ดูทั้งหมด"}
               </button>
@@ -652,7 +654,7 @@ export function QuestionStep({
       {q.answerType === "RATING" && (
         <div
           role="radiogroup"
-          aria-label={q.text}
+          aria-labelledby={titleId}
           onKeyDown={arrowSelect}
           className={cn("grid", ratingMax > 3 ? "gap-2" : "gap-2.5")}
         >
@@ -670,12 +672,7 @@ export function QuestionStep({
                 disabled={disabled}
                 onClick={() => onValue(r.score)}
                 className={cn(
-                  "bg-card/90 relative flex w-full items-start gap-3 rounded-lg border-[1.5px] py-3 pr-3.5 pl-3 text-left transition-[border-color,box-shadow,transform,opacity] duration-200 active:scale-[0.985] disabled:opacity-60 dark:shadow-none",
-                  on
-                    ? low
-                      ? "border-destructive border-2 "
-                      : "border-primary border-2 "
-                    : "border-border hover:border-ring/50",
+                  selectableCard({ size: "lg", tone: low ? "danger" : "default" }),
                   picked && !on && "opacity-85",
                 )}
               >
@@ -716,7 +713,7 @@ export function QuestionStep({
                       ? low
                         ? "border-destructive bg-destructive text-destructive-foreground"
                         : "border-primary bg-primary text-primary-foreground"
-                      : "border-muted-foreground/50 bg-card/50",
+                      : "border-border-interactive bg-card",
                   )}
                 >
                   {on && <Check className="size-4" strokeWidth={3.4} />}
@@ -749,6 +746,8 @@ export function QuestionStep({
             rows={2}
             maxLength={NOTE_MAX}
             disabled={disabled}
+            aria-invalid={noteMissing || undefined}
+            aria-describedby={noteMissing ? noteErrId : undefined}
             value={note}
             onChange={(e) => onNote(e.target.value)}
             placeholder="เช่น สัปดาห์ที่ 2 ส่งของผิดสาขา 3 ครั้ง"
@@ -758,7 +757,7 @@ export function QuestionStep({
       )}
 
       {noteMissing && (
-        <p className="text-status-absent-fg flex items-start gap-2 text-sm font-bold">
+        <p id={noteErrId} className="text-status-absent-fg flex items-start gap-2 text-sm font-bold">
           <TriangleAlert className="mt-1 size-[18px] shrink-0" aria-hidden="true" />
           เขียนตัวอย่างสั้นๆ ก่อน จึงกดข้อถัดไปได้
         </p>
@@ -767,7 +766,7 @@ export function QuestionStep({
       {(q.answerType === "CHOICE" || q.answerType === "MULTI_CHOICE") && (
         <div
           role={q.answerType === "CHOICE" ? "radiogroup" : "group"}
-          aria-label={q.text}
+          aria-labelledby={titleId}
           onKeyDown={q.answerType === "CHOICE" ? arrowSelect : undefined}
           className="grid gap-2"
         >
@@ -792,10 +791,7 @@ export function QuestionStep({
                           : [...(Array.isArray(value) ? value : []), o.value],
                       )
                 }
-                className={cn(
-                  "bg-card flex min-h-12 w-full items-center gap-3 rounded-lg border-[1.5px] px-3.5 py-2 text-left text-sm transition-colors disabled:opacity-60",
-                  picked ? "bg-accent border-primary" : "border-border",
-                )}
+                className={selectableCard({ size: "md", tint: "soft" })}
               >
                 <span
                   aria-hidden="true"
@@ -804,7 +800,7 @@ export function QuestionStep({
                     q.answerType === "CHOICE" ? "rounded-full" : "rounded-[5px]",
                     picked
                       ? "border-primary bg-primary text-primary-foreground"
-                      : "border-[color:var(--field-border)]",
+                      : "border-border-interactive",
                   )}
                 >
                   {picked && <Check className="size-3.5" />}

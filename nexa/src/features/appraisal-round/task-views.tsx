@@ -68,11 +68,26 @@ export function TaskListView() {
   );
 }
 
+/** The answering screen's shape while it loads (header card, step label, score rows), so nothing jumps when it arrives. */
+function TaskFormSkeleton() {
+  const block = "bg-card border-border rounded-lg border motion-safe:animate-pulse";
+  return (
+    <div className="mx-auto max-w-2xl space-y-4" role="status" aria-label="กำลังโหลดแบบประเมิน">
+      <div className={`${block} h-[92px]`} />
+      <div className="bg-muted h-5 w-28 rounded-sm motion-safe:animate-pulse" />
+      <div className="bg-muted h-7 w-3/4 rounded-sm motion-safe:animate-pulse" />
+      {Array.from({ length: 5 }, (_, i) => (
+        <div key={i} className={`${block} h-[62px]`} />
+      ))}
+    </div>
+  );
+}
+
 /** Loads one job and hands it to the answering screen. */
 export function TaskPage({ id }: { id: string }) {
   const { data, isLoading, isError, refetch } = useTask(id);
   if (isError) return <ErrorState onRetry={() => refetch()} />;
-  if (isLoading || !data) return <TableLoadingState rows={4} />;
+  if (isLoading || !data) return <TaskFormSkeleton />;
   return <RaterTaskForm key={data.data.id} task={data.data} />;
 }
 
@@ -86,7 +101,7 @@ function RaterTaskForm({ task }: { task: TaskDetail }) {
 export function HrFillPage({ roundId, assignmentId, fromReport = false }: { roundId: string; assignmentId: string; fromReport?: boolean }) {
   const { data, isLoading, isError, refetch } = useHrAssignment(roundId, assignmentId);
   if (isError) return <ErrorState onRetry={() => refetch()} />;
-  if (isLoading || !data) return <TableLoadingState rows={4} />;
+  if (isLoading || !data) return <TaskFormSkeleton />;
   return <HrFillForm key={data.data.id} roundId={roundId} task={data.data} fromReport={fromReport} />;
 }
 

@@ -19,6 +19,8 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
+        /** Pale blue chip with dark blue text (7.5:1 light, 8.6:1 dark): counts and step labels. */
+        soft: "rounded-sm bg-accent font-bold text-accent-foreground",
       },
     },
     defaultVariants: {

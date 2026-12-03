@@ -104,6 +104,8 @@
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
+  /* Edge of something you press or pick (radio dot, checkbox, empty progress step): 3:1 on a card in both themes. */
+  --color-border-interactive: var(--field-border);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
@@ -148,6 +150,11 @@
   --ticker-ok: #15803d;
   /* Favpo look: small corners everywhere (4-8px). Every rounded-* step is derived from this one value in the @theme block. */
   --radius: 0.5rem;
+  /* Motion: fast for things people do over and over (pick, next question, hover), enter for a screen's first
+     appearance only. One easing for both. */
+  --dur-fast: 150ms;
+  --dur-enter: 450ms;
+  --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
 
   /* Roboto via next/font (see layout.tsx) draws Latin, device font draws Thai: the single typeface for body and
      headings. The stacks live in the @theme block above. Do not redeclare
@@ -725,7 +732,7 @@ button.gv-glass:hover {
   from { opacity: 0; transform: translateY(8px); }
 }
 .gv-rise {
-  animation: gv-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: gv-rise var(--dur-enter) cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--i, 0) * 60ms);
 }
 /* Progress ring draws itself once (set --len to the circumference). */
@@ -750,8 +757,32 @@ button.gv-glass:hover {
   border-radius: 50%;
   background: var(--primary);
 }
+/* Step change inside a screen (next question): a short fade with no movement, since it repeats on every tap. */
+@keyframes gv-step {
+  from { opacity: 0; }
+}
+.gv-step {
+  animation: gv-step var(--dur-fast) var(--ease-out-soft) both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .gv-rise, .gv-draw, .gv-grow { animation: none; }}
+  .gv-rise, .gv-draw, .gv-grow, .gv-step { animation: none; }}
+
+/* Type roles for Thai text, so a screen picks a role instead of a size. Named type-* (not text-*) so cn()'s
+   tailwind-merge does not mistake them for text colours and drop them. */
+@utility type-meta {
+  /* Metadata beside something (round name, save time): 12px is fine here. */
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+@utility type-hint {
+  /* A line someone must read on a phone (a warning, a status): 14px there, 12px from tablet width up. */
+  font-size: 0.875rem;
+  line-height: 1.6;
+  @media (width >= 48rem) {
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+}
 
 /* Confirmation moment: the check on a finished check-in/out eases in once.
    Content is visible by default; reduced motion keeps only a short fade. */
