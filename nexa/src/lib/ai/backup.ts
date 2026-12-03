@@ -12,6 +12,8 @@ type Provider = {
   endpoint: string;
   key: string;
   model: string;
+  /** How long to wait before giving up and asking the next provider. */
+  timeoutMs: number;
   /** Provider-specific request fields. */
   extra: Record<string, unknown>;
 };
@@ -25,9 +27,12 @@ function providers(): Provider[] {
       label: "Gemini (Google)",
       endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
       key: gemini,
-      // Override with GEMINI_MODEL. A stable id on the free tier with no shutdown date announced (Google's deprecations page,
-      // 3 Dec 2026); the "latest" alias was avoided because Google does not say which model it points to.
-      model: process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash",
+      // Override with GEMINI_MODEL. Flash-Lite, the stable id Google's models page recommends for new projects, with no
+      // shutdown date announced (deprecations page, 3 Dec 2026). gemini-3.8-flash was tried first: on the free tier it timed
+      // out or answered 503 "high demand", so every backup answer ended up coming from Groq.
+      model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
+      // A busy Gemini should hand over to Groq quickly rather than keep the person waiting.
+      timeoutMs: 8_000,
       // Thinking tokens count against max_tokens, so allow more room than the short answer needs.
       extra: { reasoning_effort: "low", max_tokens: 2048 },
     });
@@ -40,14 +45,14 @@ function providers(): Provider[] {
       endpoint: "https://api.groq.com/openai/v1/chat/completions",
       key: groq,
       model,
+      // Last in line, so it gets the longer wait.
+      timeoutMs: 20_000,
       // The gpt-oss models think before answering; a short question does not need much of it.
       extra: { max_tokens: 1024, ...(model.includes("gpt-oss") ? { reasoning_effort: "low" } : {}) },
     });
   }
   return list;
 }
-
-const TIMEOUT_MS = 25_000;
 
 export function isBackupConfigured(): boolean {
   return providers().length > 0;
@@ -74,7 +79,7 @@ async function ask(p: Provider, question: string): Promise<string | null> {
         temperature: 0.3,
         ...p.extra,
       }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(p.timeoutMs),
     });
     if (!res.ok) {
       console.error(`[ai/backup] ${p.label} answered`, res.status, (await res.text().catch(() => "")).slice(0, 300));
