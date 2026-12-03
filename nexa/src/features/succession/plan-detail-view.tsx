@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { BackLink } from "@/components/shared/back-link";
 import Link from "next/link";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -33,14 +32,13 @@ export function PlanDetailView({ planId }: { planId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <BackLink href="/performance">กลับ</BackLink>
-        {canManage && (
+      {canManage && (
+        <div className="flex justify-end">
           <Button variant="outline" size="sm" render={<Link href={`/performance/succession/${planId}/edit`} />}>
             <Pencil className="size-4" /> แก้ไข
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       <Card className="gap-1 p-4">
         <p className="font-medium text-foreground">{plan.position.title}</p>

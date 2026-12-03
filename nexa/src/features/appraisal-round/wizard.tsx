@@ -2,12 +2,11 @@
 
 import { PageChromePublisher } from "@/components/layout/page-chrome";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { BackLink } from "@/components/shared/back-link";
 import Link from "next/link";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
+  ChevronLeft,
   ChevronRight,
   Lock,
   Rocket,
@@ -304,7 +303,7 @@ export function Wizard({ round }: { round: RoundDetail }) {
             disabled={step === 0 || save.isPending}
             onClick={() => goTo(step - 1)}
           >
-            <ArrowLeft className="size-4" aria-hidden="true" /> ย้อนกลับ
+            <ChevronLeft className="size-4" aria-hidden="true" /> ขั้นก่อน
           </Button>
           <span className="flex-1" />
           {step === 3 && !ready && !dirty && (
@@ -378,14 +377,8 @@ function Hero({
         : "บันทึกอัตโนมัติเมื่อกดถัดไป";
   return (
     <section className="gv-hero gv-rise p-5 sm:p-6" aria-labelledby="round-wizard-title">
-      <nav aria-label="breadcrumb" className="flex items-center gap-1 text-sm text-foreground md:hidden">
-        <BackLink href="/appraisal/rounds" onHero>
-          รอบประเมิน
-        </BackLink>
-        <ChevronRight className="size-3.5" aria-hidden="true" />
-        <span>สร้างรอบ</span>
-      </nav>
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+      {/* No back link here: the phone header and the desktop bar already have the one back arrow. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1
           id="round-wizard-title"
           className="min-w-0 text-[22px] leading-snug font-bold break-words sm:text-[26px]"

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { BackLink } from "@/components/shared/back-link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 
@@ -23,9 +22,6 @@ export default async function BranchQrPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="space-y-4 print:space-y-0">
-      <BackLink href="/branches" className="print:hidden">
-        กลับไปสาขา
-      </BackLink>
       <Card className="mx-auto max-w-md print:border-none print:shadow-none">
         <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}

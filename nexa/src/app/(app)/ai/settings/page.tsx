@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft, CheckCircle2, TriangleAlert } from "lucide-react";
+import { CheckCircle2, TriangleAlert } from "lucide-react";
 import { requirePagePermission } from "@/lib/auth/page-guard";
 import { PageHeader } from "@/components/shared/page-header";
 import { AI_MODEL, isAiConfigured } from "@/lib/ai/client";
@@ -36,9 +35,6 @@ export default async function AiSettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="ตั้งค่าน้องวีบอท" description="ดูว่าตอนนี้ใครตอบ ใช้ AI ไปเท่าไรในเดือนนี้ และเหตุการณ์ล่าสุด" />
-      <Link href="/ai" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden="true" /> กลับไปหน้าน้องวีบอท
-      </Link>
 
       <section aria-labelledby="engine-now" className="space-y-3 rounded-lg border border-border bg-card p-5">
         <h2 id="engine-now" className="text-lg font-semibold leading-snug">สถานะตอนนี้</h2>

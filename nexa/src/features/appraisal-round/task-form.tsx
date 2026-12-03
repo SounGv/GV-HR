@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
+  ChevronLeft,
   Info,
   Lock,
   PencilLine,
@@ -507,13 +507,13 @@ export function TaskForm({
           )}
           {view === "q" && (
             <>
+              {/* Worded, with a chevron: the header arrow leaves the form, this one only steps back a question. */}
               <Button
                 variant="outline"
-                className="h-12 px-4"
-                aria-label="ข้อก่อนหน้า"
+                className="h-12 gap-1 pr-4 pl-3"
                 onClick={() => (cur === 0 ? go("start", 0) : go("q", cur - 1))}
               >
-                <ArrowLeft className="size-4" aria-hidden="true" />
+                <ChevronLeft className="size-4" aria-hidden="true" /> {cur === 0 ? "หน้าแรก" : "ข้อก่อน"}
               </Button>
               <Button
                 className="h-12 flex-1 font-bold"
@@ -539,11 +539,10 @@ export function TaskForm({
             <>
               <Button
                 variant="outline"
-                className="h-12 px-4"
-                aria-label="กลับไปข้อสุดท้าย"
+                className="h-12 gap-1 pr-4 pl-3"
                 onClick={() => go("q", questions.length - 1)}
               >
-                <ArrowLeft className="size-4" aria-hidden="true" />
+                <ChevronLeft className="size-4" aria-hidden="true" /> ข้อก่อน
               </Button>
               <Button
                 className="h-12 flex-1 font-bold"
