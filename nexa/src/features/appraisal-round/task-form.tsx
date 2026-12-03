@@ -348,7 +348,11 @@ export function TaskForm({
                 return (
                   <li
                     key={r.score}
-                    className="border-border flex items-start gap-3 border-t px-4 py-2.5 first:border-t-0"
+                    className={cn(
+                      "border-border flex gap-3 border-t px-4 py-2.5 first:border-t-0",
+                      // A name alone sits level with its number; a name with a description starts at the top.
+                      words ? "items-start" : "items-center",
+                    )}
                   >
                     <ScoreIcon score={r.score} max={task.ratingMax} small />
                     <span className="min-w-0 text-sm">
