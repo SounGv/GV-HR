@@ -4,7 +4,7 @@ import { requirePagePermission } from "@/lib/auth/page-guard";
 import { PageHeader } from "@/components/shared/page-header";
 import { AI_MODEL, isAiConfigured } from "@/lib/ai/client";
 import { engineStatus, recentEngineEvents } from "@/lib/ai/engine";
-import { isBackupConfigured } from "@/lib/ai/groq";
+import { backupProviderLabel } from "@/lib/ai/backup";
 import { usagePercent } from "@/features/ai/engine-state";
 
 export const metadata: Metadata = { title: "ตั้งค่าน้องวีบอท" };
@@ -28,7 +28,8 @@ export default async function AiSettingsPage() {
   const status = await engineStatus(session.companyId);
   const events = await recentEngineEvents(session.companyId);
   const configured = isAiConfigured();
-  const backupOn = isBackupConfigured();
+  const backupLabel = backupProviderLabel();
+  const backupOn = backupLabel !== null;
   const fallback = status.decision.mode === "fallback";
   const percent = usagePercent(status.used, status.cap);
 
@@ -97,12 +98,13 @@ export default async function AiSettingsPage() {
         <h2 id="engine-other" className="text-lg font-semibold leading-snug">AI สำรองภายนอก</h2>
         <label className="flex min-h-11 items-center gap-3 text-sm text-muted-foreground">
           <input type="checkbox" disabled defaultChecked={backupOn} className="size-5" />
-          เปิดใช้ AI เจ้าอื่นเป็นตัวสำรอง ({backupOn ? "เปิดอยู่" : "ยังไม่ได้ตั้งค่า"})
+          เปิดใช้ AI เจ้าอื่นเป็นตัวสำรอง ({backupOn ? `เปิดอยู่ ใช้ ${backupLabel}` : "ยังไม่ได้ตั้งค่า"})
         </label>
         <p className="text-sm leading-relaxed text-muted-foreground">
           ปุ่มลัดตอบจากข้อมูลในระบบ ข้อมูลไม่ออกนอกระบบ
           {backupOn
-            ? " แต่ถ้าผู้ใช้พิมพ์คำถามเองตอนอยู่ในโหมดสำรอง ข้อความที่พิมพ์ (เฉพาะคำถามล่าสุด) จะถูกส่งไปให้ผู้ให้บริการ AI สำรองภายนอกตอบ โดยไม่ส่งข้อมูลพนักงานจากระบบและไม่ส่งไฟล์ ผู้ใช้เห็นข้อความเตือนในหน้าแชทและคำตอบมีป้าย \"ตอบโดย AI สำรอง\""
+            ? " แต่ถ้าผู้ใช้พิมพ์คำถามเองตอนอยู่ในโหมดสำรอง ข้อความที่พิมพ์ (เฉพาะคำถามล่าสุด) จะถูกส่งไปให้ผู้ให้บริการ AI สำรองภายนอกตอบ โดยไม่ส่งข้อมูลพนักงานจากระบบและไม่ส่งไฟล์ ผู้ใช้เห็นข้อความเตือนในหน้าแชทและคำตอบมีป้าย \"ตอบโดย AI สำรอง\"" +
+              (backupLabel?.includes("Gemini") ? " Gemini แบบฟรีให้ Google นำคำถามที่ส่งไปใช้พัฒนาบริการได้ จึงไม่ควรพิมพ์ข้อมูลส่วนตัวของใครลงไปตอนอยู่ในโหมดสำรอง" : "")
             : " ตอนนี้ยังไม่ได้ตั้งค่า AI สำรองภายนอก โหมดสำรองจึงตอบด้วยปุ่มลัดเท่านั้น"}
         </p>
       </section>
@@ -113,6 +115,10 @@ export default async function AiSettingsPage() {
           <div>
             <dt className="font-medium text-foreground">โมเดล AI ที่ใช้</dt>
             <dd className="break-all">{AI_MODEL} (ตัวแปร ANTHROPIC_MODEL)</dd>
+          </div>
+          <div>
+            <dt className="font-medium text-foreground">AI สำรอง</dt>
+            <dd className="break-all">{backupLabel ?? "ไม่ได้ตั้ง"} (ตัวแปร GEMINI_API_KEY ถามก่อน ถ้าไม่มีหรือตอบไม่ได้จะถาม GROQ_API_KEY)</dd>
           </div>
           <div>
             <dt className="font-medium text-foreground">เพดานคำถามต่อเดือน</dt>

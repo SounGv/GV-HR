@@ -1,5 +1,5 @@
 /**
- * The free backup AI (Groq) that answers when the main AI cannot (credit out, key broken, monthly cap reached)
+ * The free backup AI (Gemini, or Groq when no Gemini key is set; see lib/ai/backup.ts) that answers when the main AI cannot (credit out, key broken, monthly cap reached)
  * (pure, no imports; checked by `node --experimental-strip-types scripts/check-backup-ai.mjs`).
  *
  * It is deliberately small. It gets no tools, so it cannot read company data or change anything, and it is sent only the

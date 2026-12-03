@@ -19,7 +19,7 @@ import { classifyAiFailure, describeAiFailure, isLastingFailure } from "@/featur
 import { FALLBACK_REPLY } from "@/features/ai/engine-state";
 import { engineStatus, markDown, markUp, noteChatUsage, releaseChat, reserveChat } from "@/lib/ai/engine";
 import { bangkokToday } from "@/features/ai/read-summary";
-import { askBackup, isBackupConfigured } from "@/lib/ai/groq";
+import { askBackup, isBackupConfigured } from "@/lib/ai/backup";
 import { backupQuestion, backupReply } from "@/features/ai/backup-ai";
 
 export const runtime = "nodejs";

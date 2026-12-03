@@ -3,7 +3,7 @@ import { ok, handleApiError } from "@/lib/api/response";
 import { canAttachFiles, resolveAiAccess } from "@/lib/ai/scope";
 import { can } from "@/lib/auth/rbac";
 import { engineStatus } from "@/lib/ai/engine";
-import { isBackupConfigured } from "@/lib/ai/groq";
+import { isBackupConfigured } from "@/lib/ai/backup";
 
 export const runtime = "nodejs";
 
