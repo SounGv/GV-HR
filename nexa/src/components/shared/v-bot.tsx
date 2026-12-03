@@ -97,15 +97,28 @@ function Face({ mood }: { mood: VBotMood }) {
  * @param mood Which face to show; match it to the chat state (hi = welcome,
  *   think = waiting for an answer, ok = answered, sorry = an error).
  * @param full Draw the whole body (waving) instead of just the head.
+ * @param busy Play the thinking motion (see `.vbot-busy` in globals.css); use with mood "think" while waiting for an answer.
  * @param className Size it with width/height classes.
  */
-export function VBot({ mood = "ok", full = false, className }: { mood?: VBotMood; full?: boolean; className?: string }) {
+export function VBot({
+  mood = "ok",
+  full = false,
+  busy = false,
+  className,
+}: {
+  mood?: VBotMood;
+  full?: boolean;
+  busy?: boolean;
+  className?: string;
+}) {
   const id = useId().replace(/:/g, "");
   const fill = `url(#vbot-${id})`;
+  // The head alone is cropped close; with the thought bubble the box widens to the right so the bubble is not cut off.
+  const viewBox = full ? "6 0 108 128" : mood === "think" ? "8 0 114 98" : "10 2 100 96";
   return (
     <svg
-      viewBox={full ? "6 0 108 128" : "10 2 100 96"}
-      className={cn("vbot shrink-0", className)}
+      viewBox={viewBox}
+      className={cn("vbot shrink-0", busy && "vbot-busy", className)}
       aria-hidden="true"
       focusable="false"
     >
@@ -139,16 +152,18 @@ export function VBot({ mood = "ok", full = false, className }: { mood?: VBotMood
           <path d="M83 100L93 116" stroke={TEAL_DARK} strokeWidth="8" strokeLinecap="round" />
         </>
       )}
-      <path d="M60 30V17" stroke={TEAL_DARK} strokeWidth="4" strokeLinecap="round" />
-      <path d={sparkPath(60, 11, 7)} fill={LIME} stroke={TEAL_DARK} strokeWidth="1.6" strokeLinejoin="round" />
-      <rect x="14" y="50" width="11" height="24" rx="5.5" fill={TEAL_DARK} />
-      <rect x="95" y="50" width="11" height="24" rx="5.5" fill={TEAL_DARK} />
-      <rect x="20" y="28" width="80" height="66" rx="25" fill={fill} />
-      <path d="M33 39q10 -6 26 -6" stroke="#fff" strokeOpacity=".4" strokeWidth="4" strokeLinecap="round" fill="none" />
-      <rect x="29" y="43" width="62" height="42" rx="17" fill={INK} />
-      <Face mood={mood} />
+      <g className="vbot-head">
+        <path d="M60 30V17" stroke={TEAL_DARK} strokeWidth="4" strokeLinecap="round" />
+        <path className="vbot-spark" d={sparkPath(60, 11, 7)} fill={LIME} stroke={TEAL_DARK} strokeWidth="1.6" strokeLinejoin="round" />
+        <rect x="14" y="50" width="11" height="24" rx="5.5" fill={TEAL_DARK} />
+        <rect x="95" y="50" width="11" height="24" rx="5.5" fill={TEAL_DARK} />
+        <rect x="20" y="28" width="80" height="66" rx="25" fill={fill} />
+        <path d="M33 39q10 -6 26 -6" stroke="#fff" strokeOpacity=".4" strokeWidth="4" strokeLinecap="round" fill="none" />
+        <rect x="29" y="43" width="62" height="42" rx="17" fill={INK} />
+        <Face mood={mood} />
+      </g>
       {mood === "think" && (
-        <g fill="#94a3b8">
+        <g className="vbot-bubble" fill="#94a3b8">
           <circle cx="98" cy="26" r="2.6" />
           <circle cx="105" cy="21" r="3.4" />
           <circle cx="114" cy="14" r="4.4" />

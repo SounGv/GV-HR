@@ -680,8 +680,56 @@
   0%, 92%, 100% { transform: scaleY(1); }
   95% { transform: scaleY(0.1); }
 }
+/* Thinking (owner's request, 3 Dec 2026): the head bobs, the eyes look side to side as if searching, the thought bubble
+   pulses and the antenna spark twinkles. Transforms and opacity only. */
+.vbot-busy .vbot-head {
+  transform-box: view-box;
+  transform-origin: 60px 90px;
+  animation: vbot-bob 1.8s ease-in-out infinite;
+}
+.vbot-busy .vbot-eyes {
+  transform-box: view-box;
+  animation: vbot-scan 2.6s ease-in-out infinite;
+}
+.vbot-busy .vbot-bubble circle,
+.vbot-busy .vbot-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.vbot-busy .vbot-bubble circle { animation: vbot-pulse 1.4s ease-in-out infinite; }
+.vbot-busy .vbot-bubble circle:nth-child(2) { animation-delay: 0.2s; }
+.vbot-busy .vbot-bubble circle:nth-child(3) { animation-delay: 0.4s; }
+.vbot-busy .vbot-spark { animation: vbot-twinkle 1.8s ease-in-out infinite; }
+@keyframes vbot-bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-5px) rotate(2deg); }
+}
+@keyframes vbot-scan {
+  0%, 15% { transform: translateX(-3px); }
+  45%, 60% { transform: translateX(3px); }
+  90%, 100% { transform: translateX(-3px); }
+}
+@keyframes vbot-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1.1); }
+}
+@keyframes vbot-twinkle {
+  0%, 100% { transform: scale(1) rotate(0); }
+  50% { transform: scale(1.25) rotate(20deg); }
+}
+.vbot-floor {
+  animation: vbot-floor 1.8s ease-in-out infinite;
+}
+@keyframes vbot-floor {
+  0%, 100% { transform: scaleX(1); opacity: 1; }
+  50% { transform: scaleX(0.8); opacity: 0.6; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .vbot .vbot-eyes { animation: none; }}
+  .vbot .vbot-eyes,
+  .vbot-busy .vbot-head,
+  .vbot-busy .vbot-bubble circle,
+  .vbot-busy .vbot-spark,
+  .vbot-floor { animation: none; }}
 .theme-flip7 .gv-lift:hover {
   border-color: var(--card-hover-border);
 }
@@ -1164,8 +1212,10 @@ button.gv-glass:hover {
   .ticker-reveal { transition: none; }}
 /* One น้องวีบอท per screen: while the ticker's bot is on the page, the sidebar card shows a sparkle instead. */
 .ai-shortcut-spark { display: none; }
-body[data-ticker-bot] .ai-shortcut-bot { display: none; }
-body[data-ticker-bot] .ai-shortcut-spark { display: block; }
+body[data-ticker-bot] .ai-shortcut-bot,
+body[data-vbot-busy] .ai-shortcut-bot { display: none; }
+body[data-ticker-bot] .ai-shortcut-spark,
+body[data-vbot-busy] .ai-shortcut-spark { display: block; }
 
 /* ───────── Liquid glass for the phone layout (approved mock, 17 Nov 2026) ─────────
    Real blur only on the page header, the floating tab bar and the round buttons; cards are near-solid white so their text keeps 4.5:1 and
@@ -1370,8 +1420,10 @@ body[data-ticker-bot] .ai-shortcut-spark { display: block; }
 
 /* Menu icons in front of side-menu entries (nav-icon.tsx, art in config/nav-icon-art.ts): a 16px outline that follows the
    text colour, so it is white on the open entry and light in dark mode. The thicker line keeps small shapes readable. */
+/* Two-tone in น้องวีบอท's blues (owner picked mock ข, 3 Dec 2026): a soft fill of the icon's own colour under its outline, so
+   it still follows the item (white on a blue tab, light in dark mode). */
 .gv-nav-ico .mass {
-  fill: none;
+  fill: color-mix(in srgb, currentColor 20%, transparent);
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;

@@ -4,6 +4,8 @@ import { useRef, useState, useEffect } from "react";
 import { ArrowUp, FileSpreadsheet, Globe, Loader2, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { AiMark } from "@/components/shared/ai-mark";
+import { VBot } from "@/components/shared/v-bot";
+import { thinkingStep, useElapsed, useVBotOnStage } from "@/components/shared/vbot-thinking";
 import { MarkdownLite } from "./markdown-lite";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -66,8 +68,12 @@ function DownloadAnswer({ turn }: { turn: Turn }) {
   );
 }
 
-/** The assistant's face: น้องวีบอท, the same on every message so the thread reads as a conversation. */
-function BotAvatar({ className }: { className?: string; mood?: string }) {
+/**
+ * The assistant's mark beside each message. While a question runs ("think") it is น้องวีบอท thinking, since this one-column view
+ * has no result panel to show it in; the sidebar card swaps to a sparkle meanwhile (useVBotOnStage), so it is the only one on screen.
+ */
+function BotAvatar({ className, mood }: { className?: string; mood?: "think" }) {
+  if (mood === "think") return <VBot mood="think" busy className={cn("h-9 w-10", className)} />;
   return <AiMark className={cn("size-8", className)} />;
 }
 
@@ -89,6 +95,8 @@ export function AiChatView({
   const [form, setForm] = useState<"announce" | "notify" | null>(null);
   const [formTitle, setFormTitle] = useState("");
   const fallback = engine.mode === "fallback";
+  const elapsed = useElapsed(chat.isPending);
+  useVBotOnStage(chat.isPending || quick.isPending);
   const clearFiles = attach.clear;
   useEffect(() => {
     if (fallback) clearFiles();
@@ -304,7 +312,10 @@ export function AiChatView({
                   />
                 ))}
               </span>
-              <span className="text-sm text-muted-foreground">กำลังค้นหาข้อมูล…</span>
+              <span className="text-sm text-muted-foreground">
+                {thinkingStep(elapsed)}
+                <span className="block text-xs tabular-nums">ผ่านไป {elapsed} วินาที</span>
+              </span>
             </div>
           </div>
         )}

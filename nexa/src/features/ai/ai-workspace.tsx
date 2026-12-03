@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AiMark } from "@/components/shared/ai-mark";
+import { VBot } from "@/components/shared/v-bot";
+import { thinkingStep, useElapsed, useVBotOnStage } from "@/components/shared/vbot-thinking";
 import { focusOutline } from "@/components/ui/selectable-card";
 import { cn } from "@/lib/utils";
 import { useAiAccess, useChat, useQuick } from "./hooks";
@@ -153,17 +155,19 @@ function PanelWidthSwitch({ value, onChange }: { value: PanelWidth; onChange: (w
   );
 }
 
-/** Ticks once a second while `running`, so the wait shows progress instead of looking frozen. */
-function useElapsed(running: boolean): number {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    if (!running) return;
-    setSeconds(0);
-    const started = Date.now();
-    const t = setInterval(() => setSeconds(Math.round((Date.now() - started) / 1000)), 1000);
-    return () => clearInterval(t);
-  }, [running]);
-  return seconds;
+/** Three dots that bounce one after another beside the waiting line (they pulse instead when motion is reduced). */
+function ThinkingDots() {
+  return (
+    <span className="flex shrink-0 gap-1" aria-hidden="true">
+      {[0, 150, 300].map((delay) => (
+        <span
+          key={delay}
+          className="size-1.5 animate-bounce rounded-full bg-primary motion-reduce:animate-pulse"
+          style={{ animationDelay: `${delay}ms` }}
+        />
+      ))}
+    </span>
+  );
 }
 
 /**
@@ -198,6 +202,8 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
   // Reading files needs the AI, so the attach button waits for it to come back.
   const canAttach = access.data?.data.canAttach === true && !fallback;
   const elapsed = useElapsed(chat.isPending);
+  // The result panel shows the thinking น้องวีบอท while a question runs and no earlier answer is open there.
+  useVBotOnStage(chat.isPending && selected === null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const askedInitial = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -271,6 +277,8 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
     const next: Turn[] = [...history, { role: "user", content: q, files: sentFiles }];
     setTurns(next);
     setInput("");
+    // The result panel shows the thinking น้องวีบอท for every question, not only the first; earlier answers stay a click away in the chat.
+    setSelected(null);
     const started = Date.now();
     const messages: ChatMessage[] = next.filter((t) => !t.failed).map((t) => ({ role: t.role, content: t.content }));
     chat.mutate({ messages, attachments }, {
@@ -510,7 +518,10 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
             <div className="flex items-start gap-2" role="status">
               <AiMark className="h-7 w-8" />
               <div className="rounded-[4px_14px_14px_14px] border border-border bg-card px-3 py-2 text-[13px] ">
-                <p className="font-medium">กำลังดึงข้อมูลจากระบบ…</p>
+                <p className="flex items-center gap-2 font-medium">
+                  <ThinkingDots />
+                  {thinkingStep(elapsed)}
+                </p>
                 <p className="text-xs text-muted-foreground tabular-nums">
                   ผ่านไป {elapsed} วินาที · คำถามที่ต้องดึงรายงานใช้เวลาประมาณ 20–40 วินาที
                 </p>
@@ -645,9 +656,12 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
         ) : chat.isPending ? (
           <div className="grid h-[calc(100%-2.875rem)] place-items-center text-center" role="status">
             <div>
-              <AiMark className="mx-auto h-[118px] w-[100px]" />
-              <p className="mt-2 text-base font-semibold">กำลังหาคำตอบ</p>
+              {/* The one น้องวีบอท on this screen while it works; the sidebar card swaps to a sparkle (useVBotOnStage). */}
+              <VBot mood="think" busy className="mx-auto h-[126px] w-[146px]" />
+              <span aria-hidden="true" className="vbot-floor mx-auto -mt-1 block h-2 w-[72px] rounded-[50%] bg-black/15 dark:bg-black/40" />
+              <p className="mt-3 text-base font-semibold">น้องวีบอทกำลังหาคำตอบ</p>
               <p className="text-sm text-muted-foreground tabular-nums">ผ่านไป {elapsed} วินาที</p>
+              <p className="mt-1.5 text-[13px] text-muted-foreground">{thinkingStep(elapsed)}</p>
             </div>
           </div>
         ) : (

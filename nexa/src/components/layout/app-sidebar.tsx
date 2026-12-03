@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { Logo } from "@/components/shared/logo";
 import { VBot } from "@/components/shared/v-bot";
 import { NavIcon } from "@/components/shared/nav-icon";
+import { navIconArt } from "@/config/nav-icon-art";
 
 
 export function AppSidebar() {
@@ -143,8 +144,18 @@ export function AppSidebar() {
             )
           }
         >
-          <span className="flex items-center gap-2">
-            <NavIcon href={item.href} />
+          <span className="flex items-center gap-2.5">
+            {/* Each icon sits in a small light-blue box, like น้องวีบอท's box on the card above (owner picked mock ข, 3 Dec 2026). */}
+            {navIconArt(item.href) && (
+              <span
+                className={cn(
+                  "flex size-7 shrink-0 items-center justify-center rounded-lg border border-primary/15 text-primary",
+                  active ? "bg-card" : "bg-accent",
+                )}
+              >
+                <NavIcon href={item.href} className="size-[18px]!" />
+              </span>
+            )}
             {prefs.pinned.includes(item.href) && (
               // A starred item sits first in its group; the small star says why.
               <Star className={cn("size-3! shrink-0", !active && "text-sidebar-primary")} fill="currentColor" aria-label="ปักหมุดไว้" />
