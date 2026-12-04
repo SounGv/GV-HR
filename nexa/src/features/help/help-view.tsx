@@ -1,6 +1,16 @@
 import { Lightbulb, ListOrdered, MapPin } from "lucide-react";
 
+import { NavIcon } from "@/components/shared/nav-icon";
+import type { NavIconKey, PhoneIconKey } from "@/config/nav-icon-art";
+
 import { GUIDE_SECTIONS, type GuideStep } from "./guide-content";
+
+/** The app's own icon of a menu, in the guide: a link ("/leave/new") or a named icon ("key:profile"). Nothing when unknown. */
+function MenuIcon({ icon }: { icon?: string | null }) {
+  if (!icon) return null;
+  const props = icon.startsWith("key:") ? { iconKey: icon.slice(4) as NavIconKey | PhoneIconKey } : { href: icon };
+  return <NavIcon {...props} className="mr-1.5 inline-block size-5 align-[-4px] text-primary" />;
+}
 
 /**
  * The HR guide: a table of contents, then every chapter in full. A chapter is a list of tasks; a task is numbered steps and each
@@ -80,6 +90,7 @@ export function HelpView() {
                         <tr key={ri} className="odd:bg-card even:bg-muted/40">
                           {row.map((cell, ci) => (
                             <td key={ci} className="px-3 py-2.5 align-top font-medium text-foreground">
+                              {ci === 0 && <MenuIcon icon={table.icons?.[ri]} />}
                               {cell}
                             </td>
                           ))}
@@ -113,7 +124,10 @@ function Step({ n, step }: { n: number; step: GuideStep }) {
     <li className="flex gap-3 text-base leading-[1.65] sm:text-sm print:break-inside-avoid">
       <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span>
       <div className="min-w-0 flex-1 space-y-2 pt-0.5">
-        <p className="font-medium text-foreground">{step.text}</p>
+        <p className="font-medium text-foreground">
+          <MenuIcon icon={step.icon} />
+          {step.text}
+        </p>
         {step.sub && (
           <ul className="list-disc space-y-1 pl-4 text-sm leading-[1.65] text-muted-foreground marker:text-primary/50">
             {step.sub.map((s, i) => (

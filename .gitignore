@@ -43,3 +43,17 @@ deno.lock
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Raw HR data and chat captures stay on the owner's machine, never on GitHub (employee personal data).
+*.xlsx
+*.xls
+*.mp4
+*.zip
+/nexa/attendance รายวัน/
+/nexa/S__*.jpg
+/nexa/7984*_0.jpg
+/nexa/messageImage_*.jpg
+/gender-changes-*.md
+/hire-date-changes-*.md
+/_tmp-build.log
+settings.local.json
