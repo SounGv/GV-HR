@@ -15,6 +15,7 @@ import {
   type ProbationDue,
   type UpcomingLeaves,
 } from "./service";
+import { LEAVE_LOOKAHEAD_DAYS } from "./rules";
 
 /** "2026-10-06" → "6 ต.ค." The ISO strings are Bangkok calendar days, so format them in UTC. */
 const fmtDay = (iso: string) =>
@@ -70,8 +71,8 @@ export function UpcomingLeavesCard({ data }: { data: UpcomingLeaves }) {
   return (
     <FollowRow
       icon={GvLeaveIcon}
-      title={`ลา ${data.lookaheadDays} วันข้างหน้า`}
-      sub={`วันนี้ ${data.today.length} · เร็วๆ นี้ ${data.soon.length} คน`}
+      title={`คนลา วันนี้ถึงอีก ${data.lookaheadDays} วัน`}
+      sub={`วันนี้ ${data.today.length} คน อีก ${data.lookaheadDays} วัน ${data.soon.length} คน`}
       people={[
         ...data.today.map((p) => ({ key: p.requestId, id: p.employeeId, name: p.name, avatarUrl: p.avatarUrl, gender: p.gender, sub: p.department, when: "วันนี้" })),
         ...data.soon.map((p) => ({ key: p.requestId, id: p.employeeId, name: p.name, avatarUrl: p.avatarUrl, gender: p.gender, sub: p.department, when: fmtDay(p.startIso) })),
@@ -85,7 +86,7 @@ export function UpcomingLeavesCard({ data }: { data: UpcomingLeaves }) {
     >
       <div className="space-y-4">
         <LeaveGroup title="ลาวันนี้" people={data.today} empty="วันนี้ยังไม่มีคนลา" />
-        <LeaveGroup title={`เริ่มลาภายใน ${data.lookaheadDays} วัน`} people={data.soon} empty="ยังไม่มีใครลาล่วงหน้า" />
+        <LeaveGroup title={`เริ่มลาภายใน ${data.lookaheadDays} วัน`} people={data.soon} empty={`อีก ${data.lookaheadDays} วันยังไม่มีใครลา`} />
       </div>
     </FollowRow>
   );
@@ -169,7 +170,7 @@ export async function UpcomingLeavesSection({ companyId, session }: { companyId:
   try {
     return <UpcomingLeavesCard data={await loadUpcomingLeaves(companyId, session)} />;
   } catch {
-    return <FollowRowFailed icon={GvLeaveIcon} title="ลาวันนี้และวันข้างหน้า" what="รายชื่อคนลา" order={6} />;
+    return <FollowRowFailed icon={GvLeaveIcon} title={`คนลา วันนี้ถึงอีก ${LEAVE_LOOKAHEAD_DAYS} วัน`} what="รายชื่อคนลา" order={6} />;
   }
 }
 
