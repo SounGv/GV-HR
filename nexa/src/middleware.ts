@@ -88,7 +88,7 @@ export async function middleware(req: NextRequest) {
     if (isPublicApi(pathname)) return NextResponse.next();
     if (!claims) {
       return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "ไม่ได้เข้าสู่ระบบ" } },
+        { error: { code: "UNAUTHORIZED", message: "หมดเวลาเข้าระบบแล้ว เข้าสู่ระบบอีกครั้ง" } },
         { status: 401 },
       );
     }
@@ -101,7 +101,7 @@ export async function middleware(req: NextRequest) {
       const csrfHeader = req.headers.get(CSRF_HEADER);
       if (!csrfCookie || !csrfHeader || csrfCookie !== csrfHeader) {
         return NextResponse.json(
-          { error: { code: "CSRF_INVALID", message: "คำขอไม่ผ่านการตรวจสอบความปลอดภัย กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง" } },
+          { error: { code: "CSRF_INVALID", message: "หน้านี้เปิดค้างนานเกินไป โหลดหน้าใหม่แล้วลองใหม่" } },
           { status: 403 },
         );
       }

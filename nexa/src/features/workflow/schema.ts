@@ -7,12 +7,12 @@ const optionalText = z.preprocess(
 
 export const stepSchema = z.object({
   order: z.coerce.number().int().min(0),
-  name: z.string().trim().min(1, "กรุณาระบุชื่อขั้น").max(80),
-  approverRole: z.string().trim().min(1, "กรุณาเลือกผู้อนุมัติ").max(60),
+  name: z.string().trim().min(1, "ใส่ชื่อขั้น").max(80),
+  approverRole: z.string().trim().min(1, "เลือกผู้อนุมัติ").max(60),
 });
 
 export const workflowCreateSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อเวิร์กโฟลว์").max(120),
+  name: z.string().trim().min(1, "ใส่ชื่อเวิร์กโฟลว์").max(120),
   description: optionalText,
   steps: z.array(stepSchema).min(1, "ต้องมีอย่างน้อย 1 ขั้น").max(10),
   active: z.boolean().default(true),
@@ -23,8 +23,8 @@ export const workflowUpdateSchema = workflowCreateSchema.partial();
 export type WorkflowUpdateInput = z.infer<typeof workflowUpdateSchema>;
 
 export const requestCreateSchema = z.object({
-  workflowId: z.string().uuid("กรุณาเลือกเวิร์กโฟลว์"),
-  title: z.string().trim().min(1, "กรุณาระบุหัวข้อ").max(200),
+  workflowId: z.string().uuid("เลือกเวิร์กโฟลว์"),
+  title: z.string().trim().min(1, "ใส่หัวข้อ").max(200),
   detail: optionalText,
   amount: z.preprocess(
     (v) => (v === "" || v == null ? undefined : v),

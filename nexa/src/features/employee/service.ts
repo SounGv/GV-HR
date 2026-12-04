@@ -236,21 +236,21 @@ type OrgRefs = {
 async function assertValidOrgRefs(companyId: string, selfId: string | null, input: OrgRefs) {
   const live = { companyId, deletedAt: null };
   if (input.branchId && !(await prisma.branch.findFirst({ where: { id: input.branchId, ...live }, select: { id: true } }))) {
-    throw BadRequest("ไม่พบสาขาที่เลือก หรือสาขาถูกลบไปแล้ว");
+    throw BadRequest("ไม่พบสาขาที่เลือก หรือสาขาลบไปแล้ว เลือกสาขาใหม่");
   }
   if (input.departmentId && !(await prisma.department.findFirst({ where: { id: input.departmentId, ...live }, select: { id: true } }))) {
-    throw BadRequest("ไม่พบแผนกที่เลือก หรือแผนกถูกลบไปแล้ว");
+    throw BadRequest("ไม่พบแผนกที่เลือก หรือแผนกลบไปแล้ว เลือกแผนกใหม่");
   }
   if (input.positionId && !(await prisma.position.findFirst({ where: { id: input.positionId, ...live }, select: { id: true } }))) {
-    throw BadRequest("ไม่พบตำแหน่งที่เลือก หรือตำแหน่งถูกลบไปแล้ว");
+    throw BadRequest("ไม่พบตำแหน่งที่เลือก หรือตำแหน่งลบไปแล้ว เลือกตำแหน่งใหม่");
   }
   if (input.costCenterId && !(await prisma.costCenter.findFirst({ where: { id: input.costCenterId, ...live }, select: { id: true } }))) {
-    throw BadRequest("ไม่พบศูนย์ต้นทุนที่เลือก หรือศูนย์ต้นทุนถูกลบไปแล้ว");
+    throw BadRequest("ไม่พบศูนย์ต้นทุนที่เลือก หรือศูนย์ต้นทุนลบไปแล้ว เลือกศูนย์ต้นทุนใหม่");
   }
   if (input.managerId) {
     if (selfId && input.managerId === selfId) throw BadRequest("ตั้งพนักงานเป็นหัวหน้าของตัวเองไม่ได้");
     const manager = await prisma.employee.findFirst({ where: { id: input.managerId, ...live }, select: { managerId: true } });
-    if (!manager) throw BadRequest("ไม่พบหัวหน้าที่เลือก หรือหัวหน้าถูกลบไปแล้ว");
+    if (!manager) throw BadRequest("ไม่พบหัวหน้าที่เลือก หรือหัวหน้าลบไปแล้ว เลือกหัวหน้าใหม่");
     if (selfId) {
       // Walk up from the new manager; reaching the employee means the reporting line would loop.
       let cursor: string | null = manager.managerId;
@@ -276,7 +276,7 @@ async function notifyAssetsStillHeld(companyId: string, employeeId: string, name
     actor.employeeId ?? null,
     {
       title: "พนักงานที่พ้นสภาพยังถือทรัพย์สินอยู่",
-      body: `${name} ยังถือ ${held.length} รายการ: ${held.map((a) => a.name).slice(0, 3).join(", ")}${held.length > 3 ? " …" : ""}`,
+      body: `${name} ยังถือ ${held.length} รายการ: ${held.map((a) => a.name).slice(0, 3).join(" ")}${held.length > 3 ? " …" : ""}`,
       category: "asset",
       link: `/employees/${employeeId}`,
     },
@@ -290,7 +290,7 @@ async function assertEmployeeCodeFree(companyId: string, code: string, exceptId?
     where: { companyId, employeeCode: { equals: code, mode: "insensitive" }, ...(exceptId ? { id: { not: exceptId } } : {}) },
     select: { employeeCode: true },
   });
-  if (clash) throw BadRequest(`รหัสพนักงาน “${clash.employeeCode}” ถูกใช้แล้ว (ตัวพิมพ์เล็กใหญ่ต่างกันก็นับว่าซ้ำ)`);
+  if (clash) throw BadRequest(`รหัสพนักงาน “${clash.employeeCode}” มีคนใช้แล้ว (ตัวพิมพ์เล็กใหญ่ต่างกันก็นับว่าซ้ำ) ใช้รหัสอื่น`);
 }
 
 export async function createEmployee(

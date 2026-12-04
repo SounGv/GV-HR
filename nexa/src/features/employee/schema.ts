@@ -49,14 +49,14 @@ function checkEmployeeDates(
     ctx.addIssue({ code: "custom", message: "วันสิ้นสุดทดลองงานต้องไม่ก่อนวันเริ่มงาน", path: ["probationEndDate"] });
   }
   if (d.dateOfBirth && d.dateOfBirth.getTime() > Date.now()) {
-    ctx.addIssue({ code: "custom", message: "วันเกิดต้องไม่ใช่วันในอนาคต", path: ["dateOfBirth"] });
+    ctx.addIssue({ code: "custom", message: "วันเกิดต้องไม่เป็นวันในอนาคต", path: ["dateOfBirth"] });
   }
 }
 
 export const employeeCreateSchema = z.object({
-  employeeCode: z.string().trim().min(1, "กรุณากรอกรหัสพนักงาน").max(20),
-  firstName: z.string().trim().min(1, "กรุณากรอกชื่อ").max(120),
-  lastName: z.string().trim().min(1, "กรุณากรอกนามสกุล").max(120),
+  employeeCode: z.string().trim().min(1, "ใส่รหัสพนักงาน").max(20),
+  firstName: z.string().trim().min(1, "ใส่ชื่อ").max(120),
+  lastName: z.string().trim().min(1, "ใส่นามสกุล").max(120),
   firstNameEn: optional(z.string().trim().max(120)),
   lastNameEn: optional(z.string().trim().max(120)),
   nickname: optional(z.string().trim().max(60)),
@@ -204,7 +204,7 @@ export const employeeAccountSchema = z
     password: passwordSchema,
   })
   .refine((d) => !!d.email || !!d.username, {
-    message: "กรุณากรอกอีเมลหรือชื่อผู้ใช้อย่างน้อย 1 อย่าง",
+    message: "ใส่อีเมลหรือชื่อผู้ใช้อย่างน้อย 1 อย่าง",
     path: ["email"],
   });
 export type EmployeeAccountInput = z.infer<typeof employeeAccountSchema>;

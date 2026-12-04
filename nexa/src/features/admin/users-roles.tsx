@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/states";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { loginIdentifier, displayName } from "@/lib/format";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useDeleteUser, useUsers } from "./hooks";
@@ -54,10 +55,10 @@ export function UsersRoles() {
     if (!deleteTarget) return;
     try {
       await deleteMut.mutateAsync(deleteTarget.id);
-      toast.success("ลบบัญชีผู้ใช้เรียบร้อย");
+      toast.success("ลบบัญชีผู้ใช้แล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบบัญชีผู้ใช้"));
     }
   }
 
@@ -71,7 +72,7 @@ export function UsersRoles() {
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="ค้นหาชื่อ, รหัสพนักงาน, อีเมล..."
+          placeholder="ค้นหาชื่อ รหัสพนักงาน หรืออีเมล"
           className="pl-8 max-sm:h-11"
         />
       </div>
@@ -94,7 +95,7 @@ export function UsersRoles() {
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-muted-foreground">— ไม่มีบทบาท —</span>
+                  <span className="text-xs text-muted-foreground">ไม่มีบทบาท</span>
                 )}
                 {u.aiAccessScope && (
                   <span className="rounded-sm bg-info/10 px-2.5 py-1 text-xs text-info">
@@ -151,7 +152,7 @@ export function UsersRoles() {
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs text-muted-foreground">— ไม่มีบทบาท —</span>
+                    <span className="text-xs text-muted-foreground">ไม่มีบทบาท</span>
                   )}
                   {u.aiAccessScope && (
                     <span className="rounded-sm bg-info/10 px-2 py-0.5 text-xs text-info">
@@ -191,7 +192,7 @@ export function UsersRoles() {
         title="ลบบัญชีผู้ใช้"
         description={
           deleteTarget
-            ? `ต้องการลบบัญชี "${deleteTarget.employee ? displayName(deleteTarget.employee) : loginIdentifier(deleteTarget)}" ใช่หรือไม่? ใช้สำหรับล้างบัญชีที่ไม่ได้ใช้แล้ว (เช่น บัญชีทดสอบ) — ถ้าบัญชีนี้ยังผูกกับพนักงานที่ทำงานอยู่ ระบบจะปฏิเสธและให้ไปลบพนักงานคนนั้นก่อน`
+            ? `ต้องการลบบัญชี "${deleteTarget.employee ? displayName(deleteTarget.employee) : loginIdentifier(deleteTarget)}" ใช่หรือไม่? ใช้ล้างบัญชีที่ไม่ได้ใช้แล้ว (เช่น บัญชีทดสอบ) ถ้าบัญชีนี้ยังผูกกับพนักงานที่ทำงานอยู่ ต้องลบพนักงานคนนั้นก่อน`
             : undefined
         }
         destructive

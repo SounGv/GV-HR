@@ -59,7 +59,7 @@ export function BalanceCards() {
   if (balances.length === 0) {
     return (
       <Card className="p-4 text-sm text-muted-foreground">
-        ยังไม่มีข้อมูลโควตาวันลาสำหรับปีนี้
+        ยังไม่มีข้อมูลวันลาคงเหลือสำหรับปีนี้
       </Card>
     );
   }
@@ -115,7 +115,7 @@ export function BalanceCards() {
                 // historical system fallback (10/30/3) as if it were policy is
                 // more misleading than showing nothing. Requesting leave still
                 // works normally; only this number is hidden.
-                <p className="text-xs text-muted-foreground">ยังไม่ได้ตั้งค่าโควตา — ติดต่อ HR</p>
+                <p className="text-xs text-muted-foreground">ยังไม่มีสิทธิ์ลาประเภทนี้ ถาม HR</p>
               )}
               {b.totalHours > 0 && (
                 <p className="border-t border-border pt-1.5 text-xs text-muted-foreground">

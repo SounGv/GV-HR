@@ -46,7 +46,7 @@ export function ForgotPasswordForm() {
           <CheckCircle2 className="size-6" />
         </span>
         <p className="text-sm text-muted-foreground">
-          หากอีเมลนี้มีอยู่ในระบบ เราได้ส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปให้แล้ว กรุณาตรวจสอบกล่องจดหมายของคุณ
+          ถ้าอีเมลนี้มีบัญชีอยู่ ระบบส่งลิงก์ตั้งรหัสผ่านใหม่ไปแล้ว เปิดกล่องจดหมายดู (ถ้าไม่เห็น ดูในจดหมายขยะ หรือถาม HR)
         </p>
         <Link href="/login" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
           <ArrowLeft className="size-4" /> กลับไปหน้าเข้าสู่ระบบ

@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useWorkflows, useCreateRequest } from "./hooks";
 
 const FORM_ID = "request-form";
@@ -35,9 +36,9 @@ export function RequestFormPage() {
   const selected = workflows.find((w) => w.id === workflowId);
 
   async function submit() {
-    if (!workflowId) return toast.error("กรุณาเลือกเวิร์กโฟลว์");
-    if (!title.trim()) return toast.error("กรุณาระบุหัวข้อ");
-    if (amount && !/^\d+(\.\d{1,2})?$/.test(amount)) return toast.error("จำนวนเงินไม่ถูกต้อง");
+    if (!workflowId) return toast.error("เลือกเวิร์กโฟลว์");
+    if (!title.trim()) return toast.error("ใส่หัวข้อ");
+    if (amount && !/^\d+(\.\d{1,2})?$/.test(amount)) return toast.error("ใส่จำนวนเงินเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง");
     try {
       await createMut.mutateAsync({
         workflowId,
@@ -45,10 +46,10 @@ export function RequestFormPage() {
         detail: detail.trim() || undefined,
         amount: amount || undefined,
       });
-      toast.success("ส่งคำขอเรียบร้อย");
+      toast.success("ส่งคำขอแล้ว รอผู้อนุมัติ");
       router.push(LIST);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งคำขอไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอ"));
     }
   }
 
@@ -88,7 +89,7 @@ export function RequestFormPage() {
           </Select>
           {selected && (
             <p className="text-xs text-muted-foreground">
-              ขั้นอนุมัติ: {selected.steps.map((s) => s.approverRole).join(" → ")}
+              ขั้นอนุมัติตามลำดับ: {selected.steps.map((s, i) => `${i + 1}. ${s.approverRole}`).join(" ")}
             </p>
           )}
         </div>

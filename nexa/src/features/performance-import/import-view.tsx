@@ -27,10 +27,10 @@ function validateRow(data: Record<string, string>, seen: Set<string>): string | 
   if (!data.cycle) return "ไม่มีรอบ";
   for (const c of COMPETENCIES) {
     const v = Number(data[c]);
-    if (!data[c] || Number.isNaN(v) || v < 1 || v > 5) return `คะแนน "${c}" ต้องเป็นตัวเลข 1-5`;
+    if (!data[c] || Number.isNaN(v) || v < 1 || v > 5) return `คะแนน "${c}" ต้องเป็นตัวเลข 1 ถึง 5`;
   }
   const key = `${data.employeeCode}|${data.cycle}`;
-  if (seen.has(key)) return "ซ้ำในไฟล์ (พนักงาน+รอบ)";
+  if (seen.has(key)) return "ซ้ำในไฟล์ (พนักงานและรอบเดียวกัน)";
   seen.add(key);
   return null;
 }
@@ -39,7 +39,7 @@ export function PerformanceImportView() {
   const qc = useQueryClient();
   return (
     <GenericImportCenter
-      description={`คอลัมน์: รหัสพนักงาน, รอบ, ${COMPETENCIES.join(", ")} (คะแนน 1-5 แต่ละหัวข้อ), จุดแข็ง, สิ่งที่ควรพัฒนา, สรุป — นำเข้าซ้ำจะอัปเดตรอบเดิม (พนักงาน+รอบเดียวกัน)`}
+      description={`คอลัมน์: รหัสพนักงาน รอบ ${COMPETENCIES.join(" ")} (คะแนน 1 ถึง 5 แต่ละหัวข้อ) จุดแข็ง สิ่งที่ควรพัฒนา และสรุป นำเข้าซ้ำจะอัปเดตรอบเดิม (พนักงานและรอบเดียวกัน)`}
       columns={COLUMNS}
       columnLabels={COLUMN_LABEL}
       headerAliases={HEADER_ALIASES}

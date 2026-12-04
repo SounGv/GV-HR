@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useDepartments, useCreateDepartment, useUpdateDepartment } from "./hooks";
 
 const FORM_ID = "department-form";
@@ -33,8 +34,8 @@ const LIST = "/organization";
 const NONE = "__none__";
 
 const formSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อ").max(120),
-  code: z.string().trim().min(1, "กรุณาระบุรหัส").max(30),
+  name: z.string().trim().min(1, "ใส่ชื่อ").max(120),
+  code: z.string().trim().min(1, "ใส่รหัส").max(30),
   parentId: z.string(),
 });
 type FormSchema = z.infer<typeof formSchema>;
@@ -78,7 +79,7 @@ export function DepartmentFormPage({ department }: { department?: DepartmentInit
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(isEdit ? "บันทึกฝ่าย" : "สร้างฝ่าย"));
     }
   }
 
@@ -143,7 +144,7 @@ export function DepartmentFormPage({ department }: { department?: DepartmentInit
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value={NONE}>— ไม่มี (เป็นฝ่ายหลัก) —</SelectItem>
+                    <SelectItem value={NONE}>ไม่มี (เป็นฝ่ายหลัก)</SelectItem>
                     {departments.map((d) => (
                       <SelectItem key={d.id} value={d.id}>
                         {d.name} ({d.code})

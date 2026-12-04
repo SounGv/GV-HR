@@ -27,6 +27,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { formatCurrency, displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 import { AssetAssignDialog } from "./asset-assign-dialog";
@@ -67,9 +68,9 @@ export function AssetsView() {
   async function returnAsset(a: Asset) {
     try {
       await assignMut.mutateAsync({ id: a.id, employeeId: null });
-      toast.success("คืนทรัพย์สินเรียบร้อย");
+      toast.success("คืนทรัพย์สินแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("คืนทรัพย์สิน"));
     }
   }
 
@@ -77,10 +78,10 @@ export function AssetsView() {
     if (!deleteTarget) return;
     try {
       await deleteMut.mutateAsync(deleteTarget.id);
-      toast.success("ลบทรัพย์สินเรียบร้อย");
+      toast.success("ลบทรัพย์สินแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบทรัพย์สิน"));
     }
   }
 
@@ -93,7 +94,7 @@ export function AssetsView() {
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="ค้นหาชื่อ, รหัส, S/N…"
+              placeholder="ค้นหาชื่อ รหัส หรือ S/N…"
               aria-label="ค้นหาทรัพย์สิน"
               className="pl-8 max-sm:h-11"
             />
@@ -124,7 +125,7 @@ export function AssetsView() {
       ) : isLoading ? (
         <TableLoadingState rows={6} />
       ) : assets.length === 0 ? (
-        <EmptyState icon={Boxes} title="ยังไม่มีทรัพย์สิน" description={canManage ? "เริ่มต้นด้วยการเพิ่มทรัพย์สิน" : "ยังไม่มีข้อมูล"} />
+        <EmptyState icon={Boxes} title="ยังไม่มีทรัพย์สิน" description={search || statusFilter !== ALL ? "ไม่พบรายการที่ตรงกับคำค้นหรือสถานะที่เลือก ลองล้างตัวกรอง" : canManage ? "กด เพิ่มทรัพย์สิน ด้านบนเพื่อเริ่ม" : "เมื่อ HR เพิ่มทรัพย์สิน รายการจะแสดงที่นี่"} />
       ) : isMobile ? (
         <ul className="space-y-3">
           {assets.map((a) => (

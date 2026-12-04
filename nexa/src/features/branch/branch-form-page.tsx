@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCreateBranch, useUpdateBranch } from "./hooks";
 
 const FORM_ID = "branch-form";
@@ -26,8 +27,8 @@ const LIST = "/branches";
 
 // Plain form schema (the API schema preprocesses empty→null server-side).
 const formSchema = z.object({
-  name: z.string().trim().min(1, "กรุณากรอกชื่อสาขา").max(120),
-  code: z.string().trim().min(1, "กรุณากรอกรหัสสาขา").max(30),
+  name: z.string().trim().min(1, "ใส่ชื่อสาขา").max(120),
+  code: z.string().trim().min(1, "ใส่รหัสสาขา").max(30),
   address: z.string().max(300).optional(),
   phone: z.string().max(50).optional(),
 });
@@ -70,7 +71,7 @@ export function BranchFormPage({ branch }: { branch?: BranchInit }) {
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(isEdit ? "บันทึกสาขา" : "เพิ่มสาขา"));
     }
   }
 

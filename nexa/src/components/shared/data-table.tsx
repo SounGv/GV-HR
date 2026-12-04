@@ -212,7 +212,7 @@ export function DataTable<TData, TValue>({
       {!loading && !error && total > 0 && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>
-            {from}–{to} จาก {total.toLocaleString("th-TH")} รายการ
+            {from} ถึง {to} จาก {total.toLocaleString("th-TH")} รายการ
           </span>
           <div className="flex items-center gap-2">
             <Button

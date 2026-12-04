@@ -8,6 +8,7 @@ import { CardsLoadingState, EmptyState, ErrorState, NoEmployeeState } from "@/co
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useAcknowledge, useMyResults } from "./hooks";
 import { RATER_LABEL } from "./types";
 
@@ -26,7 +27,7 @@ export function MyResultsView() {
       await ack.mutateAsync(id);
       toast.success("รับทราบผลแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ทำรายการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("รับทราบผล"));
     }
   }
 
@@ -95,7 +96,7 @@ export function MyResultsView() {
 
           {r.needsAck ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
-              <p className="text-sm">กรุณากดรับทราบผล{r.ackDays ? ` ภายใน ${r.ackDays} วัน` : ""}</p>
+              <p className="text-sm">กด รับทราบผล{r.ackDays ? ` ภายใน ${r.ackDays} วัน` : ""}</p>
               <Button className="h-11 md:h-9" onClick={() => onAck(r.participantId)} disabled={ack.isPending}>
                 รับทราบผล
               </Button>

@@ -34,7 +34,7 @@ export function AttendanceImportView() {
   const qc = useQueryClient();
   return (
     <GenericImportCenter
-      description="คอลัมน์: รหัสพนักงาน, วันที่ (YYYY-MM-DD), เวลาเข้า (HH:MM), เวลาออก (HH:MM, ไม่บังคับ) — เติมเฉพาะวันที่ยังไม่มีข้อมูลลงเวลา ไม่เขียนทับของเดิม"
+      description="คอลัมน์: รหัสพนักงาน วันที่ (YYYY-MM-DD) เวลาเข้า (HH:MM) และเวลาออก (HH:MM ไม่บังคับ) ระบบเติมเฉพาะวันที่ยังไม่มีข้อมูลลงเวลา ไม่เขียนทับของเดิม"
       columns={COLUMNS}
       columnLabels={COLUMN_LABEL}
       headerAliases={HEADER_ALIASES}

@@ -29,7 +29,7 @@ export const READ_TOOLS: NexaTool[] = [
   {
     name: "get_leave_balance",
     description:
-      "Check leave quota (โควตาวันลา) for one employee: per leave type the total days, days used, days waiting for approval and days remaining for the year. Omit `employee` to check the person asking. Use for 'เช็คโควตา', 'ลาพักร้อนเหลือกี่วัน'. Looking up someone else needs approver rights and the person must be inside the asker's scope.",
+      "Check leave quota (โควตาวันลา) for one employee: per leave type the total days, days used, days waiting for approval and days remaining for the year. Omit `employee` to check the person asking. Use for 'ดูวันลาคงเหลือ', 'เช็คโควตา', 'ลาพักร้อนเหลือกี่วัน'. Looking up someone else needs approver rights and the person must be inside the asker's scope.",
     input_schema: {
       type: "object",
       properties: {
@@ -125,7 +125,7 @@ export async function executeReadTool(
         employeeId = found[0].id;
         who = personText(found[0]);
       }
-      if (!employeeId) return "บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน เช็คโควตาของตัวเองไม่ได้ ให้ระบุชื่อพนักงานที่ต้องการเช็ค";
+      if (!employeeId) return "บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน ดูวันลาคงเหลือของตัวเองไม่ได้ ให้ระบุชื่อพนักงานที่ต้องการดู";
 
       const askedYear = year ?? bangkokParts().year;
       const rows = await getBalancesFor(companyId, employeeId, askedYear);

@@ -36,7 +36,7 @@ export function TaskListView() {
   if (isError) return <ErrorState onRetry={() => refetch()} />;
   if (isLoading) return <TableLoadingState rows={4} />;
   if (tasks.length === 0) {
-    return <EmptyState icon={ClipboardList} title="ยังไม่มีงานประเมิน" description="เมื่อมีรอบประเมินที่คุณต้องประเมิน จะแสดงที่นี่และแจ้งในกล่องข้อความ" />;
+    return <EmptyState icon={ClipboardList} title="ยังไม่มีงานประเมิน" description="เมื่อมีรอบประเมินที่คุณต้องประเมิน จะแสดงที่นี่และมีแจ้งเตือนที่กระดิ่ง" />;
   }
 
   const row = (t: (typeof tasks)[number]) => (

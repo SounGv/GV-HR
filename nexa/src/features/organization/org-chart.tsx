@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, Building2, Check, Pencil, Users } from "lucide-react";
+import { AlertTriangle, Building2, Check, ChevronRight, Pencil, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { Card } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import { PersonAvatar } from "@/components/shared/person-avatar";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 
 import { useOrgPeople, useSaveOrgMoves } from "./hooks";
@@ -119,7 +120,7 @@ export function OrgChart({
   const moveRows = useMemo<MoveRow[]>(() => {
     const deptName = new Map(departments.map((d) => [d.id, d.name]));
     const label = (p: OrgPlacement) => ({
-      dept: p.departmentId ? (deptName.get(p.departmentId) ?? "แผนกที่ถูกลบ") : "ไม่มีแผนก",
+      dept: p.departmentId ? (deptName.get(p.departmentId) ?? "แผนกที่ลบไปแล้ว") : "ไม่มีแผนก",
       manager: p.managerId ? (byId.get(p.managerId)?.name ?? "หัวหน้านอกรายชื่อ") : "ไม่มีหัวหน้า",
     });
     return pendingMoves.map((m) => {
@@ -132,8 +133,8 @@ export function OrgChart({
     return (
       <EmptyState
         icon={Building2}
-        title="ยังไม่มีโครงสร้างองค์กร"
-        description="เพิ่มฝ่ายและแผนกในแท็บ ฝ่าย / แผนก"
+        title="ยังไม่มีผังองค์กร"
+        description="เปิดแท็บ ฝ่าย / แผนก แล้วกด เพิ่มฝ่าย เพื่อเริ่ม"
       />
     );
   }
@@ -152,7 +153,7 @@ export function OrgChart({
   function toggleEdit() {
     if (editing && pendingMoves.length > 0) {
       toast.info(
-        `ยังไม่ได้บันทึก ${pendingMoves.length} รายการ · กด “แก้ไขผัง” เพื่อกลับไปตรวจและบันทึก`,
+        `ยังไม่ได้บันทึก ${pendingMoves.length} รายการ กด “แก้ไขผัง” เพื่อกลับไปตรวจและบันทึก`,
       );
     }
     setEditing((v) => !v);
@@ -184,7 +185,7 @@ export function OrgChart({
       return;
     }
     if (next.size > MAX_MOVES) {
-      toast.error(`แก้ได้ครั้งละไม่เกิน ${MAX_MOVES} คน · กด “ตรวจและบันทึก” ก่อน แล้วค่อยแก้ต่อ`);
+      toast.error(`แก้ได้ครั้งละไม่เกิน ${MAX_MOVES} คน กด “ตรวจและบันทึก” ก่อน แล้วค่อยแก้ต่อ`);
       return;
     }
     setPending(next);
@@ -193,11 +194,11 @@ export function OrgChart({
   async function save() {
     try {
       const res = await saveMoves.mutateAsync(pendingMoves);
-      toast.success(`บันทึกผังแล้ว · แก้ข้อมูลพนักงาน ${res.data.updated} คน`);
+      toast.success(`บันทึกผังแล้ว แก้ข้อมูลพนักงาน ${res.data.updated} คน`);
       setPending(new Map());
       setConfirmOpen(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ กรุณาลองใหม่");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผัง"));
     }
   }
 
@@ -292,7 +293,7 @@ function problemText(problem: OrgMoveProblem, byId: Map<string, OrgPerson>): str
     case "duplicate":
       return `มี ${name(problem.employeeId)} ซ้ำในรายการ`;
     case "cycle":
-      return `ย้ายแบบนี้ไม่ได้ เพราะหัวหน้าจะวนกันเอง: ${[...problem.ids, problem.ids[0]].map(name).join(" → ")}`;
+      return `ย้ายแบบนี้ไม่ได้ เพราะหัวหน้าจะวนกันเอง: ${[...problem.ids, problem.ids[0]].map(name).join(" ขึ้นกับ ")}`;
   }
 }
 
@@ -413,7 +414,8 @@ function DivisionCard({
           onClick={() => onOpen(division.key)}
           className="dark:border-border inline-flex h-8 items-center gap-1.5 rounded-sm border-[1.5px] border-[#cfd6dc] px-3.5 text-[12.5px] font-semibold transition-colors hover:border-[#1976d2] hover:text-primary"
         >
-          {division.isOther ? "เปิดผัง →" : "เปิดผังฝ่าย →"}
+          {division.isOther ? "เปิดผัง" : "เปิดผังฝ่าย"}
+          <ChevronRight className="size-3.5" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -449,7 +451,7 @@ function IssuesBox({ issues }: { issues: OrgIssues }) {
   const items: string[] = [];
   if (issues.orphanDepts.length > 0) {
     items.push(
-      `${issues.orphanDepts.map((d) => `${d.name} (${d.count} คน)`).join(", ")} ผูกกับฝ่ายที่ถูกลบไปแล้ว จึงลอยอยู่นอกฝ่าย`,
+      `${issues.orphanDepts.map((d) => `${d.name} (${d.count} คน)`).join(" ")} ผูกกับฝ่ายที่ลบไปแล้ว จึงลอยอยู่นอกฝ่าย`,
     );
   }
   for (const group of issues.duplicateNames) {
@@ -457,18 +459,18 @@ function IssuesBox({ issues }: { issues: OrgIssues }) {
   }
   if (issues.testDepts.length > 0) {
     items.push(
-      `${issues.testDepts.map((d) => `“${d.name}” (${d.count} คน)`).join(", ")} น่าจะเป็นข้อมูลทดสอบ`,
+      `${issues.testDepts.map((d) => `“${d.name}” (${d.count} คน)`).join(" ")} น่าจะเป็นข้อมูลทดสอบ`,
     );
   }
   const people: string[] = [];
   if (issues.noDepartment > 0) people.push(`พนักงาน ${issues.noDepartment} คนยังไม่มีแผนก`);
   if (issues.noManager > 0) {
-    const shown = issues.noManagerNames.slice(0, 4).join(", ");
+    const shown = issues.noManagerNames.slice(0, 4).join(" ");
     const more = issues.noManagerNames.length > 4 ? ` และอีก ${issues.noManagerNames.length - 4} คน` : "";
     people.push(`ยังไม่ได้ตั้งหัวหน้า ${issues.noManager} คน: ${shown}${more}`);
   }
   if (issues.managerLoop > 0) people.push(`${issues.managerLoop} คนตั้งหัวหน้าวนกันเอง`);
-  if (people.length > 0) items.push(people.join(" · "));
+  items.push(...people);
 
   return (
     <div
@@ -567,7 +569,7 @@ function DivisionView({
           <h2 className="text-[22px] leading-snug font-bold sm:text-2xl">{division.name}</h2>
           <p className="mt-0.5 text-[13px] text-foreground">
             {division.isOther
-              ? "รวมฝ่ายเล็กที่ไม่มีแผนกย่อย · สายบังคับบัญชาจาก “หัวหน้า” ในข้อมูลพนักงาน"
+              ? "รวมฝ่ายเล็กที่ไม่มีแผนกย่อย สายบังคับบัญชาจาก “หัวหน้า” ในข้อมูลพนักงาน"
               : "ผังสายบังคับบัญชาจาก “หัวหน้า” ที่ตั้งไว้ในข้อมูลพนักงาน"}
           </p>
           {editButton && (
@@ -613,13 +615,13 @@ function DivisionView({
           <span aria-hidden="true">⇅</span>
           <span>
             <b>โหมดแก้ไข:</b> ลากชื่อไปวางที่ช่อง “หัวหน้าทีม” หรือ “สมาชิก” ของแผนกที่ต้องการ
-            หรือกดปุ่ม ⇄ ข้างชื่อแล้วเลือก “ย้ายไป…” · ยังไม่บันทึกจนกว่าจะกด “ตรวจและบันทึก”
+            หรือกดปุ่ม ⇄ ข้างชื่อแล้วเลือก “ย้ายไป…” ระบบยังไม่บันทึกจนกว่าจะกด “ตรวจและบันทึก”
           </span>
         </div>
       )}
 
       {view.members.length === 0 ? (
-        <EmptyState icon={Users} title="ยังไม่มีพนักงานในฝ่ายนี้" />
+        <EmptyState icon={Users} title="ยังไม่มีพนักงานในฝ่ายนี้" description="ตั้งแผนกของพนักงานในหน้าข้อมูลพนักงาน แล้วคนในฝ่ายจะแสดงที่นี่" />
       ) : reporting ? (
         <>
           <DivisionTreeChart
@@ -673,8 +675,8 @@ function DivisionView({
       )}
       {!editing && (
         <p className="ot-noprint text-muted-foreground text-[12.5px]">
-          กดชื่อเพื่อเปิดข้อมูลพนักงาน · ผู้ช่วยหัวหน้าดูจากตำแหน่งที่ขึ้นต้นว่า “ผู้ช่วยหัวหน้า” ·
-          รายวันดูจากประเภทการจ้าง · คนที่ยังไม่ได้ตั้งหัวหน้าอยู่ในกล่อง
+          กดชื่อเพื่อเปิดข้อมูลพนักงาน ผู้ช่วยหัวหน้าดูจากตำแหน่งที่ขึ้นต้นว่า “ผู้ช่วยหัวหน้า”
+          รายวันดูจากประเภทการจ้าง คนที่ยังไม่ได้ตั้งหัวหน้าอยู่ในกล่อง
           “ยังไม่ระบุหัวหน้า” ท้ายผัง
         </p>
       )}

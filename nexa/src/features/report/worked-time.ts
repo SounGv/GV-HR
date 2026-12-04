@@ -28,12 +28,12 @@ export function netWorkedHours(clockInAt: Date | null, clockOutAt: Date | null):
   return Math.floor(Math.max(netMin, 0) / ROUND_DOWN_MINUTES) * (ROUND_DOWN_MINUTES / 60);
 }
 
-export type DayKind = "ครบวัน" | "ไม่เต็มวัน" | "ลืมสแกนออก";
+export type DayKind = "ครบวัน" | "ไม่เต็มวัน" | "ยังไม่มีเวลาออกงาน";
 
 /** What HR needs to see per day: a full day, a part day (type the pay by hand), or a day to fix first. */
 export function dayKindOf(clockInAt: Date | null, clockOutAt: Date | null): DayKind | null {
   if (!clockInAt) return null;
   const net = netWorkedHours(clockInAt, clockOutAt);
-  if (net === null) return "ลืมสแกนออก";
+  if (net === null) return "ยังไม่มีเวลาออกงาน";
   return net >= FULL_DAY_HOURS ? "ครบวัน" : "ไม่เต็มวัน";
 }

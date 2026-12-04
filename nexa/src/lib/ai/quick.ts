@@ -69,7 +69,7 @@ export async function runQuickAction(session: AccessClaims, scopeWhere: Prisma.E
       const shown = sorted.slice(0, QUICK_MAX_ROWS);
       return text(
         quickToMarkdown({
-          text: `ข้อมูล ณ ${data.asOf} น. วันนี้${late ? "มาสาย" : "ยังไม่สแกนและไม่มีใบลา"} ${all.length} คน`,
+          text: `ข้อมูล ณ ${data.asOf} น. วันนี้${late ? "มาสาย" : "ยังไม่ลงเวลาเข้างานและไม่มีใบลา"} ${all.length} คน`,
           table: late
             ? { head: ["ชื่อ", "แผนก", "สาย (นาที)"], rows: shown.map((p) => [p.name, p.department, String(p.lateMinutes ?? 0)]) }
             : { head: ["ชื่อ", "แผนก", "เริ่มงาน"], rows: shown.map((p) => [p.name, p.department, p.shiftStart]) },
@@ -91,11 +91,11 @@ export async function runQuickAction(session: AccessClaims, scopeWhere: Prisma.E
       add("OT", r.data.overtime, (i) => `${dayText(i.date as string)} ${String(i.time ?? "")} (${String(i.hours ?? "")} ชม.)`);
       add("ขอแก้เวลา", r.data.correction, (i) => `วันที่ ${dayText(i.workDate as string)}`);
       const total = (r.data.leave?.total ?? 0) + (r.data.overtime?.total ?? 0) + (r.data.correction?.total ?? 0);
-      if (total === 0) return text("ตอนนี้ไม่มีคำขอที่รออนุมัติ");
+      if (total === 0) return text("ตอนนี้ไม่มีรายการที่รอคุณอนุมัติ");
       const shown = rows.slice(0, QUICK_MAX_ROWS);
       return text(
         quickToMarkdown({
-          text: `มีคำขอรออนุมัติ ${total} รายการ (ลา ${r.data.leave?.total ?? 0}, OT ${r.data.overtime?.total ?? 0}, ขอแก้เวลา ${r.data.correction?.total ?? 0}) อนุมัติได้ที่หน้าคำขอ`,
+          text: `มี ${total} รายการรอคุณอนุมัติ (ลา ${r.data.leave?.total ?? 0}, OT ${r.data.overtime?.total ?? 0}, ขอแก้เวลา ${r.data.correction?.total ?? 0}) อนุมัติได้ที่หน้าคำขอ`,
           table: { head: ["ประเภท", "ผู้ขอ", "รายละเอียด", "ขอเมื่อ"], rows: shown },
           note: rowsNote(shown.length, total, "รายการ"),
         }),
@@ -104,16 +104,16 @@ export async function runQuickAction(session: AccessClaims, scopeWhere: Prisma.E
 
     case "leave_quota": {
       const name = input.name?.trim();
-      if (!name) return { ok: false, message: "ต้องการดูโควตาของใคร พิมพ์ชื่อหรือรหัสพนักงาน", needs: "name" };
+      if (!name) return { ok: false, message: "ต้องการดูวันลาคงเหลือของใคร พิมพ์ชื่อหรือรหัสพนักงาน", needs: "name" };
       const r = parse<{ employee: string; year: number; balances: { type: string; totalDays: number; usedDays: number; pendingDays: number; remainingDays: number }[] }>(
         await executeReadTool(session, "get_leave_balance", { employee: name }, scopeWhere),
       );
       if ("message" in r) return refused(r.message);
       return text(
         quickToMarkdown({
-          text: `โควตาวันลาปี ${r.data.year + 543} ของ ${r.data.employee} (คงเหลือหักวันที่รออนุมัติแล้ว)`,
+          text: `วันลาคงเหลือปี ${r.data.year + 543} ของ ${r.data.employee} (คงเหลือหักวันที่รออนุมัติแล้ว)`,
           table: {
-            head: ["ประเภท", "โควตา", "ใช้ไป", "รออนุมัติ", "คงเหลือ"],
+            head: ["ประเภท", "สิทธิ์ลา", "ใช้ไป", "รออนุมัติ", "คงเหลือ"],
             rows: r.data.balances.map((b) => [b.type, `${b.totalDays} วัน`, `${b.usedDays} วัน`, `${b.pendingDays} วัน`, `${b.remainingDays} วัน`]),
           },
         }),
@@ -145,10 +145,10 @@ export async function runQuickAction(session: AccessClaims, scopeWhere: Prisma.E
         if (people.length === 0) return text("ไม่พบพนักงานรายวันในขอบเขตของคุณ");
         const report = await getReport(session.companyId, { type: "attendance_daily", from, to, employeeId: people.map((p) => p.id), employeeWhere: scopeWhere, includeNames: false });
         // Only days with a scan have a day kind; leave and absent rows show "-" there and are not counted.
-        const scanned = report.rows.filter((r) => r.dayKind === "ครบวัน" || r.dayKind === "ไม่เต็มวัน" || r.dayKind === "ลืมสแกนออก");
+        const scanned = report.rows.filter((r) => r.dayKind === "ครบวัน" || r.dayKind === "ไม่เต็มวัน" || r.dayKind === "ยังไม่มีเวลาออกงาน");
         // Today's day is not over: someone with no scan-out yet is still at work, not a forgotten scan.
         const todayText = formatDate(bangkokParts().dateUTC);
-        const days = scanned.filter((r) => !(r.dayKind === "ลืมสแกนออก" && r.date === todayText));
+        const days = scanned.filter((r) => !(r.dayKind === "ยังไม่มีเวลาออกงาน" && r.date === todayText));
         const stillAtWork = scanned.length - days.length;
         const byPerson = new Map<string, { name: string; days: number; full: number; part: number; noOut: number; netHours: number }>();
         for (const r of days) {
@@ -162,28 +162,28 @@ export async function runQuickAction(session: AccessClaims, scopeWhere: Prisma.E
           byPerson.set(key, p);
         }
         const link = `[เปิดรายงานเวลาเข้า-ออกพนักงานรายวัน ${periodText}](/reports?view=attendance_daily&from=${from}&to=${to}&employmentType=DAILY_WORKER)`;
-        if (byPerson.size === 0) return text(`พนักงานรายวัน ${people.length} คน ไม่มีการสแกนเข้า-ออก${periodText}\n\n${link}`);
+        if (byPerson.size === 0) return text(`พนักงานรายวัน ${people.length} คน ไม่มีการลงเวลาเข้า-ออก${periodText}\n\n${link}`);
         const summary = [...byPerson.entries()].sort((a, b) => a[0].localeCompare(b[0]));
         // The days HR types the pay for by hand: part days and days with no scan-out (net hours as the report counts them: 1 hour lunch off a long day, rounded down to 15 minutes).
         const odd = days.filter((r) => r.dayKind !== "ครบวัน");
         const shown = odd.slice(0, 40);
         const table = tableToMarkdown;
         const sections = [
-          `พนักงานรายวัน ${people.length} คน ${periodText} ครบวัน ${days.filter((r) => r.dayKind === "ครบวัน").length} วัน ไม่เต็มวัน ${days.filter((r) => r.dayKind === "ไม่เต็มวัน").length} วัน ลืมสแกนออก ${days.filter((r) => r.dayKind === "ลืมสแกนออก").length} วัน`,
+          `พนักงานรายวัน ${people.length} คน ${periodText} ครบวัน ${days.filter((r) => r.dayKind === "ครบวัน").length} วัน ไม่เต็มวัน ${days.filter((r) => r.dayKind === "ไม่เต็มวัน").length} วัน ยังไม่มีเวลาออกงาน ${days.filter((r) => r.dayKind === "ยังไม่มีเวลาออกงาน").length} วัน`,
           table(
-            ["รหัส", "ชื่อ", "มา (วัน)", "ครบ", "ไม่เต็ม", "ลืมออก", "ชม.สุทธิ"],
+            ["รหัส", "ชื่อ", "มา (วัน)", "ครบ", "ไม่เต็ม", "ไม่มีเวลาออก", "ชม.สุทธิ"],
             summary.map(([code, p]) => [code, p.name, String(p.days), String(p.full), String(p.part), String(p.noOut), String(p.netHours)]),
           ),
         ];
         if (odd.length > 0) {
           sections.push(
-            `วันที่ไม่เต็มวันหรือลืมสแกนออก (ใช้ตอนใส่เงินเอง)`,
+            `วันที่ไม่เต็มวันหรือยังไม่มีเวลาออกงาน (ใช้ตอนใส่เงินเอง)`,
             table(["วันที่", "ชื่อ", "เข้า", "ออก", "ชม.สุทธิ", "สถานะ"], shown.map((r) => [String(r.date), String(r.name), String(r.clockIn), String(r.clockOut), String(r.netHours), String(r.dayKind)])),
           );
           const cut = rowsNote(shown.length, odd.length, "วัน");
           if (cut) sections.push(`${cut} ดูครบได้ที่รายงาน`);
         }
-        if (stillAtWork > 0) sections.push(`วันนี้มี ${stillAtWork} คนที่ยังไม่สแกนออก ยังไม่นับเป็นลืมสแกนออก เพราะวันยังไม่จบ`);
+        if (stillAtWork > 0) sections.push(`วันนี้มี ${stillAtWork} คนที่ยังไม่ลงเวลาออกงาน ยังไม่นับเป็นวันที่ไม่มีเวลาออกงาน เพราะวันยังไม่จบ`);
         sections.push(link, `ชั่วโมงสุทธิหักพักเที่ยง 1 ชม. เมื่อทำงานเกิน 5 ชม. ปัดลงทีละ 15 นาที ตัวเลขนี้ใช้ดูอย่างเดียว ไม่แตะเงิน ตัวกรองในลิงก์ครอบคลุมเฉพาะประเภทการจ้าง “พนักงานรายวัน”`);
         return text(sections.join("\n\n"));
       }
@@ -191,7 +191,7 @@ export async function runQuickAction(session: AccessClaims, scopeWhere: Prisma.E
       if (!name) {
         // Everyone's day-by-day scans run to hundreds of rows, too many for a chat: the report page shows and exports them.
         return text(
-          `รายงานสแกนเข้า-ออกรายวันของพนักงานทุกคน ${periodText} มีหลายร้อยแถว เปิดดูและส่งออก Excel ได้ที่หน้ารายงาน\n\n[เปิดรายงานรายละเอียดการลงเวลา ${periodText}](/reports?view=attendance_daily&from=${from}&to=${to})\n\nถ้าอยากดูทีละคน พิมพ์ "สแกนเข้าออกของ ชื่อ" ได้เลย`,
+          `รายงานการลงเวลาเข้า-ออกรายวันของพนักงานทุกคน ${periodText} มีหลายร้อยแถว เปิดดูและส่งออก Excel ได้ที่หน้ารายงาน\n\n[เปิดรายงานรายละเอียดการลงเวลา ${periodText}](/reports?view=attendance_daily&from=${from}&to=${to})\n\nถ้าอยากดูทีละคน พิมพ์ "เวลาเข้าออกของ ชื่อ" ได้เลย`,
         );
       }
       const found = await findInScope(session.companyId, name, scopeWhere);
@@ -202,13 +202,13 @@ export async function runQuickAction(session: AccessClaims, scopeWhere: Prisma.E
       const report = await getReport(session.companyId, { type: "attendance_daily", from, to, employeeId: [person.id], employeeWhere: scopeWhere, includeNames: false });
       const days = [...report.rows].reverse();
       const who = displayName(person);
-      if (days.length === 0) return text(`${who} ไม่มีการสแกนเข้า-ออก${periodText}`);
+      if (days.length === 0) return text(`${who} ไม่มีการลงเวลาเข้า-ออก${periodText}`);
       const lateDays = days.filter((r) => typeof r.lateMinutes === "number").length;
       return text(
         quickToMarkdown({
-          text: `การสแกนเข้า-ออก${periodText} ของ ${who} ${days.length} วัน มาสาย ${lateDays} วัน`,
+          text: `การลงเวลาเข้า-ออก${periodText} ของ ${who} ${days.length} วัน มาสาย ${lateDays} วัน`,
           table: { head: ["วันที่", "เข้า", "ออก", "สาย (นาที)", "สถานะ"], rows: days.map((r) => [String(r.date), String(r.clockIn), String(r.clockOut), String(r.lateMinutes), String(r.status)]) },
-          note: "แสดงเฉพาะวันที่มีบันทึก วันที่ไม่แสดงคือวันหยุดหรือไม่มีการสแกน ดูวันขาดได้ที่รายงาน สรุปการลงเวลา (รายเดือน)",
+          note: "แสดงเฉพาะวันที่มีบันทึก วันที่ไม่แสดงคือวันหยุดหรือไม่มีการลงเวลา ดูวันขาดได้ที่รายงาน สรุปการลงเวลา (รายเดือน)",
         }),
       );
     }

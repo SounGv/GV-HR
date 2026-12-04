@@ -27,6 +27,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCreateCourse, useUpdateCourse } from "./hooks";
 import { TRAINING_STATUSES } from "./schema";
 import type { CourseFormValues } from "./types";
@@ -53,14 +54,14 @@ export type CourseInit = {
 };
 
 const formSchema = z.object({
-  title: z.string().min(1, "กรุณาระบุชื่อหลักสูตร"),
+  title: z.string().min(1, "ใส่ชื่อหลักสูตร"),
   description: z.string().optional(),
-  category: z.string().min(1, "ระบุหมวดหมู่"),
+  category: z.string().min(1, "ใส่หมวดหมู่"),
   provider: z.string().optional(),
-  hours: z.string().regex(/^\d+(\.\d+)?$/, "ตัวเลขเท่านั้น"),
+  hours: z.string().regex(/^\d+(\.\d+)?$/, "ใส่เป็นตัวเลข"),
   location: z.string().optional(),
   scheduledDate: z.string().optional(),
-  capacity: z.string().regex(/^\d*$/, "ตัวเลขเท่านั้น").optional(),
+  capacity: z.string().regex(/^\d*$/, "ใส่เป็นตัวเลข").optional(),
   status: z.enum(TRAINING_STATUSES),
 });
 type FormSchema = z.infer<typeof formSchema>;
@@ -117,7 +118,7 @@ export function CourseFormPage({ course }: { course?: CourseInit }) {
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(isEdit ? "บันทึกหลักสูตร" : "สร้างหลักสูตร"));
     }
   }
 

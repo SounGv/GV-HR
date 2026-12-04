@@ -54,7 +54,7 @@ export function handleApiError(err: unknown): NextResponse {
 
   if (err instanceof ZodError) {
     return NextResponse.json(
-      errorBody("VALIDATION", "ข้อมูลไม่ถูกต้อง", err.flatten()),
+      errorBody("VALIDATION", "ข้อมูลบางช่องไม่ถูก ตรวจช่องที่มีตัวแดงแล้วส่งอีกครั้ง", err.flatten()),
       { status: 422 },
     );
   }
@@ -68,13 +68,13 @@ export function handleApiError(err: unknown): NextResponse {
       );
     }
     if (err.code === "P2025") {
-      return NextResponse.json(errorBody("NOT_FOUND", "ไม่พบข้อมูล"), { status: 404 });
+      return NextResponse.json(errorBody("NOT_FOUND", "หารายการนี้ไม่เจอ เปิดหน้านี้ใหม่"), { status: 404 });
     }
   }
 
   // Unknown / unexpected — log server-side, return opaque 500.
   console.error("[api] unhandled error:", err);
-  return NextResponse.json(errorBody("INTERNAL", "เกิดข้อผิดพลาดภายในระบบ"), {
+  return NextResponse.json(errorBody("INTERNAL", "ระบบขัดข้อง ลองใหม่ ถ้ายังไม่ได้ แจ้ง HR"), {
     status: 500,
   });
 }

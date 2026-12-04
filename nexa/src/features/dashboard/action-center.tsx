@@ -15,7 +15,7 @@ interface ApprovalTile {
 const TILES: ApprovalTile[] = [
   { key: "leave", label: "การลา", href: "/leave?view=overview", icon: GvLeaveIcon },
   { key: "overtime", label: "OT", href: "/overtime?view=overview", icon: GvOtIcon },
-  { key: "correction", label: "แก้ไขเวลาเข้า-ออก", href: "/attendance/corrections", icon: GvCorrectionIcon },
+  { key: "correction", label: "ขอแก้เวลา", href: "/attendance/corrections", icon: GvCorrectionIcon },
   { key: "expense", label: "เบิกจ่าย", href: "/expenses", icon: GvExpenseIcon },
   { key: "workflow", label: "คำขออนุมัติอื่นๆ", href: "/workflows", icon: GvWorkflowIcon },
 ];
@@ -42,7 +42,7 @@ export function ActionCenter({ data }: { data: DashboardActions }) {
       {tiles.length === 0 ? (
         <p className="flex items-center gap-2 px-4 pt-2 pb-4 text-sm text-muted-foreground">
           <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
-          ไม่มีคำขอรออนุมัติ
+          ไม่มีคำขอรอคุณอนุมัติ
         </p>
       ) : (
         <>
@@ -72,8 +72,8 @@ export function ActionCenter({ data }: { data: DashboardActions }) {
           {data.shiftToday && (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <CalendarClock className="size-3.5 text-primary" aria-hidden="true" />
-              เวรวันนี้ <span className="font-medium text-foreground">{data.shiftToday.name}</span>
-              {data.shiftToday.startTime}–{data.shiftToday.endTime}
+              กะวันนี้ <span className="font-medium text-foreground">{data.shiftToday.name}</span>
+              {data.shiftToday.startTime}-{data.shiftToday.endTime}
             </span>
           )}
           {data.myPending > 0 && (
@@ -86,7 +86,7 @@ export function ActionCenter({ data }: { data: DashboardActions }) {
               href="/requests?view=approvals"
               className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--flip7-teal-dark)] px-3.5 text-[13px] font-semibold text-white  transition-colors hover:bg-[#0d47a1]"
             >
-              ตรวจอนุมัติ <ArrowRight className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
+              ไปอนุมัติ <ArrowRight className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
             </Link>
           )}
         </div>
@@ -106,7 +106,7 @@ export function ApprovalsFollowCard({ data }: { data: DashboardActions }) {
   return (
     <FollowRow
       icon={GvApprovalsIcon}
-      title="คำขอรอคุณอนุมัติ"
+      title="รอคุณอนุมัติ"
       sub="กดแต่ละประเภทเพื่อไปอนุมัติ"
       count={total}
       unit="รายการ"
@@ -114,7 +114,7 @@ export function ApprovalsFollowCard({ data }: { data: DashboardActions }) {
       tag=""
       order={1}
       open
-      link={{ href: "/requests?view=approvals", label: "ตรวจอนุมัติ" }}
+      link={{ href: "/requests?view=approvals", label: "ไปอนุมัติ" }}
     >
       <ul>
         {tiles.map((t) => {
@@ -142,8 +142,8 @@ export function MyWorkLine({ data }: { data: DashboardActions }) {
       {data.shiftToday && (
         <span className="inline-flex items-center gap-1.5">
           <CalendarClock className="size-4 text-primary" aria-hidden="true" />
-          เวรวันนี้ <span className="font-medium text-foreground">{data.shiftToday.name}</span>
-          {data.shiftToday.startTime}–{data.shiftToday.endTime}
+          กะวันนี้ <span className="font-medium text-foreground">{data.shiftToday.name}</span>
+          {data.shiftToday.startTime}-{data.shiftToday.endTime}
         </span>
       )}
       {data.myPending > 0 && (

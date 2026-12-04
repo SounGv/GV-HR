@@ -166,7 +166,7 @@ export function AiChatPanel() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm leading-snug font-semibold">น้องวีบอท</p>
-          <p className="text-xs leading-snug text-white">น้องวีบอท · ตอบจากข้อมูลจริง</p>
+          <p className="text-xs leading-snug text-white">ตอบจากข้อมูลจริงในระบบ</p>
         </div>
         <button
           type="button"

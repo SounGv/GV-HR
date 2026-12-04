@@ -99,7 +99,7 @@ export const NAV_GROUPS: NavGroup[] = [
     chipColor: "#1976d2",
     items: [
       { label: "เข้างาน / ออกงาน", href: "/attendance", icon: ScanLine, permission: "attendance:read", ready: true },
-      { label: "แก้ไขเวลาเข้า-ออกงาน", href: "/attendance/corrections", icon: PencilLine, permission: "attendance:read", ready: true },
+      { label: "แก้เวลาเข้า-ออกงาน", href: "/attendance/corrections", icon: PencilLine, permission: "attendance:read", ready: true },
       { label: "กะการทำงาน", href: "/shifts", icon: CalendarClock, permission: "shift:read", ready: true },
       { label: "วันหยุด", href: "/holidays", icon: CalendarCheck, permission: "holiday:read", ready: true },
       { label: "ดูมาสาย / ขาดงานรายวัน", href: "/reports?view=attendance_daily", icon: TriangleAlert, permission: "report:read", ready: true },
@@ -112,9 +112,9 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "ขอลา", href: "/leave/new", icon: FilePlus2, permission: "leave:read", ready: true },
       { label: "ประวัติการลา", href: "/leave", icon: ClipboardList, permission: "leave:read", ready: true },
-      { label: "ล่วงเวลา (OT)", href: "/overtime", icon: Timer, permission: "overtime:read", ready: true },
+      { label: "OT", href: "/overtime", icon: Timer, permission: "overtime:read", ready: true },
       {
-        label: "คำขอรออนุมัติ",
+        label: "รอคุณอนุมัติ",
         href: "/requests?view=approvals",
         icon: ClipboardCheck,
         permission: "leave:read",
@@ -131,7 +131,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "รายชื่อพนักงาน", href: "/employees", icon: UsersRound, permission: "employee:read", ready: true },
       { label: "หัวหน้างาน", href: "/employees/supervisors", icon: Users, permission: "employee:read", ready: true },
       { label: "แผนกและตำแหน่ง", href: "/organization?tab=departments", icon: Building2, permission: "employee:read", ready: true },
-      { label: "โครงสร้างองค์กร", href: "/organization?tab=chart", icon: Network, permission: "employee:read", ready: true },
+      { label: "ผังองค์กร", href: "/organization?tab=chart", icon: Network, permission: "employee:read", ready: true },
       { label: "สรรหาพนักงาน", href: "/recruitment", icon: UserPlus, permission: "recruitment:read", ready: true },
       { label: "เอกสารและทรัพย์สิน", href: "/assets", icon: Boxes, permission: "asset:read", ready: true },
     ],

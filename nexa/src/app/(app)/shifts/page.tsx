@@ -12,7 +12,7 @@ export default async function ShiftsPage() {
     <div className="space-y-6">
       <PageHeader
         title="กะการทำงาน"
-        description="กำหนดกะและจัดตารางเวรพนักงานรายสัปดาห์"
+        description="กำหนดกะและจัดตารางกะพนักงานรายสัปดาห์"
       />
       <ShiftView />
     </div>

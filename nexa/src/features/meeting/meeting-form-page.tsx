@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { DateTimeField } from "@/components/shared/time-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useOrgOptions } from "@/features/employee/hooks";
 import { useCreateMeeting } from "./hooks";
 
@@ -29,12 +30,12 @@ const LIST = "/meetings";
 
 const formSchema = z
   .object({
-    title: z.string().min(1, "กรุณาระบุหัวข้อการประชุม"),
+    title: z.string().min(1, "ใส่หัวข้อการประชุม"),
     description: z.string().optional(),
     location: z.string().optional(),
-    startAt: z.string().min(1, "กรุณาเลือกวันและเวลาเริ่ม"),
-    endAt: z.string().min(1, "กรุณาเลือกวันและเวลาสิ้นสุด"),
-    attendeeEmployeeIds: z.array(z.string()).min(1, "กรุณาเลือกผู้เข้าร่วมอย่างน้อย 1 คน"),
+    startAt: z.string().min(1, "เลือกวันและเวลาเริ่ม"),
+    endAt: z.string().min(1, "เลือกวันและเวลาสิ้นสุด"),
+    attendeeEmployeeIds: z.array(z.string()).min(1, "เลือกผู้เข้าร่วมอย่างน้อย 1 คน"),
   })
   .refine((d) => d.endAt > d.startAt, {
     message: "เวลาสิ้นสุดต้องหลังเวลาเริ่ม",
@@ -76,7 +77,7 @@ export function MeetingFormPage() {
   async function onSubmit(values: FormSchema) {
     try {
       await createMutation.mutateAsync(values);
-      toast.success("นัดประชุมเรียบร้อย");
+      toast.success("นัดประชุมแล้ว ระบบแจ้งผู้เข้าร่วมให้แล้ว");
       if (againRef.current) {
         form.reset();
         if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -84,7 +85,7 @@ export function MeetingFormPage() {
         router.push(LIST);
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "นัดประชุมไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("นัดประชุม"));
     }
   }
 
@@ -98,7 +99,7 @@ export function MeetingFormPage() {
       breadcrumbs={[{ label: "นัดประชุม", href: LIST }, { label: "นัดประชุมใหม่" }]}
       backHref={LIST}
       title="นัดประชุมใหม่"
-      description="กำหนดหัวข้อ เวลา และผู้เข้าร่วม — ระบบจะแจ้งเตือนผู้เข้าร่วมทุกคนให้ตอบรับ/ปฏิเสธ"
+      description="กำหนดหัวข้อ เวลา และผู้เข้าร่วม ระบบจะแจ้งผู้เข้าร่วมทุกคนให้ตอบรับหรือปฏิเสธ"
       formId={FORM_ID}
       pending={createMutation.isPending}
       onCancel={() => router.push(LIST)}

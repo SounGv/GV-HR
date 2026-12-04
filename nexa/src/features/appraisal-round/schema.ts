@@ -13,7 +13,7 @@ const day = z
   }, "วันที่นี้ไม่มีอยู่จริง");
 
 export const roundCreateSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อรอบ").max(200),
+  name: z.string().trim().min(1, "ใส่ชื่อรอบ").max(200),
 });
 
 const pairSchema = z.object({ participantId: z.string().min(1), raterId: z.string().min(1), raterType: z.enum(RATERS) });

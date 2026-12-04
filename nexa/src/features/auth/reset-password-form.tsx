@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { passwordSchema } from "@/lib/auth/password-policy";
+import { failText } from "@/lib/fail-text";
 
 const formSchema = z
   .object({
@@ -47,7 +48,7 @@ export function ResetPasswordForm() {
 
   async function onSubmit(values: FormSchema) {
     if (!token) {
-      toast.error("ลิงก์ไม่ถูกต้อง กรุณาขอลิงก์ใหม่");
+      toast.error("ลิงก์นี้ใช้ไม่ได้ ขอลิงก์ใหม่จากหน้า ลืมรหัสผ่าน");
       return;
     }
     setSubmitting(true);
@@ -56,7 +57,7 @@ export function ResetPasswordForm() {
       setDone(true);
       setTimeout(() => router.replace("/login"), 2000);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "รีเซ็ตรหัสผ่านไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ตั้งรหัสผ่านใหม่"));
     } finally {
       setSubmitting(false);
     }
@@ -65,7 +66,7 @@ export function ResetPasswordForm() {
   if (!token) {
     return (
       <div className="space-y-3 text-center lg:text-left">
-        <p className="text-sm text-muted-foreground">ลิงก์นี้ไม่ถูกต้องหรือหมดอายุแล้ว</p>
+        <p className="text-sm text-muted-foreground">ลิงก์นี้ใช้ไม่ได้หรือหมดอายุแล้ว ขอลิงก์ใหม่ด้านล่าง</p>
         <Link href="/forgot-password" className="text-sm font-medium text-accent-foreground hover:underline">
           ขอลิงก์รีเซ็ตรหัสผ่านใหม่
         </Link>
@@ -79,7 +80,7 @@ export function ResetPasswordForm() {
         <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-success/10 text-success lg:mx-0">
           <CheckCircle2 className="size-6" />
         </span>
-        <p className="text-sm text-muted-foreground">ตั้งรหัสผ่านใหม่เรียบร้อย กำลังพาไปหน้าเข้าสู่ระบบ…</p>
+        <p className="text-sm text-muted-foreground">ตั้งรหัสผ่านใหม่แล้ว กำลังพาไปหน้าเข้าสู่ระบบ…</p>
       </div>
     );
   }

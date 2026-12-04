@@ -21,7 +21,7 @@ const fmtDay = (iso: string) =>
   new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
 function leaveWhen(p: LeavePerson): string {
-  const range = p.startIso === p.endIso ? fmtDay(p.startIso) : `${fmtDay(p.startIso)} – ${fmtDay(p.endIso)}`;
+  const range = p.startIso === p.endIso ? fmtDay(p.startIso) : `${fmtDay(p.startIso)} ถึง ${fmtDay(p.endIso)}`;
   if (p.hours != null) return `${range} · ${p.hours} ชม.`;
   return p.halfDay ? `${range} · ครึ่งวัน` : range;
 }
@@ -156,7 +156,7 @@ export function ProbationDueCard({ data, canCreateRound = false }: { data: Proba
         {missing > 0 && (
           <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
             ตรวจได้ {data.known} จาก {data.total} คน อีก {missing} คนยังไม่มีวันเริ่มงานหรือวันสิ้นสุดทดลองงานในระบบ
-            จึงไม่ถูกนับในรายการนี้ (เพิ่มได้ที่หน้าข้อมูลพนักงาน)
+            รายการนี้จึงยังไม่นับคนกลุ่มนี้ (เพิ่มได้ที่หน้าข้อมูลพนักงาน)
           </p>
         )}
       </div>

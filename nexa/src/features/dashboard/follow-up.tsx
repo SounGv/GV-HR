@@ -112,7 +112,7 @@ export function FollowRow({
   unit: string;
   /** Urgency when count > 0; a zero count is always shown as `ok`. */
   tone: Exclude<FollowTone, "ok">;
-  /** Status word when count > 0 (e.g. "รอแก้เวลา"); zero shows "ไม่มีวันนี้". */
+  /** Status word when count > 0 (e.g. "รอขอแก้เวลา"); zero shows "ไม่มีวันนี้". */
   tag: string;
   order: FollowOrder;
   /** The full detail: groups, extra buttons, notes. */
@@ -161,7 +161,7 @@ export function FollowRow({
       data-follow-count={display ?? count}
       data-follow-unit={unit}
       data-follow-tag={tag}
-      data-follow-names={names.slice(0, 2).join(", ")}
+      data-follow-names={names.slice(0, 2).join(" และ ")}
       data-follow-href={link?.href ?? "#follow-up"}
       style={{ order }}
       aria-label={`${title} ${display ?? count} ${unit}`}
@@ -245,7 +245,7 @@ export function FollowRowFailed({ icon, title, what, order }: { icon: IconType; 
         </span>
         <span className="min-w-0">
           <span className="block text-[16px] leading-[1.4] font-bold text-foreground">{title}</span>
-          <span className="block text-[13px] leading-[1.5] text-muted-foreground">โหลด{what}ไม่สำเร็จ ลองรีเฟรชหน้านี้อีกครั้ง</span>
+          <span className="block text-[13px] leading-[1.5] text-muted-foreground">โหลด{what}ไม่ได้ ปิดแล้วเปิดหน้านี้ใหม่</span>
         </span>
       </div>
     </div>

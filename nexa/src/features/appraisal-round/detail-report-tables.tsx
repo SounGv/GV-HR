@@ -281,7 +281,7 @@ export function MonthsTab({ data, people, onOpen, top, children }: { data: Detai
         {people.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">ไม่พบคนที่ค้นหา</li>}
       </ul>
       {heads.length < 2 && <p className="rounded-sm border border-border bg-card px-3 py-2 text-sm text-muted-foreground">ตอนนี้มีรอบที่คำนวณผลแล้วเพียงรอบเดียว คอลัมน์จะเพิ่มเมื่อมีรอบถัดไป (รอบเก่าที่นำเข้าจาก Favpo ดูได้ที่หน้ารายงานสรุปรายพนักงาน)</p>}
-      <p className="text-xs text-muted-foreground">แต่ละคอลัมน์คือหนึ่งรอบ เรียงจากเก่าไปใหม่ (วางเมาส์ที่หัวคอลัมน์เพื่อดูชื่อรอบ) เรียงแถวตามคะแนนรอบที่เลือก “-” คือไม่ได้ถูกประเมินในรอบนั้น</p>
+      <p className="text-xs text-muted-foreground">แต่ละคอลัมน์คือหนึ่งรอบ เรียงจากเก่าไปใหม่ (วางเมาส์ที่หัวคอลัมน์เพื่อดูชื่อรอบ) เรียงแถวตามคะแนนรอบที่เลือก “-” คือไม่มีผลประเมินในรอบนั้น</p>
       {children}
     </div>
   );

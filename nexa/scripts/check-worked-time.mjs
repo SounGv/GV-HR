@@ -33,7 +33,7 @@ check("day kind: full, part day, forgot to scan out, no scan", () => {
   assert.equal(dayKindOf(at("08:58"), at("19:06")), "ครบวัน");
   assert.equal(dayKindOf(at("09:00"), at("17:45")), "ไม่เต็มวัน");
   assert.equal(dayKindOf(at("09:00"), at("13:00")), "ไม่เต็มวัน");
-  assert.equal(dayKindOf(at("09:00"), null), "ลืมสแกนออก");
+  assert.equal(dayKindOf(at("09:00"), null), "ยังไม่มีเวลาออกงาน");
   assert.equal(dayKindOf(null, null), null);
 });
 check("paid by the day: daily workers and DAILY pay type only", () => {

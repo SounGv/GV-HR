@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import { useAnnouncements, useDeleteAnnouncement } from "./hooks";
 import type { Announcement } from "./types";
@@ -89,10 +90,10 @@ function Manage() {
     if (!deleteTarget) return;
     try {
       await deleteMut.mutateAsync(deleteTarget.id);
-      toast.success("ลบประกาศเรียบร้อย");
+      toast.success("ลบประกาศแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบประกาศ"));
     }
   }
 
@@ -110,7 +111,7 @@ function Manage() {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : items.length === 0 ? (
-        <EmptyState icon={Megaphone} title="ยังไม่มีประกาศ" description="เริ่มต้นด้วยการสร้างประกาศแรก" />
+        <EmptyState icon={Megaphone} title="ยังไม่มีประกาศ" description="กด สร้างประกาศ ด้านบนเพื่อเริ่ม" />
       ) : (
         <Table>
           <TableHeader>

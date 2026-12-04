@@ -86,7 +86,7 @@ async function findOpenAttendanceRecord(employeeId: string, todayUTC: Date) {
 }
 
 function requireEmployeeId(session: AccessClaims): string {
-  return requireEmployee(session, "บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน ไม่สามารถลงเวลาได้");
+  return requireEmployee(session, "บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน จึงลงเวลาไม่ได้ แจ้ง HR ให้ผูกบัญชี");
 }
 
 /** Load the employee + branch geofence, or throw. */
@@ -128,7 +128,7 @@ function enforceGeofence(
   }
   if (point.lat == null || point.lng == null) {
     throw BadRequest(
-      `กรุณาอนุญาตการเข้าถึงตำแหน่ง (GPS) เพื่อลงเวลาในพื้นที่สาขา ${branch!.name}`,
+      `สาขา ${branch!.name} ต้องใช้ตำแหน่งตอนลงเวลา เปิด GPS แล้วอนุญาตตำแหน่ง แล้วลองใหม่`,
     );
   }
   const { distance, withinRadius } = checkGeofence(
@@ -157,7 +157,7 @@ function resolveOffsite(
     throw new AppError(
       "FORBIDDEN",
       403,
-      `คุณไม่มีสิทธิ์ลงเวลาเข้างานนอกพื้นที่บริษัท (${geo.branchName} — ห่าง ${distance} เมตร) กรุณาติดต่อ HR`,
+      `อยู่ห่างสาขา ${geo.branchName ?? ""} ${distance} เมตร ลงเวลานอกพื้นที่ไม่ได้ เข้าไปในพื้นที่แล้วลองใหม่ หรือขอสิทธิ์จาก HR`,
       { offsite: true, permitted: false, distance, branchName: geo.branchName },
     );
   }
@@ -166,7 +166,7 @@ function resolveOffsite(
     throw new AppError(
       "FORBIDDEN",
       403,
-      `อยู่นอกพื้นที่ทำงาน (${geo.branchName}) — ห่าง ${distance} เมตร กรุณาระบุเหตุผลการทำงานนอกสถานที่`,
+      `อยู่นอกพื้นที่ ${geo.branchName ?? ""} ห่าง ${distance} เมตร ใส่เหตุผลแล้วกด ยืนยันลงเวลาเข้างาน`,
       { offsite: true, permitted: true, distance, branchName: geo.branchName },
     );
   }
@@ -220,7 +220,7 @@ export async function clockIn(
   let qrVerified = false;
   if (input.qrBranchId) {
     if (input.qrBranchId !== employee.branch?.id) {
-      throw BadRequest("QR นี้ไม่ใช่ของสาขาที่คุณสังกัด");
+      throw BadRequest("QR นี้เป็นของสาขาอื่น สแกน QR ของสาขาที่คุณสังกัด");
     }
     qrVerified = true;
   }
@@ -355,7 +355,7 @@ export async function clockOut(
   let qrVerified = false;
   if (input.qrBranchId) {
     if (input.qrBranchId !== employee.branch?.id) {
-      throw BadRequest("QR นี้ไม่ใช่ของสาขาที่คุณสังกัด");
+      throw BadRequest("QR นี้เป็นของสาขาอื่น สแกน QR ของสาขาที่คุณสังกัด");
     }
     qrVerified = true;
   }
@@ -438,7 +438,7 @@ export async function startBreak(companyId: string, session: AccessClaims, meta?
   const { dateUTC } = bangkokParts();
   const existing = await findOpenAttendanceRecord(employeeId, dateUTC);
   if (!existing?.clockInAt) throw BadRequest("ยังไม่ได้ลงเวลาเข้างานวันนี้");
-  if (existing.clockOutAt) throw BadRequest("ลงเวลาออกงานแล้ว ไม่สามารถเริ่มพักได้");
+  if (existing.clockOutAt) throw BadRequest("ลงเวลาออกงานแล้ว เริ่มพักไม่ได้");
   if (existing.breakStartAt && !existing.breakEndAt) throw Conflict("กำลังพักอยู่แล้ว");
   if (existing.breakStartAt) throw Conflict("พักไปแล้ววันนี้ พักได้วันละครั้ง");
 

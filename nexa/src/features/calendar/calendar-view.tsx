@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/auth-context";
 import { cn } from "@/lib/utils";
+import { failText } from "@/lib/fail-text";
 
 import { showsLeaveCount } from "./attendance-activity";
 import { DayPanel, dayLabel, SOLID_STATUS } from "./day-panel";
@@ -179,7 +180,7 @@ export function CalendarView() {
       toast.success("ลบกิจกรรมแล้ว");
       setDeleteTarget(null);
     } catch {
-      toast.error("ลบไม่สำเร็จ");
+      toast.error(failText("ลบกิจกรรม"));
     }
   }
 

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useDecideLeave } from "./hooks";
 
 /**
@@ -30,7 +31,7 @@ export function LeaveDecideActions({ id, show }: { id: string; show: boolean }) 
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
     }
   }
 

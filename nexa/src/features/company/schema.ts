@@ -11,13 +11,13 @@ const optEmail = z.preprocess(
 );
 const optUrl = z.preprocess(
   emptyToNull,
-  z.string().trim().url("ลิงก์ไม่ถูกต้อง (ต้องขึ้นต้นด้วย http)").max(500).nullable().optional(),
+  z.string().trim().url("ใส่ลิงก์ที่ขึ้นต้นด้วย http:// หรือ https://").max(500).nullable().optional(),
 );
 // Images are stored as data URLs or external URLs (cap ~3MB of base64).
 const optImage = z.preprocess(emptyToNull, dataUrlOrHttpUrlSchema());
 
 export const companyProfileSchema = z.object({
-  name: z.string().trim().min(1, "กรุณากรอกชื่อบริษัท").max(200),
+  name: z.string().trim().min(1, "ใส่ชื่อบริษัท").max(200),
   legalName: optText(),
   taxId: z.preprocess(
     emptyToNull,

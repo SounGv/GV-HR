@@ -27,6 +27,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCreateEvent, useUpdateEvent } from "./hooks";
 import { EVENT_TYPES } from "./schema";
 import type { EventFormValues, EventType } from "./types";
@@ -42,10 +43,10 @@ const TYPE_LABEL: Record<EventType, string> = {
 
 const formSchema = z
   .object({
-    title: z.string().min(1, "กรุณาระบุชื่อกิจกรรม"),
+    title: z.string().min(1, "ใส่ชื่อกิจกรรม"),
     description: z.string().optional(),
     type: z.enum(EVENT_TYPES),
-    startDate: z.string().min(1, "กรุณาเลือกวันที่เริ่ม"),
+    startDate: z.string().min(1, "เลือกวันที่เริ่ม"),
     endDate: z.string().optional(),
   })
   .refine((d) => !d.endDate || d.endDate >= d.startDate, {
@@ -103,7 +104,7 @@ export function EventFormPage({ event, defaultDate }: { event?: EventInit; defau
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
     }
   }
 

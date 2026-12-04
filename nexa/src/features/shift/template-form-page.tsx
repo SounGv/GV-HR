@@ -20,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { HourMinuteSelect } from "@/components/shared/time-select";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCreateTemplate, useUpdateTemplate } from "./hooks";
 import type { ShiftTemplate, TemplateFormValues } from "./types";
 
@@ -27,7 +28,7 @@ const FORM_ID = "template-form";
 const LIST = "/shifts";
 
 const formSchema = z.object({
-  name: z.string().min(1, "กรุณาระบุชื่อกะ"),
+  name: z.string().min(1, "ใส่ชื่อกะ"),
   startTime: z.string().regex(/^\d{2}:\d{2}$/, "เวลาไม่ถูกต้อง"),
   endTime: z.string().regex(/^\d{2}:\d{2}$/, "เวลาไม่ถูกต้อง"),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "สีไม่ถูกต้อง"),
@@ -73,7 +74,7 @@ export function TemplateFormPage({ template }: { template?: ShiftTemplate }) {
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
     }
   }
 

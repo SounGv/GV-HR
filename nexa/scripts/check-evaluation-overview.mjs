@@ -18,7 +18,7 @@ check("a person is done only when every rater has submitted; no rater at all is 
   assert.equal(isDone(person("1", "ขาย", [])), false);
 });
 check("who a person is still waiting on reads in plain words, with a count for groups", () => {
-  assert.equal(waitingText([a("SELF", "SUBMITTED"), a("MANAGER", "PENDING"), a("PEER", "PENDING"), a("PEER", "IN_PROGRESS"), a("PEER", "SUBMITTED")]), "หัวหน้า, เพื่อนร่วมงาน 2 คน");
+  assert.equal(waitingText([a("SELF", "SUBMITTED"), a("MANAGER", "PENDING"), a("PEER", "PENDING"), a("PEER", "IN_PROGRESS"), a("PEER", "SUBMITTED")]), "หัวหน้า เพื่อนร่วมงาน 2 คน");
   assert.equal(waitingText([a("SELF", "SUBMITTED")]), "");
 });
 const round = [
@@ -46,7 +46,7 @@ check("the waiting list puts the people with most forms outstanding first and sa
   const s = summarizeRound(round, 2);
   assert.equal(s.pendingPeople.length, 2);
   assert.equal(s.pendingPeople[0].employeeId, "3");
-  assert.equal(s.pendingPeople[0].waiting, "ตนเอง, หัวหน้า, เพื่อนร่วมงาน");
+  assert.equal(s.pendingPeople[0].waiting, "ตนเอง หัวหน้า เพื่อนร่วมงาน");
   assert.equal(s.pendingPeople[1].waiting, "หัวหน้า");
   assert.equal(summarizeRound(round).pendingPeople.at(-1).waiting, "ยังไม่มีผู้ประเมิน");
 });

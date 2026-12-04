@@ -184,7 +184,7 @@ export async function loadTodayAttendance(
     const filed = bangkokParts(l.createdAt);
     const filedToday = filed.dateUTC.getTime() === today.getTime();
     const when = filedToday ? hhmm(filed.minutesOfDay) : `${filed.dateUTC.getUTCDate()}/${filed.dateUTC.getUTCMonth() + 1}`;
-    pendingNoteByEmployee.set(l.employeeId, `${LEAVE_TYPE_LABEL[l.type] ?? l.type}${span} ยื่นเมื่อ ${when} · รอหัวหน้าอนุมัติ ยังนับเป็นขาดจนกว่าจะอนุมัติ`);
+    pendingNoteByEmployee.set(l.employeeId, `${LEAVE_TYPE_LABEL[l.type] ?? l.type}${span} ขอเมื่อ ${when} รอหัวหน้าอนุมัติ ระหว่างนี้นับเป็นขาด`);
   }
   // Approved leave taken by the hour (e.g. 09:00-10:00): arriving inside it is not late, see excusedUntil.
   const hourLeaves = await prisma.leaveRequest.findMany({
@@ -252,7 +252,7 @@ export async function loadTodayAttendance(
       workMode: rec?.clockInAt ? (WORK_MODE_LABEL[rec.workMode] ?? null) : null,
       leaveType: status === "ON_LEAVE" ? (leaveTypeByEmployee.get(e.id)?.join(" / ") ?? null) : null,
       pendingLeaveNote: status === "ABSENT" || status === "NOT_YET" ? (pendingNoteByEmployee.get(e.id) ?? null) : null,
-      leaveNote: status === "ON_LEAVE" ? null : (leaveNoteByEmployee.get(e.id)?.join(", ") ?? null),
+      leaveNote: status === "ON_LEAVE" ? null : (leaveNoteByEmployee.get(e.id)?.join(" · ") ?? null),
     };
   });
 

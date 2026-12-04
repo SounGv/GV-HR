@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/auth-context";
 import { api, ApiError, type Envelope } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 import { METRICS, metricOf, profileProblems, type Indicator, type KpiBand } from "./rules";
 import type { KpiProfileView, KpiRunRow } from "./service";
@@ -52,7 +53,7 @@ export function KpiView() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        ใช้ตัวเลขที่ระบบมีอยู่แล้วเป็นตัวชี้วัด แปลงเป็นคะแนนด้วยตารางขั้นบันไดที่ HR เขียนเอง ผลนี้เป็นข้อมูลประกอบ ยังไม่ถูกรวมเข้าคะแนนประเมินใดๆ
+        ใช้ตัวเลขที่ระบบมีอยู่แล้วเป็นตัวชี้วัด แปลงเป็นคะแนนด้วยตารางขั้นบันไดที่ HR เขียนเอง ผลนี้เป็นข้อมูลประกอบ ยังไม่รวมเข้าคะแนนประเมินใดๆ
       </p>
       {canEdit && (
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -147,7 +148,7 @@ function Editor({
       toast.success("บันทึกโปรไฟล์แล้ว");
       onSaved(res.data.id);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ"),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : failText("บันทึก")),
   });
   const remove = useMutation({
     mutationFn: () => api.del<Envelope<unknown>>(`/api/appraisal-kpi/${profile!.id}`),
@@ -156,7 +157,7 @@ function Editor({
       setConfirmDelete(false);
       onDeleted();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ"),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : failText("ลบ")),
   });
 
   const setInd = (i: number, patch: Partial<Indicator>) => setIndicators((cur) => cur.map((x, k) => (k === i ? { ...x, ...patch } : x)));
@@ -296,7 +297,7 @@ function Editor({
 
       {profile && <RunPanel profile={profile} />}
 
-      <ConfirmDialog open={confirmDelete} onOpenChange={setConfirmDelete} title="ลบโปรไฟล์นี้?" description={profile ? `“${profile.name}” จะถูกลบ` : undefined} confirmLabel="ลบ" destructive onConfirm={() => remove.mutate()} loading={remove.isPending} />
+      <ConfirmDialog open={confirmDelete} onOpenChange={setConfirmDelete} title="ลบโปรไฟล์นี้?" description={profile ? `ระบบจะลบ “${profile.name}” ออก` : undefined} confirmLabel="ลบ" destructive onConfirm={() => remove.mutate()} loading={remove.isPending} />
     </div>
   );
 }
@@ -308,7 +309,7 @@ function RunPanel({ profile }: { profile: KpiProfileView }) {
   const run = useMutation({
     mutationFn: () => api.get<Envelope<{ rows: KpiRunRow[]; period: string }>>(`/api/appraisal-kpi/${profile.id}?from=${from}&to=${to}`),
     onSuccess: (res) => setResult(res.data),
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : "คำนวณไม่สำเร็จ"),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : failText("คำนวณ")),
   });
 
   return (

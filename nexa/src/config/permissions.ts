@@ -14,7 +14,7 @@ export type Action = (typeof ACTIONS)[number];
 
 /** Modules mirror the product spec. `actions` narrows which verbs apply. */
 export const MODULES = [
-  { key: "dashboard", label: "แดชบอร์ด", actions: ["read"] },
+  { key: "dashboard", label: "หน้าหลัก", actions: ["read"] },
   { key: "employee", label: "พนักงาน", actions: ["read", "create", "update", "delete", "export"] },
   {
     key: "attendance",
@@ -33,7 +33,7 @@ export const MODULES = [
   },
   {
     key: "overtime",
-    label: "ล่วงเวลา (OT)",
+    label: "OT",
     actions: ["read", "create", "update", "delete", "approve", "manage", "export"],
   },
   { key: "payroll", label: "เงินเดือน", actions: ["read", "create", "update", "approve", "export"] },

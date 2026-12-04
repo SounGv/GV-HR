@@ -36,12 +36,25 @@ check("the list has exactly the four agreed categories", () => {
   assert.deepEqual([...LINE_CATEGORIES].sort(), ["attendance-correction", "evaluation", "leave", "overtime"]);
 });
 check("answers to requests (approved, not approved, cancelled) stay in the app, requests waiting for approval still go", () => {
-  for (const t of ["คำขอลาได้รับอนุมัติ", "คำขอลาไม่ได้รับอนุมัติ", "คำขอลาถูกยกเลิก", "คำขอ OT ได้รับอนุมัติ", "คำขอแก้ไขเวลาได้รับอนุมัติ"]) {
+  for (const t of ["คำขอลาได้รับอนุมัติ", "คำขอลาไม่ได้รับอนุมัติ", "คำขอลาถูกยกเลิก", "คำขอ OT ได้รับอนุมัติ", "คำขอแก้เวลาอนุมัติแล้ว", "คำขอแก้เวลาไม่อนุมัติ"]) {
     assert.equal(isAnswerNotice(t), true, t);
     assert.equal(shouldPushToLine(t.includes("OT") ? "overtime" : t.includes("เวลา") ? "attendance-correction" : "leave", undefined, t), false, t);
   }
-  for (const [c, t] of [["leave", "มีคำขอลารออนุมัติ"], ["overtime", "มีคำขอ OT รออนุมัติ"], ["attendance-correction", "มีคำขอแก้ไขเวลาเข้า-ออกงานรออนุมัติ"]]) {
+  for (const [c, t] of [["leave", "มีคำขอลา รอคุณอนุมัติ"], ["overtime", "มีคำขอ OT รอคุณอนุมัติ"], ["attendance-correction", "มีคำขอแก้เวลา รอคุณอนุมัติ"]]) {
     assert.equal(shouldPushToLine(c, undefined, t), true, t);
+  }
+});
+check("the round-2 answer titles (approved, not approved, cancelled) still read as answers and stay off LINE", () => {
+  const categoryOf = (t) => (t.includes("OT") ? "overtime" : t.includes("แก้เวลา") ? "attendance-correction" : t.includes("ลา") ? "leave" : t.includes("กู้เงิน") ? "loan" : t.includes("ประชุม") ? "meeting" : "expense");
+  const titles = [
+    "คำขอลาอนุมัติแล้ว", "คำขอ OT อนุมัติแล้ว", "คำขอแก้เวลาอนุมัติแล้ว", "คำขอกู้เงินบริษัทอนุมัติแล้ว", "รายการเบิกจ่ายอนุมัติแล้ว",
+    "ไม่อนุมัติคำขอลา", "ไม่อนุมัติคำขอ OT", "ไม่อนุมัติคำขอแก้เวลา", "ไม่อนุมัติคำขอกู้เงินบริษัท", "ไม่อนุมัติรายการเบิกจ่าย",
+    "พนักงานยกเลิกคำขอลาแล้ว", "พนักงานยกเลิกคำขอ OT แล้ว", "ยกเลิกคำขอแก้เวลาแล้ว", "ยกเลิกคำขอกู้เงินบริษัทแล้ว", "ยกเลิกรายการเบิกจ่ายแล้ว",
+    "ยกเลิกการประชุมแล้ว",
+  ];
+  for (const t of titles) {
+    assert.equal(isAnswerNotice(t), true, t);
+    assert.equal(shouldPushToLine(categoryOf(t), undefined, t), false, t);
   }
 });
 check("evaluation messages are never held back by the answer rule, and the caller's choice still wins", () => {

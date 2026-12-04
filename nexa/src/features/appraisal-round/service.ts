@@ -12,7 +12,7 @@ import { isLineConfigured } from "@/lib/integrations/line";
 import { createNotification } from "@/features/notification/service";
 import { loadProbationDue } from "@/features/dashboard-people/service";
 import { formsInUse, pickForm, type RoundSnapshot } from "./form-snapshot";
-import { cleanAnswers, draftStatus, summarizeAnswers, unansweredRequired, visibleQuestions, type Answer, type QuestionSummary, type SnapQuestion } from "./answers";
+import { cleanAnswers, draftStatus, joinMissing, summarizeAnswers, unansweredRequired, visibleQuestions, type Answer, type QuestionSummary, type SnapQuestion } from "./answers";
 import {
   applyRaterOverrides,
   autoRaterTypes,
@@ -142,7 +142,7 @@ export async function createRound(companyId: string, session: AccessClaims, name
     select: { id: true },
     orderBy: { publishedAt: "desc" },
   });
-  if (!published) throw BadRequest("ยังไม่มีแบบประเมินที่ใช้งานแล้ว กรุณาสร้างและยืนยันใช้แบบประเมินก่อน");
+  if (!published) throw BadRequest("ยังไม่มีแบบประเมินที่ใช้งานแล้ว สร้างแบบประเมินแล้วกดยืนยันใช้ก่อน");
   const round = await prisma.appraisalRound.create({
     data: { companyId, name, formId: published.id, createdById: session.sub, updatedById: session.sub },
     select: { id: true },
@@ -507,7 +507,7 @@ export async function openRound(companyId: string, session: AccessClaims, id: st
   const flag = await prisma.appraisalRound.findFirst({ where: { id, companyId }, select: { isTemplate: true } });
   if (flag?.isTemplate) throw BadRequest("แม่แบบเปิดรอบโดยตรงไม่ได้ กดคัดลอกเป็นรอบใหม่ก่อน แล้วตั้งวันที่และเปิดรอบที่คัดลอก");
   const failed = detail.checks.filter((c) => !c.ok);
-  if (failed.length) throw BadRequest(`ยังเปิดรอบไม่ได้: ${failed.map((c) => c.why).join(" · ")}`);
+  if (failed.length) throw BadRequest(`ยังเปิดรอบไม่ได้ ${failed.map((c) => c.why).join(" และ ")}`);
 
   const usedIds = formsInUse(detail.formId, Object.values(detail.participantForms));
   const forms = await prisma.appraisalForm.findMany({
@@ -689,7 +689,7 @@ export async function cloneRound(companyId: string, session: AccessClaims, id: s
         select: { id: true, lineageId: true, status: true },
         orderBy: { version: "desc" },
       });
-  if (!published) throw BadRequest("แบบประเมินของรอบนี้ไม่ได้ใช้งานแล้ว และยังไม่มีเวอร์ชันใหม่ที่ยืนยันใช้ กรุณาสร้างรอบใหม่แทน");
+  if (!published) throw BadRequest("แบบประเมินของรอบนี้ไม่ได้ใช้งานแล้ว และยังไม่มีเวอร์ชันใหม่ที่ยืนยันใช้ สร้างรอบใหม่แทน");
 
   const people = await prisma.employee.findMany({
     where: { id: { in: src.participants.map((p) => p.employeeId) }, companyId, deletedAt: null, status: "ACTIVE" },
@@ -1087,7 +1087,7 @@ export async function saveMyAnswers(
   const answers = cleanAnswers(snap.questions, a.raterType, input.answers, snap.ratingMax);
   if (input.submit) {
     const missing = unansweredRequired(snap.questions, a.raterType, answers, { noteAtLowest: snap.noteAtLowest });
-    if (missing.length) throw BadRequest(`ยังตอบไม่ครบ: ${missing.join(", ")}`);
+    if (missing.length) throw BadRequest(`ยังส่งไม่ได้ ตอบ${joinMissing(missing)} ก่อน`);
   }
   const status = draftStatus(input.submit, answers.length);
   // Guarded at write time too: a draft save that was already in flight must never undo a sheet that was just submitted.

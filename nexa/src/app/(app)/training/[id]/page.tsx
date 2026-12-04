@@ -61,17 +61,17 @@ export default async function TrainingDetailPage({ params }: { params: Promise<{
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <InfoRow icon={Clock3} label="ระยะเวลา" value={`${course.hours} ชั่วโมง`} />
-            <InfoRow icon={CalendarDays} label="วันที่จัด" value={course.scheduledDate ? formatDate(course.scheduledDate) : "—"} />
-            <InfoRow icon={MapPin} label="สถานที่" value={course.location || "—"} />
+            <InfoRow icon={CalendarDays} label="วันที่จัด" value={course.scheduledDate ? formatDate(course.scheduledDate) : "-"} />
+            <InfoRow icon={MapPin} label="สถานที่" value={course.location || "-"} />
             <InfoRow icon={Users} label="ผู้ลงทะเบียน" value={`${course._count.enrollments} คน`} />
             <InfoRow label="ความจุ" value={course.capacity != null ? `${course.capacity} คน` : "ไม่จำกัด"} />
-            <InfoRow label="ผู้จัด" value={course.provider || "—"} />
+            <InfoRow label="ผู้จัด" value={course.provider || "-"} />
           </div>
           <div className="rounded-lg border border-border bg-muted/40 p-3">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
               <FileText className="size-4" /> รายละเอียด
             </div>
-            <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{course.description || "—"}</p>
+            <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{course.description || "-"}</p>
           </div>
           <p className="text-xs text-muted-foreground">สร้างเมื่อ {formatDate(course.createdAt)}</p>
         </CardContent>

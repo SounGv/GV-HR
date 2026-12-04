@@ -29,7 +29,7 @@ check("no changes, or a change without a person, is refused with what to ask", (
 check("only the three paid types are allowed; unpaid leave has no quota", () => {
   assert.equal(checkQuotaInput({ changes: [ch("ก", "UNPAID", 5)] }, 2026).ok, false);
   assert.equal(checkQuotaInput({ changes: [ch("ก", "OTHER", 5)] }, 2026).ok, false);
-  assert.match(checkQuotaInput({ changes: [ch("ก", "UNPAID", 5)] }, 2026).message, /ไม่รับค่าจ้างไม่มีโควตา/);
+  assert.match(checkQuotaInput({ changes: [ch("ก", "UNPAID", 5)] }, 2026).message, /ไม่รับค่าจ้างไม่มีสิทธิ์ลาให้ตั้ง/);
 });
 check("days must be 0 to 365 with at most one decimal; half days are fine", () => {
   for (const d of [-1, 366, 1.25, NaN, "5", null]) assert.equal(checkQuotaInput({ changes: [ch("ก", "SICK", d)] }, 2026).ok, false, String(d));
@@ -66,10 +66,10 @@ const rows = [
 check("a one-row card shows the year in Buddhist Era, before to after, used and what is left", () => {
   const c = buildQuotaCard("tok", 2026, rows, []);
   assert.equal(c.kind, "adjust_leave_quota");
-  assert.equal(c.title, "ปรับโควตา 1 รายการ");
+  assert.equal(c.title, "ปรับสิทธิ์ลา 1 รายการ");
   assert.ok(c.rows.some((r) => r.label === "ปี" && r.value === "2569"));
   assert.deepEqual(c.table.rows[0], ["สมชาย (ตัวอย่าง)", "ลาพักร้อน", "10 → 12 วัน", "3 วัน", "9 วัน"]);
-  assert.equal(c.confirmLabel, "ยืนยัน ปรับโควตา 1 รายการ");
+  assert.equal(c.confirmLabel, "ยืนยัน ปรับสิทธิ์ลา 1 รายการ");
   assert.match(c.note, /ย้อนต้องปรับกลับ/);
   assert.equal(c.skipped, undefined);
   assert.equal(c.preview, null);
@@ -81,7 +81,7 @@ check("lowered quotas are named in the note, and the same target for everyone re
   ];
   const c = buildQuotaCard("tok", 2026, many, ["สมหญิง ลากิจ: ใช้ไปแล้ว 2 วัน"]);
   assert.ok(c.rows.some((r) => r.label === "การกระทำ" && r.value === "ตั้งลาพักร้อนเป็น 6 วัน เหมือนกันทั้ง 2 รายการ"));
-  assert.match(c.note, /1 รายการโควตาลดลง \(วีระ\)/);
+  assert.match(c.note, /1 รายการสิทธิ์ลาลดลง \(วีระ\)/);
   assert.equal(c.skipped.title, "ข้ามไว้ 1 รายการ (ไม่อยู่ในการ์ด)");
 });
 check("mixed targets read as the general action", () => {

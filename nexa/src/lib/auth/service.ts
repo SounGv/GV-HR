@@ -93,10 +93,10 @@ export async function login(
   const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
 
   if (!user || !ok) {
-    throw Unauthorized("อีเมล/ชื่อผู้ใช้ หรือรหัสผ่านไม่ถูกต้อง");
+    throw Unauthorized("อีเมล/ชื่อผู้ใช้ หรือรหัสผ่านไม่ถูกต้อง ตรวจตัวพิมพ์แล้วลองใหม่ ถ้าลืม กด ลืมรหัสผ่าน หรือถาม HR");
   }
   if (user.status === "DISABLED") {
-    throw Unauthorized("บัญชีนี้ถูกระงับการใช้งาน");
+    throw Unauthorized("บัญชีนี้ปิดใช้งานอยู่ ติดต่อ HR");
   }
 
   if (user.twoFactorEnabled) {
@@ -115,11 +115,11 @@ export async function verifyMfaAndLogin(
   meta?: AuthMeta,
 ): Promise<AuthResult> {
   const mfaClaims = await verifyMfaToken(mfaToken);
-  if (!mfaClaims) throw Unauthorized("เซสชันยืนยันตัวตนหมดอายุ กรุณาเข้าสู่ระบบใหม่");
+  if (!mfaClaims) throw Unauthorized("หมดเวลาเข้าระบบแล้ว เข้าสู่ระบบอีกครั้ง");
 
   const user = await loadUserForClaims(mfaClaims.sub);
   if (!user || user.deletedAt || user.status === "DISABLED" || !user.twoFactorEnabled || !user.twoFactorSecret) {
-    throw Unauthorized("ไม่สามารถยืนยันตัวตนได้");
+    throw Unauthorized("ยืนยันตัวตนไม่ได้ เข้าสู่ระบบใหม่");
   }
   if (!verifyTotp(user.twoFactorSecret, totpLabel(user), code)) {
     const codeHash = hashRecoveryCode(code);
@@ -128,14 +128,14 @@ export async function verifyMfaAndLogin(
       select: { id: true },
     });
     if (!recovery) {
-      throw Unauthorized("รหัสยืนยันไม่ถูกต้อง");
+      throw Unauthorized("รหัสยืนยันไม่ถูกต้อง ใส่รหัส 6 หลักล่าสุดจากแอปยืนยันตัวตน หรือรหัสสำรอง");
     }
     // Spend the code only while it is still unused, so two requests with the same code cannot both pass.
     const spent = await prisma.twoFactorRecoveryCode.updateMany({
       where: { id: recovery.id, usedAt: null },
       data: { usedAt: new Date() },
     });
-    if (spent.count === 0) throw Unauthorized("รหัสยืนยันไม่ถูกต้อง");
+    if (spent.count === 0) throw Unauthorized("รหัสสำรองนี้ใช้ไปแล้ว ใส่รหัสอื่น");
   }
 
   return completeLogin(user, meta, mfaClaims.remember);
@@ -146,7 +146,7 @@ export async function setupTwoFactor(userId: string): Promise<{ secret: string; 
   if (!user) throw Unauthorized();
   // With 2FA on, a new setup would replace the secret that protects the account without proving anyone holds the old
   // one. Turning it off needs a current code, so that is the only way to start over.
-  if (user.twoFactorEnabled) throw BadRequest("เปิดใช้งาน 2FA อยู่แล้ว ต้องปิดก่อน (ใช้รหัสปัจจุบัน) จึงจะตั้งค่าใหม่ได้");
+  if (user.twoFactorEnabled) throw BadRequest("เปิด 2FA อยู่แล้ว ถ้าจะตั้งใหม่ ปิด 2FA ก่อน (ใช้รหัสปัจจุบัน)");
   const secret = generateSecret();
   // Stored immediately but inert — twoFactorEnabled stays false until confirmed,
   // so an abandoned setup never actually gates login.
@@ -159,8 +159,8 @@ export async function confirmTwoFactor(userId: string, code: string): Promise<{ 
     where: { id: userId },
     select: { email: true, username: true, twoFactorSecret: true },
   });
-  if (!user?.twoFactorSecret) throw BadRequest("กรุณาเริ่มตั้งค่า 2FA ก่อน");
-  if (!verifyTotp(user.twoFactorSecret, totpLabel(user), code)) throw BadRequest("รหัสไม่ถูกต้อง");
+  if (!user?.twoFactorSecret) throw BadRequest("เริ่มตั้งค่า 2FA ก่อน");
+  if (!verifyTotp(user.twoFactorSecret, totpLabel(user), code)) throw BadRequest("รหัสไม่ถูกต้อง ใส่รหัส 6 หลักล่าสุดจากแอปยืนยันตัวตน");
 
   const recoveryCodes = generateRecoveryCodes();
   await prisma.$transaction([
@@ -189,7 +189,7 @@ export async function disableTwoFactor(userId: string, code: string): Promise<vo
     });
     valid = !!recovery;
   }
-  if (!valid) throw BadRequest("รหัสไม่ถูกต้อง");
+  if (!valid) throw BadRequest("รหัสไม่ถูกต้อง ใส่รหัส 6 หลักล่าสุดจากแอปยืนยันตัวตน หรือรหัสสำรอง");
 
   await prisma.$transaction([
     prisma.user.update({ where: { id: userId }, data: { twoFactorEnabled: false, twoFactorSecret: null } }),
@@ -214,7 +214,7 @@ export async function changePassword(
   if (!user) throw Unauthorized();
 
   const ok = await verifyPassword(currentPassword, user.passwordHash);
-  if (!ok) throw BadRequest("รหัสผ่านปัจจุบันไม่ถูกต้อง");
+  if (!ok) throw BadRequest("รหัสผ่านปัจจุบันไม่ถูกต้อง ตรวจตัวพิมพ์แล้วลองใหม่");
 
   const passwordHash = await hashPassword(newPassword);
   await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
@@ -230,7 +230,7 @@ export async function changePassword(
  */
 export async function loginWithGoogle(profile: GoogleProfile, meta?: AuthMeta): Promise<LoginOutcome> {
   if (!profile.email_verified) {
-    throw Unauthorized("อีเมล Google ยังไม่ได้ยืนยัน");
+    throw Unauthorized("อีเมล Google นี้ยังไม่ได้ยืนยัน ใช้อีเมลอื่น หรือเข้าด้วยชื่อผู้ใช้");
   }
   const email = profile.email.toLowerCase().trim();
 
@@ -245,14 +245,14 @@ export async function loginWithGoogle(profile: GoogleProfile, meta?: AuthMeta): 
       include: userWithRolesInclude,
     });
     if (!existing) {
-      throw Unauthorized("ไม่พบบัญชีนี้ในระบบ กรุณาสมัครใช้งานก่อน");
+      throw Unauthorized("ไม่พบบัญชี Google นี้ ใช้อีเมลที่ HR ลงไว้ หรือเข้าด้วยชื่อผู้ใช้");
     }
     await prisma.user.update({ where: { id: existing.id }, data: { googleId: profile.sub } });
     user = existing;
   }
 
   if (user.status === "DISABLED") {
-    throw Unauthorized("บัญชีนี้ถูกระงับการใช้งาน");
+    throw Unauthorized("บัญชีนี้ปิดใช้งานอยู่ ติดต่อ HR");
   }
 
   // Same 2FA gate as the password path — a Google-verified email must not be
@@ -268,11 +268,11 @@ export async function loginWithGoogle(profile: GoogleProfile, meta?: AuthMeta): 
 
 export async function refresh(rawRefreshToken: string, meta?: AuthMeta): Promise<AuthResult> {
   const rotated = await rotateRefreshToken(rawRefreshToken, meta);
-  if (!rotated) throw Unauthorized("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่");
+  if (!rotated) throw Unauthorized("หมดเวลาเข้าระบบแล้ว เข้าสู่ระบบอีกครั้ง");
 
   const user = await loadUserForClaims(rotated.userId);
   if (!user || user.deletedAt || user.status === "DISABLED") {
-    throw Unauthorized("บัญชีไม่พร้อมใช้งาน");
+    throw Unauthorized("บัญชีนี้ใช้งานไม่ได้ตอนนี้ ติดต่อ HR");
   }
 
   const claims = buildClaims(user);

@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCreateAnnouncement, useUpdateAnnouncement } from "./hooks";
 import type { Announcement } from "./types";
 
@@ -36,8 +37,8 @@ const FORM_ID = "ann-form";
 const LIST = "/announcements";
 
 const formSchema = z.object({
-  title: z.string().trim().min(1, "กรุณากรอกหัวข้อ"),
-  body: z.string().trim().min(1, "กรุณากรอกเนื้อหา"),
+  title: z.string().trim().min(1, "ใส่หัวข้อ"),
+  body: z.string().trim().min(1, "ใส่เนื้อหา"),
   pinned: z.boolean(),
   status: z.enum(["DRAFT", "PUBLISHED"]),
 });
@@ -65,11 +66,11 @@ export function AnnouncementFormPage({ announcement }: { announcement?: Announce
     try {
       if (isEdit) {
         await updateMut.mutateAsync(values);
-        toast.success("บันทึกประกาศเรียบร้อย");
+        toast.success("บันทึกประกาศแล้ว");
         router.push(LIST);
       } else {
         await createMut.mutateAsync(values);
-        toast.success("เผยแพร่ประกาศเรียบร้อย");
+        toast.success(values.status === "DRAFT" ? "บันทึกฉบับร่างแล้ว" : "เผยแพร่ประกาศแล้ว");
         if (againRef.current) {
           form.reset({ title: "", body: "", pinned: false, status: "PUBLISHED" });
           if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -78,7 +79,7 @@ export function AnnouncementFormPage({ announcement }: { announcement?: Announce
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
     }
   }
 

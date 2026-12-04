@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { getInitials, displayName } from "@/lib/format";
 import { fileToSquareDataUrl } from "@/lib/image";
+import { failText } from "@/lib/fail-text";
 import {
   COMPENSATION_TYPES,
   EMPLOYEE_STATUSES,
@@ -41,9 +42,9 @@ import type { EmployeeFormValues, OrgOptions } from "./types";
 const NONE = "__none__";
 
 const formSchema = z.object({
-  employeeCode: z.string().trim().min(1, "กรุณากรอกรหัสพนักงาน"),
-  firstName: z.string().trim().min(1, "กรุณากรอกชื่อ"),
-  lastName: z.string().trim().min(1, "กรุณากรอกนามสกุล"),
+  employeeCode: z.string().trim().min(1, "ใส่รหัสพนักงาน"),
+  firstName: z.string().trim().min(1, "ใส่ชื่อ"),
+  lastName: z.string().trim().min(1, "ใส่นามสกุล"),
   firstNameEn: z.string().trim().optional(),
   lastNameEn: z.string().trim().optional(),
   nickname: z.string().trim().optional(),
@@ -170,13 +171,13 @@ export function EmployeeForm({
 
   async function onPickAvatar(file: File | undefined) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) return toast.error("กรุณาเลือกไฟล์รูปภาพ");
+    if (!file.type.startsWith("image/")) return toast.error("เลือกไฟล์รูปภาพ");
     try {
       const dataUrl = await fileToSquareDataUrl(file, 256);
-      if (dataUrl.length > 3_000_000) return toast.error("รูปใหญ่เกินไป");
+      if (dataUrl.length > 3_000_000) return toast.error("รูปใหญ่เกินไป เลือกรูปที่เล็กกว่านี้");
       form.setValue("avatarUrl", dataUrl, { shouldDirty: true });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "อัปโหลดไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : failText("ใส่รูป"));
     }
   }
 
@@ -222,7 +223,7 @@ export function EmployeeForm({
                   }}
                 />
               </div>
-              <p className="text-sm text-muted-foreground">รูปพนักงาน — คลิกไอคอนกล้องเพื่อเปลี่ยน</p>
+              <p className="text-sm text-muted-foreground">รูปพนักงาน กดไอคอนกล้องเพื่อเปลี่ยน</p>
             </div>
             <FieldGrid>
               <TextField form={form} name="employeeCode" label="รหัสพนักงาน *" />
@@ -307,7 +308,7 @@ export function EmployeeForm({
           <section aria-labelledby="emp-tax" className="space-y-4 border-t border-border pt-6 first:border-t-0 first:pt-0">
             <h3 id="emp-tax" className="text-base font-medium">ลดหย่อนภาษี</h3>
             <p className="mb-4 text-sm text-muted-foreground">
-              ใช้คำนวณภาษีหัก ณ ที่จ่ายรายเดือนให้ตรงกับสถานการณ์จริงของพนักงานแต่ละคน — ไม่กรอกจะถือว่าไม่มีค่าลดหย่อนส่วนนี้
+              ใช้คำนวณภาษีหัก ณ ที่จ่ายรายเดือนให้ตรงกับสถานการณ์จริงของพนักงานแต่ละคน ไม่กรอกจะถือว่าไม่มีค่าลดหย่อนส่วนนี้
             </p>
             <div className="mb-4 flex items-center justify-between rounded-lg border border-border p-3">
               <div>
@@ -325,7 +326,7 @@ export function EmployeeForm({
             <FieldGrid>
               <TextField form={form} name="taxChildrenStandard" label="จำนวนบุตร (ลดหย่อนคนละ 30,000)" type="number" />
               <TextField form={form} name="taxChildrenEnhanced" label="บุตรคนที่ 2+ เกิดปี 2561 ขึ้นไป (คนละ 60,000)" type="number" />
-              <TextField form={form} name="taxParentCareCount" label="อุปการะบิดามารดา (คนละ 30,000, สูงสุด 4 คน)" type="number" />
+              <TextField form={form} name="taxParentCareCount" label="อุปการะบิดามารดา (คนละ 30,000 สูงสุด 4 คน)" type="number" />
               <TextField form={form} name="taxLifeInsurance" label="เบี้ยประกันชีวิต/ปี (บาท)" type="number" />
               <TextField form={form} name="taxHealthInsurance" label="เบี้ยประกันสุขภาพ/ปี (บาท)" type="number" />
             </FieldGrid>
@@ -448,7 +449,7 @@ function SelectField({
             value={field.value || ""}
             onValueChange={field.onChange}
             items={[
-              ...(clearable ? [{ value: NONE, label: "— ไม่ระบุ —" }] : []),
+              ...(clearable ? [{ value: NONE, label: "ไม่ระบุ" }] : []),
               ...options,
             ]}
           >
@@ -458,7 +459,7 @@ function SelectField({
               </SelectTrigger>
             </FormControl>
             <SelectContent>
-              {clearable && <SelectItem value={NONE}>— ไม่ระบุ —</SelectItem>}
+              {clearable && <SelectItem value={NONE}>ไม่ระบุ</SelectItem>}
               {options.map((o) => (
                 <SelectItem key={o.value} value={o.value}>
                   {o.label}

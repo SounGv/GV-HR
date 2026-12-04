@@ -14,6 +14,7 @@ import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/s
 import { StatusChip, type StatusTone } from "@/components/shared/status-chip";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useAppraisalForms, useCreateAppraisalForm, useDeleteAppraisalForm } from "./hooks";
 import { STATUS_LABEL, type FormListItem, type FormStatus } from "./types";
 
@@ -36,7 +37,7 @@ export function FormListView() {
       const res = await create.mutateAsync("แบบประเมินใหม่");
       router.push(`/appraisal/forms/${res.data.id}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "สร้างแบบประเมินไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("สร้างแบบประเมิน"));
     }
   }
 
@@ -47,7 +48,7 @@ export function FormListView() {
       toast.success("ลบฉบับร่างแล้ว");
       setTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบ"));
     }
   }
 
@@ -116,7 +117,7 @@ export function FormListView() {
         open={!!target}
         onOpenChange={(open) => !open && setTarget(null)}
         title="ลบฉบับร่างนี้?"
-        description={target ? `“${target.name}” จะถูกลบ` : undefined}
+        description={target ? `ระบบจะลบ “${target.name}” ออก` : undefined}
         confirmLabel="ลบ"
         destructive
         onConfirm={confirmDelete}

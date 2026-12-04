@@ -5,8 +5,8 @@ import { updateSchemaOf } from "@/lib/zod-update";
 export const HOLIDAY_TYPES = ["COMPANY", "NATIONAL"] as const;
 
 export const holidayCreateSchema = z.object({
-  date: calendarDate({ message: "กรุณาเลือกวันที่" }),
-  name: z.string().trim().min(1, "กรุณากรอกชื่อวันหยุด").max(200),
+  date: calendarDate({ message: "เลือกวันที่" }),
+  name: z.string().trim().min(1, "ใส่ชื่อวันหยุด").max(200),
   type: z.enum(HOLIDAY_TYPES).default("COMPANY"),
   notifyEnabled: z.coerce.boolean().default(true),
 });

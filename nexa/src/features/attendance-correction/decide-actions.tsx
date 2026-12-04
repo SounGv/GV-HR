@@ -6,12 +6,13 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useDecideAttendanceCorrection } from "./hooks";
 
 /**
  * Approve/reject buttons for the attendance-correction detail page
  * (/attendance/corrections/[id]) — the page a manager lands on from the
- * "มีคำขอแก้ไขเวลาเข้า-ออกงานรออนุมัติ" notification link. The list view's
+ * "มีคำขอแก้เวลารอคุณอนุมัติ" notification link. The list view's
  * own Approvals tab already has these, but that notification bypasses the
  * list entirely, and the detail page itself used to be read-only: a
  * manager tapping the notification had no way to act from there. Visibility
@@ -30,7 +31,7 @@ export function AttendanceCorrectionDecideActions({ id, show }: { id: string; sh
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
     }
   }
 

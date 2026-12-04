@@ -150,7 +150,7 @@ const snapshot = async () => ({
           await prisma.leaveBalance.update({ where: { employeeId_year_type: { employeeId: adminId, year, type: "ANNUAL" } }, data: { totalDays: total0 + 9 } });
           const refused = await press(second.card);
           assert.equal(refused.status, "refused");
-          assert.match(refused.message, /โควตาเดิม/);
+          assert.match(refused.message, /สิทธิ์ลาเดิม/);
           assert.equal((await get())?.totalDays, total0 + 9, "a refused card changes nothing");
           const below = await draw("adjust_leave_quota", { changes: [{ employee: "Admin", type: "ANNUAL", totalDays: -1 }] });
           assert.equal(below.card, undefined);

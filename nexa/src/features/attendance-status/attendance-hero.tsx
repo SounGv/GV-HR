@@ -126,7 +126,7 @@ export function AttendanceHero({ data, departmentIds, ticker, trend }: HeroProps
           <span className="block text-sm leading-snug text-foreground">
             {data.weekendActivity && data.weekendActivity.scanned + data.weekendActivity.onLeave > 0 ? (
               <>
-                วันเสาร์ ยังไม่มีตารางว่าใครต้องมา จึงไม่นับขาดงาน สแกนเข้างานแล้ว <b className="tabular-nums">{data.weekendActivity.scanned}</b> คน สาย{" "}
+                วันเสาร์ ยังไม่มีตารางว่าใครต้องมา จึงไม่นับขาดงาน ลงเวลาเข้างานแล้ว <b className="tabular-nums">{data.weekendActivity.scanned}</b> คน สาย{" "}
                 <b className="tabular-nums">{data.weekendActivity.late}</b> คน ลา <b className="tabular-nums">{data.weekendActivity.onLeave}</b> คน
               </>
             ) : !data.isWorkingDay ? (
@@ -164,8 +164,8 @@ export function AttendanceHero({ data, departmentIds, ticker, trend }: HeroProps
             <>ยังไม่มีพนักงานที่ใช้ลงเวลาเข้างานในแอปในขอบเขตที่เลือก</>
           ) : (
             <>
-              สแกนเข้างานแล้ว <b className="tabular-nums">{scanned}</b> จาก <b className="tabular-nums">{total}</b> คน
-              {data.notChecked > 0 && <> · ไม่นับ {data.notChecked} คนที่ไม่ใช้แอปสแกน</>}
+              ลงเวลาเข้างานแล้ว <b className="tabular-nums">{scanned}</b> จาก <b className="tabular-nums">{total}</b> คน
+              {data.notChecked > 0 && <> · ไม่นับ {data.notChecked} คนที่ไม่ได้ลงเวลาในแอป</>}
             </>
           )}
         </p>
@@ -225,7 +225,7 @@ export function AttendanceHero({ data, departmentIds, ticker, trend }: HeroProps
             label="ขาดงาน"
             value={counts.ABSENT}
             unit="คน"
-            line="ยังไม่สแกนหลังเวลาเข้างาน"
+            line="เลยเวลาเข้างานแล้ว ยังไม่ลงเวลาเข้างาน"
             spark={trend?.absent}
           />
           <GlassTile
@@ -263,7 +263,7 @@ export function AttendanceHero({ data, departmentIds, ticker, trend }: HeroProps
 }
 
 const LIVE_ROWS: { status: TodayStatus; icon: ComponentType<GvIconProps>; title: string; tone: "bad" | "warn"; tag: string; order: number; empty: string }[] = [
-  { status: "ABSENT", icon: GvAbsentIcon, title: "ขาดงาน", tone: "bad", tag: "ต้องโทรตาม", order: 1, empty: "ยังไม่สแกนและไม่มีใบลา" },
+  { status: "ABSENT", icon: GvAbsentIcon, title: "ขาดงาน", tone: "bad", tag: "ต้องโทรตาม", order: 1, empty: "ยังไม่ลงเวลาเข้างานและไม่มีใบลา" },
   { status: "LATE", icon: GvLateIcon, title: "มาสาย", tone: "warn", tag: "สายวันนี้", order: 2, empty: "วันนี้ยังไม่มีคนมาสาย" },
 ];
 
@@ -281,7 +281,7 @@ export function AttendanceFollowRows({ data, departmentIds }: Props) {
         );
         const names = [...new Set(sorted.map((p) => p.name))];
         const worst = sorted[0]?.lateMinutes ?? 0;
-        const sub = r.status === "LATE" ? `สายสุด ${worst} นาที · ${names[0] ?? ""}` : `ยังไม่สแกนและไม่มีใบลา · ${names[0] ?? ""}`;
+        const sub = r.status === "LATE" ? `สายสุด ${worst} นาที · ${names[0] ?? ""}` : `ยังไม่ลงเวลาเข้างานและไม่มีใบลา · ${names[0] ?? ""}`;
         return (
           <FollowRow
             key={r.status}

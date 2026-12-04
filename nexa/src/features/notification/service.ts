@@ -32,7 +32,7 @@ export async function markAllRead(companyId: string, employeeId: string) {
 /**
  * Marks one notification read — tapping it to follow its link (e.g. an OT
  * request) is itself the acknowledgment, so the badge shouldn't stay stuck
- * until the user separately hits "อ่านทั้งหมด". Scoped by companyId+employeeId
+ * until the user separately hits "อ่านแล้วทั้งหมด". Scoped by companyId+employeeId
  * so a guessed/foreign id silently updates nothing rather than leaking
  * whether it exists.
  */

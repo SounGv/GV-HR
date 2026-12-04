@@ -33,7 +33,7 @@ export function NotificationListView() {
             disabled={markRead.isPending}
           >
             <CheckCheck className="size-3.5" />
-            อ่านทั้งหมด ({unread})
+            อ่านแล้วทั้งหมด ({unread})
           </Button>
         ) : (
           <span />
@@ -53,7 +53,7 @@ export function NotificationListView() {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : items.length === 0 ? (
-        <EmptyState icon={Bell} title="ยังไม่มีการแจ้งเตือน" description="เมื่อมีคำขอรออนุมัติหรือประกาศใหม่ จะแสดงที่นี่" />
+        <EmptyState icon={Bell} title="ยังไม่มีการแจ้งเตือน" description="เมื่อมีคำขอรอคุณอนุมัติหรือประกาศใหม่ จะแสดงที่นี่" />
       ) : (
         <Table>
           <TableHeader>
@@ -69,7 +69,7 @@ export function NotificationListView() {
             {items.map((n, i) => {
               // Following the link (or just opening a link-less one) is itself
               // the acknowledgment: mark it read right then instead of
-              // leaving the badge stuck until "อ่านทั้งหมด".
+              // leaving the badge stuck until "อ่านแล้วทั้งหมด".
               const onOpen = () => {
                 if (!n.read) markRead.mutate(n.id);
               };

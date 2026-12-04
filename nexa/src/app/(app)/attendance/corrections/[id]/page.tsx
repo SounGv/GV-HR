@@ -14,7 +14,7 @@ import { getAttendanceCorrection } from "@/features/attendance-correction/servic
 import { AttendanceCorrectionDecideActions } from "@/features/attendance-correction/decide-actions";
 import { LeaveStatusBadge } from "@/features/leave/labels";
 
-export const metadata: Metadata = { title: "รายละเอียดคำขอแก้ไขเวลา" };
+export const metadata: Metadata = { title: "รายละเอียดคำขอแก้เวลา" };
 
 function fmtTime(value: Date | string | null) {
   if (!value) return "—";
@@ -48,7 +48,7 @@ export default async function AttendanceCorrectionDetailPage({ params }: { param
   return (
     <div className="space-y-6">
       <PageHeaderBar
-        breadcrumbs={[{ label: "แก้ไขเวลาเข้า-ออกงาน", href: "/attendance/corrections" }, { label: employeeName }]}
+        breadcrumbs={[{ label: "แก้เวลาเข้า-ออกงาน", href: "/attendance/corrections" }, { label: employeeName }]}
         backHref="/attendance/corrections"
         leading={<PersonFace employeeId={request.employee.id} name={employeeName} />}
         title={employeeName}
@@ -66,7 +66,7 @@ export default async function AttendanceCorrectionDetailPage({ params }: { param
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">รายละเอียดคำขอแก้ไขเวลา</CardTitle>
+          <CardTitle className="text-base">รายละเอียดคำขอแก้เวลา</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

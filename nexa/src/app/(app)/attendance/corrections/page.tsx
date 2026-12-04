@@ -5,7 +5,7 @@ import { CorrectionView } from "@/features/attendance-correction/correction-view
 import { LATE_FIRST_SCAN_MIN, loadMissedScans, type MissedScans } from "@/features/dashboard-daily/service";
 import { can } from "@/lib/auth/rbac";
 
-export const metadata: Metadata = { title: "แก้ไขเวลาเข้า-ออกงาน" };
+export const metadata: Metadata = { title: "แก้เวลาเข้า-ออกงาน" };
 
 export default async function AttendanceCorrectionsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const session = await requirePagePermission("attendance:read");
@@ -22,7 +22,7 @@ export default async function AttendanceCorrectionsPage({ searchParams }: { sear
 
   return (
     <div className="space-y-6">
-      <PageHeader title="แก้ไขเวลาเข้า-ออกงาน" description="ส่งคำขอแก้ไขเวลาเข้า-ออกงาน และอนุมัติคำขอของทีม" />
+      <PageHeader title="แก้เวลาเข้า-ออกงาน" description="ส่งคำขอแก้เวลา และอนุมัติคำขอของทีม" />
       <CorrectionView tab={tab} missed={missed} lateHours={LATE_FIRST_SCAN_MIN / 60} />
     </div>
   );

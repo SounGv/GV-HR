@@ -14,6 +14,7 @@ import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/s
 import { StatusChip, type StatusTone } from "@/components/shared/status-chip";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCloneRound, useDeleteRound, useRounds } from "./hooks";
 import { useStartNewRound } from "./overview-view";
 import { roundQuarter } from "./recurrence-rules";
@@ -58,7 +59,7 @@ export function RoundListView() {
       toast.success("สร้างสำเนาเป็นฉบับร่างแล้ว ตั้งวันที่ใหม่ได้เลย");
       router.push(`/appraisal/rounds/${res.data.id}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "สร้างสำเนาไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("สร้างสำเนา"));
     }
   }
 
@@ -69,7 +70,7 @@ export function RoundListView() {
       toast.success("ลบฉบับร่างแล้ว");
       setTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบ"));
     }
   }
 
@@ -167,7 +168,7 @@ export function RoundListView() {
         open={!!target}
         onOpenChange={(open) => !open && setTarget(null)}
         title="ลบฉบับร่างนี้?"
-        description={target ? `“${target.name}” จะถูกลบ` : undefined}
+        description={target ? `ระบบจะลบ “${target.name}” ออก` : undefined}
         confirmLabel="ลบ"
         destructive
         onConfirm={confirmDelete}

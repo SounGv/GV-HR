@@ -31,7 +31,7 @@ export default async function RequestsPage({
               </span>
               <div>
                 <p className="font-medium text-foreground">การลา</p>
-                <p className="text-sm text-muted-foreground">ยื่นคำขอลา ดูโควตา และอนุมัติคำขอของทีม</p>
+                <p className="text-sm text-muted-foreground">ขอลา ดูวันลาคงเหลือ และอนุมัติคำขอของทีม</p>
               </div>
             </Card>
           </Link>
@@ -41,8 +41,8 @@ export default async function RequestsPage({
                 <Timer className="size-5" />
               </span>
               <div>
-                <p className="font-medium text-foreground">ล่วงเวลา (OT)</p>
-                <p className="text-sm text-muted-foreground">ยื่นคำขอ OT และอนุมัติคำขอของทีม</p>
+                <p className="font-medium text-foreground">OT</p>
+                <p className="text-sm text-muted-foreground">ขอ OT และอนุมัติคำขอของทีม</p>
               </div>
             </Card>
           </Link>
@@ -52,8 +52,8 @@ export default async function RequestsPage({
                 <PencilLine className="size-5" />
               </span>
               <div>
-                <p className="font-medium text-foreground">แก้ไขเวลาเข้า-ออกงาน</p>
-                <p className="text-sm text-muted-foreground">ส่งคำขอแก้ไขเวลา และอนุมัติคำขอของทีม</p>
+                <p className="font-medium text-foreground">แก้เวลาเข้า-ออกงาน</p>
+                <p className="text-sm text-muted-foreground">ขอแก้เวลา และอนุมัติคำขอของทีม</p>
               </div>
             </Card>
           </Link>

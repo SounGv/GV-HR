@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { api, ApiError, type Envelope } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { LEAVE_TYPE_LABEL } from "./labels";
 import type { RolloverPlan } from "./year-service";
 
@@ -39,7 +40,7 @@ export function YearSetupView() {
       setPlan(res.data);
     } catch (err) {
       setPlan(null);
-      toast.error(err instanceof ApiError ? err.message : "ดูตัวอย่างไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ดูตัวอย่าง"));
     } finally {
       setLoading(false);
     }
@@ -60,7 +61,7 @@ export function YearSetupView() {
       await runPreview();
     } catch (err) {
       setConfirm(false);
-      toast.error(err instanceof ApiError ? err.message : "สร้างสิทธิ์ไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("สร้างสิทธิ์"));
     } finally {
       setApplying(false);
     }
@@ -168,7 +169,7 @@ export function YearSetupView() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className={`flex items-center gap-2 text-sm ${fresh ? "text-success" : "text-warning"}`}>
               {fresh ? <CircleCheck className="size-4" aria-hidden="true" /> : <TriangleAlert className="size-4" aria-hidden="true" />}
-              {fresh ? "ตัวอย่างตรงกับค่าที่ตั้งไว้" : "เปลี่ยนค่าแล้ว กรุณากด “ดูตัวอย่าง” ใหม่"}
+              {fresh ? "ตัวอย่างตรงกับค่าที่ตั้งไว้" : "เปลี่ยนค่าแล้ว กด ดูตัวอย่างก่อนสร้าง อีกครั้ง"}
             </p>
             <Button className="h-11 md:h-9" disabled={!fresh || plan.to_insert === 0} onClick={() => setConfirm(true)}>
               สร้างสิทธิ์ลาปี {plan.toYear + 543}

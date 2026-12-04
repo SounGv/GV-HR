@@ -40,6 +40,7 @@ import { useAuth } from "@/features/auth/auth-context";
 import { QuestionStep, scoreTone } from "@/features/appraisal-round/task-form";
 import type { AnswerValue, SnapQuestion } from "@/features/appraisal-round/answers";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 import {
   useAppraisalForm,
@@ -415,7 +416,7 @@ function FormEditor({ form }: { form: FormDetail }) {
       setDirty(false);
       return true;
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
       return false;
     }
   }
@@ -424,10 +425,10 @@ function FormEditor({ form }: { form: FormDetail }) {
     if (!(await saveDraft())) return;
     try {
       await publish.mutateAsync();
-      toast.success("ยืนยันใช้แบบนี้แล้ว หัวข้อถูกเก็บเข้าคลังด้วย");
+      toast.success("ยืนยันใช้แบบนี้แล้ว และเก็บหัวข้อเข้าคลังแล้ว");
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยืนยันใช้ไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยืนยันใช้"));
     }
   }
   async function onNewVersion() {
@@ -435,7 +436,7 @@ function FormEditor({ form }: { form: FormDetail }) {
       const res = await newVersion.mutateAsync();
       router.push(`/appraisal/forms/${res.data.id}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "สร้างเวอร์ชันใหม่ไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("สร้างเวอร์ชันใหม่"));
     }
   }
 
@@ -466,7 +467,7 @@ function FormEditor({ form }: { form: FormDetail }) {
           หัวข้อ {flat.length} · ระดับคะแนน {ratingMax} · {problems.length ? `ยังขาด ${problems.length} อย่าง` : "พร้อมใช้งาน"}
         </span>
       </div>
-      {locked && <p className="text-sm text-muted-foreground">แบบนี้ถูกใช้งานแล้ว แก้ไขไม่ได้ ถ้าต้องการเปลี่ยน ให้สร้างเวอร์ชันใหม่</p>}
+      {locked && <p className="text-sm text-muted-foreground">แบบนี้ใช้งานแล้ว แก้ไขไม่ได้ ถ้าต้องการเปลี่ยน ให้สร้างเวอร์ชันใหม่</p>}
 
       <PageActions>
         {canEdit && (
@@ -479,9 +480,9 @@ function FormEditor({ form }: { form: FormDetail }) {
                 if (await saveDraft()) toast.success("บันทึกฉบับร่างแล้ว");
               }}
             >
-              {save.isPending ? "กำลังบันทึก…" : dirty ? "บันทึกร่าง •" : "บันทึกร่าง"}
+              {save.isPending ? "กำลังบันทึก…" : dirty ? "บันทึกฉบับร่าง •" : "บันทึกฉบับร่าง"}
             </Button>
-            <Button className="h-10" disabled={busy || problems.length > 0} title={problems.join(" · ")} onClick={() => setConfirmPublish(true)}>
+            <Button className="h-10" disabled={busy || problems.length > 0} title={problems.join(" และ ")} onClick={() => setConfirmPublish(true)}>
               ยืนยันใช้แบบนี้
             </Button>
           </>
@@ -678,7 +679,7 @@ function FormEditor({ form }: { form: FormDetail }) {
         open={confirmPublish}
         onOpenChange={setConfirmPublish}
         title="ยืนยันใช้แบบนี้?"
-        description={`ยืนยันแล้วแก้ไม่ได้ (แก้ได้โดยสร้างเวอร์ชันใหม่) · ${flat.length} หัวข้อจะถูกเก็บเข้าคลังหัวข้อด้วย`}
+        description={`ยืนยันแล้วแก้ไม่ได้ (แก้ได้โดยสร้างเวอร์ชันใหม่) ระบบจะเก็บ ${flat.length} หัวข้อเข้าคลังหัวข้อด้วย`}
         confirmLabel="ยืนยันใช้"
         onConfirm={onPublish}
         loading={busy}
@@ -930,7 +931,7 @@ function Outline({
                 </div>
               )}
               {s.qs.length === 0 && (
-                <p className="text-muted-foreground px-3 py-1 text-xs">หมวดว่างจะไม่ถูกบันทึก</p>
+                <p className="text-muted-foreground px-3 py-1 text-xs">ระบบไม่บันทึกหมวดที่ว่าง</p>
               )}
               {s.qs.map((q) => {
                 n++;
@@ -1375,7 +1376,7 @@ function ScaleCard({
       <div className="flex items-center gap-2">
         <h2 className="gv-bar-heading flex items-center gap-2 text-sm font-semibold">ระดับคะแนน</h2>
         <span className="text-muted-foreground ml-auto text-xs tabular-nums">
-          1–{labels.length}
+          1 ถึง {labels.length}
         </span>
       </div>
       {canEdit && (
@@ -1452,7 +1453,7 @@ function ScaleCard({
         </Button>
       )}
       <p className="text-muted-foreground text-xs leading-relaxed">
-        ใช้กับทุกหัวข้อในแบบนี้ · คะแนนคิดเป็น % จึงเทียบข้ามสเกลได้ ·
+        ใช้กับทุกหัวข้อในแบบนี้ คะแนนคิดเป็น % จึงเทียบข้ามสเกลได้
         แบบที่ยืนยันใช้แล้วเปลี่ยนไม่ได้ ต้องสร้างเวอร์ชันใหม่
       </p>
     </Card>
@@ -1682,7 +1683,7 @@ function BankPicker({
           {isLoading && <TableLoadingState rows={3} />}
           {!isLoading && !isError && items.length === 0 && (
             <p className="border-border text-muted-foreground rounded-lg border border-dashed px-4 py-10 text-center text-sm">
-              คลังยังว่าง · หัวข้อจะถูกเก็บเข้าคลังเองเมื่อกด “ยืนยันใช้แบบนี้”
+              คลังยังว่าง กด “ยืนยันใช้แบบนี้” แล้วระบบจะเก็บหัวข้อเข้าคลังให้เอง
             </p>
           )}
           {!isLoading && items.length > 0 && shown.length === 0 && (
@@ -1750,7 +1751,7 @@ function BankPicker({
           open={!!toRemove}
           onOpenChange={(v) => !v && setToRemove(null)}
           title={`เอา “${toRemove?.text ?? ""}” ออกจากคลัง?`}
-          description="แบบประเมินที่ใช้หัวข้อนี้อยู่แล้วไม่เปลี่ยน · ถ้ายืนยันใช้แบบที่มีหัวข้อนี้อีก จะกลับเข้าคลังเอง"
+          description="แบบประเมินที่ใช้หัวข้อนี้อยู่แล้วไม่เปลี่ยน ถ้ายืนยันใช้แบบที่มีหัวข้อนี้อีก จะกลับเข้าคลังเอง"
           confirmLabel="เอาออก"
           destructive
           loading={remove.isPending}
@@ -1760,7 +1761,7 @@ function BankPicker({
               await remove.mutateAsync(toRemove.id);
               toast.success("เอาออกจากคลังแล้ว");
             } catch (err) {
-              toast.error(err instanceof ApiError ? err.message : "ทำรายการไม่สำเร็จ");
+              toast.error(err instanceof ApiError ? err.message : failText("เอาออกจากคลัง"));
             }
             setToRemove(null);
           }}

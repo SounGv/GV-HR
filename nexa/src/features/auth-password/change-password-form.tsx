@@ -13,11 +13,12 @@ import { PasswordInput } from "@/features/auth/password-input";
 import { ApiError } from "@/lib/api/client";
 import { passwordSchema } from "@/lib/auth/password-policy";
 import { cn } from "@/lib/utils";
+import { failText } from "@/lib/fail-text";
 import { useChangePassword } from "./hooks";
 
 const formSchema = z
   .object({
-    currentPassword: z.string().min(1, "กรุณากรอกรหัสผ่านปัจจุบัน"),
+    currentPassword: z.string().min(1, "ใส่รหัสผ่านปัจจุบัน"),
     newPassword: passwordSchema,
     confirmPassword: z.string(),
   })
@@ -34,9 +35,9 @@ type FormSchema = z.infer<typeof formSchema>;
 /** The same rules as `passwordSchema`, shown as a live checklist while typing. */
 const RULES: { label: string; test: (pw: string) => boolean }[] = [
   { label: "อย่างน้อย 8 ตัวอักษร", test: (pw) => pw.length >= 8 },
-  { label: "ตัวพิมพ์เล็ก (a–z)", test: (pw) => /[a-z]/.test(pw) },
-  { label: "ตัวพิมพ์ใหญ่ (A–Z)", test: (pw) => /[A-Z]/.test(pw) },
-  { label: "ตัวเลข (0–9)", test: (pw) => /[0-9]/.test(pw) },
+  { label: "ตัวพิมพ์เล็ก (a ถึง z)", test: (pw) => /[a-z]/.test(pw) },
+  { label: "ตัวพิมพ์ใหญ่ (A ถึง Z)", test: (pw) => /[A-Z]/.test(pw) },
+  { label: "ตัวเลข (0 ถึง 9)", test: (pw) => /[0-9]/.test(pw) },
 ];
 
 const STRENGTH = [
@@ -79,11 +80,11 @@ export function ChangePasswordForm() {
         currentPassword: values.currentPassword,
         newPassword: values.newPassword,
       });
-      toast.success("เปลี่ยนรหัสผ่านเรียบร้อย — อุปกรณ์อื่นที่เคยเข้าสู่ระบบไว้จะถูกออกจากระบบ");
+      toast.success("เปลี่ยนรหัสผ่านแล้ว เครื่องอื่นต้องเข้าสู่ระบบใหม่");
       form.reset();
       setDone(true);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "เปลี่ยนรหัสผ่านไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("เปลี่ยนรหัสผ่าน"));
     }
   }
 
@@ -101,7 +102,7 @@ export function ChangePasswordForm() {
         </div>
         <p className="gv-glass mt-auto flex items-start gap-2 px-3.5 py-3 text-[12.5px] leading-relaxed text-foreground">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-          หลังเปลี่ยนแล้ว อุปกรณ์อื่นที่เคยเข้าสู่ระบบไว้จะถูกออกจากระบบทั้งหมด ยกเว้นเครื่องนี้
+          หลังเปลี่ยนแล้ว เครื่องอื่นที่เคยเข้าสู่ระบบไว้ต้องเข้าสู่ระบบใหม่ ยกเว้นเครื่องนี้
         </p>
       </div>
 

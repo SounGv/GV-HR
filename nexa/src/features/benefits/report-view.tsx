@@ -200,7 +200,10 @@ export function BenefitsReportView() {
       ) : isLoading ? (
         <TableLoadingState rows={6} />
       ) : rows.length === 0 ? (
-        <EmptyState title="ไม่มีข้อมูล" description="ยังไม่มีรายการในช่วงที่เลือก" />
+        <EmptyState
+          title={tab === "medical" ? "ยังไม่มีการเบิกค่ารักษาในปีนี้" : "ยังไม่มีคำขอกู้เงินในปีนี้"}
+          description="ลองเลือกปีอื่น หรือเลือกแผนกเพิ่มด้านบน"
+        />
       ) : tab === "medical" ? (
         isMobile ? <MedicalCards rows={rows as MedicalReportRow[]} /> : <MedicalTable rows={rows as MedicalReportRow[]} />
       ) : isMobile ? (

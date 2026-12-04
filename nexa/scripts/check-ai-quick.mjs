@@ -21,6 +21,18 @@ check("leave quota takes the name after it, with or without 'ของ'", () => 
   assert.deepEqual(parseQuickCommand("โควตา 1023"), { action: "leave_quota", name: "1023" });
   assert.deepEqual(parseQuickCommand("วันลาคงเหลือ  สมหญิง"), { action: "leave_quota", name: "สมหญิง" });
   assert.deepEqual(parseQuickCommand("โควตาวันลา"), { action: "leave_quota" }, "no name yet, the screen asks for one");
+  assert.deepEqual(parseQuickCommand("วันลาคงเหลือของ สมชาย ใจดี"), { action: "leave_quota", name: "สมชาย ใจดี" }, "the button's own prefix");
+  assert.deepEqual(parseQuickCommand("ดูวันลาคงเหลือของ สมชาย"), { action: "leave_quota", name: "สมชาย" });
+  assert.deepEqual(parseQuickCommand("สิทธิ์ลาของ 1023"), { action: "leave_quota", name: "1023" });
+  assert.deepEqual(parseQuickCommand("เช็คโควตา สมชาย"), { action: "leave_quota", name: "สมชาย" }, "old words still work");
+  assert.deepEqual(parseQuickCommand("ดูโควตา"), { action: "leave_quota" });
+});
+check("each name button's prefix plus a name is understood", () => {
+  for (const a of QUICK_ACTIONS) {
+    if (a.needs !== "name") continue;
+    assert.deepEqual(parseQuickCommand(`${a.prefix}สมชาย`), { action: a.id, name: "สมชาย" }, a.prefix);
+  }
+  assert.deepEqual(parseQuickCommand("ลงเวลาเข้า-ออกของ สมชาย"), { action: "scan_month", name: "สมชาย" });
 });
 check("scan report takes the name after it, and asks for one when there is none", () => {
   assert.deepEqual(parseQuickCommand("สแกนเข้าออกของ สมชาย ใจดี"), { action: "scan_month", name: "สมชาย ใจดี" });

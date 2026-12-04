@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 import { CrossTeamDialog } from "./cross-team-dialog";
 import { useCandidates, useSaveRound } from "./hooks";
@@ -81,7 +82,7 @@ export function RaterPairsPanel({ round }: { round: RoundDetail }) {
       toast.success(done);
       return true;
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
       return false;
     }
   }

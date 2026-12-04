@@ -8,8 +8,8 @@ const nullableId = z.preprocess(
 );
 
 export const departmentCreateSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อ").max(120),
-  code: z.string().trim().min(1, "กรุณาระบุรหัส").max(30).regex(codeRe, "ใช้ตัวอักษร ตัวเลข หรือ - เท่านั้น"),
+  name: z.string().trim().min(1, "ใส่ชื่อ").max(120),
+  code: z.string().trim().min(1, "ใส่รหัส").max(30).regex(codeRe, "ใช้ตัวอักษร ตัวเลข หรือ - เท่านั้น"),
   parentId: nullableId.optional(),
 });
 export type DepartmentCreateInput = z.infer<typeof departmentCreateSchema>;
@@ -29,8 +29,8 @@ export const JOB_LEVELS = [
 ] as const;
 
 export const positionCreateSchema = z.object({
-  title: z.string().trim().min(1, "กรุณาระบุชื่อตำแหน่ง").max(120),
-  code: z.string().trim().min(1, "กรุณาระบุรหัส").max(30).regex(codeRe, "ใช้ตัวอักษร ตัวเลข หรือ - เท่านั้น"),
+  title: z.string().trim().min(1, "ใส่ชื่อตำแหน่ง").max(120),
+  code: z.string().trim().min(1, "ใส่รหัส").max(30).regex(codeRe, "ใช้ตัวอักษร ตัวเลข หรือ - เท่านั้น"),
   level: z.coerce.number().int().min(1).max(9).default(1),
   departmentId: nullableId.optional(),
 });

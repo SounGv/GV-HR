@@ -56,7 +56,7 @@ export function EvaluationReportOverview({ rounds, section, onSection }: { round
 
       {section === "bands" && (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile label="คนที่ถูกประเมิน" value={`${r.count} คน`} />
+        <Tile label="ผู้ถูกประเมิน" value={`${r.count} คน`} />
         <Tile label="คะแนนเฉลี่ย" value={`${fmt(r.average)}%`} />
         <Tile label="ต่ำสุด ถึง สูงสุด" value={`${fmt(r.min)} ถึง ${fmt(r.max)}`} />
         <Tile
@@ -141,7 +141,7 @@ function ReportHub({ hasCompare, active, onSection }: { hasCompare: boolean; act
       title: "สรุป (พนักงาน)",
       links: [
         { key: "people", label: "รายงานสรุปรายพนักงาน" },
-        { key: "bands", label: "รายงานสรุปคะแนน (ระดับผลการประเมิน)" },
+        { key: "bands", label: "รายงานสรุปคะแนน (ระดับผลประเมิน)" },
         { key: "top", label: "รายงานสรุป 10 อันดับคะแนน" },
         { href: "/performance", label: "9 Box Grid (สมรรถนะ / KPI)" },
         { href: "/appraisal/report", label: "รายงานประเมิน (ใครประเมินใคร คะแนน ความเห็น กราฟ)" },
@@ -151,7 +151,7 @@ function ReportHub({ hasCompare, active, onSection }: { hasCompare: boolean; act
       title: "สรุป (แผนก / ระดับพนักงาน / ตำแหน่ง)",
       links: [
         { key: "departments", label: "รายงานสรุปคะแนนรายแผนก" },
-        { key: "bands", label: "รายงานสรุปจำนวนระดับผลการประเมิน (ข้อมูล)" },
+        { key: "bands", label: "รายงานสรุปจำนวนระดับผลประเมิน (ข้อมูล)" },
       ],
     },
     {

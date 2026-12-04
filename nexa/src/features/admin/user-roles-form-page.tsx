@@ -9,6 +9,7 @@ import { FormPageShell } from "@/components/shared/form-page-shell";
 import type { FormFooterAction } from "@/components/shared/form-footer";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { loginIdentifier, displayName } from "@/lib/format";
 import { useRoles, useSetUserRoles } from "./hooks";
 import type { AdminUser } from "./types";
@@ -26,10 +27,10 @@ export function UserRolesFormPage({ user }: { user: AdminUser }) {
   async function onSubmit() {
     try {
       await setMut.mutateAsync({ id: user.id, roleIds: [...selected] });
-      toast.success("อัปเดตบทบาทเรียบร้อย");
+      toast.success("บันทึกบทบาทแล้ว");
       router.push(LIST_HREF);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกบทบาท"));
     }
   }
 

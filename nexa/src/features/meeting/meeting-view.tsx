@@ -76,7 +76,7 @@ function MeetingList({ scope }: { scope: "organizer" | "invitee" }) {
       <EmptyState
         icon={Presentation}
         title={scope === "organizer" ? "ยังไม่มีการประชุมที่คุณสร้าง" : "ยังไม่มีคำเชิญเข้าร่วมประชุม"}
-        description={scope === "organizer" ? "เริ่มต้นด้วยการนัดประชุมใหม่" : "คำเชิญเข้าร่วมประชุมจะแสดงที่นี่"}
+        description={scope === "organizer" ? "กด นัดประชุมใหม่ ด้านบนเพื่อเริ่ม" : "คำเชิญเข้าร่วมประชุมจะแสดงที่นี่"}
       />
     );
   }

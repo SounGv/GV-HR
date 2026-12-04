@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useOrgOptions } from "@/features/employee/hooks";
 import { useAssignAsset } from "./hooks";
 import type { Asset } from "./types";
@@ -33,11 +34,11 @@ export function AssetAssignDialog({ asset, onClose }: { asset: Asset | null; onC
     if (!asset || !employeeId) return;
     try {
       await assignMut.mutateAsync({ id: asset.id, employeeId });
-      toast.success("เบิกทรัพย์สินเรียบร้อย");
+      toast.success("เบิกทรัพย์สินแล้ว");
       setEmployeeId("");
       onClose();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("เบิกทรัพย์สิน"));
     }
   }
 
@@ -45,7 +46,7 @@ export function AssetAssignDialog({ asset, onClose }: { asset: Asset | null; onC
     <Dialog open={!!asset} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>เบิกทรัพย์สิน · {asset?.name}</DialogTitle>
+          <DialogTitle>เบิกทรัพย์สิน {asset?.name}</DialogTitle>
         </DialogHeader>
         <div className="space-y-2">
           <label className="text-sm text-muted-foreground">มอบหมายให้พนักงาน</label>

@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useApproverRoles, useCreateWorkflow, useUpdateWorkflow } from "./hooks";
 import type { ApprovalWorkflow, WorkflowStepDef } from "./types";
 
@@ -56,7 +57,7 @@ export function WorkflowFormPage({ workflow }: { workflow?: ApprovalWorkflow }) 
   }
 
   async function submit() {
-    if (!name.trim()) return toast.error("กรุณาระบุชื่อเวิร์กโฟลว์");
+    if (!name.trim()) return toast.error("ใส่ชื่อเวิร์กโฟลว์");
     // A row with nothing in it is just an extra row and is left out; a row with only a name or only an approver is a mistake to fix.
     const half = steps.findIndex((s) => !!s.name.trim() !== !!s.approverRole);
     if (half >= 0) return toast.error(`ขั้นที่ ${half + 1} ยังกรอกไม่ครบ ต้องมีทั้งชื่อขั้นและผู้อนุมัติ`);
@@ -87,7 +88,7 @@ export function WorkflowFormPage({ workflow }: { workflow?: ApprovalWorkflow }) 
       }
       router.push(LIST);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
     }
   }
 

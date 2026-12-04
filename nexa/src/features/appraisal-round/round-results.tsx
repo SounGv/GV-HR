@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/auth-context";
 import { bandKeyOf, bandLabel } from "@/features/dashboard-people/evaluation-rules";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useResultActions, useRoundResults, useSettings } from "./hooks";
 import { RATER_LABEL, RESULT_STATUS_LABEL, type ResultStatus, type RoundStatus } from "./types";
 
@@ -52,7 +53,7 @@ export function RoundResults({ roundId, status }: { roundId: string; status: Rou
       }
     } catch (err) {
       setConfirmPublish(false);
-      toast.error(err instanceof ApiError ? err.message : "ทำรายการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(kind === "calculate" ? "คำนวณผล" : kind === "approve" ? "อนุมัติผล" : "ประกาศผล"));
     }
   }
 
@@ -136,7 +137,7 @@ export function RoundResults({ roundId, status }: { roundId: string; status: Rou
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusChip tone={TONE[r.status]} label={RESULT_STATUS_LABEL[r.status]} />
                       {r.missingTypes.length > 0 && (
-                        <StatusChip tone="warning" label={`ไม่มีคะแนนจาก ${r.missingTypes.map((t) => RATER_LABEL[t]).join(", ")}`} />
+                        <StatusChip tone="warning" label={`ไม่มีคะแนนจาก ${r.missingTypes.map((t) => RATER_LABEL[t]).join(" และ ")}`} />
                       )}
                     </div>
                   </td>

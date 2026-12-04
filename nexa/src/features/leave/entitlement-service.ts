@@ -68,7 +68,7 @@ export async function setEntitlement(
   meta?: Meta,
 ) {
   if (!(PAID_TYPES as readonly string[]).includes(input.type)) throw BadRequest("ประเภทการลาไม่ถูกต้อง");
-  if (!(input.totalDays >= 0 && input.totalDays <= 365)) throw BadRequest("จำนวนวันต้องอยู่ระหว่าง 0–365");
+  if (!(input.totalDays >= 0 && input.totalDays <= 365)) throw BadRequest("ใส่จำนวนวันตั้งแต่ 0 ถึง 365");
   const emp = await prisma.employee.findFirst({ where: { id: input.employeeId, companyId, deletedAt: null }, select: { id: true } });
   if (!emp) throw NotFound("ไม่พบพนักงาน");
 

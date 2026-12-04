@@ -129,7 +129,7 @@ export async function createOvertime(
   });
 
   const otNotice = {
-    title: "มีคำขอ OT รออนุมัติ",
+    title: "มีคำขอ OT รอคุณอนุมัติ",
     body: `${employee ? displayName(employee) : ""} ขอ OT ${hours} ชั่วโมง${dayOffNote}`,
     category: "overtime",
     link: `/overtime/${record.id}`,
@@ -319,8 +319,8 @@ export async function decideOvertime(
     },
   });
   if (!req) throw NotFound("ไม่พบคำขอ OT");
-  if (req.status !== "PENDING") throw BadRequest("คำขอนี้ถูกดำเนินการไปแล้ว");
-  if (req.employeeId === session.employeeId) throw Forbidden("ไม่สามารถอนุมัติคำขอของตนเองได้");
+  if (req.status !== "PENDING") throw BadRequest("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
+  if (req.employeeId === session.employeeId) throw Forbidden("อนุมัติคำขอของตัวเองไม่ได้ ต้องให้หัวหน้าหรือ HR อนุมัติ");
 
   const isManager = req.employee.managerId === session.employeeId;
   if (!isManager && !isHrLevel(session)) {
@@ -336,7 +336,7 @@ export async function decideOvertime(
   // Approving OT on a normal day that overlaps the shift would pay normal hours twice.
   if (nextStatus === "APPROVED" && multiplier < DAY_OFF_MULTIPLIER) {
     const overlap = shiftOverlapMessage(req.startTime, req.endTime, await resolveShiftMinutes(req.employeeId, req.date));
-    if (overlap) throw BadRequest(`อนุมัติไม่ได้ — ${overlap}`);
+    if (overlap) throw BadRequest(`อนุมัติไม่ได้ ${overlap}`);
   }
 
   // Re-estimate pay at the moment of approval, not reuse the estimate frozen
@@ -379,7 +379,7 @@ export async function decideOvertime(
       ...(rateChanged ? { multiplier } : {}),
     },
   });
-  if (count === 0) throw Conflict("คำขอนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   const record = await prisma.overtimeRequest.findFirstOrThrow({ where: { id: req.id }, select: requestSelect });
 
   await writeAudit({
@@ -403,8 +403,8 @@ export async function decideOvertime(
     companyId,
     req.employeeId,
     {
-      title: nextStatus === "APPROVED" ? "คำขอ OT ได้รับอนุมัติ" : "คำขอ OT ไม่ได้รับอนุมัติ",
-      body: `OT ${req.hours} ชั่วโมง — ${nextStatus === "APPROVED" ? "อนุมัติแล้ว" : "ไม่อนุมัติ"}${rateChanged ? ` (ปรับอัตราเป็น ${multiplier} เท่า)` : ""}${input.note ? `: ${input.note}` : ""}`,
+      title: nextStatus === "APPROVED" ? "คำขอ OT อนุมัติแล้ว" : "ไม่อนุมัติคำขอ OT",
+      body: `OT ${req.hours} ชั่วโมง${rateChanged ? ` (ปรับอัตราเป็น ${multiplier} เท่า)` : ""}${input.note ? ` หมายเหตุ: ${input.note}` : ""}`,
       category: "overtime",
       link: `/overtime/${req.id}`,
     },
@@ -438,14 +438,14 @@ export async function cancelOvertime(
     throw BadRequest("คำขอนี้ยกเลิกไม่ได้");
   }
   // OT already paid on a payslip cannot be withdrawn here: the money has gone out, so HR must handle it.
-  if (req.paidAt) throw BadRequest("OT นี้ถูกจ่ายในเงินเดือนไปแล้ว ยกเลิกเองไม่ได้ ติดต่อฝ่ายบุคคล");
+  if (req.paidAt) throw BadRequest("OT นี้จ่ายในเงินเดือนไปแล้ว ยกเลิกเองไม่ได้ แจ้ง HR");
 
   const wasApproved = req.status === "APPROVED";
   const { count } = await prisma.overtimeRequest.updateMany({
     where: { id: req.id, status: req.status, paidAt: null },
     data: { status: "CANCELLED", updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("คำขอนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   const record = await prisma.overtimeRequest.findFirstOrThrow({
     where: { id: req.id },
     select: requestSelect,
@@ -469,7 +469,7 @@ export async function cancelOvertime(
     req.employeeId,
     "overtime:approve",
     {
-      title: "คำขอ OT ถูกยกเลิก",
+      title: "พนักงานยกเลิกคำขอ OT แล้ว",
       body: `${displayName(req.employee)} ยกเลิกคำขอ OT ${req.hours} ชั่วโมง${wasApproved ? " (ที่อนุมัติไปแล้ว)" : ""}`,
       category: "overtime",
       link: `/overtime/${req.id}`,

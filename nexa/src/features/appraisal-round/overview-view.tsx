@@ -3,7 +3,7 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CalendarClock, Check, ClipboardList, Eye, Pencil, Plus } from "lucide-react";
+import { AlertTriangle, CalendarClock, Check, ChevronRight, ClipboardList, Eye, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -19,6 +19,7 @@ import { useAppraisalForms } from "@/features/appraisal-form/hooks";
 import type { FormListItem, FormStatus } from "@/features/appraisal-form/types";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 import { useCreateRound, useDepartmentProgress, usePublishedForms, useRoundProgress, useRounds } from "./hooks";
 import { ROUND_STATUS_LABEL, type RoundListItem, type RoundStatus } from "./types";
@@ -32,9 +33,9 @@ const fmtDate = (iso: string, withYear = false) =>
     new Date(`${iso}T00:00:00Z`),
   );
 
-/** "1 ธ.ค. – 25 ธ.ค." / "เริ่ม 5 ม.ค." / "ปิด 25 ธ.ค." / "ยังไม่กำหนดวัน". */
+/** "1 ธ.ค. ถึง 25 ธ.ค." / "เริ่ม 5 ม.ค." / "ปิด 25 ธ.ค." / "ยังไม่กำหนดวัน". */
 function dateRange(start: string | null, end: string | null) {
-  if (start && end) return `${fmtDate(start)} – ${fmtDate(end)}`;
+  if (start && end) return `${fmtDate(start)} ถึง ${fmtDate(end)}`;
   if (start) return `เริ่ม ${fmtDate(start)}`;
   if (end) return `ปิด ${fmtDate(end)}`;
   return "ยังไม่กำหนดวัน";
@@ -79,7 +80,7 @@ export function useStartNewRound() {
     } catch (err) {
       busy.current = false;
       setAsking(false);
-      toast.error(err instanceof ApiError ? err.message : "สร้างรอบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("สร้างรอบ"));
     }
   }
   const dialog = (
@@ -120,16 +121,19 @@ export function OverviewActions({ className }: { className?: string }) {
 function HeroPill({ href, onClick, disabled, children }: { href?: string; onClick?: () => void; disabled?: boolean; children: ReactNode }) {
   const cls =
     "inline-flex h-11 items-center gap-1.5 rounded-sm bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60 md:h-9";
+  const chevron = <ChevronRight className="size-4" aria-hidden="true" />;
   if (href) {
     return (
       <Link href={href} className={cls}>
         {children}
+        {chevron}
       </Link>
     );
   }
   return (
     <button type="button" onClick={onClick} disabled={disabled} className={cls}>
       {children}
+      {chevron}
     </button>
   );
 }
@@ -214,28 +218,28 @@ function SetupHero({ rounds }: { rounds: RoundListItem[] }) {
   if (s2) step2Note = `ยืนยันใช้แล้ว ${publishedCount} แบบ`;
   else if (current === 2 && bestDraft) {
     step2Note = `"${bestDraft.name}" พร้อมยืนยัน (${bestDraft.questionCount} คำถาม)`;
-    step2Action = <HeroPill href={`/appraisal/forms/${bestDraft.id}`}>ไปยืนยันแบบนี้ →</HeroPill>;
+    step2Action = <HeroPill href={`/appraisal/forms/${bestDraft.id}`}>ไปยืนยันแบบนี้</HeroPill>;
   } else if (current === 2) {
     step2Note = "ทุกแบบยังไม่มีคำถาม ใส่คำถามก่อน แล้วกดยืนยันใช้";
-    step2Action = <HeroPill href={drafts[0] ? `/appraisal/forms/${drafts[0].id}` : "/appraisal/forms"}>ไปเพิ่มคำถาม →</HeroPill>;
+    step2Action = <HeroPill href={drafts[0] ? `/appraisal/forms/${drafts[0].id}` : "/appraisal/forms"}>ไปเพิ่มคำถาม</HeroPill>;
   }
 
-  let step3Note = "เลือกแบบ คนที่ถูกประเมิน และวันเปิด–ปิด";
+  let step3Note = "เลือกแบบ ผู้ถูกประเมิน และวันเปิดปิดรอบ";
   let step3Action: ReactNode = null;
   if (current === 3) {
     if (pending?.status === "SCHEDULED") {
-      step3Note = `"${pending.name}" ตั้งเวลาไว้แล้ว${pending.startIso ? ` · เปิด ${fmtDate(pending.startIso, true)}` : ""}`;
-      step3Action = <HeroPill href={`/appraisal/rounds/${pending.id}`}>ดูรอบ →</HeroPill>;
+      step3Note = `"${pending.name}" ตั้งเวลาไว้แล้ว${pending.startIso ? ` เปิด ${fmtDate(pending.startIso, true)}` : ""}`;
+      step3Action = <HeroPill href={`/appraisal/rounds/${pending.id}`}>ดูรอบ</HeroPill>;
     } else if (pending) {
       step3Note = `มีรอบฉบับร่าง "${pending.name}" ทำต่อได้เลย`;
-      step3Action = <HeroPill href={`/appraisal/rounds/${pending.id}`}>ทำต่อ →</HeroPill>;
+      step3Action = <HeroPill href={`/appraisal/rounds/${pending.id}`}>ทำต่อ</HeroPill>;
     } else if (templateCount > 0) {
-      step3Note = `มีแม่แบบ ${templateCount} รอบ คัดลอกเป็นรอบใหม่ แล้วตั้งวันเปิด–ปิด`;
-      step3Action = <HeroPill href="/appraisal/rounds">ไปคัดลอกแม่แบบ →</HeroPill>;
+      step3Note = `มีแม่แบบ ${templateCount} รอบ คัดลอกเป็นรอบใหม่ แล้วตั้งวันเปิดปิดรอบ`;
+      step3Action = <HeroPill href="/appraisal/rounds">ไปคัดลอกแม่แบบ</HeroPill>;
     } else if (can("campaign:create")) {
       step3Action = (
         <HeroPill onClick={newRound.start} disabled={newRound.pending}>
-          สร้างรอบประเมิน →
+          สร้างรอบประเมิน
         </HeroPill>
       );
     }
@@ -255,7 +259,7 @@ function SetupHero({ rounds }: { rounds: RoundListItem[] }) {
           state={stateOf(1)}
           title="สร้างแบบประเมิน"
           note={s1 ? `มีแล้ว ${list.length} แบบ${drafts.length === list.length ? " (ฉบับร่าง)" : ""}` : "ตั้งคำถามและเกณฑ์คะแนนที่จะใช้ประเมิน"}
-          action={!s1 ? <HeroPill href="/appraisal/forms">ไปสร้างแบบประเมิน →</HeroPill> : undefined}
+          action={!s1 ? <HeroPill href="/appraisal/forms">ไปสร้างแบบประเมิน</HeroPill> : undefined}
         />
         <StepTile n={2} state={stateOf(2)} title="ยืนยันใช้แบบประเมิน" note={step2Note} action={step2Action} />
         <StepTile n={3} state={stateOf(3)} title="สร้างและเปิดรอบ" note={step3Note} action={step3Action} />
@@ -285,7 +289,7 @@ function OpenRoundHero({ round, others }: { round: RoundListItem; others: number
   const total = p?.total ?? round.total;
   const pct = total > 0 ? Math.round((submitted / total) * 100) : 0;
   const left = round.endIso ? daysUntil(round.endIso) : null;
-  const dash = <span className="text-foreground">–</span>;
+  const dash = <span className="text-foreground">-</span>;
 
   return (
     <section className="gv-hero gv-rise p-5 sm:p-6" style={rise(0)} aria-labelledby="appraisal-hero-title">
@@ -328,7 +332,8 @@ function OpenRoundHero({ round, others }: { round: RoundListItem; others: number
 function AllLink({ href }: { href: string }) {
   return (
     <Link href={href} className="inline-flex h-11 items-center text-sm font-semibold text-primary hover:underline md:h-9">
-      ดูทั้งหมด →
+      ดูทั้งหมด
+      <ChevronRight className="size-4" aria-hidden="true" />
     </Link>
   );
 }

@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FileAttachField } from "@/components/shared/file-attach-field";
 import { AttachmentLink } from "@/components/shared/attachment-link";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { formatDate } from "@/lib/format";
 import { useAddEmployeeDocument, useEmployeeDocuments, useRemoveEmployeeDocument } from "./hooks";
 import { EMPLOYEE_DOCUMENT_TYPE_LABEL } from "./labels";
@@ -29,16 +30,16 @@ export function EmployeeDocumentList({ employeeId, canEdit }: { employeeId: stri
 
   async function add() {
     if (!fileUrl) {
-      toast.error("กรุณาแนบไฟล์");
+      toast.error("แนบไฟล์ก่อน");
       return;
     }
     try {
       await addMutation.mutateAsync({ type, label: label.trim() || EMPLOYEE_DOCUMENT_TYPE_LABEL[type], fileUrl });
-      toast.success("แนบเอกสารเรียบร้อย");
+      toast.success("แนบเอกสารแล้ว");
       setLabel("");
       setFileUrl("");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "แนบเอกสารไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("แนบเอกสาร"));
     }
   }
 
@@ -47,7 +48,7 @@ export function EmployeeDocumentList({ employeeId, canEdit }: { employeeId: stri
       await removeMutation.mutateAsync(id);
       toast.success("ลบเอกสารแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบเอกสาร"));
     }
   }
 
@@ -60,7 +61,7 @@ export function EmployeeDocumentList({ employeeId, canEdit }: { employeeId: stri
         {isLoading ? (
           <p className="text-sm text-muted-foreground">กำลังโหลด…</p>
         ) : documents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">ยังไม่มีเอกสารที่แนบไว้</p>
+          <p className="text-sm text-muted-foreground">{canEdit ? "ยังไม่มีเอกสารที่แนบไว้ เลือกไฟล์ด้านล่างแล้วกด แนบเอกสาร" : "ยังไม่มีเอกสารที่แนบไว้"}</p>
         ) : (
           <Table>
             <TableHeader>

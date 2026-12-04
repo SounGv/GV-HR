@@ -129,7 +129,7 @@ export async function updateAsset(
     where: { id, companyId, deletedAt: null, status: existing.status },
     data: { ...toData(input), updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("ทรัพย์สินนี้ถูกเปลี่ยนแปลงไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนแก้ทรัพย์สินนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   const asset = await prisma.asset.findFirstOrThrow({ where: { id, companyId }, select });
   await writeAudit({
     companyId,
@@ -160,7 +160,7 @@ export async function deleteAsset(
     where: { id, companyId, deletedAt: null, status: { not: "ASSIGNED" } },
     data: { deletedAt: new Date(), updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("ทรัพย์สินนี้ถูกเปลี่ยนแปลงไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนแก้ทรัพย์สินนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   await writeAudit({
     companyId,
     actorUserId: session.sub,
@@ -220,8 +220,8 @@ export async function assignAsset(
   if (count === 0) {
     throw Conflict(
       employeeId
-        ? "ทรัพย์สินนี้ไม่ได้อยู่ในสถานะว่าง หรือถูกเบิกไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า"
-        : "ทรัพย์สินนี้ไม่ได้อยู่ในสถานะถูกเบิก กรุณารีเฟรชหน้า",
+        ? "ทรัพย์สินนี้ไม่ว่างแล้ว อาจมีคนเบิกไปก่อน ปิดแล้วเปิดหน้านี้ใหม่"
+        : "ทรัพย์สินนี้ไม่ได้มีคนเบิกอยู่ ปิดแล้วเปิดหน้านี้ใหม่",
     );
   }
   const asset = await prisma.asset.findFirstOrThrow({ where: { id, companyId }, select });

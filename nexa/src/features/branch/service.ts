@@ -49,7 +49,7 @@ async function assertCodeFree(companyId: string, code: string, exceptId?: string
     select: { deletedAt: true },
   });
   if (existing) {
-    throw Conflict(existing.deletedAt ? `รหัสสาขา “${code}” เคยใช้กับรายการที่ถูกลบไปแล้ว ใช้รหัสอื่น` : `มีรหัสสาขา “${code}” อยู่แล้ว`);
+    throw Conflict(existing.deletedAt ? `รหัสสาขา “${code}” เคยใช้กับสาขาที่ลบไปแล้ว ใช้รหัสอื่น` : `มีรหัสสาขา “${code}” อยู่แล้ว ใช้รหัสอื่น`);
   }
 }
 
@@ -130,7 +130,7 @@ export async function deleteBranch(
   });
   if (!branch) throw NotFound("ไม่พบสาขา");
   if (branch._count.employees > 0) {
-    throw BadRequest("ลบไม่ได้: ยังมีพนักงานสังกัดสาขานี้ กรุณาย้ายพนักงานก่อน");
+    throw BadRequest("ลบไม่ได้: ยังมีพนักงานสังกัดสาขานี้ ย้ายพนักงานไปสาขาอื่นก่อน");
   }
   await prisma.branch.update({ where: { id }, data: { deletedAt: new Date(), updatedById: session.sub } });
   await writeAudit({

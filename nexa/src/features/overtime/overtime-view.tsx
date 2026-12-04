@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { formatDate, displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { LeaveStatusBadge } from "@/features/leave/labels";
 
 import { useOvertime, useCancelOvertime, useDecideOvertime } from "./hooks";
@@ -65,10 +66,10 @@ function MyRequests() {
     if (!cancelTarget) return;
     try {
       await cancelMut.mutateAsync(cancelTarget.id);
-      toast.success("ยกเลิกคำขอเรียบร้อย");
+      toast.success("ยกเลิกคำขอแล้ว");
       setCancelTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกคำขอ"));
     }
   }
 
@@ -98,7 +99,7 @@ function MyRequests() {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : requests.length === 0 ? (
-        <EmptyState icon={Timer} title="ยังไม่มีคำขอ OT" description="เริ่มต้นด้วยการยื่นคำขอทำงานล่วงเวลา" />
+        <EmptyState icon={Timer} title="ยังไม่มีคำขอ OT" description="กด ขอ OT ด้านบนเพื่อเริ่ม" />
       ) : (
         <>
         <div className="hidden md:block">
@@ -156,7 +157,7 @@ function MyRequests() {
               <Link href={`/overtime/${r.id}`} className="min-w-0 flex-1">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-foreground">ล่วงเวลา</span>
+                    <span className="font-medium text-foreground">OT</span>
                     <LeaveStatusBadge status={r.status} />
                   </div>
                   <p className="mt-0.5 text-sm text-muted-foreground">{line(r)}</p>
@@ -198,14 +199,14 @@ function Approvals() {
       await decideMut.mutateAsync({ id, action });
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
     }
   }
 
   if (isError) return <ErrorState onRetry={() => refetch()} />;
   if (isLoading) return <TableLoadingState rows={4} />;
   if (requests.length === 0) {
-    return <EmptyState icon={Check} title="ไม่มีคำขอรออนุมัติ" description="คำขอ OT ของทีมที่รอการอนุมัติจะแสดงที่นี่" />;
+    return <EmptyState icon={Check} title="ไม่มีคำขอรอคุณอนุมัติ" description="คำขอ OT ของทีมที่รอการอนุมัติจะแสดงที่นี่" />;
   }
 
   return (

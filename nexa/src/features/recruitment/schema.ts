@@ -17,7 +17,7 @@ const optional = <T extends z.ZodTypeAny>(inner: T) =>
   z.preprocess((v) => (v === "" || v === null ? undefined : v), inner.optional());
 
 export const jobCreateSchema = z.object({
-  title: z.string().trim().min(1, "กรุณาระบุตำแหน่ง").max(200),
+  title: z.string().trim().min(1, "ใส่ชื่อตำแหน่ง").max(200),
   departmentId: optional(z.string().uuid()),
   description: optional(z.string().trim().max(2000)),
   location: optional(z.string().trim().max(120)),
@@ -35,8 +35,8 @@ export const jobListQuerySchema = z.object({
 });
 
 export const candidateCreateSchema = z.object({
-  jobPostingId: z.string().uuid("กรุณาเลือกตำแหน่ง"),
-  name: z.string().trim().min(1, "กรุณาระบุชื่อ").max(200),
+  jobPostingId: z.string().uuid("เลือกตำแหน่ง"),
+  name: z.string().trim().min(1, "ใส่ชื่อ").max(200),
   email: optional(z.string().trim().toLowerCase().email("อีเมลไม่ถูกต้อง")),
   phone: optional(z.string().trim().max(30)),
   note: optional(z.string().trim().max(1000)),

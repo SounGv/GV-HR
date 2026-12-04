@@ -36,7 +36,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
 
   if (!asset) notFound();
 
-  const ownerName = asset.assignedTo ? [asset.assignedTo.firstName, asset.assignedTo.lastName].filter(Boolean).join(" ") : "—";
+  const ownerName = asset.assignedTo ? [asset.assignedTo.firstName, asset.assignedTo.lastName].filter(Boolean).join(" ") : "-";
 
   return (
     <div className="space-y-6">
@@ -61,16 +61,16 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <InfoRow icon={Boxes} label="รหัสทรัพย์สิน" value={asset.assetCode} />
             <InfoRow label="หมวดหมู่" value={asset.category} />
-            <InfoRow label="Serial Number" value={asset.serialNumber || "—"} />
+            <InfoRow label="Serial Number" value={asset.serialNumber || "-"} />
             <InfoRow icon={UserRound} label="ผู้ถือครอง" value={ownerName} />
-            <InfoRow icon={CalendarDays} label="วันที่ซื้อ" value={asset.purchaseDate ? formatDate(asset.purchaseDate) : "—"} />
-            <InfoRow icon={FileText} label="ราคา" value={asset.purchasePrice != null ? formatCurrency(asset.purchasePrice) : "—"} />
+            <InfoRow icon={CalendarDays} label="วันที่ซื้อ" value={asset.purchaseDate ? formatDate(asset.purchaseDate) : "-"} />
+            <InfoRow icon={FileText} label="ราคา" value={asset.purchasePrice != null ? formatCurrency(asset.purchasePrice) : "-"} />
           </div>
           <div className="rounded-lg border border-border bg-muted/40 p-3">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
               <FileText className="size-4" /> หมายเหตุ
             </div>
-            <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{asset.note || "—"}</p>
+            <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{asset.note || "-"}</p>
           </div>
           <p className="text-xs text-muted-foreground">สร้างเมื่อ {formatDate(asset.createdAt)}</p>
         </CardContent>

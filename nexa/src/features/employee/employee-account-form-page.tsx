@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api, ApiError, type Envelope } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { passwordSchema, generateStrongPassword } from "@/lib/auth/password-policy";
 
 const FORM_ID = "employee-account-form";
@@ -71,7 +72,7 @@ export function EmployeeAccountFormPage({
       },
     )
     .refine((d) => !!d.email || !!d.username, {
-      message: "กรุณากรอกอีเมลหรือชื่อผู้ใช้อย่างน้อย 1 อย่าง",
+      message: "ใส่อีเมลหรือชื่อผู้ใช้อย่างน้อย 1 อย่าง",
       path: ["email"],
     })
     .refine((d) => !d.email || EMAIL_RE.test(d.email), {
@@ -110,7 +111,7 @@ export function EmployeeAccountFormPage({
             ...(values.password ? { password: values.password } : {}),
           },
         );
-        toast.success("บันทึกบัญชีเข้าใช้งานแล้ว — พนักงานต้องเข้าสู่ระบบใหม่ทุกอุปกรณ์");
+        toast.success("บันทึกบัญชีเข้าใช้งานแล้ว พนักงานต้องเข้าสู่ระบบใหม่ทุกอุปกรณ์");
       } else {
         await api.post<Envelope<{ email: string | null; username: string | null }>>(
           `/api/employees/${employeeId}/account`,
@@ -120,12 +121,12 @@ export function EmployeeAccountFormPage({
             password: values.password,
           },
         );
-        toast.success("สร้างบัญชีเรียบร้อย — พนักงานเข้าใช้งานได้แล้ว");
+        toast.success("สร้างบัญชีแล้ว พนักงานเข้าใช้งานได้เลย");
       }
       router.push(backHref);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(hasAccount ? "บันทึกบัญชี" : "สร้างบัญชี"));
     } finally {
       setPending(false);
     }
@@ -146,7 +147,7 @@ export function EmployeeAccountFormPage({
       title={hasAccount ? "แก้ไขบัญชีเข้าใช้งาน" : "สร้างบัญชีเข้าใช้งาน"}
       description={
         hasAccount
-          ? `แก้อีเมล ชื่อผู้ใช้ หรือรหัสผ่านที่ ${employeeName} ใช้เข้าสู่ระบบ — เมื่อบันทึก ระบบจะออกจากระบบทุกอุปกรณ์ที่ล็อกอินอยู่ทันที`
+          ? `แก้อีเมล ชื่อผู้ใช้ หรือรหัสผ่านที่ ${employeeName} ใช้เข้าสู่ระบบ เมื่อบันทึก ระบบจะออกจากระบบทุกอุปกรณ์ที่ล็อกอินอยู่ทันที`
           : `ตั้งอีเมลหรือชื่อผู้ใช้ (อย่างน้อย 1 อย่าง) และรหัสผ่านให้ ${employeeName} เข้าใช้งานแอพ (สิทธิ์เริ่มต้น: พนักงานทั่วไป)`
       }
       formId={FORM_ID}

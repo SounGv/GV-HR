@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { ASSET_STATUSES } from "./schema";
 import { ASSET_STATUS_LABEL } from "./labels";
 import { useCreateAsset, useUpdateAsset } from "./hooks";
@@ -36,9 +37,9 @@ const FORM_ID = "asset-form";
 const LIST = "/assets";
 
 const formSchema = z.object({
-  assetCode: z.string().trim().min(1, "กรุณาระบุรหัส"),
-  name: z.string().trim().min(1, "กรุณาระบุชื่อ"),
-  category: z.string().trim().min(1, "กรุณาระบุหมวดหมู่"),
+  assetCode: z.string().trim().min(1, "ใส่รหัส"),
+  name: z.string().trim().min(1, "ใส่ชื่อ"),
+  category: z.string().trim().min(1, "ใส่หมวดหมู่"),
   serialNumber: z.string().optional(),
   status: z.enum(ASSET_STATUSES),
   purchaseDate: z.string().optional(),
@@ -73,11 +74,11 @@ export function AssetFormPage({ asset }: { asset?: Asset }) {
     try {
       if (isEdit) {
         await updateMut.mutateAsync(values);
-        toast.success("บันทึกการแก้ไขเรียบร้อย");
+        toast.success("บันทึกการแก้ไขแล้ว");
         router.push(LIST);
       } else {
         await createMut.mutateAsync(values);
-        toast.success("เพิ่มทรัพย์สินเรียบร้อย");
+        toast.success("เพิ่มทรัพย์สินแล้ว");
         if (againRef.current) {
           form.reset();
           if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -86,7 +87,7 @@ export function AssetFormPage({ asset }: { asset?: Asset }) {
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(isEdit ? "บันทึก" : "เพิ่มทรัพย์สิน"));
     }
   }
 

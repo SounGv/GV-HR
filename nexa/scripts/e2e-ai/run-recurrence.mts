@@ -95,8 +95,8 @@ const refused = (msg: RegExp) => (e: unknown) => msg.test(String((e as Error)?.m
           assert.deepEqual(x.perspectiveWeights, { MANAGER: 70, SELF: 30 });
           assert.equal(x.participants.length, active, "everyone active is in");
           assert.equal(await tx.appraisalAssignment.count({ where: { participant: { roundId: x.id } } }), 0, "no rater messages exist before HR open it");
-          assert.equal(await notes("ร่างรอบประเมินพร้อมให้ตรวจ"), holders, "one in-app notice for each person who can run rounds");
-          const n = await tx.notification.findFirst({ where: { title: "ร่างรอบประเมินพร้อมให้ตรวจ" } });
+          assert.equal(await notes("รอบประเมินฉบับร่างพร้อมให้ตรวจ"), holders, "one in-app notice for each person who can run rounds");
+          const n = await tx.notification.findFirst({ where: { title: "รอบประเมินฉบับร่างพร้อมให้ตรวจ" } });
           assert.equal(n?.category, "system", "in the bell only, no LINE");
           assert.equal(n?.link, `/appraisal/rounds/${x.id}`);
         });
@@ -105,7 +105,7 @@ const refused = (msg: RegExp) => (e: unknown) => msg.test(String((e as Error)?.m
           const r = await makeDueRecurringRounds("2026-11-28");
           assert.equal(r.made, 0);
           assert.equal(await tx.appraisalRound.count({ where: { recurrenceId: main } }), 1);
-          assert.equal(await notes("ร่างรอบประเมินพร้อมให้ตรวจ"), holders, "and no second notice");
+          assert.equal(await notes("รอบประเมินฉบับร่างพร้อมให้ตรวจ"), holders, "and no second notice");
         });
 
         await t("K6 the database itself refuses a second round for the same period", async () => {

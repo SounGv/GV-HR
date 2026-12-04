@@ -60,7 +60,7 @@ export function MobileMenuSettingsModule() {
     <MobileScreen title="ตั้งค่าเมนูของฉัน" backHref="/services" contentClassName="flex flex-col p-0">
       <div className="p-3.5">
         <p className="mb-2.5 px-1 text-xs text-muted-foreground">
-          เลือกเมนูที่จะแสดงในหน้าหลักของบัญชีนี้ ปิดเมนูที่ไม่ได้ใช้เพื่อให้หน้าหลักดูง่ายขึ้น — บันทึกไว้ในเครื่องนี้
+          เลือกเมนูที่จะแสดงในหน้าหลักของบัญชีนี้ ปิดเมนูที่ไม่ได้ใช้เพื่อให้หน้าหลักดูง่ายขึ้น ค่าที่เลือกบันทึกไว้ในเครื่องนี้
         </p>
         <MobileModuleCard className="divide-y divide-border p-0">
           {items.map((item) => {

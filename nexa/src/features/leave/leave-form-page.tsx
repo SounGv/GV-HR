@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { MobileLeaveForm } from "@/components/mobile/mobile-leave-form";
 import { DesktopOnly } from "@/components/mobile/mobile-screen";
 import { LEAVE_TYPES, LEAVE_UNITS, HALF_DAY_PERIODS } from "./schema";
@@ -48,8 +49,8 @@ const DEFAULT_HOUR_START = "09:00";
 const formSchema = z
   .object({
     type: z.enum(LEAVE_TYPES),
-    startDate: z.string().min(1, "กรุณาเลือกวันเริ่ม"),
-    endDate: z.string().min(1, "กรุณาเลือกวันสิ้นสุด"),
+    startDate: z.string().min(1, "เลือกวันเริ่ม"),
+    endDate: z.string().min(1, "เลือกวันสิ้นสุด"),
     halfDay: z.boolean(),
     halfDayPeriod: z.enum(HALF_DAY_PERIODS).optional(),
     unit: z.enum(LEAVE_UNITS),
@@ -67,11 +68,11 @@ const formSchema = z
     path: ["halfDay"],
   })
   .refine((d) => !d.halfDay || !!d.halfDayPeriod, {
-    message: "กรุณาเลือกช่วงเวลาลาครึ่งวัน",
+    message: "เลือกช่วงเวลาลาครึ่งวัน",
     path: ["halfDayPeriod"],
   })
   .refine((d) => d.unit !== "HOUR" || !!(d.startTime && d.endTime), {
-    message: "กรุณาระบุเวลาเริ่ม-สิ้นสุด",
+    message: "ใส่เวลาเริ่มและเวลาสิ้นสุด",
     path: ["startTime"],
   })
   .refine((d) => d.unit !== "HOUR" || !d.startTime || !d.endTime || d.endTime > d.startTime, {
@@ -206,7 +207,7 @@ export function LeaveFormPage() {
         router.push(LIST);
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งคำขอไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอ"));
     }
   }
 
@@ -342,7 +343,7 @@ export function LeaveFormPage() {
               name="startTime"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>เวลาเริ่ม (สิ้นสุด {endTime || "—"} น.)</FormLabel>
+                  <FormLabel>เวลาเริ่ม (สิ้นสุด {endTime || "-"} น.)</FormLabel>
                   <FormControl>
                     <TimeSelect
                       className="h-8 w-full min-w-0 rounded-lg border border-[color:var(--field-border)] bg-[var(--field-bg)]  px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
@@ -394,7 +395,7 @@ export function LeaveFormPage() {
 
           {(isHourly ? !!start && isSunday(new Date(start)) : preview === 0) ? (
             <p role="alert" className="text-sm text-destructive">
-              วันที่เลือกเป็นวันอาทิตย์ ซึ่งไม่ใช่วันทำงาน (นับวันลาจันทร์–เสาร์) กรุณาเลือกวันอื่น
+              วันอาทิตย์เป็นวันหยุด ไม่ต้องลา เลือกวันจันทร์ถึงเสาร์
             </p>
           ) : half ? (
             <p className="text-sm text-muted-foreground">
@@ -406,7 +407,7 @@ export function LeaveFormPage() {
           ) : (
             preview !== null && (
               <p className="text-sm text-muted-foreground">
-                รวมทั้งหมด <span className="font-medium text-foreground">{preview}</span> {isHourly ? "ชั่วโมง" : "วัน (นับจันทร์–เสาร์ ไม่นับวันอาทิตย์)"}
+                รวมทั้งหมด <span className="font-medium text-foreground">{preview}</span> {isHourly ? "ชั่วโมง" : "วัน (นับจันทร์ถึงเสาร์ ไม่นับวันอาทิตย์)"}
               </p>
             )
           )}

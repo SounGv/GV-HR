@@ -16,6 +16,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { formatDate, displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { LeaveStatusBadge } from "@/features/leave/labels";
 
 import { useAttendanceCorrections, useCancelAttendanceCorrection, useDecideAttendanceCorrection } from "./hooks";
@@ -39,7 +40,7 @@ function line(r: AttendanceCorrectionRequest) {
 
 /**
  * Three tabs: my own requests (only for an account that is an employee), requests waiting for me to decide, and the
- * scans that look forgotten (the list behind the home board's "ลืมสแกน" card). `tab` comes from the link (?tab=missed).
+ * scans that look forgotten (the list behind the home board's "ลืมลงเวลา" card). `tab` comes from the link (?tab=missed).
  */
 export function CorrectionView({ tab, missed, lateHours }: { tab?: string; missed: MissedScans | null; lateHours: number }) {
   const { user, canAny } = useAuth();
@@ -55,7 +56,7 @@ export function CorrectionView({ tab, missed, lateHours }: { tab?: string; misse
       <TabsList>
         {hasEmployee && <TabsTrigger value="me">คำขอของฉัน</TabsTrigger>}
         {canApprove && <TabsTrigger value="approvals">รออนุมัติ</TabsTrigger>}
-        {canApprove && <TabsTrigger value="missed">ลืมสแกน</TabsTrigger>}
+        {canApprove && <TabsTrigger value="missed">ลืมลงเวลา</TabsTrigger>}
       </TabsList>
 
       {hasEmployee && (
@@ -90,20 +91,20 @@ function MyRequests() {
     if (!cancelTarget) return;
     try {
       await cancelMut.mutateAsync(cancelTarget.id);
-      toast.success("ยกเลิกคำขอเรียบร้อย");
+      toast.success("ยกเลิกคำขอแล้ว");
       setCancelTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกคำขอ"));
     }
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-foreground">ประวัติคำขอแก้ไขเวลา</h2>
+        <h2 className="text-sm font-semibold text-foreground">ประวัติคำขอแก้เวลา</h2>
         {hasEmployee && (
           <Button render={<Link href="/attendance/corrections/new" />}>
-            <Plus className="size-4" /> แก้ไขเวลา
+            <Plus className="size-4" /> ขอแก้เวลา
           </Button>
         )}
       </div>
@@ -115,7 +116,7 @@ function MyRequests() {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : requests.length === 0 ? (
-        <EmptyState icon={Clock3} title="ยังไม่มีคำขอแก้ไขเวลา" description="ส่งคำขอเมื่อลืมลงเวลาเข้างาน-เอาท์ หรือเวลาผิดพลาด" />
+        <EmptyState icon={Clock3} title="ยังไม่มีคำขอแก้เวลา" description="ถ้าลืมลงเวลาหรือเวลาผิด กด ขอแก้เวลา ด้านบน" />
       ) : (
         <>
         <div className="hidden md:block">
@@ -152,7 +153,7 @@ function MyRequests() {
                         variant="ghost"
                         size="icon"
                         className="size-9 text-destructive"
-                        aria-label={`ยกเลิกคำขอแก้ไขเวลา ${formatDate(r.workDate)}`}
+                        aria-label={`ยกเลิกคำขอแก้เวลา ${formatDate(r.workDate)}`}
                         title="ยกเลิกคำขอ"
                         onClick={() => setCancelTarget(r)}
                       >
@@ -171,7 +172,7 @@ function MyRequests() {
               <Link href={`/attendance/corrections/${r.id}`} className="min-w-0 flex-1">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-foreground">แก้ไขเวลาเข้า-ออกงาน</span>
+                    <span className="font-medium text-foreground">คำขอแก้เวลา</span>
                     <LeaveStatusBadge status={r.status} />
                   </div>
                   <p className="mt-0.5 text-sm text-muted-foreground">{line(r)}</p>
@@ -191,7 +192,7 @@ function MyRequests() {
       <ConfirmDialog
         open={!!cancelTarget}
         onOpenChange={(o) => !o && setCancelTarget(null)}
-        title="ยกเลิกคำขอแก้ไขเวลา"
+        title="ยกเลิกคำขอแก้เวลา"
         description={cancelTarget ? `ต้องการยกเลิกคำขอ ${line(cancelTarget)} ใช่หรือไม่?` : undefined}
         destructive
         confirmLabel="ยกเลิกคำขอ"
@@ -213,14 +214,14 @@ function Approvals() {
       await decideMut.mutateAsync({ id, action });
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
     }
   }
 
   if (isError) return <ErrorState onRetry={() => refetch()} />;
   if (isLoading) return <TableLoadingState rows={4} />;
   if (requests.length === 0) {
-    return <EmptyState icon={Check} title="ไม่มีคำขอรออนุมัติ" description="คำขอแก้ไขเวลาของทีมที่รอการอนุมัติจะแสดงที่นี่" />;
+    return <EmptyState icon={Check} title="ไม่มีคำขอรอคุณอนุมัติ" description="คำขอแก้เวลาของทีมที่รอคุณอนุมัติจะแสดงที่นี่" />;
   }
 
   return (

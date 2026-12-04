@@ -73,7 +73,7 @@ export function MobileAttendanceHistory() {
             </div>
             <div className="mt-2 flex items-center justify-between">
               <p className="font-mono text-sm tabular-nums text-foreground">
-                {fmtTime(r.clockInAt)} → {fmtTime(r.clockOutAt)}
+                เข้า {fmtTime(r.clockInAt)} ออก {fmtTime(r.clockOutAt)}
               </p>
               <p className="text-xs text-muted-foreground">{workedHours(r)}</p>
             </div>

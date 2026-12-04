@@ -101,8 +101,8 @@ export function profileProblems(indicators: readonly Indicator[], bands: readonl
     if (seen.has(i.metric)) out.push(`ตัวชี้วัดซ้ำ: ${metricOf(i.metric)?.label ?? i.metric}`);
     seen.add(i.metric);
     if (i.steps.length === 0) out.push(`ตัวชี้วัดที่ ${n + 1} ยังไม่มีเกณฑ์ให้คะแนน`);
-    if (i.steps.some((s) => !(s.points >= 0 && s.points <= 100))) out.push(`ตัวชี้วัดที่ ${n + 1} มีคะแนนนอกช่วง 0–100`);
+    if (i.steps.some((s) => !(s.points >= 0 && s.points <= 100))) out.push(`ตัวชี้วัดที่ ${n + 1} มีคะแนนนอกช่วง 0 ถึง 100`);
   });
-  if (bands.some((b) => !b.label.trim() || !(b.min >= 0 && b.min <= 100))) out.push("ระดับสีต้องมีชื่อและคะแนนขั้นต่ำ 0–100");
+  if (bands.some((b) => !b.label.trim() || !(b.min >= 0 && b.min <= 100))) out.push("ระดับสีต้องมีชื่อและคะแนนขั้นต่ำ 0 ถึง 100");
   return out;
 }

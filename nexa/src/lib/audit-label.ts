@@ -73,7 +73,7 @@ const VERB: Record<string, string> = {
   duplicate: "ทำสำเนา",
   revoke: "ยกเลิกสิทธิ์",
   set: "ตั้ง",
-  denied: "ถูกปฏิเสธ",
+  denied: "ระบบไม่ให้เข้า",
   clock_in: "ลงเวลาเข้างาน",
   clock_out: "ลงเวลาออกงาน",
   break_start: "เริ่มพัก",

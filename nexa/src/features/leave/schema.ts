@@ -24,8 +24,8 @@ function sameDay(a: Date, b: Date) {
 export const leaveCreateSchema = z
   .object({
     type: z.enum(LEAVE_TYPES),
-    startDate: calendarDate({ message: "กรุณาเลือกวันเริ่ม" }),
-    endDate: calendarDate({ message: "กรุณาเลือกวันสิ้นสุด" }),
+    startDate: calendarDate({ message: "เลือกวันเริ่ม" }),
+    endDate: calendarDate({ message: "เลือกวันสิ้นสุด" }),
     // z.coerce.boolean() turns the string "false" into true, so read the words ourselves.
     halfDay: z.preprocess(
       (v) => (v === "false" || v === "0" ? false : v === "true" || v === "1" ? true : v),
@@ -53,7 +53,7 @@ export const leaveCreateSchema = z
     path: ["halfDay"],
   })
   .refine((d) => !d.halfDay || !!d.halfDayPeriod, {
-    message: "กรุณาเลือกช่วงเวลาลาครึ่งวัน (เช้า/บ่าย)",
+    message: "เลือกช่วงเวลาลาครึ่งวัน (เช้า/บ่าย)",
     path: ["halfDayPeriod"],
   })
   .refine((d) => d.unit !== "HOUR" || d.type === "UNPAID" || (HOURLY_LEAVE_TYPES as readonly string[]).includes(d.type), {
@@ -65,7 +65,7 @@ export const leaveCreateSchema = z
     path: ["endDate"],
   })
   .refine((d) => d.unit !== "HOUR" || !!(d.startTime && d.endTime), {
-    message: "กรุณาระบุเวลาเริ่ม-สิ้นสุด",
+    message: "ใส่เวลาเริ่มและเวลาสิ้นสุด",
     path: ["startTime"],
   })
   .refine((d) => d.unit !== "HOUR" || !d.startTime || !d.endTime || d.endTime > d.startTime, {

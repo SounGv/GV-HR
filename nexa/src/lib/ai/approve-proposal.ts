@@ -198,7 +198,7 @@ export async function confirmApproveProposal(
       else await decideAttendanceCorrection(session.companyId, session, ref.id, { action: "approve" }, meta);
       approved.push(ref);
     } catch (e) {
-      return { status: "refused", message: stoppedText(approved.length + alreadyBefore, items.length, i + 1, r.label, e instanceof Error ? e.message : "เกิดข้อผิดพลาด") };
+      return { status: "refused", message: stoppedText(approved.length + alreadyBefore, items.length, i + 1, r.label, e instanceof Error ? e.message : "ระบบขัดข้อง") };
     }
   }
 

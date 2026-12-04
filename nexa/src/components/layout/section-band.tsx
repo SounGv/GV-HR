@@ -63,10 +63,14 @@ export function SectionBand() {
   // An icon in front of each tab, only when every tab of the row has one (a row where some tabs have an icon and some do not looks broken).
   const tabIcons = hasTabs && section.visibleTabs.every((t) => navIconArt(t.href) !== null);
   const title = chrome?.title ?? section.title;
+  // The group crumb opens the group's first page. When that page is home, name it หน้าหลัก (the glossary's word for it), not
+  // the menu group's name ภาพรวม.
+  const groupHref = section.tabs[0]?.href;
+  const groupLabel = groupHref === HOME_PATH ? "หน้าหลัก" : section.group;
   const crumbs: BandCrumb[] =
     chrome?.crumbs && chrome.crumbs.length > 0
       ? chrome.crumbs
-      : [...(section.group ? [{ label: section.group, href: section.tabs[0]?.href }] : []), ...(title ? [{ label: title }] : [])];
+      : [...(section.group ? [{ label: groupLabel, href: groupHref }] : []), ...(title ? [{ label: title }] : [])];
 
   // Publishes its height so a tab row inside the page can stick just below it (see stickyTabsRow).
   useEffect(() => {

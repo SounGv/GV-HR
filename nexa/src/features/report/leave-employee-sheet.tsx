@@ -19,7 +19,7 @@ const fmtDay = (iso: string) =>
   new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
 function when(r: LeaveRequestLine): string {
-  const range = r.startIso === r.endIso ? fmtDay(r.startIso) : `${fmtDay(r.startIso)} – ${fmtDay(r.endIso)}`;
+  const range = r.startIso === r.endIso ? fmtDay(r.startIso) : `${fmtDay(r.startIso)} ถึง ${fmtDay(r.endIso)}`;
   return range;
 }
 
@@ -96,9 +96,9 @@ export function LeaveEmployeeSheet({
               )}
               {state === "error" && (
                 <div role="alert" className="space-y-2 text-sm">
-                  <p className="text-muted-foreground">โหลดข้อมูลการลาไม่สำเร็จ</p>
+                  <p className="text-muted-foreground">โหลดข้อมูลการลาไม่สำเร็จ กด ลองใหม่</p>
                   <Button variant="outline" className="h-11" onClick={() => setAttempt((n) => n + 1)}>
-                    ลองอีกครั้ง
+                    ลองใหม่
                   </Button>
                 </div>
               )}
@@ -135,7 +135,7 @@ export function LeaveEmployeeSheet({
                     </div>
                     <p className="text-xs text-muted-foreground">
                       ลาไม่รับค่าจ้างและลาอื่นๆ ไม่มีสิทธิ์ให้หัก จึงแสดงเฉพาะที่ใช้ไป
-                      ลาเป็นชั่วโมงรวมเป็นเศษวันในช่อง “ใช้ไป” ส่วน “รออนุมัติ” ยังไม่ถูกหักจากคงเหลือ
+                      ลาเป็นชั่วโมงรวมเป็นเศษวันในช่อง “ใช้ไป” ส่วน “รออนุมัติ” ยังไม่หักจากคงเหลือ
                     </p>
                   </section>
 
@@ -149,7 +149,7 @@ export function LeaveEmployeeSheet({
                         {detail.types
                           .filter((t) => t.untracked > 0)
                           .map((t) => `${t.label} ${t.untracked} วัน`)
-                          .join(", ")}
+                          .join(" ")}
                       </p>
                     )}
                     {detail.requests.length === 0 ? (

@@ -26,7 +26,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const hasReason = Object.prototype.hasOwnProperty.call(body, "reason");
     const hasNote = Object.prototype.hasOwnProperty.call(body, "note");
     if (hasReason && hasNote) {
-      throw BadRequest("แก้ไขได้ทีละอย่าง — ส่งมาแค่ reason หรือ note ไม่ใช่ทั้งคู่พร้อมกัน");
+      throw BadRequest("แก้ได้ทีละช่อง: เหตุผล หรือ หมายเหตุ");
     }
 
     if (hasReason) {
@@ -37,7 +37,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       const input = otUpdateNoteSchema.parse(body);
       return ok(await updateOvertimeNote(session.companyId, session, id, input, meta));
     }
-    throw BadRequest("ต้องระบุ reason หรือ note อย่างใดอย่างหนึ่ง");
+    throw BadRequest("แก้ได้ทีละช่อง: เหตุผล หรือ หมายเหตุ");
   } catch (err) {
     return handleApiError(err);
   }

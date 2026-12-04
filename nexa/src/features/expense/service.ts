@@ -164,7 +164,7 @@ async function assertWithinMedicalCap(
   const remaining = Math.max(0, cap - usedAmount);
   if (amount > remaining) {
     throw BadRequest(
-      `วงเงินค่ารักษาพยาบาลคงเหลือไม่พอ — คงเหลือ ${remaining.toFixed(2)} บาทในปีนี้ (สิทธิ์ ${cap.toFixed(2)} บาท/ปี) แต่ขอเบิก ${amount.toFixed(2)} บาท`,
+      `วงเงินค่ารักษาพยาบาลปีนี้เหลือ ${remaining.toFixed(2)} บาท (สิทธิ์ ${cap.toFixed(2)} บาท/ปี) แต่ขอเบิก ${amount.toFixed(2)} บาท ลดยอดเบิกให้ไม่เกินที่เหลือ`,
     );
   }
 }
@@ -192,7 +192,7 @@ async function assertReceiptNotReused(
     },
     select: { id: true },
   });
-  if (existing) throw BadRequest("เอกสารใบเสร็จนี้ถูกใช้เบิกไปแล้ว ไม่สามารถใช้ซ้ำได้");
+  if (existing) throw BadRequest("ใบเสร็จนี้ใช้เบิกไปแล้ว ใช้ซ้ำไม่ได้ แนบใบเสร็จใบอื่น");
 }
 
 /** Validates and returns a snapshot of the referenced sick-leave request —
@@ -223,7 +223,7 @@ async function notifyApprovers(companyId: string, session: AccessClaims, employe
     "expense:approve",
     employeeId,
     {
-      title: "มีรายการเบิกจ่ายรออนุมัติ",
+      title: "มีรายการเบิกจ่าย รอคุณอนุมัติ",
       body: `${requester ? displayName(requester) : "พนักงาน"} ขอเบิก ${claim.title} ${claim.amount.toFixed(2)} บาท`,
       category: "expense",
       link: `/expenses/${claim.id}`,
@@ -315,7 +315,7 @@ export async function submitExpense(companyId: string, session: AccessClaims, id
       where: { id: claim.id, status: "DRAFT" },
       data: { status: "PENDING", updatedById: session.sub },
     });
-    if (count === 0) throw Conflict("รายการนี้ถูกดำเนินการไปแล้ว กรุณารีเฟรชหน้า");
+    if (count === 0) throw Conflict("รายการนี้เปลี่ยนไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
     return tx.expenseClaim.findFirstOrThrow({ where: { id: claim.id }, select: claimSelect });
   });
   await writeAudit({
@@ -393,8 +393,8 @@ export async function decideExpense(
     select: { id: true, employeeId: true, status: true, employee: { select: { managerId: true } } },
   });
   if (!claim) throw NotFound("ไม่พบรายการเบิกจ่าย");
-  if (claim.status !== "PENDING") throw BadRequest("รายการนี้ถูกดำเนินการไปแล้ว");
-  if (claim.employeeId === session.employeeId) throw Forbidden("ไม่สามารถอนุมัติรายการของตนเองได้");
+  if (claim.status !== "PENDING") throw BadRequest("มีคนตัดสินรายการนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
+  if (claim.employeeId === session.employeeId) throw Forbidden("อนุมัติรายการของตัวเองไม่ได้ ต้องให้หัวหน้าหรือ HR อนุมัติ");
 
   const isManager = claim.employee.managerId === session.employeeId;
   if (!isManager && !isFinanceLevel(session)) {
@@ -417,7 +417,7 @@ export async function decideExpense(
       updatedById: session.sub,
     },
   });
-  if (count === 0) throw Conflict("รายการนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนตัดสินรายการนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
 
   const record = await prisma.expenseClaim.findFirstOrThrow({
     where: { id: claim.id },
@@ -436,8 +436,8 @@ export async function decideExpense(
     companyId,
     claim.employeeId,
     {
-      title: approved ? "รายการเบิกจ่ายได้รับอนุมัติ" : "รายการเบิกจ่ายไม่ได้รับอนุมัติ",
-      body: `${record.title} ${Number(record.amount).toFixed(2)} บาท${input.note ? `: ${input.note}` : ""}`,
+      title: approved ? "รายการเบิกจ่ายอนุมัติแล้ว" : "ไม่อนุมัติรายการเบิกจ่าย",
+      body: `${record.title} ${Number(record.amount).toFixed(2)} บาท${input.note ? ` หมายเหตุ: ${input.note}` : ""}`,
       category: "expense",
       link: `/expenses/${claim.id}`,
     },
@@ -465,7 +465,7 @@ export async function markExpensePaid(
     where: { id: claim.id, status: "APPROVED" },
     data: { status: "PAID", paidAt: new Date(), updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("รายการนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนบันทึกการจ่ายรายการนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   const record = await prisma.expenseClaim.findFirstOrThrow({ where: { id: claim.id }, select: claimSelect });
   await writeAudit({
     companyId,
@@ -500,7 +500,7 @@ export async function cancelExpense(
     where: { id: claim.id, status: claim.status },
     data: { status: "CANCELLED", updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("รายการนี้ถูกดำเนินการไปแล้ว กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนตัดสินรายการนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   const record = await prisma.expenseClaim.findFirstOrThrow({ where: { id: claim.id }, select: claimSelect });
   await writeAudit({
     companyId,

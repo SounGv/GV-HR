@@ -12,7 +12,7 @@ interface Action {
 }
 
 const ACTIONS: Action[] = [
-  { label: "แก้ไขเวลา", href: "/attendance/corrections", icon: PencilLine, permission: "attendance:read" },
+  { label: "ขอแก้เวลา", href: "/attendance/corrections", icon: PencilLine, permission: "attendance:read" },
   { label: "ขอ OT", href: "/overtime", icon: Timer, permission: "overtime:read" },
   { label: "ขอลา", href: "/leave", icon: CalendarDays, permission: "leave:read" },
   { label: "เบิกจ่าย", href: "/expenses", icon: ReceiptText, permission: "expense:read" },

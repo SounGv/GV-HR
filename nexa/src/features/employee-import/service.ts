@@ -100,7 +100,7 @@ export async function importEmployees(
           continue;
         }
         if (!codeMap.has(r.employeeCode) && takenBySoftDeleted.has(r.employeeCode)) {
-          errors.push({ row: index, code: r.employeeCode, message: "รหัสพนักงานนี้เคยถูกใช้กับพนักงานที่ถูกลบไปแล้ว กรุณาใช้รหัสอื่น" });
+          errors.push({ row: index, code: r.employeeCode, message: "รหัสพนักงานนี้เคยใช้กับพนักงานที่ลบไปแล้ว ใช้รหัสอื่น" });
           continue;
         }
         const lookup = (label: string, value: string | null | undefined, map: Map<string, string>) => {
@@ -181,7 +181,7 @@ export async function importEmployees(
   } catch (err) {
     // P2028 = the transaction ran out of time; nothing was saved.
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2028") {
-      throw BadRequest("นำเข้าไม่ทัน ไม่มีข้อมูลถูกบันทึก ลองแบ่งไฟล์เป็นชุดละไม่เกิน 500 แถว");
+      throw BadRequest("นำเข้าไม่ทัน ระบบยังไม่ได้บันทึกแถวใดเลย แบ่งไฟล์เป็นชุดละไม่เกิน 500 แถวแล้วลองใหม่");
     }
     throw err;
   }

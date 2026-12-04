@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/states";
 import { getCurrentPosition } from "@/lib/geolocation";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useGeofences, useUpdateGeofence } from "./hooks";
 import type { Geofence } from "./api";
 
@@ -28,7 +29,7 @@ export function GeofenceSettings() {
     <div className="space-y-4">
       <Card className="border-info/30 bg-info/5 p-4 text-sm text-info">
         กำหนดพิกัดและรัศมีของแต่ละสาขา พนักงานจะลงเวลาเข้างานได้เมื่ออยู่ในรัศมีที่กำหนดเท่านั้น
-        (เว้นว่างพิกัด = ปิดการจำกัดพื้นที่ ให้ลงเวลาเข้างานได้ทุกที่)
+        ถ้าเว้นพิกัดว่างไว้ จะไม่จำกัดพื้นที่ ลงเวลาเข้างานได้ทุกที่
       </Card>
       {branches.map((b) => (
         <BranchGeofenceCard key={b.id} branch={b} />
@@ -56,7 +57,7 @@ function BranchGeofenceCard({ branch }: { branch: Geofence }) {
       setLng(pos.coords.longitude.toFixed(6));
       toast.success("ตั้งพิกัดจากตำแหน่งปัจจุบันแล้ว");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "ระบุตำแหน่งไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : "หาตำแหน่งไม่เจอ เปิด GPS แล้วลองใหม่");
     } finally {
       setLocating(false);
     }
@@ -72,18 +73,18 @@ function BranchGeofenceCard({ branch }: { branch: Geofence }) {
           radiusMeters: radius.trim() === "" ? null : Math.round(Number(radius)),
         };
     if (!clear && (latN == null || lngN == null || Number.isNaN(latN) || Number.isNaN(lngN))) {
-      toast.error("กรุณากรอกพิกัด หรือกด ใช้ตำแหน่งปัจจุบัน");
+      toast.error("ใส่พิกัด หรือกด ใช้ตำแหน่งปัจจุบัน");
       return;
     }
     try {
       await updateMut.mutateAsync(payload);
-      toast.success(clear ? "ปิดการจำกัดพื้นที่ แล้ว" : `บันทึกพื้นที่ ${branch.name} แล้ว`);
+      toast.success(clear ? "ปิดการจำกัดพื้นที่แล้ว" : `บันทึกพื้นที่ ${branch.name} แล้ว`);
       if (clear) {
         setLat("");
         setLng("");
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
     }
   }
 

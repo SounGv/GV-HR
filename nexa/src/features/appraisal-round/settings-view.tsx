@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { selectableCard } from "@/components/ui/selectable-card";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { arrowSelect } from "@/lib/arrow-select";
 import { cn } from "@/lib/utils";
 import { useSaveSettings, useSettings } from "./hooks";
@@ -99,7 +100,7 @@ function SettingsForm({ initial }: { initial: SettingsView }) {
       });
       toast.success("บันทึกการตั้งค่าแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
     }
   }
 

@@ -6,7 +6,8 @@ const roboto = Roboto({ subsets: ["latin"], weight: ["400", "700"], display: "sw
 
 /**
  * Root error boundary — catches errors thrown in the root/app layout that the
- * segment boundary can't. Renders the real error text so production failures are
+ * segment boundary can't. Tells staff in plain Thai what to do; the real error
+ * text stays folded under the admin details so production failures are still
  * diagnosable without dev tools. Must render its own <html>/<body>.
  */
 export default function GlobalError({
@@ -31,41 +32,52 @@ export default function GlobalError({
           textAlign: "center",
         }}
       >
-        <h1 style={{ fontSize: 18, fontWeight: 600 }}>เกิดข้อผิดพลาด (root)</h1>
-        <pre
-          style={{
-            maxWidth: "100%",
-            overflowX: "auto",
-            background: "#fee",
-            color: "#b00",
-            border: "1px solid #f3caca",
-            borderRadius: 8,
-            padding: 12,
-            fontSize: 12,
-            textAlign: "left",
-          }}
-        >
-          {(error?.name ? `${error.name}: ` : "") + (error?.message || "Unknown error")}
-          {error?.digest ? `\n\ndigest: ${error.digest}` : ""}
-        </pre>
-        {error?.stack && (
+        <div>
+          <h1 style={{ fontSize: 18, fontWeight: 600, margin: 0 }}>เปิดหน้านี้ไม่ได้</h1>
+          <p style={{ fontSize: 14, color: "#555", marginTop: 4 }}>
+            กด ลองใหม่ ถ้ายังไม่ได้ ถ่ายรูปหน้าจอนี้ (กดเปิดรายละเอียดด้านล่างก่อน) ส่งให้ HR
+          </p>
+        </div>
+
+        {/* Kept for debugging crashes that only happen on the live site; folded away for staff. */}
+        <details style={{ maxWidth: "100%", textAlign: "left" }}>
+          <summary style={{ cursor: "pointer", fontSize: 14, color: "#555" }}>รายละเอียดสำหรับผู้ดูแลระบบ</summary>
           <pre
             style={{
               maxWidth: "100%",
-              maxHeight: 240,
-              overflow: "auto",
-              background: "#f6f6f6",
-              border: "1px solid #ddd",
+              overflowX: "auto",
+              background: "#fee",
+              color: "#b00",
+              border: "1px solid #f3caca",
               borderRadius: 8,
               padding: 12,
-              fontSize: 11,
+              fontSize: 12,
               textAlign: "left",
-              color: "#444",
             }}
           >
-            {error.stack}
+            {(error?.name ? `${error.name}: ` : "") + (error?.message || "Unknown error")}
+            {error?.digest ? `\n\ndigest: ${error.digest}` : ""}
           </pre>
-        )}
+          {error?.stack && (
+            <pre
+              style={{
+                maxWidth: "100%",
+                maxHeight: 240,
+                overflow: "auto",
+                background: "#f6f6f6",
+                border: "1px solid #ddd",
+                borderRadius: 8,
+                padding: 12,
+                fontSize: 11,
+                textAlign: "left",
+                color: "#444",
+              }}
+            >
+              {error.stack}
+            </pre>
+          )}
+        </details>
+
         <button
           onClick={reset}
           style={{
@@ -74,11 +86,12 @@ export default function GlobalError({
             border: 0,
             borderRadius: 8,
             padding: "8px 16px",
+            minHeight: 44,
             fontSize: 14,
             cursor: "pointer",
           }}
         >
-          ลองใหม่อีกครั้ง
+          ลองใหม่
         </button>
       </body>
     </html>

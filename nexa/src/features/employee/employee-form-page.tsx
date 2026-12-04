@@ -9,6 +9,7 @@ import { PageHeaderBar, type Crumb } from "@/components/shared/page-header-bar";
 import { FormFooter, type FormFooterAction } from "@/components/shared/form-footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import { EmployeeForm } from "./employee-form";
 import { toFormValues } from "./form-values";
@@ -44,11 +45,11 @@ export function EmployeeFormPage({
     try {
       if (isEdit) {
         await updateMutation.mutateAsync(values);
-        toast.success("บันทึกการแก้ไขเรียบร้อย");
+        toast.success("บันทึกการแก้ไขแล้ว");
         router.push(intentRef.current === "close" ? LIST : detailHref);
       } else {
         const created = await createMutation.mutateAsync(values);
-        toast.success("เพิ่มพนักงานเรียบร้อย");
+        toast.success("เพิ่มพนักงานแล้ว");
         if (intentRef.current === "another") {
           setFormKey((k) => k + 1);
           if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -59,7 +60,7 @@ export function EmployeeFormPage({
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ กรุณาลองใหม่");
+      toast.error(err instanceof ApiError ? err.message : failText(isEdit ? "บันทึก" : "เพิ่มพนักงาน"));
     }
   }
 

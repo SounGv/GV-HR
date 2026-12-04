@@ -109,11 +109,11 @@ export function correctionEffect(clockIn: Date | null | undefined, clockOut: Dat
 
 export const APPROVE_SKIP_REASON = {
   notFound: "ไม่พบคำขอนี้",
-  notPending: "ถูกดำเนินการไปแล้ว",
+  notPending: "มีคนตัดสินคำขอนี้ไปแล้ว",
   own: "เป็นคำขอของคุณเอง อนุมัติเองไม่ได้",
   notTeam: "ไม่ใช่ลูกทีมที่คุณดูแล",
   outOfScope: "อยู่นอกขอบเขตของคุณ",
-  notQuotaLeave: "ไม่ใช่ลาที่หักโควตา (ลาไม่รับค่าจ้างและลาประเภทอื่นมีผลต่อค่าจ้าง ต้องให้ HR ยืนยัน ทำที่หน้าลา)",
+  notQuotaLeave: "ไม่ใช่ลาที่หักจากวันลาคงเหลือ (ลาไม่รับค่าจ้างและลาประเภทอื่นมีผลต่อค่าจ้าง ต้องให้ HR ยืนยัน ทำที่หน้าลา)",
   noPermission: "คุณไม่มีสิทธิ์อนุมัติคำขอประเภทนี้",
 } as const;
 
@@ -147,7 +147,7 @@ export function stoppedText(done: number, total: number, failedAt: number, faile
   const rest = total - done - 1;
   return (
     `อนุมัติแล้ว ${done} จาก ${total} รายการ แล้วหยุดที่รายการที่ ${failedAt} (${failedLabel}): ${reason}. ` +
-    `${done > 0 ? `${done} รายการแรกอนุมัติเรียบร้อยและยังคงอนุมัติ` : "ยังไม่มีรายการไหนถูกอนุมัติ"}` +
+    `${done > 0 ? `${done} รายการแรกอนุมัติแล้วและยังคงอนุมัติ` : "ยังไม่มีรายการไหนถูกอนุมัติ"}` +
     `${rest > 0 ? ` อีก ${rest} รายการหลังจากนั้นยังไม่ได้ทำ` : ""} ให้ขอน้องวีบอทตรวจรายการที่เหลือใหม่`
   );
 }

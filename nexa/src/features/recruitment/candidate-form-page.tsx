@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { CANDIDATE_STAGES } from "./schema";
 import { CANDIDATE_STAGE_LABEL } from "./labels";
 import { useCreateCandidate, useUpdateCandidate, useJobs } from "./hooks";
@@ -36,8 +37,8 @@ const FORM_ID = "cand-form";
 const LIST = "/recruitment";
 
 const formSchema = z.object({
-  jobPostingId: z.string().uuid("กรุณาเลือกตำแหน่ง"),
-  name: z.string().trim().min(1, "กรุณาระบุชื่อ"),
+  jobPostingId: z.string().uuid("เลือกตำแหน่ง"),
+  name: z.string().trim().min(1, "ใส่ชื่อ"),
   email: z.union([z.string().email("อีเมลไม่ถูกต้อง"), z.literal("")]).optional(),
   phone: z.string().optional(),
   stage: z.enum(CANDIDATE_STAGES),
@@ -89,11 +90,11 @@ export function CandidateFormPage({
     try {
       if (isEdit && candidate) {
         await updateMut.mutateAsync({ id: candidate.id, input: values });
-        toast.success("บันทึกเรียบร้อย");
+        toast.success("บันทึกแล้ว");
         router.push(LIST);
       } else {
         await createMut.mutateAsync(values);
-        toast.success("เพิ่มผู้สมัครเรียบร้อย");
+        toast.success("เพิ่มผู้สมัครแล้ว");
         if (againRef.current) {
           form.reset({ ...form.getValues(), name: "", email: "", phone: "", note: "", resumeUrl: "", stage: "APPLIED" });
           if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -102,7 +103,7 @@ export function CandidateFormPage({
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(isEdit ? "บันทึก" : "เพิ่มผู้สมัคร"));
     }
   }
 

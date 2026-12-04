@@ -10,8 +10,8 @@ import { rolePermissionKeys } from "@/config/permissions";
 
 type Meta = { ip?: string; userAgent?: string };
 
-const REMOVED_EMAIL_MSG = "อีเมลนี้เคยใช้กับบัญชีที่ถูกลบไปแล้ว ใช้อีเมลอื่น หรือให้ผู้ดูแลระบบช่วยคืนบัญชีเดิม";
-const REMOVED_USERNAME_MSG = "ชื่อผู้ใช้นี้เคยใช้กับบัญชีที่ถูกลบไปแล้ว ใช้ชื่ออื่น";
+const REMOVED_EMAIL_MSG = "อีเมลนี้เคยใช้กับบัญชีที่ลบไปแล้ว ใช้อีเมลอื่น หรือให้ผู้ดูแลระบบช่วยคืนบัญชีเดิม";
+const REMOVED_USERNAME_MSG = "ชื่อผู้ใช้นี้เคยใช้กับบัญชีที่ลบไปแล้ว ใช้ชื่ออื่น";
 
 /**
  * Guard for anything that switches a login off (terminate, suspend, delete an employee): the caller may not do it
@@ -61,18 +61,18 @@ export async function createEmployeeAccount(
   // The database unique covers removed accounts too, so look at them as well and say so.
   if (email) {
     const dupe = await prisma.user.findFirst({ where: { companyId, email }, select: { deletedAt: true } });
-    if (dupe) throw Conflict(dupe.deletedAt ? REMOVED_EMAIL_MSG : "อีเมลนี้ถูกใช้งานแล้ว");
+    if (dupe) throw Conflict(dupe.deletedAt ? REMOVED_EMAIL_MSG : "อีเมลนี้มีคนใช้แล้ว ใช้อีเมลอื่น");
   }
   if (username) {
     const dupe = await prisma.user.findFirst({ where: { companyId, username }, select: { deletedAt: true } });
-    if (dupe) throw Conflict(dupe.deletedAt ? REMOVED_USERNAME_MSG : "ชื่อผู้ใช้นี้ถูกใช้งานแล้ว");
+    if (dupe) throw Conflict(dupe.deletedAt ? REMOVED_USERNAME_MSG : "ชื่อผู้ใช้นี้มีคนใช้แล้ว ใช้ชื่ออื่น");
   }
 
   const role = await prisma.role.findFirst({
     where: { companyId, name: "Employee" },
     select: { id: true },
   });
-  if (!role) throw BadRequest("ไม่พบบทบาท “Employee” ในองค์กร กรุณาสร้างบทบาทก่อน");
+  if (!role) throw BadRequest("ยังไม่มีบทบาท “Employee” ในองค์กร ให้ผู้ดูแลระบบสร้างบทบาทนี้ก่อน");
 
   const passwordHash = await hashPassword(input.password);
 
@@ -138,7 +138,7 @@ export async function resetEmployeeAccountPassword(
   }
   const notOwned = [...targetKeys].filter((k) => !can(session.perms, k));
   if (notOwned.length > 0) {
-    throw Forbidden("ไม่สามารถรีเซ็ตรหัสผ่านของผู้ใช้ที่มีสิทธิ์เกินกว่าคุณได้");
+    throw Forbidden("รีเซ็ตรหัสผ่านของผู้ใช้ที่มีสิทธิ์มากกว่าคุณไม่ได้ ให้ผู้ดูแลระบบทำแทน");
   }
 
   const passwordHash = await hashPassword(input.password);
@@ -202,7 +202,7 @@ export async function updateEmployeeAccount(
     for (const k of rolePermissionKeys(ur.role)) targetKeys.add(k);
   }
   if ([...targetKeys].some((k) => !can(session.perms, k))) {
-    throw Forbidden("ไม่สามารถแก้บัญชีของผู้ใช้ที่มีสิทธิ์เกินกว่าคุณได้");
+    throw Forbidden("แก้บัญชีของผู้ใช้ที่มีสิทธิ์มากกว่าคุณไม่ได้ ให้ผู้ดูแลระบบทำแทน");
   }
 
   const email = input.email === undefined ? emp.user.email : input.email;
@@ -215,11 +215,11 @@ export async function updateEmployeeAccount(
 
   if (email && emailChanged) {
     const dupe = await prisma.user.findFirst({ where: { companyId, email, NOT: { id: emp.userId } }, select: { deletedAt: true } });
-    if (dupe) throw Conflict(dupe.deletedAt ? REMOVED_EMAIL_MSG : "อีเมลนี้ถูกใช้งานแล้ว");
+    if (dupe) throw Conflict(dupe.deletedAt ? REMOVED_EMAIL_MSG : "อีเมลนี้มีคนใช้แล้ว ใช้อีเมลอื่น");
   }
   if (username && usernameChanged) {
     const dupe = await prisma.user.findFirst({ where: { companyId, username, NOT: { id: emp.userId } }, select: { deletedAt: true } });
-    if (dupe) throw Conflict(dupe.deletedAt ? REMOVED_USERNAME_MSG : "ชื่อผู้ใช้นี้ถูกใช้งานแล้ว");
+    if (dupe) throw Conflict(dupe.deletedAt ? REMOVED_USERNAME_MSG : "ชื่อผู้ใช้นี้มีคนใช้แล้ว ใช้ชื่ออื่น");
   }
 
   const passwordHash = input.password ? await hashPassword(input.password) : undefined;

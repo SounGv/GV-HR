@@ -121,7 +121,7 @@ export async function updateForm(companyId: string, session: AccessClaims, id: s
   });
   if (!existing) throw NotFound("ไม่พบแบบประเมิน");
   if (!isEditable(existing.status)) {
-    throw BadRequest("แบบนี้ถูกใช้งานแล้วแก้ไขไม่ได้ กรุณาสร้างเวอร์ชันใหม่");
+    throw BadRequest("แบบนี้ใช้งานแล้ว แก้ไขไม่ได้ ถ้าต้องการเปลี่ยน ให้สร้างเวอร์ชันใหม่");
   }
 
   // A draft may change its number of scores; names and descriptions are then read against the new scale.
@@ -184,7 +184,7 @@ export async function publishForm(companyId: string, session: AccessClaims, id: 
     select: { id: true, status: true, lineageId: true, ratingMax: true, questions: { select: questionSelect, orderBy: { order: "asc" } } },
   });
   if (!form) throw NotFound("ไม่พบแบบประเมิน");
-  if (form.status !== "DRAFT") throw BadRequest("แบบนี้ถูกใช้งานแล้ว");
+  if (form.status !== "DRAFT") throw BadRequest("แบบนี้ยืนยันใช้ไปแล้ว");
 
   const drafts: QuestionDraft[] = form.questions.map((q) => ({
     text: q.text,
@@ -193,7 +193,7 @@ export async function publishForm(companyId: string, session: AccessClaims, id: 
     weight: q.weight,
   }));
   const problems = formProblems(drafts);
-  if (problems.length) throw BadRequest(`ยังยืนยันใช้ไม่ได้: ${problems.join(" · ")}`);
+  if (problems.length) throw BadRequest(`ยังยืนยันใช้ไม่ได้ ${problems.join(" และ ")}`);
 
   await prisma.$transaction([
     prisma.appraisalForm.updateMany({

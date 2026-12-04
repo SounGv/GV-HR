@@ -18,7 +18,7 @@ export async function registerCompany(input: RegisterInput): Promise<{ email: st
     where: { email, deletedAt: null },
     select: { id: true },
   });
-  if (existing) throw Conflict("อีเมลนี้ถูกใช้งานแล้ว กรุณาใช้อีเมลอื่นหรือเข้าสู่ระบบ");
+  if (existing) throw Conflict("อีเมลนี้มีบัญชีอยู่แล้ว ใช้อีเมลอื่น หรือเข้าสู่ระบบด้วยอีเมลนี้");
 
   const passwordHash = await hashPassword(input.password);
 

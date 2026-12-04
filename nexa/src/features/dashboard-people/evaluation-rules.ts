@@ -36,7 +36,7 @@ export interface RoundSummary {
   pendingPeople: { employeeId: string; name: string; department: string; waiting: string; submitted: number; total: number }[];
 }
 
-/** "หัวหน้า, เพื่อนร่วมงาน 2 คน": who has not sent their form for this person yet. */
+/** "หัวหน้า เพื่อนร่วมงาน 2 คน": who has not sent their form for this person yet. */
 export function waitingText(assignments: AssignmentLite[]): string {
   const waiting = assignments.filter((a) => a.status !== "SUBMITTED");
   const order = ["SELF", "MANAGER", "PEER", "SUBORDINATE"];
@@ -47,7 +47,7 @@ export function waitingText(assignments: AssignmentLite[]): string {
     const label = RATER_LABEL[type] ?? type;
     parts.push(n > 1 ? `${label} ${n} คน` : label);
   }
-  return parts.join(", ");
+  return parts.join(" ");
 }
 
 /** A person counts as done only when every rater has submitted; someone with no rater at all is still waiting. */

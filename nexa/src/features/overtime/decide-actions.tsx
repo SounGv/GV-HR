@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { focusOutline } from "@/components/ui/selectable-card";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { arrowSelect } from "@/lib/arrow-select";
 import { cn } from "@/lib/utils";
 import { DAY_OFF_MULTIPLIER, DEFAULT_MULTIPLIER } from "./calc";
@@ -49,7 +50,7 @@ export function OvertimeDecideActions({
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
     }
   }
 

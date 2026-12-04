@@ -90,8 +90,8 @@ export function EmployeeAttendanceSheet({
                   </div>
                   <dl className="grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <dt className="text-muted-foreground">เวลาสแกนเข้า</dt>
-                      <dd className="font-medium tabular-nums">{today.clockIn ? `${today.clockIn} น.` : "ยังไม่สแกน"}</dd>
+                      <dt className="text-muted-foreground">เวลาเข้างาน</dt>
+                      <dd className="font-medium tabular-nums">{today.clockIn ? `${today.clockIn} น.` : "ยังไม่ลงเวลาเข้างาน"}</dd>
                     </div>
                     <div>
                       <dt className="text-muted-foreground">กะเริ่ม</dt>
@@ -115,9 +115,9 @@ export function EmployeeAttendanceSheet({
                 )}
                 {state === "error" && (
                   <div role="alert" className="space-y-2 text-sm">
-                    <p className="text-muted-foreground">โหลดข้อมูล 30 วันไม่สำเร็จ</p>
+                    <p className="text-muted-foreground">โหลดข้อมูล 30 วันไม่ได้ กด ลองใหม่</p>
                     <Button variant="outline" className="h-11" onClick={() => setAttempt((n) => n + 1)}>
-                      ลองอีกครั้ง
+                      ลองใหม่
                     </Button>
                   </div>
                 )}
@@ -158,7 +158,7 @@ export function EmployeeAttendanceSheet({
               </section>
 
               <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
-                ใช้สำหรับพูดคุยกับพนักงานเป็นรายคน ไม่ใช่ตัดสินจากตัวเลข ไม่แสดงรูปถ่ายหรือตำแหน่ง GPS
+                ใช้เป็นจุดเริ่มคุยกับพนักงานทีละคน ฟังเหตุผลก่อนสรุป หน้านี้ไม่แสดงรูปถ่ายและตำแหน่ง GPS
               </p>
             </div>
           </>

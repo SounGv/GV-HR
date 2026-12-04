@@ -5,11 +5,12 @@ import { Upload, X, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { failText } from "@/lib/fail-text";
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("อ่านไฟล์ไม่สำเร็จ"));
+    reader.onerror = () => reject(new Error("อ่านไฟล์นี้ไม่ได้ เลือกไฟล์ใหม่"));
     reader.onload = () => resolve(reader.result as string);
     reader.readAsDataURL(file);
   });
@@ -47,13 +48,14 @@ export function FileAttachField({
     try {
       const dataUrl = await fileToDataUrl(file);
       if (dataUrl.length > maxBytes) {
-        toast.error("ไฟล์ใหญ่เกินไป กรุณาเลือกไฟล์ที่เล็กลง");
+        toast.error("ไฟล์ใหญ่เกินไป เลือกไฟล์ที่เล็กลง");
         return;
       }
       setFileName(file.name);
       onChange(dataUrl);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "แนบไฟล์ไม่สำเร็จ");
+      // Only our own Thai reader errors reach here; anything else gets the plain fallback.
+      toast.error(e instanceof Error && /[฀-๿]/.test(e.message) ? e.message : failText("แนบไฟล์"));
     } finally {
       setLoading(false);
     }

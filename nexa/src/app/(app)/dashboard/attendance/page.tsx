@@ -50,12 +50,12 @@ export default async function AttendanceTodayPage({
         <Card>
           <CardContent className="space-y-3 py-6">
             <p className="text-base font-semibold">โหลดข้อมูลการเข้างานไม่สำเร็จ</p>
-            <p className="text-sm text-muted-foreground">ตรวจสัญญาณอินเทอร์เน็ตแล้วลองอีกครั้ง</p>
+            <p className="text-sm text-muted-foreground">ตรวจสัญญาณอินเทอร์เน็ตแล้วลองใหม่</p>
             <Link
               href={attendanceListHref(status ?? "all", deptIds)}
               className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-semibold hover:bg-muted"
             >
-              ลองอีกครั้ง
+              ลองใหม่
             </Link>
           </CardContent>
         </Card>
@@ -78,7 +78,7 @@ export default async function AttendanceTodayPage({
   return (
     <div className="theme-flip7 space-y-4">
       <PageHeaderBar
-        breadcrumbs={[{ label: "ภาพรวม", href: "/dashboard" }, { label: "การเข้างานวันนี้" }]}
+        breadcrumbs={[{ label: "หน้าหลัก", href: "/dashboard" }, { label: "การเข้างานวันนี้" }]}
         backHref="/dashboard"
         title="การเข้างานวันนี้"
         description={`ข้อมูล ณ ${data.asOf} น.`}

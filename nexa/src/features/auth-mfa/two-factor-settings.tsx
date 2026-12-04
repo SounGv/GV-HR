@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useConfirmMfa, useDisableMfa, useMfaStatus, useSetupMfa } from "./hooks";
 import type { MfaSetupResponse } from "./types";
 
@@ -34,7 +35,7 @@ export function TwoFactorSettings() {
       setCode("");
       setStep("enrolling");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "เริ่มตั้งค่าไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("เปิดใช้งาน 2FA"));
     }
   }
 
@@ -44,7 +45,7 @@ export function TwoFactorSettings() {
       setRecoveryCodes(res.data.recoveryCodes);
       setStep("recovery");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "รหัสไม่ถูกต้อง");
+      toast.error(err instanceof ApiError ? err.message : failText("ยืนยัน"));
     }
   }
 
@@ -53,17 +54,17 @@ export function TwoFactorSettings() {
     setSetup(null);
     setCode("");
     setRecoveryCodes([]);
-    toast.success("เปิดใช้งาน 2FA เรียบร้อย");
+    toast.success("เปิดใช้งาน 2FA แล้ว");
   }
 
   async function confirmDisable() {
     try {
       await disableMut.mutateAsync(disableCode);
-      toast.success("ปิดใช้งาน 2FA เรียบร้อย");
+      toast.success("ปิดใช้งาน 2FA แล้ว");
       setStep("idle");
       setDisableCode("");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "รหัสไม่ถูกต้อง");
+      toast.error(err instanceof ApiError ? err.message : failText("ปิดใช้งาน 2FA"));
     }
   }
 
@@ -143,9 +144,9 @@ export function TwoFactorSettings() {
 
       {step === "recovery" && (
         <div className="space-y-3">
-          <p className="text-sm font-medium text-foreground">รหัสสำรอง — บันทึกไว้ในที่ปลอดภัย</p>
+          <p className="text-sm font-medium text-foreground">รหัสสำรอง: บันทึกไว้ในที่ปลอดภัย</p>
           <p className="text-xs text-muted-foreground">
-            ใช้แทนรหัส 2FA ได้หากทำอุปกรณ์ยืนยันตัวตนหาย — แต่ละรหัสใช้ได้ครั้งเดียว และจะแสดงเพียงครั้งนี้เท่านั้น
+            ใช้แทนรหัส 2FA ได้ถ้าทำเครื่องที่มีแอปยืนยันตัวตนหาย แต่ละรหัสใช้ได้ครั้งเดียว และแสดงแค่ครั้งนี้
           </p>
           <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-muted p-3 font-mono text-sm">
             {recoveryCodes.map((c) => (

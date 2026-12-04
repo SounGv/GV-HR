@@ -65,7 +65,7 @@ export default async function HolidayDetailPage({ params }: { params: Promise<{ 
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
               <FileText className="size-4" /> หมายเหตุ
             </div>
-            <p className="mt-2 text-sm text-muted-foreground">วันหยุดนี้ถูกกำหนดไว้ในปฏิทินขององค์กร</p>
+            <p className="mt-2 text-sm text-muted-foreground">วันหยุดนี้อยู่ในปฏิทินขององค์กรแล้ว</p>
           </div>
           <p className="text-xs text-muted-foreground">สร้างเมื่อ {formatDate(holiday.createdAt)}</p>
         </CardContent>

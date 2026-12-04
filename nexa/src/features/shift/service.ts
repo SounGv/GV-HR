@@ -274,7 +274,7 @@ export async function deleteAssignment(
     where: { id, companyId },
     select: { id: true },
   });
-  if (!asg) throw NotFound("ไม่พบเวรที่มอบหมาย");
+  if (!asg) throw NotFound("ไม่พบกะที่มอบหมาย");
   await prisma.shiftAssignment.delete({ where: { id: asg.id } });
   await writeAudit({
     companyId,
@@ -321,16 +321,16 @@ export async function createSwapRequest(
 ) {
   if (!session.employeeId) throw NoEmployee();
   if (input.targetEmployeeId === session.employeeId) {
-    throw BadRequest("กรุณาเลือกเพื่อนร่วมงานคนอื่น");
+    throw BadRequest("สลับกะกับตัวเองไม่ได้ เลือกเพื่อนร่วมงานคนอื่น");
   }
 
   const assignment = await prisma.shiftAssignment.findFirst({
     where: { id: input.assignmentId, companyId },
     select: { id: true, employeeId: true },
   });
-  if (!assignment) throw NotFound("ไม่พบเวรที่มอบหมาย");
+  if (!assignment) throw NotFound("ไม่พบกะที่มอบหมาย");
   if (assignment.employeeId !== session.employeeId) {
-    throw Forbidden("ขอสลับได้เฉพาะเวรของตนเอง");
+    throw Forbidden("ขอสลับได้เฉพาะกะของตนเอง");
   }
 
   const target = await prisma.employee.findFirst({
@@ -344,7 +344,7 @@ export async function createSwapRequest(
     where: { companyId, assignmentId: assignment.id, status: "PENDING" },
     select: { id: true },
   });
-  if (open) throw Conflict("เวรนี้มีคำขอสลับที่รออนุมัติอยู่แล้ว ยกเลิกคำขอเดิมก่อนจึงขอใหม่ได้");
+  if (open) throw Conflict("กะนี้มีคำขอสลับที่รออนุมัติอยู่แล้ว ยกเลิกคำขอเดิมก่อนจึงขอใหม่ได้");
 
   const record = await prisma.shiftSwapRequest.create({
     data: {
@@ -414,10 +414,10 @@ export async function decideSwapRequest(
       requesterEmployee: { select: { managerId: true } },
     },
   });
-  if (!req) throw NotFound("ไม่พบคำขอสลับเวร");
-  if (req.status !== "PENDING") throw BadRequest("คำขอนี้ถูกดำเนินการไปแล้ว");
+  if (!req) throw NotFound("ไม่พบคำขอสลับกะ");
+  if (req.status !== "PENDING") throw BadRequest("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   if (req.requesterEmployeeId === session.employeeId) {
-    throw Forbidden("ไม่สามารถอนุมัติคำขอของตนเองได้");
+    throw Forbidden("อนุมัติคำขอของตัวเองไม่ได้ ต้องให้หัวหน้าหรือ HR อนุมัติ");
   }
   const isManager = req.requesterEmployee.managerId === session.employeeId;
   if (!isManager && !isHrLevel(session)) {
@@ -443,7 +443,7 @@ export async function decideSwapRequest(
         decisionNote: input.note,
       },
     });
-    if (count === 0) throw Conflict("คำขอนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+    if (count === 0) throw Conflict("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
 
     if (input.action === "approve") {
       // The target may already have their own assignment that day — the
@@ -452,14 +452,14 @@ export async function decideSwapRequest(
         where: { employeeId_date: { employeeId: req.targetEmployeeId, date: req.assignment.date } },
         select: { id: true },
       });
-      if (clash) throw BadRequest("พนักงานที่เลือกมีเวรอยู่แล้วในวันนั้น");
+      if (clash) throw BadRequest("พนักงานที่เลือกมีกะอยู่แล้วในวันนั้น");
 
       // Only move the shift while it still belongs to the requester; if it was already given away, nothing moves and the approval rolls back.
       const moved = await tx.shiftAssignment.updateMany({
         where: { id: req.assignmentId, companyId, employeeId: req.requesterEmployeeId },
         data: { employeeId: req.targetEmployeeId, updatedById: session.sub },
       });
-      if (moved.count === 0) throw BadRequest("เวรนี้ไม่ได้เป็นของผู้ขออีกแล้ว ไม่สามารถอนุมัติได้");
+      if (moved.count === 0) throw BadRequest("กะนี้ไม่ได้เป็นของผู้ขอแล้ว อนุมัติไม่ได้ กด ไม่อนุมัติ แทน");
     }
 
     return tx.shiftSwapRequest.findFirstOrThrow({
@@ -491,7 +491,7 @@ export async function cancelSwapRequest(
     where: { id, companyId },
     select: { id: true, requesterEmployeeId: true, status: true },
   });
-  if (!req) throw NotFound("ไม่พบคำขอสลับเวร");
+  if (!req) throw NotFound("ไม่พบคำขอสลับกะ");
   if (req.requesterEmployeeId !== session.employeeId) throw Forbidden("ยกเลิกได้เฉพาะคำขอของตนเอง");
   if (req.status !== "PENDING") throw BadRequest("คำขอนี้ยกเลิกไม่ได้");
 

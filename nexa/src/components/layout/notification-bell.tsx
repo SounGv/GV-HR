@@ -42,7 +42,7 @@ export function NotificationBell() {
               disabled={markRead.isPending}
             >
               <CheckCheck className="size-3.5" />
-              อ่านทั้งหมด
+              อ่านแล้วทั้งหมด
             </Button>
           )}
         </div>
@@ -69,7 +69,7 @@ export function NotificationBell() {
                 );
                 // Following the link (or just opening a link-less one) is
                 // itself the acknowledgment — mark it read right then
-                // instead of leaving the badge stuck until "อ่านทั้งหมด".
+                // instead of leaving the badge stuck until "อ่านแล้วทั้งหมด".
                 const onOpen = () => {
                   if (!n.read) markRead.mutate(n.id);
                 };

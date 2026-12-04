@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     if (!isDefiniteAuthFailure(err)) {
       console.error("[auth] refresh could not be completed, session kept:", err);
       return NextResponse.json(
-        { error: { code: "UNAVAILABLE", message: "ระบบไม่ว่างชั่วคราว ยังอยู่ในระบบ ลองใหม่อีกครั้ง" } },
+        { error: { code: "UNAVAILABLE", message: "ระบบไม่ว่างชั่วคราว ยังอยู่ในระบบ ลองใหม่" } },
         { status: 503, headers: { "Retry-After": "2" } },
       );
     }

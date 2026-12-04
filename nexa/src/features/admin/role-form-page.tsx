@@ -18,13 +18,14 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCreateRole } from "./hooks";
 
 const FORM_ID = "role-form";
 const LIST_HREF = "/admin";
 
 const formSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อบทบาท").max(100),
+  name: z.string().trim().min(1, "ใส่ชื่อบทบาท").max(100),
   description: z.string().trim().max(300).optional(),
 });
 type FormSchema = z.infer<typeof formSchema>;
@@ -41,11 +42,11 @@ export function RoleFormPage() {
   async function onSubmit(values: FormSchema) {
     try {
       const res = await createMut.mutateAsync({ ...values, permissions: [] });
-      toast.success("สร้างบทบาทเรียบร้อย — เลือกสิทธิ์ในหน้าผู้ดูแลระบบ");
+      toast.success("สร้างบทบาทแล้ว เลือกสิทธิ์ของบทบาทนี้ต่อได้เลย");
       router.push(`${LIST_HREF}?role=${res.data.id}`);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "สร้างไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("สร้างบทบาท"));
     }
   }
 

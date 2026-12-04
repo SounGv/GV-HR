@@ -85,7 +85,7 @@ export const MOBILE_HR_GROUPS: MobileMenuGroup[] = [
       { id: "emplist", label: "รายชื่อพนักงาน", href: "/employees", icon: RUsersRound, permission: "employee:read" },
       { id: "dailyemp", label: "พนักงานรายวัน", href: "/employees?employmentType=DAILY_WORKER", icon: RUser, permission: "employee:read" },
       { id: "addemp", label: "เพิ่มพนักงาน", href: "/employees/new", icon: RUserPlus, permission: "employee:create" },
-      { id: "orgchart", label: "โครงสร้างองค์กร", href: "/organization", icon: RNetwork, permission: "employee:read" },
+      { id: "orgchart", label: "ผังองค์กร", href: "/organization?tab=chart", icon: RNetwork, permission: "employee:read" },
       { id: "appraisal-rounds", label: "รอบประเมิน", href: "/appraisal/rounds", icon: RListChecks, permission: "campaign:manage" },
       { id: "access", label: "ผู้ดูแลระบบ", href: "/admin", icon: RShield, permission: "admin:read" },
     ],
@@ -95,7 +95,7 @@ export const MOBILE_HR_GROUPS: MobileMenuGroup[] = [
     title: "รายงานและอนุมัติ",
     accent: "#EC4899",
     items: [
-      { id: "approvals", label: "อนุมัติเอกสาร", href: "/workflows?tab=inbox", icon: RFileCheck, permission: "workflow:read" },
+      { id: "approvals", label: "เวิร์กโฟลว์อนุมัติ", href: "/workflows?tab=inbox", icon: RFileCheck, permission: "workflow:read" },
       { id: "attendanceall", label: "เข้างานทั้งบริษัท", href: "/reports?view=attendance", icon: RBuilding, permission: "report:read" },
       { id: "leaveall", label: "วันลาพนักงาน", href: "/leave?view=overview", icon: RCalendarRange, permission: "leave:approve" },
       { id: "kpiorg", label: "KPI องค์กร", href: "/kpi?view=org", icon: RGauge, permission: "kpi:read" },

@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/s
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { type CostCenterRow } from "./schema";
 import { useCostCenters, useDeleteCostCenter } from "./hooks";
 
@@ -31,7 +32,7 @@ export function CostCenterView() {
       toast.success("ลบศูนย์ต้นทุนแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบศูนย์ต้นทุน"));
     }
   }
 

@@ -16,12 +16,14 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { LeaveStatusBadge } from "@/features/leave/labels";
 import { useLeave, useCancelLeave } from "@/features/leave/hooks";
 import { useOvertime, useCancelOvertime } from "@/features/overtime/hooks";
 import { useAttendanceCorrections, useCancelAttendanceCorrection } from "@/features/attendance-correction/hooks";
 import {
   KIND_LABEL,
+  REQUEST_LABEL,
   RejectDialog,
   detailHref,
   itemLine,
@@ -118,10 +120,10 @@ function MyRequests() {
       if (target.kind === "leave") await cancelLeave.mutateAsync(target.request.id);
       else if (target.kind === "ot") await cancelOt.mutateAsync(target.request.id);
       else await cancelCorrection.mutateAsync(target.request.id);
-      toast.success("ยกเลิกคำขอเรียบร้อย");
+      toast.success("ยกเลิกคำขอแล้ว");
       setTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกคำขอ"));
     }
   }
 
@@ -148,7 +150,7 @@ function MyRequests() {
           <Plus className="size-4" /> ขอ OT
         </Button>
         <Button className="h-11 flex-1" variant="outline" render={<Link href="/attendance/corrections/new" />}>
-          <Plus className="size-4" /> แก้เวลา
+          <Plus className="size-4" /> ขอแก้เวลา
         </Button>
       </div>
 
@@ -157,7 +159,7 @@ function MyRequests() {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : items.length === 0 ? (
-        <EmptyState icon={CalendarDays} title="ยังไม่มีคำขอ" description="เริ่มต้นด้วยการยื่นคำขอลา, OT หรือแก้ไขเวลา" />
+        <EmptyState icon={CalendarDays} title="ยังไม่มีคำขอ" description="กด ขอลา ขอ OT หรือ ขอแก้เวลา ด้านบนเพื่อเริ่ม" />
       ) : (
         <div className="space-y-2">
           {cancelledCount > 0 && (
@@ -195,8 +197,8 @@ function MyRequests() {
       <ConfirmDialog
         open={!!target}
         onOpenChange={(o) => !o && setTarget(null)}
-        title={`ยกเลิกคำขอ${target ? KIND_LABEL[target.kind] : ""}`}
-        description={target ? `ต้องการยกเลิก${itemLine(target)} ใช่หรือไม่?` : undefined}
+        title={`ยกเลิก${target ? REQUEST_LABEL[target.kind] : "คำขอ"}`}
+        description={target ? `ต้องการยกเลิก ${itemLine(target)} ใช่หรือไม่?` : undefined}
         destructive
         confirmLabel="ยกเลิกคำขอ"
         cancelLabel="ปิด"
@@ -226,14 +228,14 @@ function Approvals() {
   if (allFailed) return <ErrorState onRetry={retryFailed} />;
   if (isLoading) return <TableLoadingState rows={4} />;
   if (items.length === 0 && failed.length === 0) {
-    return <EmptyState icon={Check} title="ไม่มีคำขอรออนุมัติ" description="คำขอลา, OT และแก้ไขเวลาของทีมที่รอการอนุมัติจะแสดงที่นี่" />;
+    return <EmptyState icon={Check} title="ไม่มีคำขอรอคุณอนุมัติ" description="คำขอลา คำขอ OT และคำขอแก้เวลาของทีมที่รอการอนุมัติจะแสดงที่นี่" />;
   }
 
   return (
     <div className="space-y-2">
       {failed.length > 0 && (
         <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
-          <span className="min-w-0">โหลดคำขอบางประเภทไม่สำเร็จ — รายการด้านล่างอาจไม่ครบ</span>
+          <span className="min-w-0">โหลดคำขอบางประเภทไม่สำเร็จ รายการด้านล่างอาจไม่ครบ</span>
           <Button variant="outline" size="sm" className="h-11 shrink-0" onClick={retryFailed}>
             ลองใหม่
           </Button>

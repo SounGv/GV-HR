@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { HourMinuteSelect } from "@/components/shared/time-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCreateAttendanceCorrection } from "./hooks";
 
 const FORM_ID = "attendance-correction-form";
@@ -30,14 +31,14 @@ const timeRe = /^\d{2}:\d{2}$/;
 
 const formSchema = z
   .object({
-    workDate: z.string().min(1, "กรุณาเลือกวันที่"),
+    workDate: z.string().min(1, "เลือกวันที่"),
     requestedClockIn: z.string().optional(),
     requestedClockOut: z.string().optional(),
     requestedClockOutNextDay: z.boolean().optional(),
-    reason: z.string().trim().min(1, "กรุณาระบุเหตุผล"),
+    reason: z.string().trim().min(1, "ใส่เหตุผล"),
   })
   .refine((d) => !!d.requestedClockIn || !!d.requestedClockOut, {
-    message: "กรุณาระบุเวลาเข้าหรือออกที่ต้องการแก้ไขอย่างน้อยหนึ่งอย่าง",
+    message: "ใส่เวลาเข้าหรือเวลาออกอย่างน้อยหนึ่งช่อง",
     path: ["requestedClockIn"],
   })
   .refine((d) => !d.requestedClockIn || timeRe.test(d.requestedClockIn), {
@@ -70,7 +71,7 @@ export function CorrectionFormPage() {
   async function onSubmit(values: FormSchema) {
     try {
       await createMut.mutateAsync(values);
-      toast.success("ส่งคำขอแก้ไขเวลาเรียบร้อย");
+      toast.success("ส่งคำขอแก้เวลาแล้ว รอหัวหน้าอนุมัติ");
       if (againRef.current) {
         form.reset();
         if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -78,7 +79,7 @@ export function CorrectionFormPage() {
         router.push(LIST);
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งคำขอไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอ"));
     }
   }
 
@@ -89,9 +90,9 @@ export function CorrectionFormPage() {
 
   return (
     <FormPageShell
-      breadcrumbs={[{ label: "แก้ไขเวลาเข้า-ออกงาน", href: LIST }, { label: "ส่งคำขอใหม่" }]}
+      breadcrumbs={[{ label: "แก้เวลาเข้า-ออกงาน", href: LIST }, { label: "ส่งคำขอใหม่" }]}
       backHref={LIST}
-      title="แก้ไขเวลาเข้า-ออกงาน"
+      title="ขอแก้เวลา"
       description="ระบุวันที่และเวลาที่ถูกต้องเพื่อส่งให้หัวหน้างานอนุมัติ"
       formId={FORM_ID}
       pending={createMut.isPending}
@@ -154,7 +155,7 @@ export function CorrectionFormPage() {
             )}
           />
           <p className="text-xs text-muted-foreground">
-            ระบุเฉพาะเวลาที่ต้องการแก้ไข — เว้นว่างช่องที่ไม่ต้องการเปลี่ยน
+            ใส่เฉพาะเวลาที่ต้องแก้ ช่องที่ไม่เปลี่ยนเว้นว่างไว้
           </p>
           <FormField
             control={form.control}
@@ -163,7 +164,7 @@ export function CorrectionFormPage() {
               <FormItem>
                 <FormLabel>เหตุผล</FormLabel>
                 <FormControl>
-                  <Textarea rows={2} placeholder="เช่น ลืมลงเวลาเข้างาน / ระบบขัดข้องตอนสแกน" {...field} />
+                  <Textarea rows={2} placeholder="เช่น ลืมลงเวลาเข้างาน / ระบบขัดข้องตอนลงเวลา" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

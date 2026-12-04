@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { getCurrentPosition, distanceMeters } from "@/lib/geolocation";
 import { isPhoneWidth } from "@/lib/viewport";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCameraStream, type CameraFacing } from "./use-camera-stream";
 import { useClockIn, useClockOut, useEndBreak, useStartBreak, useToday } from "./hooks";
 import { AttendanceStatusBadge, WORK_MODE_LABEL } from "./status-badge";
@@ -97,7 +98,6 @@ export function ClockCard() {
   // wedged in between the tap and the actual submit.
   const [gpsStatus, setGpsStatus] = useState<GpsStatus>("locating");
   const [gpsCoords, setGpsCoords] = useState<Coords | null>(null);
-  const [gpsErrorMsg, setGpsErrorMsg] = useState<string | null>(null);
 
   const lastCoordsRef = useRef<Coords | null>(null);
   const photoRef = useRef<string | null>(null);
@@ -120,7 +120,6 @@ export function ClockCard() {
 
   async function primeGps() {
     setGpsStatus("locating");
-    setGpsErrorMsg(null);
     try {
       const pos = await getCurrentPosition();
       const c = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
@@ -128,8 +127,7 @@ export function ClockCard() {
       setGpsCoords(c);
       setGpsStatus("ready");
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "ระบุตำแหน่งไม่สำเร็จ";
-      setGpsErrorMsg(msg);
+      const msg = e instanceof Error ? e.message : "";
       setGpsStatus(msg.includes("อนุญาต") ? "denied" : "error");
     }
   }
@@ -193,22 +191,22 @@ export function ClockCard() {
       }
       refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกเวลาพัก"));
     }
   }
 
   async function submitClockInViaQr(branchId: string) {
     setChecking(true);
     try {
-      await clockIn.mutateAsync({
+      const res = await clockIn.mutateAsync({
         qrBranchId: branchId,
         workMode: "ONSITE",
         device: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 380) : undefined,
       });
-      toast.success("ลงเวลาเข้างานด้วย QR แล้ว");
+      toast.success(`ลงเวลาเข้างานแล้ว ${fmtTime(res?.data?.clockInAt ?? new Date().toISOString())}`);
       refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError || err instanceof Error ? err.message : "ลงเวลาเข้างานไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลงเวลาเข้างาน"));
     } finally {
       setChecking(false);
     }
@@ -217,14 +215,14 @@ export function ClockCard() {
   async function submitClockOutViaQr(branchId: string) {
     setChecking(true);
     try {
-      await clockOut.mutateAsync({
+      const res = await clockOut.mutateAsync({
         qrBranchId: branchId,
         device: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 380) : undefined,
       });
-      toast.success("ลงเวลาออกงานด้วย QR แล้ว");
+      toast.success(`ลงเวลาออกงานแล้ว ${fmtTime(res?.data?.clockOutAt ?? new Date().toISOString())}`);
       refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError || err instanceof Error ? err.message : "ลงเวลาออกงานไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลงเวลาออกงาน"));
     } finally {
       setChecking(false);
     }
@@ -269,7 +267,7 @@ export function ClockCard() {
       lastCoordsRef.current = c;
       return c;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "ระบุตำแหน่งไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : "หาตำแหน่งไม่เจอ เปิด GPS แล้วลองใหม่");
       return null;
     }
   }
@@ -278,7 +276,7 @@ export function ClockCard() {
     setChecking(true);
     try {
       const coords = cachedCoords ?? (reason ? lastCoordsRef.current : await resolveCoords());
-      await clockIn.mutateAsync({
+      const res = await clockIn.mutateAsync({
         lat: coords?.lat,
         lng: coords?.lng,
         accuracy: coords?.accuracy,
@@ -287,7 +285,7 @@ export function ClockCard() {
         offsiteReason: reason,
         device: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 380) : undefined,
       });
-      toast.success("ลงเวลาเข้างานแล้ว");
+      toast.success(`ลงเวลาเข้างานแล้ว ${fmtTime(res?.data?.clockInAt ?? new Date().toISOString())}`);
       clearPhoto();
       setOffsite(null);
       setOffsiteReason("");
@@ -297,7 +295,7 @@ export function ClockCard() {
       if (details?.offsite) {
         setOffsite({ kind: "in", distance: details.distance ?? 0, branchName: details.branchName ?? null, permitted: details.permitted ?? true });
       } else {
-        toast.error(err instanceof ApiError || err instanceof Error ? err.message : "ลงเวลาเข้างานไม่สำเร็จ");
+        toast.error(err instanceof ApiError ? err.message : failText("ลงเวลาเข้างาน"));
       }
     } finally {
       setChecking(false);
@@ -308,7 +306,7 @@ export function ClockCard() {
     setChecking(true);
     try {
       const coords = cachedCoords ?? (reason ? lastCoordsRef.current : await resolveCoords());
-      await clockOut.mutateAsync({
+      const res = await clockOut.mutateAsync({
         lat: coords?.lat,
         lng: coords?.lng,
         accuracy: coords?.accuracy,
@@ -317,7 +315,7 @@ export function ClockCard() {
         offsiteReason: reason,
         device: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 380) : undefined,
       });
-      toast.success("ลงเวลาออกงานแล้ว");
+      toast.success(`ลงเวลาออกงานแล้ว ${fmtTime(res?.data?.clockOutAt ?? new Date().toISOString())}`);
       clearPhoto();
       setMoodOpen(false);
       setSelectedMood(undefined);
@@ -330,7 +328,7 @@ export function ClockCard() {
         setMoodOpen(false);
         setOffsite({ kind: "out", distance: details.distance ?? 0, branchName: details.branchName ?? null, mood, permitted: details.permitted ?? true });
       } else {
-        toast.error(err instanceof ApiError || err instanceof Error ? err.message : "ลงเวลาออกงานไม่สำเร็จ");
+        toast.error(err instanceof ApiError ? err.message : failText("ลงเวลาออกงาน"));
       }
     } finally {
       setChecking(false);
@@ -363,7 +361,7 @@ export function ClockCard() {
 
   function confirmOffsite() {
     if (!offsiteReason.trim()) {
-      toast.error("กรุณาระบุเหตุผลการทำงานนอกสถานที่");
+      toast.error("ใส่เหตุผลที่ทำงานนอกสถานที่");
       return;
     }
     if (offsite?.kind === "in") submitClockIn(offsiteReason.trim());
@@ -443,7 +441,6 @@ export function ClockCard() {
       {!isLoading && !hasOut && effectiveMode !== "WFH" && (
         <GpsStatusChip
           status={gpsStatus}
-          errorMsg={gpsErrorMsg}
           hasGeofence={hasGeofence}
           distance={gpsDistance}
           accuracy={gpsCoords?.accuracy}
@@ -455,7 +452,7 @@ export function ClockCard() {
       )}
       {!isLoading && !hasOut && effectiveMode === "WFH" && (
         <p className="relative mt-3 flex items-center gap-1.5 text-xs text-slate-400">
-          <Home className="size-3.5" /> ทำงานจากที่บ้าน — ไม่ต้องตรวจสอบตำแหน่ง
+          <Home className="size-3.5" /> ทำงานจากที่บ้าน ไม่ต้องตรวจตำแหน่ง
         </p>
       )}
 
@@ -563,7 +560,7 @@ export function ClockCard() {
           >
             {hasPhoto ? (
               <>
-                <CheckCircle2 className="size-3.5 text-success" /> แนบรูปยืนยันตัวตนแล้ว · แตะเพื่อลบ
+                <CheckCircle2 className="size-3.5 text-success" /> แนบรูปแล้ว แตะเพื่อลบ
               </>
             ) : (
               <>
@@ -629,7 +626,7 @@ export function ClockCard() {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>ถ่ายรูปยืนยันตัวตน</DialogTitle>
-            <DialogDescription>ใช้สำหรับยืนยันตัวตนเพิ่มเติม — ไม่บังคับ ปิดหน้าต่างนี้ได้ทุกเมื่อ</DialogDescription>
+            <DialogDescription>ใช้ยืนยันตัวตนเพิ่มเติม ไม่บังคับ ปิดหน้าต่างนี้ได้ทุกเมื่อ</DialogDescription>
           </DialogHeader>
           <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-slate-900">
             <video
@@ -724,7 +721,7 @@ export function ClockCard() {
               <AlertTriangle className="size-5" /> อยู่นอกพื้นที่ทำงาน
             </DialogTitle>
             <DialogDescription>
-              {offsite?.branchName ? `${offsite.branchName} — ` : ""}ห่าง {offsite?.distance.toLocaleString()} เมตร
+              {offsite?.branchName ? `${offsite.branchName} ` : ""}ห่าง {offsite?.distance.toLocaleString()} เมตร
               {offsite?.permitted === false
                 ? " คุณไม่มีสิทธิ์ลงเวลานอกพื้นที่บริษัท"
                 : " ระบุเหตุผลเพื่อลงเวลานอกสถานที่"}
@@ -733,7 +730,7 @@ export function ClockCard() {
           {offsite?.permitted === false ? (
             <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm text-muted-foreground">
               <ShieldAlert className="size-4 shrink-0 text-warning" />
-              หากจำเป็นต้องทำงานนอกสถานที่เป็นประจำ กรุณาติดต่อ HR เพื่อขอสิทธิ์
+              ถ้าต้องทำงานนอกสถานที่เป็นประจำ ติดต่อ HR เพื่อขอสิทธิ์
             </div>
           ) : (
             <>
@@ -745,7 +742,7 @@ export function ClockCard() {
                 placeholder="เช่น ออกพบลูกค้า / ส่งของนอกสถานที่ / ทำงานไซต์งาน"
               />
               <Button type="button" className="w-full" onClick={confirmOffsite} disabled={checking}>
-                {checking ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />} ยืนยันลงเวลานอกสถานที่
+                {checking ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />} ยืนยัน{offsite?.kind === "out" ? "ลงเวลาออกงาน" : "ลงเวลาเข้างาน"}
               </Button>
             </>
           )}
@@ -757,7 +754,6 @@ export function ClockCard() {
 
 function GpsStatusChip({
   status,
-  errorMsg,
   hasGeofence,
   distance,
   accuracy,
@@ -767,7 +763,6 @@ function GpsStatusChip({
   onToggleMap,
 }: {
   status: GpsStatus;
-  errorMsg: string | null;
   hasGeofence: boolean;
   distance: number | null;
   accuracy?: number;
@@ -788,7 +783,7 @@ function GpsStatusChip({
     return (
       <div className="relative mt-3 flex items-center justify-between gap-2 rounded-lg bg-warning/10 px-3 py-2 text-xs text-white">
         <span className="flex items-center gap-2">
-          <ShieldAlert className="size-3.5 shrink-0 text-warning" /> ยังไม่อนุญาตตำแหน่ง — เปิดสิทธิ์เข้าถึงตำแหน่งในตั้งค่าเบราว์เซอร์
+          <ShieldAlert className="size-3.5 shrink-0 text-warning" /> ยังไม่อนุญาตตำแหน่ง เปิดสิทธิ์ตำแหน่งในตั้งค่าเบราว์เซอร์
         </span>
         <button type="button" onClick={onRetry} className="shrink-0 font-medium underline-offset-2 hover:underline">
           ลองใหม่
@@ -801,7 +796,7 @@ function GpsStatusChip({
     return (
       <div className="relative mt-3 flex items-center justify-between gap-2 rounded-lg bg-warning/10 px-3 py-2 text-xs text-white">
         <span className="flex items-center gap-2">
-          <AlertTriangle className="size-3.5 shrink-0 text-warning" /> ระบุตำแหน่งไม่ได้ · ลองใหม่{errorMsg ? ` (${errorMsg})` : ""}
+          <AlertTriangle className="size-3.5 shrink-0 text-warning" /> หาตำแหน่งไม่เจอ เปิด GPS แล้วกด ลองใหม่
         </span>
         <button type="button" onClick={onRetry} className="shrink-0 font-medium underline-offset-2 hover:underline">
           ลองใหม่
@@ -813,7 +808,7 @@ function GpsStatusChip({
   if (!hasGeofence) {
     return (
       <div className="relative mt-3 flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-xs text-slate-300">
-        <MapPinned className="size-3.5 shrink-0 text-success" /> GPS พร้อม · สาขานี้ไม่ได้ตั้งเขตพื้นที่ไว้
+        <MapPinned className="size-3.5 shrink-0 text-success" /> GPS พร้อม สาขานี้ไม่ตรวจระยะ
       </div>
     );
   }

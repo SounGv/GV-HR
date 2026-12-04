@@ -20,10 +20,10 @@ const optionalId = z.preprocess((v) => (v === "" || v == null ? undefined : v), 
 
 export const expenseCreateSchema = z
   .object({
-    title: z.string().trim().min(1, "กรุณาระบุรายการ").max(200),
+    title: z.string().trim().min(1, "ใส่รายการ").max(200),
     category: z.enum(EXPENSE_CATEGORIES).default("other"),
     amount: z.coerce.number().positive("จำนวนเงินต้องมากกว่า 0").max(10_000_000),
-    expenseDate: calendarDate({ message: "กรุณาเลือกวันที่" }),
+    expenseDate: calendarDate({ message: "เลือกวันที่" }),
     description: optionalText,
     receiptUrl: z.preprocess((v) => (v === "" || v == null ? undefined : v), dataUrlOrHttpUrlSchema()),
     // Medical-only fields (category === "medical") — see feature spec.
@@ -35,7 +35,7 @@ export const expenseCreateSchema = z
   })
   .refine(
     (d) => d.category !== "medical" || d.status === "DRAFT" || !!d.hospitalName,
-    { message: "กรุณาระบุโรงพยาบาล/คลินิก", path: ["hospitalName"] },
+    { message: "ใส่ชื่อโรงพยาบาลหรือคลินิก", path: ["hospitalName"] },
   );
 export type ExpenseCreateInput = z.infer<typeof expenseCreateSchema>;
 

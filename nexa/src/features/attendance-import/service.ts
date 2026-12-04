@@ -118,7 +118,7 @@ export async function importAttendance(
     // employee's payroll total instead of adding them.
     if (clockOutAt && clockOutAt <= clockInAt) {
       warnings.push(
-        `${r.employeeCode} (${r.date}): เวลาออก (${r.clockOut}) ไม่อยู่หลังเวลาเข้า (${r.clockIn}) — ข้ามแถวนี้ (กะข้ามคืนต้องแยกลงเป็น 2 แถว)`,
+        `${r.employeeCode} (${r.date}): เวลาออก (${r.clockOut}) ไม่อยู่หลังเวลาเข้า (${r.clockIn}) ข้ามแถวนี้ ถ้าเป็นกะข้ามคืนให้แยกเป็น 2 แถว`,
       );
       continue;
     }
@@ -210,7 +210,7 @@ export async function importAttendance(
   }
 
   if (otCreated > 0) {
-    warnings.push(`สร้างคำขอ OT ${otCreated} รายการ จากเวลาที่ลงออกเกินกะงาน สถานะรออนุมัติ ยังไม่ถูกนำไปคิดเงิน จนกว่าผู้อนุมัติจะอนุมัติ`);
+    warnings.push(`สร้างคำขอ OT ${otCreated} รายการ จากเวลาออกที่เกินกะงาน คำขอรออนุมัติอยู่ ระบบจะคิดเงินเมื่อผู้อนุมัติอนุมัติแล้ว`);
   }
   if (otSkipped > 0) {
     warnings.push(`ไม่ได้สร้างคำขอ OT ${otSkipped} รายการ เพราะวันนั้นมีคำขอ OT อยู่แล้ว (รออนุมัติ อนุมัติ ไม่อนุมัติ หรือยกเลิก)`);

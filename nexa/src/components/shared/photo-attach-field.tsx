@@ -5,15 +5,16 @@ import { Upload, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { failText } from "@/lib/fail-text";
 
 /** Reads an image file, downscales it, and returns a compact data URL. */
 function fileToDataUrl(file: File, maxSize: number): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("อ่านไฟล์ไม่สำเร็จ"));
+    reader.onerror = () => reject(new Error("อ่านไฟล์นี้ไม่ได้ เลือกรูปใหม่"));
     reader.onload = () => {
       const img = new Image();
-      img.onerror = () => reject(new Error("ไฟล์รูปไม่ถูกต้อง"));
+      img.onerror = () => reject(new Error("เปิดรูปนี้ไม่ได้ เลือกรูปอื่น"));
       img.onload = () => {
         const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
         const w = Math.max(1, Math.round(img.width * scale));
@@ -22,7 +23,7 @@ function fileToDataUrl(file: File, maxSize: number): Promise<string> {
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext("2d");
-        if (!ctx) return reject(new Error("ไม่รองรับการประมวลผลรูป"));
+        if (!ctx) return reject(new Error("เครื่องนี้ย่อรูปไม่ได้ ลองแนบจากเครื่องอื่น"));
         ctx.drawImage(img, 0, 0, w, h);
         resolve(canvas.toDataURL("image/jpeg", 0.85));
       };
@@ -62,19 +63,20 @@ export function PhotoAttachField({
   async function onPick(file: File | undefined) {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      toast.error("กรุณาเลือกไฟล์รูปภาพ");
+      toast.error("เลือกไฟล์รูปภาพ");
       return;
     }
     setLoading(true);
     try {
       const dataUrl = await fileToDataUrl(file, maxSize);
       if (dataUrl.length > maxBytes) {
-        toast.error("ไฟล์ใหญ่เกินไป กรุณาใช้รูปที่เล็กลงหรือถ่ายใหม่");
+        toast.error("ไฟล์ใหญ่เกินไป ใช้รูปที่เล็กลงหรือถ่ายใหม่");
         return;
       }
       onChange(dataUrl);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "แนบรูปไม่สำเร็จ");
+      // Only our own Thai reader errors reach here; anything else gets the plain fallback.
+      toast.error(e instanceof Error && /[฀-๿]/.test(e.message) ? e.message : failText("แนบรูป"));
     } finally {
       setLoading(false);
     }

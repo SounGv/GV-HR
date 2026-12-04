@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ErrorState, TableLoadingState } from "@/components/shared/states";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { MODULES } from "@/config/permissions";
 import { useRoles, useUpdateRole, useDeleteRole } from "./hooks";
 import type { AdminRole } from "./types";
@@ -91,9 +92,9 @@ export function RolesMatrix() {
     if (!selected) return;
     try {
       await updateMut.mutateAsync({ permissions: [...perms] });
-      toast.success("บันทึกสิทธิ์เรียบร้อย");
+      toast.success("บันทึกสิทธิ์แล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกสิทธิ์"));
     }
   }
 
@@ -101,11 +102,11 @@ export function RolesMatrix() {
     if (!deleteTarget) return;
     try {
       await deleteMut.mutateAsync(deleteTarget.id);
-      toast.success("ลบบทบาทเรียบร้อย");
+      toast.success("ลบบทบาทแล้ว");
       if (selectedId === deleteTarget.id) setSelectedId(null);
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบบทบาท"));
     }
   }
 

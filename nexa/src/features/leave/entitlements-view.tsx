@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, ApiError, type Envelope } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { EntitlementRow } from "./entitlement-service";
 import type { PaidType } from "./year-rollover";
@@ -34,7 +35,7 @@ function Cell({ row, type, year, onSaved }: { row: EntitlementRow; type: PaidTyp
       toast.success(`บันทึก ${row.name}: ${TYPES.find((t) => t.key === type)!.label} ${value} วัน`);
       onSaved();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
       setValue(cur ? String(cur.total) : "");
     }
   }

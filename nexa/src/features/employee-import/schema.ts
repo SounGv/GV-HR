@@ -41,8 +41,8 @@ const importDate = z.preprocess(
 );
 
 export const importRowSchema = z.object({
-  employeeCode: z.string().trim().min(1, "กรุณาระบุรหัสพนักงาน").max(20),
-  firstName: z.string().trim().min(1, "กรุณาระบุชื่อ").max(120),
+  employeeCode: z.string().trim().min(1, "ใส่รหัสพนักงาน").max(20),
+  firstName: z.string().trim().min(1, "ใส่ชื่อ").max(120),
   lastName: z.preprocess((v) => (typeof v === "string" ? v.trim() : ""), z.string().max(120)),
   nickname: z.preprocess(emptyToNull, z.string().trim().max(60).nullable().optional()),
   email: z.preprocess(
@@ -71,7 +71,7 @@ export const importRowSchema = z.object({
 export type ImportRow = z.infer<typeof importRowSchema>;
 
 export const importPayloadSchema = z.object({
-  rows: z.array(z.record(z.string(), z.unknown())).min(1, "ไม่มีข้อมูล").max(2000, "เกิน 2000 แถว"),
+  rows: z.array(z.record(z.string(), z.unknown())).min(1, "ไฟล์นี้ไม่มีแถวข้อมูล").max(2000, "เกิน 2000 แถว แบ่งไฟล์เป็นชุดละไม่เกิน 2000 แถว"),
 });
 
 export interface ImportSummary {

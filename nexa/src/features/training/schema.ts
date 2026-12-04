@@ -11,7 +11,7 @@ const optionalText = z.preprocess(
 );
 
 export const courseCreateSchema = z.object({
-  title: z.string().trim().min(1, "กรุณาระบุชื่อหลักสูตร").max(200),
+  title: z.string().trim().min(1, "ใส่ชื่อหลักสูตร").max(200),
   description: optionalText,
   category: z.string().trim().min(1).max(60).default("ทั่วไป"),
   provider: optionalText,

@@ -59,7 +59,7 @@ export default async function AttendanceWatchPage({
               href={watchListHref(tab, deptIds)}
               className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-semibold hover:bg-muted"
             >
-              ลองอีกครั้ง
+              ลองใหม่
             </Link>
           </CardContent>
         </Card>
@@ -75,7 +75,7 @@ export default async function AttendanceWatchPage({
     <div className="theme-flip7 space-y-4">
       <PageHeaderBar
         breadcrumbs={[
-          { label: "ภาพรวม", href: "/dashboard" },
+          { label: "หน้าหลัก", href: "/dashboard" },
           { label: "การเข้างานวันนี้", href: "/dashboard/attendance" },
           { label: "ควรติดตาม" },
         ]}
@@ -85,9 +85,9 @@ export default async function AttendanceWatchPage({
       />
 
       <p className="rounded-lg bg-muted px-4 py-3 text-sm text-foreground">
-        ใช้สำหรับพูดคุยกับพนักงานเป็นรายคน ไม่ใช่ตัดสินจากตัวเลข เข้าเกณฑ์เมื่อสาย ≥ {WATCH_LATE_COUNT} ครั้ง, ขาด ≥{" "}
+        ใช้เป็นจุดเริ่มคุยกับพนักงานทีละคน ฟังเหตุผลก่อนสรุป เข้าเกณฑ์เมื่อสาย ≥ {WATCH_LATE_COUNT} ครั้ง ขาด ≥{" "}
         {WATCH_ABSENT_DAYS} วัน หรือลากิจ/ไม่รับค่าจ้าง ≥ {WATCH_LEAVE_COUNT} ครั้ง (ไม่นับลาป่วยและลาตามสิทธิ์) คนที่หยุดลงเวลาเข้างานในแอป
-        อาจถูกนับเป็นขาด ควรสอบถามก่อนสรุป
+        ระบบอาจนับเป็นขาด ถามเจ้าตัวก่อนสรุป
       </p>
 
       <DepartmentFilter departments={departments} selected={deptIds[0] ?? null} />

@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useAuth } from "@/features/auth/auth-context";
 import { formatCurrency, formatDate, displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { LoanStatusBadge } from "./labels";
 import { useLoan, useRepayLoan } from "./hooks";
 
@@ -26,7 +27,7 @@ export function LoanDetailView({ loanId }: { loanId: string }) {
   const [repayAmount, setRepayAmount] = useState("");
 
   if (isLoading) return <p className="text-sm text-muted-foreground">กำลังโหลด…</p>;
-  if (isError || !data?.data) return <p className="text-sm text-destructive">ไม่พบข้อมูล</p>;
+  if (isError || !data?.data) return <p className="text-sm text-destructive">ไม่พบคำขอกู้เงินนี้ กลับไปเลือกจากรายการ</p>;
   const loan = data.data;
   const employeeName = displayName(loan.employee);
   const outstanding = loan.amount - loan.repaidAmount;
@@ -34,16 +35,16 @@ export function LoanDetailView({ loanId }: { loanId: string }) {
   async function submitRepay() {
     const amount = Number(repayAmount);
     if (!amount || amount <= 0) {
-      toast.error("กรุณาระบุจำนวนเงิน");
+      toast.error("ใส่จำนวนเงิน");
       return;
     }
     try {
       await repayMut.mutateAsync({ id: loan.id, amount });
-      toast.success("บันทึกการผ่อนชำระเรียบร้อย");
+      toast.success("บันทึกการผ่อนชำระแล้ว");
       setRepayOpen(false);
       setRepayAmount("");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
     }
   }
 
@@ -52,7 +53,7 @@ export function LoanDetailView({ loanId }: { loanId: string }) {
       <PageHeaderBar
         breadcrumbs={[{ label: "สวัสดิการ", href: "/benefits" }, { label: "กู้เงินบริษัท", href: "/benefits/loans" }, { label: employeeName }]}
         backHref="/benefits/loans"
-        title={`คำขอกู้เงินบริษัท — ${employeeName}`}
+        title={`คำขอกู้เงินบริษัท: ${employeeName}`}
         description={`${loan.employee.employeeCode} · ปี ${loan.year}`}
         status={<LoanStatusBadge status={loan.status} />}
         actions={

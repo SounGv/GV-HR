@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useOrgOptions } from "@/features/employee/hooks";
 import { EMPLOYMENT_LABEL } from "@/features/employee/labels";
 import { EMPLOYMENT_TYPES } from "@/features/employee/schema";
@@ -39,10 +40,10 @@ const LIST = "/recruitment";
 const NONE = "__none__";
 
 const formSchema = z.object({
-  title: z.string().trim().min(1, "กรุณาระบุตำแหน่ง"),
+  title: z.string().trim().min(1, "ใส่ชื่อตำแหน่ง"),
   departmentId: z.string().optional(),
   employmentType: z.enum(EMPLOYMENT_TYPES),
-  openings: z.string().regex(/^\d+$/, "ระบุจำนวน").refine((v) => Number(v) >= 1, "อย่างน้อย 1"),
+  openings: z.string().regex(/^\d+$/, "ใส่จำนวน").refine((v) => Number(v) >= 1, "อย่างน้อย 1"),
   location: z.string().optional(),
   status: z.enum(JOB_STATUSES),
   description: z.string().optional(),
@@ -87,11 +88,11 @@ export function JobFormPage({ job }: { job?: JobInit }) {
     try {
       if (isEdit) {
         await updateMut.mutateAsync(payload);
-        toast.success("บันทึกเรียบร้อย");
+        toast.success("บันทึกแล้ว");
         router.push(LIST);
       } else {
         await createMut.mutateAsync(payload);
-        toast.success("ประกาศตำแหน่งเรียบร้อย");
+        toast.success("ประกาศตำแหน่งแล้ว");
         if (againRef.current) {
           form.reset();
           if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -100,7 +101,7 @@ export function JobFormPage({ job }: { job?: JobInit }) {
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(isEdit ? "บันทึก" : "ประกาศตำแหน่ง"));
     }
   }
 
@@ -148,7 +149,7 @@ export function JobFormPage({ job }: { job?: JobInit }) {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value={NONE}>— ไม่ระบุ —</SelectItem>
+                    <SelectItem value={NONE}>ไม่ระบุ</SelectItem>
                     {(orgData?.data.departments ?? []).map((d) => (
                       <SelectItem key={d.id} value={d.id}>
                         {d.name}

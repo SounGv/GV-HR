@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ErrorState, TableLoadingState } from "@/components/shared/states";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 import { companyProfileSchema, type CompanyProfileInput } from "./schema";
 import { useCompanyProfile, useUpdateCompany } from "./hooks";
@@ -31,10 +32,10 @@ const LANGUAGES = [
 function fileToDataUrl(file: File, maxSize: number): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("อ่านไฟล์ไม่สำเร็จ"));
+    reader.onerror = () => reject(new Error("อ่านไฟล์นี้ไม่ได้ เลือกรูปใหม่"));
     reader.onload = () => {
       const img = new Image();
-      img.onerror = () => reject(new Error("ไฟล์รูปไม่ถูกต้อง"));
+      img.onerror = () => reject(new Error("เปิดรูปนี้ไม่ได้ เลือกรูปอื่น"));
       img.onload = () => {
         const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
         const w = Math.max(1, Math.round(img.width * scale));
@@ -43,7 +44,7 @@ function fileToDataUrl(file: File, maxSize: number): Promise<string> {
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext("2d");
-        if (!ctx) return reject(new Error("ไม่รองรับการประมวลผลรูป"));
+        if (!ctx) return reject(new Error("เครื่องนี้ย่อรูปไม่ได้ ลองแนบจากเครื่องอื่น"));
         ctx.drawImage(img, 0, 0, w, h);
         // PNG keeps transparency for logos.
         resolve(canvas.toDataURL("image/png"));
@@ -81,19 +82,20 @@ export function CompanyProfileForm() {
   async function onPickImage(field: string, file: File | undefined) {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      toast.error("กรุณาเลือกไฟล์รูปภาพ");
+      toast.error("เลือกไฟล์รูปภาพ");
       return;
     }
     try {
       const maxSize = field === "faviconUrl" ? 128 : 512;
       const dataUrl = await fileToDataUrl(file, maxSize);
       if (dataUrl.length > 3_000_000) {
-        toast.error("ไฟล์ใหญ่เกินไป กรุณาใช้รูปที่เล็กลง");
+        toast.error("ไฟล์ใหญ่เกินไป ใช้รูปที่เล็กลง");
         return;
       }
       set(field, dataUrl);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "อัปโหลดรูปไม่สำเร็จ");
+      // fileToDataUrl only throws Thai messages; anything else gets the plain fallback.
+      toast.error(e instanceof Error && /[฀-๿]/.test(e.message) ? e.message : failText("แนบรูป"));
     }
   }
 
@@ -109,15 +111,15 @@ export function CompanyProfileForm() {
         if (!fieldErrors[key]) fieldErrors[key] = issue.message;
       }
       setErrors(fieldErrors);
-      toast.error("กรุณาตรวจสอบข้อมูลที่กรอก");
+      toast.error("ข้อมูลบางช่องไม่ถูก ตรวจช่องที่มีตัวแดงแล้วบันทึกอีกครั้ง");
       return;
     }
     try {
       const res = await updateMut.mutateAsync(parsed.data as CompanyProfileInput);
       setForm(toFormState(res.data));
-      toast.success("บันทึกข้อมูลบริษัทเรียบร้อย");
+      toast.success("บันทึกข้อมูลบริษัทแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกข้อมูลบริษัท"));
     }
   }
 
@@ -224,14 +226,14 @@ export function CompanyProfileForm() {
       <Section
         icon={ClockAlert}
         title="หักเงินจากขาด/มาสาย"
-        desc="ใช้ตอนออกรอบเงินเดือน — ปิดอยู่โดยค่าเริ่มต้น ไม่กระทบเงินเดือนใครจนกว่าจะเปิดใช้งาน"
+        desc="ใช้ตอนออกรอบเงินเดือน ปิดอยู่โดยค่าเริ่มต้น ไม่กระทบเงินเดือนใครจนกว่าจะเปิดใช้งาน"
       >
         <div className="mb-4 flex items-center justify-between rounded-lg border border-border p-3">
           <div>
             <p className="text-sm font-medium text-foreground">เปิดใช้งานการหักเงินอัตโนมัติ</p>
             <p className="text-xs text-muted-foreground">
-              ขาดงาน (ไม่ลงเวลาและไม่มีใบลาอนุมัติในวันทำงาน) หักเท่าอัตราลาไม่รับค่าจ้าง — มาสายหักตามจำนวนครั้ง × อัตราด้านล่าง
-              — ใช้กับพนักงานรายเดือนเท่านั้น
+              ขาดงาน (ไม่ลงเวลาและไม่มีใบลาอนุมัติในวันทำงาน) หักเท่าอัตราลาไม่รับค่าจ้าง มาสายหักตามจำนวนครั้ง × อัตราด้านล่าง
+              ใช้กับพนักงานรายเดือนเท่านั้น
             </p>
           </div>
           <Switch
@@ -257,8 +259,8 @@ export function CompanyProfileForm() {
       {/* Leave quota policy */}
       <Section
         icon={CalendarRange}
-        title="โควตาวันลาต่อปี"
-        desc="ค่าเริ่มต้นที่ใช้กับพนักงานทุกคน — เปลี่ยนแล้วมีผลกับปีถัดไปหรือคนที่ยังไม่เคยลาประเภทนั้นในปีนี้ ไม่กระทบสิทธิ์ที่พนักงานใช้ไปแล้ว"
+        title="สิทธิ์ลาต่อปี"
+        desc="ค่าเริ่มต้นที่ใช้กับพนักงานทุกคน เปลี่ยนแล้วมีผลกับปีถัดไปหรือคนที่ยังไม่เคยลาประเภทนั้นในปีนี้ ไม่กระทบสิทธิ์ที่พนักงานใช้ไปแล้ว"
       >
         <div className="grid gap-4">
           <Field label="ลาพักร้อน (วัน/ปี)" error={errors.leaveQuotaAnnualDays}>
@@ -293,7 +295,7 @@ export function CompanyProfileForm() {
           </Field>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          โควตาลาเป็นชั่วโมง (แยกจากโควตาวันด้านบน — ใส่ 0 = ไม่เปิดให้ลาเป็นชั่วโมงสำหรับประเภทนั้น)
+          สิทธิ์ลาเป็นชั่วโมง (แยกจากสิทธิ์ลาเป็นวันด้านบน ใส่ 0 ถ้าไม่เปิดให้ลาเป็นชั่วโมงสำหรับประเภทนั้น)
         </p>
         <div className="mt-2 grid gap-4">
           <Field label="ลาป่วย (ชม./ปี)" error={errors.leaveQuotaSickHours}>
@@ -323,7 +325,7 @@ export function CompanyProfileForm() {
       <Section
         icon={HeartPulse}
         title="สวัสดิการพนักงาน"
-        desc="วงเงินเบิกค่ารักษาพยาบาล — เฉพาะพนักงานที่ผ่านทดลองงานและทำงานครบ 1 ปีแล้ว นับใหม่ทุกปีตามวันที่ในรายการเบิก"
+        desc="วงเงินเบิกค่ารักษาพยาบาล เฉพาะพนักงานที่ผ่านทดลองงานและทำงานครบ 1 ปีแล้ว นับใหม่ทุกปีตามวันที่ในรายการเบิก"
       >
         <div className="grid gap-4">
           <Field label="ค่ารักษาพยาบาล (บาท/ปี)" error={errors.medicalExpenseCapAmount}>

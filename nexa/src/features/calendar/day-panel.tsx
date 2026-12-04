@@ -54,8 +54,8 @@ export function dayLabel(iso: string): string {
   return `${weekday}ที่ ${Number(iso.slice(8))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(0, 4)) + 543}`;
 }
 
-/** "ลา — ชื่อ" (a leave bar on the calendar) -> "ชื่อ". */
-const leaveName = (it: CalendarItem) => it.title.replace(/^ลา\s*—\s*/, "");
+/** "ลา: ชื่อ" (a leave bar on the calendar; older builds wrote "ลา — ชื่อ") -> "ชื่อ". */
+const leaveName = (it: CalendarItem) => it.title.replace(/^ลา\s*[:—]\s*/, "");
 
 /**
  * The clicked day, said plainly: how many people are absent, on leave and late, each in its own colour with an icon and a word
@@ -147,7 +147,7 @@ function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boo
   if (!day.isWorkingDay) {
     return (
       <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-        {day.nonWorkingReason ?? "วันหยุด"} — ไม่นับขาด ลา สาย
+        {day.nonWorkingReason ?? "วันหยุด"} ไม่นับขาด ลา สาย
       </p>
     );
   }
@@ -218,7 +218,7 @@ function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boo
           {day.people
             .filter((p) => p.partialLeave)
             .map((p) => p.name)
-            .join(", ")}
+            .join(" ")}
         </p>
       )}
     </div>

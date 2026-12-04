@@ -97,7 +97,7 @@ export async function importKpiGoals(
       }
     } catch {
       // One failing row must not abort the rest or hide the summary and audit row.
-      errors.push({ row: index, code: r.employeeCode, message: "บันทึกแถวนี้ไม่สำเร็จ" });
+      errors.push({ row: index, code: r.employeeCode, message: "บันทึกแถวนี้ไม่สำเร็จ ตรวจข้อมูลแถวนี้แล้วนำเข้าใหม่" });
     }
   }
 

@@ -51,6 +51,7 @@ import { EMPLOYMENT_TYPES } from "@/features/employee/schema";
 import { EMPLOYMENT_LABEL } from "@/features/employee/labels";
 import type { EmploymentType } from "@/features/employee/types";
 import { cn } from "@/lib/utils";
+import { failText } from "@/lib/fail-text";
 import { toCsv, downloadCsv } from "@/lib/csv";
 import { REPORT_LABELS, REPORT_TYPES, REPORT_PERIOD_KIND, type ReportType } from "./schema";
 import { useCostCenters } from "@/features/cost-center/hooks";
@@ -281,7 +282,7 @@ function ReportSection({
       await downloadWorkbook(workbook, `${type}-${from}_${to}.xlsx`);
       toast.success("ดาวน์โหลด Excel แล้ว", { id });
     } catch {
-      toast.error("สร้างไฟล์ Excel ไม่สำเร็จ ลองใหม่อีกครั้ง", { id });
+      toast.error(failText("สร้างไฟล์ Excel"), { id });
     } finally {
       exporting.current = false;
     }
@@ -295,7 +296,7 @@ function ReportSection({
       await buildPdf();
       toast.success("ดาวน์โหลด PDF แล้ว", { id });
     } catch {
-      toast.error("สร้างไฟล์ PDF ไม่สำเร็จ ลองใหม่อีกครั้ง", { id });
+      toast.error(failText("สร้างไฟล์ PDF"), { id });
     } finally {
       exporting.current = false;
     }
@@ -380,7 +381,7 @@ function ReportSection({
             {new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeZone: "UTC" }).format(
               new Date(`${result.truncatedFrom}T00:00:00.000Z`),
             )}{" "}
-            เป็นต้นไป ลดช่วงวันที่ หรือเลือกแผนก/พนักงาน เพื่อดูส่วนที่ถูกตัด
+            เป็นต้นไป ลดช่วงวันที่ หรือเลือกแผนก/พนักงาน เพื่อดูส่วนที่ไม่ได้แสดง
           </p>
         </div>
       )}
@@ -402,7 +403,7 @@ function ReportSection({
       ) : isLoading ? (
         <TableLoadingState rows={8} />
       ) : !result || result.rows.length === 0 ? (
-        <EmptyState icon={FileSpreadsheet} title="ไม่มีข้อมูลสำหรับรายงานนี้" description="ลองเปลี่ยนงวดหรือประเภทรายงาน" />
+        <EmptyState icon={FileSpreadsheet} title="ยังไม่มีข้อมูลในช่วงนี้" description="ลองเปลี่ยนงวด ประเภทรายงาน หรือตัวกรองด้านบน" />
       ) : (
         <>
           {!isMobile && (
@@ -727,7 +728,7 @@ export function ReportView() {
       await downloadWorkbook(workbook, `reports-${from}_${to}.xlsx`);
       toast.success("ดาวน์โหลด Excel แล้ว (รวมทุกหัวข้อที่เลือก)", { id });
     } catch {
-      toast.error("สร้างไฟล์ Excel ไม่สำเร็จ ลองใหม่อีกครั้ง", { id });
+      toast.error(failText("สร้างไฟล์ Excel"), { id });
     } finally {
       exportingAll.current = false;
     }

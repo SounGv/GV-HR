@@ -8,7 +8,7 @@ const optText = (max = 200) =>
   z.preprocess(emptyToNull, z.string().trim().max(max).nullable().optional());
 
 export const selfProfileSchema = z.object({
-  firstName: z.string().trim().min(1, "กรุณากรอกชื่อ").max(100),
+  firstName: z.string().trim().min(1, "ใส่ชื่อ").max(100),
   // lastName is a required (non-nullable) column — keep it a string (allow empty
   // for single-name employees) rather than null.
   lastName: z.preprocess(
@@ -31,7 +31,7 @@ export const selfProfileSchema = z.object({
     emptyToNull,
     z
       .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "วันที่ไม่ถูกต้อง")
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "เลือกวันเกิดจากปฏิทิน")
       // A real calendar day in 1900-2100 (2026-02-31 and a Buddhist-era year like 2569 are typing slips).
       .refine(
         (v) => {
@@ -39,7 +39,7 @@ export const selfProfileSchema = z.object({
           // The round trip catches days that roll over (2026-02-31 becomes 3 March).
           return d.success && d.data.toISOString().slice(0, 10) === v;
         },
-        "วันที่ไม่ถูกต้อง ปีต้องเป็น ค.ศ. เช่น 1998",
+        "วันเกิดไม่ถูกต้อง ใส่ปีเป็น ค.ศ. เช่น 1998",
       )
       .nullable()
       .optional(),
@@ -60,7 +60,7 @@ export const selfProfileSchema = z.object({
   // A form that loaded the photo from the API holds its short address; sending that back means "unchanged".
   avatarUrl: z.preprocess(
     (v) => (isAvatarPath(v) ? undefined : emptyToNull(v)),
-    z.string().max(3_000_000).regex(DATA_URL_IMAGE_RE, "ไฟล์ต้องเป็นรูปภาพ").nullable().optional(),
+    z.string().max(3_000_000).regex(DATA_URL_IMAGE_RE, "เลือกไฟล์รูปภาพ").nullable().optional(),
   ),
 
   addressLine: optText(300),

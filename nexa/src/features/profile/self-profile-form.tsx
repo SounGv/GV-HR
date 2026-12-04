@@ -25,6 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ErrorState, TableLoadingState } from "@/components/shared/states";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { getInitials, fullName } from "@/lib/format";
 import { fileToSquareDataUrl } from "@/lib/image";
 import { selfProfileSchema, type SelfProfileInput } from "./schema";
@@ -34,13 +35,13 @@ import type { MyProfile } from "./types";
 type FormState = Record<string, string>;
 
 const GENDERS = [
-  { v: "", label: "— ไม่ระบุ —" },
+  { v: "", label: "ไม่ระบุ" },
   { v: "MALE", label: "ชาย" },
   { v: "FEMALE", label: "หญิง" },
   { v: "OTHER", label: "อื่นๆ" },
 ];
 const MARITAL = [
-  { v: "", label: "— ไม่ระบุ —" },
+  { v: "", label: "ไม่ระบุ" },
   { v: "SINGLE", label: "โสด" },
   { v: "MARRIED", label: "สมรส" },
   { v: "DIVORCED", label: "หย่า" },
@@ -83,14 +84,15 @@ export function SelfProfileForm() {
 
   async function onPickAvatar(file: File | undefined) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) return toast.error("กรุณาเลือกไฟล์รูปภาพ");
+    if (!file.type.startsWith("image/")) return toast.error("เลือกไฟล์รูปภาพ");
     try {
       const dataUrl = await fileToSquareDataUrl(file, 256);
-      if (dataUrl.length > 3_000_000) return toast.error("รูปใหญ่เกินไป");
+      if (dataUrl.length > 3_000_000) return toast.error("รูปใหญ่เกินไป เลือกรูปที่เล็กลง");
       set("avatarUrl", dataUrl);
-      toast.success("อัปเดตรูปแล้ว กด บันทึก เพื่อยืนยัน");
+      toast.success("ใส่รูปแล้ว กด บันทึกโปรไฟล์ เพื่อเก็บรูปนี้");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "อัปโหลดไม่สำเร็จ");
+      // lib/image only throws Thai messages; anything else gets the plain fallback.
+      toast.error(e instanceof Error && /[฀-๿]/.test(e.message) ? e.message : failText("เปลี่ยนรูปโปรไฟล์"));
     }
   }
 
@@ -106,16 +108,16 @@ export function SelfProfileForm() {
         if (!fe[k]) fe[k] = issue.message;
       }
       setErrors(fe);
-      toast.error("กรุณาตรวจสอบข้อมูลที่กรอก");
+      toast.error("ข้อมูลบางช่องไม่ถูก ตรวจช่องที่มีตัวแดงแล้วบันทึกอีกครั้ง");
       return;
     }
     try {
       const res = await updateMut.mutateAsync(parsed.data as SelfProfileInput);
       setForm(toFormState(res.data));
-      toast.success("บันทึกโปรไฟล์เรียบร้อย");
+      toast.success("บันทึกโปรไฟล์แล้ว");
       router.refresh(); // refresh server shell so the topbar avatar updates
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกโปรไฟล์"));
     }
   }
 
@@ -241,7 +243,7 @@ export function SelfProfileForm() {
       </Section>
 
       {/* Read-only HR-controlled */}
-      <Section icon={Lock} title="ข้อมูลการจ้างงาน" desc="ดูแลโดยฝ่ายบุคคล — แก้ไขไม่ได้">
+      <Section icon={Lock} title="ข้อมูลการจ้างงาน" desc="HR เป็นคนแก้ส่วนนี้ ถ้าข้อมูลผิด แจ้ง HR">
         <div className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <ReadOnly label="รหัสพนักงาน" value={profile.employeeCode} />
           <ReadOnly label="ฝ่าย/แผนก" value={profile.department?.name ?? "-"} />
@@ -368,7 +370,7 @@ function LineConnect({ profile, onChange }: { profile: MyProfile; onChange: () =
       setLink(res.data);
       setQr(res.data.chatUrl ? await QRCode.toDataURL(res.data.chatUrl, { margin: 1, width: 360 }) : null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "สร้างรหัสไม่สำเร็จ ลองใหม่อีกครั้ง");
+      toast.error(err instanceof ApiError ? err.message : failText("เตรียมเชื่อมต่อ LINE"));
     }
   }
 
@@ -398,7 +400,7 @@ function LineConnect({ profile, onChange }: { profile: MyProfile; onChange: () =
       toast.success("ยกเลิกการเชื่อมต่อ LINE แล้ว");
       onChange();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกการเชื่อมต่อ"));
     }
   }
 

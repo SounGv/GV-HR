@@ -79,7 +79,7 @@ function More({ total }: { total: number }) {
   return total > SHOWN ? <p className="text-sm text-muted-foreground">และอีก {total - SHOWN} รายการ</p> : null;
 }
 
-/** One kind of scan problem inside the ลืมสแกน card: a status chip with a word, then the names. */
+/** One kind of scan problem inside the ลืมลงเวลา card: a status chip with a word, then the names. */
 function ScanGroup({ label, why, bad, rows, sub }: { label: string; why: string; bad?: boolean; rows: MissedScanOut[]; sub: (r: MissedScanOut) => string }) {
   if (rows.length === 0) return null;
   return (
@@ -112,7 +112,7 @@ function ScanGroup({ label, why, bad, rows, sub }: { label: string; why: string;
   );
 }
 
-/** A forgotten-scan row: the person, what is missing (ลืมสแกนเข้า / ลืมสแกนออก) and the day it happened. */
+/** A forgotten-scan row: the person, what is missing (ลืมลงเวลาเข้างาน / ยังไม่มีเวลาออกงาน) and the day it happened. */
 function scanPerson(r: MissedScanOut, reason: string): Exclude<FollowPerson, string> & { dayIso: string } {
   return { key: r.recordId, id: r.employeeId, name: r.name, avatarUrl: r.avatarUrl, gender: r.gender, sub: reason, when: fmtDay(r.dayIso), dayIso: r.dayIso };
 }
@@ -128,33 +128,33 @@ export function MissedScanOutCard({ data }: { data: MissedScans }) {
   const hours = LATE_FIRST_SCAN_MIN / 60;
   // One row per item, newest day first: what is missing (the reason) and the day it happened.
   const scanPeople = [
-    ...data.noClockOut.map((r) => scanPerson(r, "ลืมสแกนออก")),
-    ...data.lateFirstScan.map((r) => scanPerson(r, "ลืมสแกนเข้า")),
+    ...data.noClockOut.map((r) => scanPerson(r, "ยังไม่มีเวลาออกงาน")),
+    ...data.lateFirstScan.map((r) => scanPerson(r, "ลืมลงเวลาเข้างาน")),
     ...data.outBeforeIn.map((r) => scanPerson(r, "เวลาออกก่อนเวลาเข้า")),
   ].sort((a, b) => b.dayIso.localeCompare(a.dayIso));
   return (
     <Frame
       icon={GvScanIcon}
-      title="ลืมสแกน"
-      hint={`${data.days} วันล่าสุด · ไม่นับวันนี้ · ชั่วโมงยังผิดจนกว่าจะแก้เวลา`}
+      title="ลืมลงเวลา"
+      hint={`${data.days} วันล่าสุด ไม่รวมวันนี้ ชั่วโมงทำงานจะถูกต้องเมื่อแก้เวลาแล้ว`}
       people={scanPeople}
       count={all.length}
       tone={data.outBeforeIn.length ? "bad" : "warn"}
-      tag="รอแก้เวลา"
+      tag="รอขอแก้เวลา"
       unit="รายการ"
       order={4}
-      link={{ href: "/attendance/corrections?tab=missed", label: "ดูคนลืมสแกน" }}
+      link={{ href: "/attendance/corrections?tab=missed", label: "ดูคนลืมลงเวลา" }}
     >
       {all.length === 0 ? (
-        <Empty>ทุกคนสแกนครบ</Empty>
+        <Empty>ทุกคนลงเวลาครบ</Empty>
       ) : (
         <>
-          <ScanGroup label="สแกนเข้า ไม่สแกนออก" why="ชั่วโมงทำงานยังคิดไม่ได้" rows={data.noClockOut} sub={(r) => `เข้า ${r.clockIn} น. · ออก -`} />
+          <ScanGroup label="ยังไม่มีเวลาออกงาน" why="ชั่วโมงทำงานยังคิดไม่ได้" rows={data.noClockOut} sub={(r) => `เข้า ${r.clockIn} น. · ออก -`} />
           <ScanGroup
-            label="สแกนครั้งแรกตอนบ่าย"
-            why={`เข้าหลังเวลาเข้างานเกิน ${hours} ชม. ตรวจว่าลืมสแกนเข้าไหม ตอนนี้ยังนับเป็นสาย`}
+            label="ลงเวลาครั้งแรกตอนบ่าย"
+            why={`เข้าหลังเวลาเข้างานเกิน ${hours} ชม. ตรวจว่าลืมลงเวลาเข้างานไหม ตอนนี้ยังนับเป็นสาย`}
             rows={data.lateFirstScan}
-            sub={(r) => `เข้างาน ${r.shiftStart} · สแกนแรก ${r.clockIn} · ออก ${r.clockOut}`}
+            sub={(r) => `เข้างาน ${r.shiftStart} · ลงเวลาครั้งแรก ${r.clockIn} · ออก ${r.clockOut}`}
           />
           <ScanGroup label="เวลาออกก่อนเวลาเข้า" why="ข้อมูลผิด ต้องแก้" bad rows={data.outBeforeIn} sub={(r) => `เข้า ${r.clockIn} · ออก ${r.clockOut}`} />
         </>
@@ -178,7 +178,7 @@ export function OvertimeTodayCard({ rows }: { rows: OvertimeToday[] }) {
         name: r.name,
         avatarUrl: r.avatarUrl,
         gender: r.gender,
-        sub: `${r.startTime}–${r.endTime} น. · ${r.hours} ชม. · ${r.status === "APPROVED" ? "อนุมัติแล้ว" : "รออนุมัติ"}`,
+        sub: `${r.startTime}-${r.endTime} น. · ${r.hours} ชม. · ${r.status === "APPROVED" ? "อนุมัติแล้ว" : "รออนุมัติ"}`,
       }))}
       count={rows.length}
       tone={waiting ? "warn" : "info"}
@@ -198,7 +198,7 @@ export function OvertimeTodayCard({ rows }: { rows: OvertimeToday[] }) {
               gender={r.gender}
               avatarUrl={r.avatarUrl}
               seed={r.employeeId}
-              sub={`${r.startTime}–${r.endTime} น. · ${r.hours} ชม.`}
+              sub={`${r.startTime}-${r.endTime} น. · ${r.hours} ชม.`}
               tag={
                 <span
                   className={cn(
@@ -241,7 +241,7 @@ export function MeetingsTodayCard({ rows }: { rows: MeetingToday[] }) {
               <Link href={`/meetings/${m.id}`} className="block hover:underline">
                 <span className="block text-sm font-semibold break-words text-foreground">{m.title}</span>
                 <span className="block text-sm text-muted-foreground tabular-nums">
-                  {m.start}–{m.end} น.{m.location ? ` · ${m.location}` : ""} · {m.attendees} คน
+                  {m.start}-{m.end} น.{m.location ? ` · ${m.location}` : ""} · {m.attendees} คน
                 </span>
               </Link>
             </li>
@@ -258,7 +258,7 @@ export async function MissedScanOutSection({ companyId, session }: { companyId: 
   try {
     return <MissedScanOutCard data={await loadMissedScans(companyId, session)} />;
   } catch {
-    return <FollowRowFailed icon={GvScanIcon} title="ลืมสแกน" what="รายชื่อคนลืมสแกน" order={4} />;
+    return <FollowRowFailed icon={GvScanIcon} title="ลืมลงเวลา" what="รายชื่อคนลืมลงเวลา" order={4} />;
   }
 }
 

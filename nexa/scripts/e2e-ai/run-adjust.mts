@@ -147,7 +147,7 @@ const refused = (msg: RegExp) => (e: unknown) => msg.test(String((e as Error)?.m
 
         await t("A8 undoing needs a reason, restores the calculated score and grade, and is logged", async () => {
           await assert.rejects(() => revertAdjustment(COMPANY, claims(HR), round.id, p1.id, { reason: "สั้น" }), refused(/อย่างน้อย 10/));
-          await assert.rejects(() => revertAdjustment(COMPANY, claims(HR), round.id, p4.id, { reason: why }), refused(/ยังไม่ได้ถูกปรับ|ยังไม่อนุมัติ/));
+          await assert.rejects(() => revertAdjustment(COMPANY, claims(HR), round.id, p4.id, { reason: why }), refused(/ยังไม่ได้ปรับ|ยังไม่อนุมัติ/));
           const r = await revertAdjustment(COMPANY, claims(HR), round.id, p1.id, { reason: "ตรวจแล้วคะแนนเดิมถูกต้อง ขอยกเลิกการปรับ" });
           assert.deepEqual(r, { scorePercent: 75.9, grade: "ดี" });
           const p = await row(p1.id);

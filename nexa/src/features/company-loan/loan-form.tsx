@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { PhotoAttachField } from "@/components/shared/photo-attach-field";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCreateLoan, useLoanEligibility } from "./hooks";
 import type { LoanFormValues } from "./types";
 
@@ -22,8 +23,8 @@ const FORM_ID = "loan-form";
 const LIST = "/benefits/loans";
 
 const formSchema = z.object({
-  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "จำนวนเงินไม่ถูกต้อง"),
-  installmentCount: z.string().regex(/^\d+$/, "กรุณาระบุจำนวนงวด"),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "ใส่จำนวนเงินเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง"),
+  installmentCount: z.string().regex(/^\d+$/, "ใส่จำนวนงวด"),
   reason: z.string().optional(),
   bankName: z.string().optional(),
   bankAccountNo: z.string().optional(),
@@ -45,10 +46,10 @@ export function LoanForm() {
   async function onSubmit(values: FormSchema) {
     try {
       await createMut.mutateAsync(values as LoanFormValues);
-      toast.success("ส่งคำขอกู้เงินบริษัทเรียบร้อย");
+      toast.success("ส่งคำขอกู้เงินบริษัทแล้ว รอหัวหน้าอนุมัติ");
       router.push(LIST);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งคำขอไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอกู้"));
     }
   }
 
@@ -75,16 +76,16 @@ export function LoanForm() {
           <div className="space-y-1 text-sm">
             <Row label="ผ่านทดลองงาน" value={eligibility.passedProbation ? "ผ่านแล้ว" : "ยังไม่ผ่าน"} />
             <Row label="ทำงานครบ 1 ปี" value={eligibility.completedOneYear ? "ครบแล้ว" : "ยังไม่ครบ"} />
-            <Row label="เงินเดือนประจำ" value={eligibility.currentSalary != null ? `${eligibility.currentSalary.toLocaleString()} บาท` : "ไม่มีข้อมูล"} />
+            <Row label="เงินเดือนประจำ" value={eligibility.currentSalary != null ? `${eligibility.currentSalary.toLocaleString()} บาท` : "ยังไม่มีในระบบ"} />
             <Row label="วงเงินกู้สูงสุด" value={`${eligibility.maxLoanAmount.toLocaleString()} บาท`} highlight />
             <Row label="ใช้สิทธิ์ปีนี้แล้วหรือยัง" value={eligibility.usedThisYear ? "ใช้ไปแล้ว" : "ยังไม่ได้ใช้"} />
             {!eligibility.eligible && (
               <p className="pt-1 font-medium text-destructive">
                 {!eligibility.passedProbation || !eligibility.completedOneYear
-                  ? "ยังไม่มีสิทธิ์กู้เงินบริษัท — ต้องผ่านทดลองงานและทำงานครบ 1 ปี"
+                  ? "ยังไม่มีสิทธิ์กู้เงินบริษัท ต้องผ่านทดลองงานและทำงานครบ 1 ปีก่อน"
                   : eligibility.usedThisYear
                     ? "ใช้สิทธิ์กู้เงินบริษัทของปีนี้ไปแล้ว"
-                    : "ไม่มีข้อมูลเงินเดือนประจำ ไม่สามารถยื่นกู้ได้"}
+                    : "ระบบยังไม่มีเงินเดือนประจำของคุณ จึงยื่นกู้ไม่ได้ ถาม HR"}
               </p>
             )}
           </div>

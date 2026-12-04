@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 
 const body = z.object({
   id: z.string().min(1).optional(),
-  name: z.string().trim().min(1, "กรุณาระบุชื่อโปรไฟล์").max(200),
+  name: z.string().trim().min(1, "ใส่ชื่อโปรไฟล์").max(200),
   indicators: z
     .array(
       z.object({

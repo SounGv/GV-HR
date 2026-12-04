@@ -28,7 +28,7 @@ export default function ResetPasswordPage() {
             <KeyRound className="size-5 text-sidebar-primary" /> ลิงก์นี้ใช้ได้เพียงครั้งเดียว
           </li>
           <li className="flex items-center gap-3">
-            <ShieldCheck className="size-5 text-sidebar-primary" /> เซสชันเดิมทั้งหมดจะถูกออกจากระบบทันทีที่ตั้งรหัสผ่านสำเร็จ
+            <ShieldCheck className="size-5 text-sidebar-primary" /> ตั้งรหัสใหม่แล้ว ทุกเครื่องต้องเข้าสู่ระบบใหม่
           </li>
         </ul>
       </AuthBrandPanel>

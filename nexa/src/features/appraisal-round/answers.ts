@@ -110,6 +110,13 @@ export function unansweredRequired(
     });
 }
 
+/** ["ข้อ 2", "ข้อ 3", "ข้อ 5 (ต้องมีตัวอย่าง)"] → "ข้อ 2 3 และ 5 (ต้องมีตัวอย่าง)" for a Thai sentence. */
+export function joinMissing(missing: readonly string[]): string {
+  const parts = missing.map((m, i) => (i === 0 ? m : m.replace(/^ข้อ /, "")));
+  if (parts.length <= 1) return parts.join("");
+  return `${parts.slice(0, -1).join(" ")} และ ${parts[parts.length - 1]}`;
+}
+
 export interface QuestionSummary {
   questionId: string;
   text: string;

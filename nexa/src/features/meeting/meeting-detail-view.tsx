@@ -13,6 +13,7 @@ import { PageHeaderBar } from "@/components/shared/page-header-bar";
 import { useAuth } from "@/features/auth/auth-context";
 import { formatDateTime, getInitials, displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import { useCancelMeeting, useMeeting, useRespondToMeeting } from "./hooks";
 import { MeetingStatusBadge, ResponseStatusBadge } from "./labels";
@@ -37,7 +38,7 @@ export function MeetingDetailView({ id }: { id: string }) {
       await respondMut.mutateAsync({ id, action });
       toast.success(action === "accept" ? "ตอบรับการประชุมแล้ว" : "ปฏิเสธการประชุมแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(action === "accept" ? "ตอบรับ" : "ปฏิเสธ"));
     }
   }
 
@@ -47,7 +48,7 @@ export function MeetingDetailView({ id }: { id: string }) {
       toast.success("ยกเลิกการประชุมแล้ว");
       setConfirmCancel(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกการประชุม"));
     }
   }
 
@@ -71,7 +72,7 @@ export function MeetingDetailView({ id }: { id: string }) {
       {canRespond && (
         <Card className="border-primary/40 bg-accent">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <p className="text-sm font-medium text-accent-foreground">คุณได้รับเชิญเข้าร่วมการประชุมนี้ — กรุณาตอบรับ</p>
+            <p className="text-sm font-medium text-accent-foreground">คุณได้รับเชิญเข้าร่วมการประชุมนี้ กด ตอบรับ หรือ ปฏิเสธ</p>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" disabled={respondMut.isPending} onClick={() => respond("decline")}>
                 <X className="size-4" /> ปฏิเสธ

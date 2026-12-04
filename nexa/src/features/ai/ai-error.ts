@@ -4,7 +4,7 @@
  * with no key names or English errors. No imports, so scripts/check-ai-error.mjs can test it directly.
  */
 
-export const AI_FAILURE_DEFAULT = "น้องวีบอทตอบไม่ได้ตอนนี้ ลองถามใหม่อีกครั้ง ถ้ายังไม่ได้ให้แจ้ง HR";
+export const AI_FAILURE_DEFAULT = "น้องวีบอทตอบไม่ได้ตอนนี้ ลองถามใหม่ ถ้ายังไม่ได้ให้แจ้ง HR";
 
 /** credit and key last until someone acts; limit and busy pass by themselves. */
 export type AiFailureKind = "credit" | "key" | "limit" | "busy" | "other";

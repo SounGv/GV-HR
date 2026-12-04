@@ -10,10 +10,10 @@ const optionalText = z.preprocess(
 
 export const eventCreateSchema = z
   .object({
-    title: z.string().trim().min(1, "กรุณาระบุชื่อกิจกรรม").max(200),
+    title: z.string().trim().min(1, "ใส่ชื่อกิจกรรม").max(200),
     description: optionalText,
     type: z.enum(EVENT_TYPES).default("event"),
-    startDate: calendarDate({ message: "กรุณาเลือกวันที่เริ่ม" }),
+    startDate: calendarDate({ message: "เลือกวันที่เริ่ม" }),
     endDate: z.preprocess(
       (v) => (v === "" || v == null ? undefined : v),
       calendarDate().optional(),

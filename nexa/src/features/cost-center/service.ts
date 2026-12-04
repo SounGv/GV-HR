@@ -43,7 +43,7 @@ async function assertCodeFree(companyId: string, code: string, exceptId?: string
     select: { deletedAt: true },
   });
   if (existing) {
-    throw Conflict(existing.deletedAt ? `รหัสศูนย์ต้นทุน “${code}” เคยใช้กับรายการที่ถูกลบไปแล้ว ใช้รหัสอื่น` : `มีรหัสศูนย์ต้นทุน “${code}” อยู่แล้ว`);
+    throw Conflict(existing.deletedAt ? `รหัสศูนย์ต้นทุน “${code}” เคยใช้กับศูนย์ต้นทุนที่ลบไปแล้ว ใช้รหัสอื่น` : `มีรหัสศูนย์ต้นทุน “${code}” อยู่แล้ว ใช้รหัสอื่น`);
   }
 }
 

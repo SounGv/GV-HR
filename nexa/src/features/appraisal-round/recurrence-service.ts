@@ -209,7 +209,7 @@ export async function makeDueRecurringRounds(today: string = todayIso()) {
           entityId: roundId,
           after: { recurrenceId: r.id, periodKey: occ.periodKey, name, participants: people.length },
         });
-        await tellHr(r.companyId, roundId, "ร่างรอบประเมินพร้อมให้ตรวจ", `${name} เปิดวันที่ ${fmtDay(occ.startIso)} มี ${people.length} คน ตรวจรายชื่อและผู้ประเมิน แล้วกดเปิดรอบ ระบบไม่เปิดให้เอง`);
+        await tellHr(r.companyId, roundId, "รอบประเมินฉบับร่างพร้อมให้ตรวจ", `${name} เปิดวันที่ ${fmtDay(occ.startIso)} มี ${people.length} คน ตรวจรายชื่อและผู้ประเมิน แล้วกดเปิดรอบ ระบบไม่เปิดให้เอง`);
         summary.made++;
       }
     } catch (e) {

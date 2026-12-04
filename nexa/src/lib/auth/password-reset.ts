@@ -48,7 +48,7 @@ export async function requestPasswordReset(
       html: `
       <p>คุณได้ขอรีเซ็ตรหัสผ่านบัญชี GV One ของคุณ</p>
       <p><a href="${url}">คลิกที่นี่เพื่อตั้งรหัสผ่านใหม่</a></p>
-      <p>ลิงก์นี้จะหมดอายุใน 1 ชั่วโมง หากคุณไม่ได้ขอรีเซ็ตรหัสผ่าน สามารถละเว้นอีเมลนี้ได้</p>
+      <p>ลิงก์นี้ใช้ได้ 1 ชั่วโมง ถ้าคุณไม่ได้ขอตั้งรหัสผ่านใหม่ ไม่ต้องทำอะไร</p>
     `,
     }).catch((err) => console.error("[password-reset] send failed", err)),
   );
@@ -59,7 +59,7 @@ export async function resetPassword(token: string, newPassword: string): Promise
   const row = await prisma.passwordResetToken.findUnique({ where: { tokenHash } });
 
   if (!row || row.usedAt || row.expiresAt.getTime() < Date.now()) {
-    throw Unauthorized("ลิงก์รีเซ็ตรหัสผ่านไม่ถูกต้องหรือหมดอายุ");
+    throw Unauthorized("ลิงก์ตั้งรหัสผ่านนี้ใช้ไม่ได้หรือหมดอายุ ขอลิงก์ใหม่จากหน้า ลืมรหัสผ่าน");
   }
 
   const passwordHash = await hashPassword(newPassword);
@@ -69,7 +69,7 @@ export async function resetPassword(token: string, newPassword: string): Promise
       where: { id: row.id, usedAt: null },
       data: { usedAt: new Date() },
     });
-    if (claimed.count === 0) throw Unauthorized("ลิงก์รีเซ็ตรหัสผ่านไม่ถูกต้องหรือหมดอายุ");
+    if (claimed.count === 0) throw Unauthorized("ลิงก์ตั้งรหัสผ่านนี้ใช้ไปแล้ว ขอลิงก์ใหม่จากหน้า ลืมรหัสผ่าน");
     await tx.user.update({ where: { id: row.userId }, data: { passwordHash } });
   });
 

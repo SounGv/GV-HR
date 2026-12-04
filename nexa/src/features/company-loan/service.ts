@@ -106,10 +106,10 @@ async function assertLoanAllowed(companyId: string, employeeId: string, amount: 
     throw BadRequest("สิทธิ์กู้เงินบริษัทจะเปิดให้เมื่อผ่านทดลองงานและทำงานครบ 1 ปีแล้ว");
   }
   if (eligibility.currentSalary == null) {
-    throw BadRequest("ไม่มีข้อมูลเงินเดือนประจำของคุณในระบบ ไม่สามารถคำนวณวงเงินกู้ได้ (ใช้ได้เฉพาะพนักงานรายเดือน)");
+    throw BadRequest("ระบบยังไม่มีเงินเดือนประจำของคุณ จึงคำนวณวงเงินกู้ไม่ได้ (ใช้ได้เฉพาะพนักงานรายเดือน) ถาม HR");
   }
   if (eligibility.usedThisYear) {
-    throw BadRequest("คุณใช้สิทธิ์กู้เงินบริษัทของปีนี้ไปแล้ว — กู้ได้ปีละ 1 ครั้ง");
+    throw BadRequest("คุณใช้สิทธิ์กู้เงินบริษัทของปีนี้ไปแล้ว กู้ได้ปีละ 1 ครั้ง");
   }
   if (amount > eligibility.maxLoanAmount) {
     throw BadRequest(
@@ -182,7 +182,7 @@ export async function createLoan(companyId: string, session: AccessClaims, input
     "expense:approve",
     employeeId,
     {
-      title: "มีคำขอกู้เงินบริษัทรออนุมัติ",
+      title: "มีคำขอกู้เงินบริษัท รอคุณอนุมัติ",
       body: `${requester ? displayName(requester) : "พนักงาน"} ขอกู้เงิน ${input.amount.toFixed(2)} บาท`,
       category: "expense",
       link: `/benefits/loans/${record.id}`,
@@ -252,8 +252,8 @@ export async function decideLoan(
     select: { id: true, employeeId: true, amount: true, status: true, employee: { select: { managerId: true } } },
   });
   if (!loan) throw NotFound("ไม่พบคำขอกู้เงิน");
-  if (loan.status !== "PENDING") throw BadRequest("คำขอนี้ถูกดำเนินการไปแล้ว");
-  if (loan.employeeId === session.employeeId) throw Forbidden("ไม่สามารถอนุมัติคำขอของตนเองได้");
+  if (loan.status !== "PENDING") throw BadRequest("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
+  if (loan.employeeId === session.employeeId) throw Forbidden("อนุมัติคำขอของตัวเองไม่ได้ ต้องให้หัวหน้าหรือ HR อนุมัติ");
 
   const isManager = loan.employee.managerId === session.employeeId;
   if (!isManager && !isFinanceLevel(session)) {
@@ -278,7 +278,7 @@ export async function decideLoan(
       updatedById: session.sub,
     },
   });
-  if (count === 0) throw Conflict("คำขอนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
 
   const record = await prisma.companyLoanRequest.findFirstOrThrow({
     where: { id: loan.id },
@@ -298,8 +298,8 @@ export async function decideLoan(
     companyId,
     loan.employeeId,
     {
-      title: nextStatus === "APPROVED" ? "คำขอกู้เงินบริษัทได้รับอนุมัติ" : "คำขอกู้เงินบริษัทไม่ได้รับอนุมัติ",
-      body: `${Number(loan.amount).toFixed(2)} บาท — ${nextStatus === "APPROVED" ? "อนุมัติแล้ว" : "ไม่อนุมัติ"}${input.note ? `: ${input.note}` : ""}`,
+      title: nextStatus === "APPROVED" ? "คำขอกู้เงินบริษัทอนุมัติแล้ว" : "ไม่อนุมัติคำขอกู้เงินบริษัท",
+      body: `${Number(loan.amount).toFixed(2)} บาท${input.note ? ` หมายเหตุ: ${input.note}` : ""}`,
       category: "expense",
       link: `/benefits/loans/${loan.id}`,
     },
@@ -323,7 +323,7 @@ export async function markLoanPaid(companyId: string, session: AccessClaims, id:
     where: { id: loan.id, status: "APPROVED" },
     data: { status: "PAID", paidAt: new Date(), updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("คำขอนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนบันทึกการจ่ายคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   const record = await prisma.companyLoanRequest.findFirstOrThrow({ where: { id: loan.id }, select: loanSelect });
   await writeAudit({
     companyId,
@@ -411,7 +411,7 @@ export async function recordLoanRepayment(
     where: { id: loan.id, status: "PAID", repaidAmount: { lte: new Prisma.Decimal(ceiling) } },
     data: { repaidAmount: { increment: new Prisma.Decimal(input.amount) }, updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("ยอดผ่อนชำระเปลี่ยนไประหว่างบันทึก กรุณารีเฟรชหน้าแล้วลองใหม่");
+  if (count === 0) throw Conflict("ยอดผ่อนชำระเปลี่ยนระหว่างบันทึก ปิดแล้วเปิดหน้านี้ใหม่ แล้วบันทึกอีกครั้ง");
   const record = await prisma.companyLoanRequest.findFirstOrThrow({ where: { id: loan.id }, select: loanSelect });
   await writeAudit({
     companyId,
@@ -440,7 +440,7 @@ export async function cancelLoan(companyId: string, session: AccessClaims, id: s
     where: { id: loan.id, status: "PENDING" },
     data: { status: "CANCELLED", updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("คำขอนี้ถูกดำเนินการไปแล้ว กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   const record = await prisma.companyLoanRequest.findFirstOrThrow({ where: { id: loan.id }, select: loanSelect });
   await writeAudit({
     companyId,

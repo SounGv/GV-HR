@@ -40,7 +40,7 @@ export default async function LeavePage({
 
       <div className={isOverview ? "space-y-6 p-4 md:p-0" : "hidden space-y-6 md:block"}>
 
-        <PageHeader title="การลาและ OT" description="ยื่นคำขอลา ดูโควตาวันลา และอนุมัติคำขอของทีม" />
+        <PageHeader title="การลาและ OT" description="ขอลา ดูวันลาคงเหลือ และอนุมัติคำขอของทีม" />
 
         <LeaveView defaultTab={isOverview ? "team" : "me"} />
 

@@ -332,7 +332,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
       period: label,
       ...(noScanCodes.size
         ? {
-            footnote: `ยังไม่ใช้ระบบสแกน ${noScanCodes.size} คน (ไม่มีบันทึกสแกนในช่วงนี้และ ${ABSENT_ACTIVITY_LOOKBACK_DAYS} วันก่อนหน้า) แสดงเป็น - ในช่อง วันมาทำงาน ถึง ชั่วโมงรวม และไม่นับเป็นขาดงาน ส่วนวันลาที่อนุมัติแล้วยังแสดงตามจริง`,
+            footnote: `ยังไม่ใช้การลงเวลาในแอป ${noScanCodes.size} คน (ไม่มีบันทึกการลงเวลาในช่วงนี้และ ${ABSENT_ACTIVITY_LOOKBACK_DAYS} วันก่อนหน้า) แสดงเป็น - ในช่อง วันมาทำงาน ถึง ชั่วโมงรวม และไม่นับเป็นขาดงาน ส่วนวันลาที่อนุมัติแล้วยังแสดงตามจริง`,
           }
         : {}),
       columns: [
@@ -837,8 +837,8 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
               "ABSENT",
               hasPending
                 ? todayBangkok.getTime() - d.getTime() > 3 * DAY_MS
-                  ? "ไม่มีบันทึกเวลา · ยื่นใบลาแล้วแต่รออนุมัติค้างเกิน 3 วัน (นับเป็นขาด) ควรตอบ"
-                  : "ไม่มีบันทึกเวลา · ยื่นใบลาแล้ว รออนุมัติ (นับเป็นขาดจนกว่าจะอนุมัติ)"
+                  ? "ไม่มีบันทึกเวลา ขอลาแล้วแต่รออนุมัติค้างเกิน 3 วัน (นับเป็นขาด) ควรตอบ"
+                  : "ไม่มีบันทึกเวลา ขอลาแล้ว รออนุมัติ (นับเป็นขาดจนกว่าจะอนุมัติ)"
                 : "ไม่มีบันทึกเวลา และไม่มีใบลาที่อนุมัติ",
             ),
           });
@@ -886,14 +886,14 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
       `มาสาย ${lateCount} ครั้ง (รวม ${totalLateMinutes} นาที)` +
       (leaveShown > 0 ? ` · ลางานโดยไม่มีบันทึกเวลา ${leaveShown} วัน` : "") +
       (start.getTime() <= todayBangkok.getTime() && todayBangkok.getTime() < end.getTime()
-        ? " · วันนี้ยังไม่นับขาดงานในรายงานนี้ เพราะวันยังไม่จบ ดูคนที่ยังไม่สแกนวันนี้ได้ที่หน้าการเข้างานวันนี้"
+        ? " วันนี้ยังไม่นับขาดงานในรายงานนี้ เพราะวันยังไม่จบ ดูคนที่ยังไม่ลงเวลาเข้างานวันนี้ได้ที่หน้าการเข้างานวันนี้"
         : "") +
-      (absentShown > 0 ? ` · ขาดงาน (ไม่มีบันทึกเวลาและไม่มีใบลาอนุมัติ รวมวันที่ยื่นลาแล้วแต่ยังรออนุมัติ) ${absentShown} วัน` : "") +
+      (absentShown > 0 ? ` · ขาดงาน (ไม่มีบันทึกเวลาและไม่มีใบลาอนุมัติ รวมวันที่ขอลาแล้วแต่ยังรออนุมัติ) ${absentShown} วัน` : "") +
       (notCheckedCount > 0
-        ? ` · ไม่ได้ตรวจการขาดงานของ ${notCheckedCount} คน ที่ไม่มีบันทึกเวลาเลยในช่วงนี้และ ${ABSENT_ACTIVITY_LOOKBACK_DAYS} วันก่อนหน้า (ยังไม่ได้ใช้ลงเวลาเข้างานในแอป)`
+        ? ` ไม่ได้ตรวจการขาดงานของ ${notCheckedCount} คน ที่ไม่มีบันทึกเวลาเลยในช่วงนี้และ ${ABSENT_ACTIVITY_LOOKBACK_DAYS} วันก่อนหน้า (ยังไม่ได้ใช้ลงเวลาเข้างานในแอป)`
         : "") +
       (truncatedFrom
-        ? ` · ข้อมูลเกินที่แสดงได้ จึงแสดงครบตั้งแต่ ${formatDate(new Date(`${truncatedFrom}T00:00:00.000Z`))} เป็นต้นไป (ลดช่วงวันที่หรือเลือกแผนกเพื่อดูส่วนที่ถูกตัด)`
+        ? ` ข้อมูลเกินที่แสดงได้ จึงแสดงครบตั้งแต่ ${formatDate(new Date(`${truncatedFrom}T00:00:00.000Z`))} เป็นต้นไป (ลดช่วงวันที่หรือเลือกแผนกเพื่อดูส่วนที่ไม่ได้แสดง)`
         : "");
 
     return {
@@ -919,7 +919,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         { key: "earlyMinutes", label: "ออกก่อน (นาที)", numeric: true },
         { key: "workMode", label: "รูปแบบงาน" },
         { key: "note", label: "หมายเหตุ" },
-        { key: "editor", label: "ผู้แก้ไขเวลา" },
+        { key: "editor", label: "ผู้แก้เวลา" },
         // Last on purpose (owner, 2026-11-26): who and which shift are already clear from the name, so they sit after the scan details in the Excel/PDF export, then place, distance and break minutes (owner, 2026-11-26); the two photos go last of all.
         { key: "department", label: "แผนก" },
         { key: "employmentType", label: "ประเภทการจ้าง" },
@@ -1512,7 +1512,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         { key: "examples", label: "ตัวอย่าง / ความเห็น" },
       ],
       rows,
-      footnote: `${rows.length} แถว · จากคำตอบที่ส่งแล้วเท่านั้น · ไม่ระบุชื่อผู้ประเมิน. คะแนนเฉลี่ยเป็นค่าเฉลี่ยตรงของแต่ละหัวข้อ ไม่ถ่วงน้ำหนักข้อและมุมมอง จึงอาจต่างจากคะแนนรวมของรอบ`,
+      footnote: `${rows.length} แถว จากคำตอบที่ส่งแล้วเท่านั้น ไม่ระบุชื่อผู้ประเมิน คะแนนเฉลี่ยเป็นค่าเฉลี่ยตรงของแต่ละหัวข้อ ไม่ถ่วงน้ำหนักข้อและมุมมอง จึงอาจต่างจากคะแนนรวมของรอบ`,
     };
   }
 
@@ -1637,7 +1637,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
       if (r.clockInAt && r.clockOutAt && r.clockOutAt.getTime() < r.clockInAt.getTime()) {
         findings.push({
           date: formatDate(r.workDate), code: r.employee.employeeCode, name: nameOf(r.employee), department: deptOf(r.employee),
-          issueType: "ชั่วโมงทำงานติดลบ", detail: "เวลาออกมาก่อนเวลาเข้า — ตรวจสอบว่าเป็นข้อมูลผิดวันหรือผิด AM/PM",
+          issueType: "ชั่วโมงทำงานติดลบ", detail: "เวลาออกมาก่อนเวลาเข้า ตรวจว่าใส่ผิดวันหรือผิด AM/PM",
         });
       }
       if (r.clockInAt && r.status === "LATE") {
@@ -1646,7 +1646,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         if (lateMin > 180) {
           findings.push({
             date: formatDate(r.workDate), code: r.employee.employeeCode, name: nameOf(r.employee), department: deptOf(r.employee),
-            issueType: "มาสายผิดปกติ", detail: `สาย ${lateMin} นาที (เกิน 3 ชม.) — ตรวจสอบว่าลงเวลาถูกต้องหรือควรแก้ไขกะ`,
+            issueType: "มาสายผิดปกติ", detail: `สาย ${lateMin} นาที (เกิน 3 ชม.) ตรวจว่าลงเวลาถูกต้อง หรือควรแก้กะ`,
           });
         }
       }
@@ -1666,7 +1666,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         const c = list[0];
         findings.push({
           date: formatDate(c.workDate), code: c.employee.employeeCode, name: nameOf(c.employee), department: deptOf(c.employee),
-          issueType: "ข้อมูลเวลาซ้ำ", detail: `มีคำขอแก้ไขเวลาที่รออนุมัติซ้ำกัน ${pendingCount} รายการในวันเดียวกัน`,
+          issueType: "ข้อมูลเวลาซ้ำ", detail: `มีคำขอแก้เวลาที่รออนุมัติซ้ำกัน ${pendingCount} รายการในวันเดียวกัน`,
         });
       }
     }
@@ -1676,7 +1676,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         if (gapDays > 7) {
           findings.push({
             date: formatDate(c.workDate), code: c.employee.employeeCode, name: nameOf(c.employee), department: deptOf(c.employee),
-            issueType: "มีการแก้ไขเวลาย้อนหลัง", detail: `อนุมัติแก้ไขเวลา ${gapDays} วันหลังจากวันที่จริง`,
+            issueType: "มีการแก้เวลาย้อนหลัง", detail: `อนุมัติแก้เวลา ${gapDays} วันหลังจากวันที่จริง`,
           });
         }
       }
@@ -1731,7 +1731,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
           findings.push({
             date: formatDate(d), code: e.employeeCode, name: displayName(e), department: e.department?.name ?? "-",
             issueType: "ขาดงานแต่มีเอกสารลา",
-            detail: `ไม่มีข้อมูลลงเวลา แต่มีใบลาสถานะ "${pendingOrRejected.status === "PENDING" ? "รออนุมัติ" : "ไม่อนุมัติ"}" ครอบคลุมวันนี้ — ตรวจสอบว่าควรอนุมัติหรือไม่`,
+            detail: `ไม่มีข้อมูลลงเวลา แต่มีใบลาสถานะ "${pendingOrRejected.status === "PENDING" ? "รออนุมัติ" : "ไม่อนุมัติ"}" ครอบคลุมวันนี้ ตรวจว่าควรอนุมัติหรือไม่`,
           });
         }
       }
@@ -1741,7 +1741,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
       if (p.net < 0) {
         findings.push({
           date: label, code: p.employee.employeeCode, name: nameOf(p.employee), department: deptOf(p.employee),
-          issueType: "เงินเดือนติดลบ", detail: "เงินเดือนสุทธิติดลบ — รายการหักเกินรายได้ (ดูจำนวนเงินที่หน้าเงินเดือน)",
+          issueType: "เงินเดือนติดลบ", detail: "เงินเดือนสุทธิติดลบ รายการหักเกินรายได้ (ดูจำนวนเงินที่หน้าเงินเดือน)",
         });
       }
     }

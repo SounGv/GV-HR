@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useOrgOptions } from "@/features/employee/hooks";
 import { sendNotificationSchema, type SendNotificationInput } from "./schema";
 import { useSendBroadcastNotification } from "./hooks";
@@ -55,10 +56,10 @@ export function NotifyForm() {
   async function onSubmit(values: SendNotificationInput) {
     try {
       const res = await sendMutation.mutateAsync(values);
-      toast.success(`ส่งแจ้งเตือนถึง ${res.data.sent} คนเรียบร้อย`);
+      toast.success(`ส่งแจ้งเตือนถึง ${res.data.sent} คนแล้ว`);
       router.push(LIST);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งแจ้งเตือนไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ส่งแจ้งเตือน"));
     }
   }
 
@@ -71,7 +72,7 @@ export function NotifyForm() {
       breadcrumbs={[{ label: "การแจ้งเตือน", href: LIST }, { label: "ส่งแจ้งเตือน" }]}
       backHref={LIST}
       title="ส่งแจ้งเตือนถึงพนักงาน"
-      description="เลือกผู้รับแล้วส่งได้ทีเดียว — พนักงานจะเห็นเป็นแจ้งเตือน (กระดิ่ง) ในแอปของตัวเอง"
+      description="เลือกผู้รับแล้วส่งทีเดียว พนักงานจะเห็นที่กระดิ่งแจ้งเตือนในแอปของตัวเอง"
       formId={FORM_ID}
       pending={sendMutation.isPending}
       onCancel={() => router.push(LIST)}

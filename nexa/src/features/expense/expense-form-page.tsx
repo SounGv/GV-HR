@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PhotoAttachField } from "@/components/shared/photo-attach-field";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCreateExpense } from "./hooks";
 import { EXPENSE_CATEGORIES } from "./schema";
 import { EXPENSE_CATEGORY_LABEL } from "./labels";
@@ -37,10 +38,10 @@ const FORM_ID = "expense-form";
 const LIST = "/expenses";
 
 const formSchema = z.object({
-  title: z.string().min(1, "กรุณาระบุรายการ"),
+  title: z.string().min(1, "ใส่รายการ"),
   category: z.enum(EXPENSE_CATEGORIES),
-  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "จำนวนเงินไม่ถูกต้อง"),
-  expenseDate: z.string().min(1, "กรุณาเลือกวันที่"),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "ใส่จำนวนเงินเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง"),
+  expenseDate: z.string().min(1, "เลือกวันที่"),
   description: z.string().optional(),
   receiptUrl: z.string().optional(),
 });
@@ -66,7 +67,7 @@ export function ExpenseFormPage() {
   async function onSubmit(values: FormSchema) {
     try {
       await createMut.mutateAsync(values as ExpenseFormValues);
-      toast.success("ส่งคำขอเบิกจ่ายเรียบร้อย");
+      toast.success("ส่งคำขอเบิกจ่ายแล้ว รอหัวหน้าอนุมัติ");
       if (againRef.current) {
         form.reset();
         if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -74,7 +75,7 @@ export function ExpenseFormPage() {
         router.push(LIST);
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งคำขอไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอ"));
     }
   }
 

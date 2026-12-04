@@ -20,14 +20,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCreateCostCenter, useUpdateCostCenter } from "./hooks";
 
 const FORM_ID = "cost-center-form";
 const LIST = "/cost-centers";
 
 const formSchema = z.object({
-  code: z.string().trim().min(1, "กรุณากรอกรหัส").max(30),
-  name: z.string().trim().min(1, "กรุณากรอกชื่อศูนย์ต้นทุน").max(120),
+  code: z.string().trim().min(1, "ใส่รหัส").max(30),
+  name: z.string().trim().min(1, "ใส่ชื่อศูนย์ต้นทุน").max(120),
   description: z.string().max(300).optional(),
 });
 type FormSchema = z.infer<typeof formSchema>;
@@ -68,7 +69,7 @@ export function CostCenterFormPage({ item }: { item?: CostCenterInit }) {
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(isEdit ? "บันทึก" : "เพิ่มศูนย์ต้นทุน"));
     }
   }
 

@@ -159,7 +159,7 @@ async function t(name: string, fn: () => Promise<void>) {
     model(toolUse("approve_requests", { requests: [{ kind: "leave", id: done!.id }] }), say("อนุมัติไม่ได้"));
     const r = await call(chat, "/api/ai/chat", ask("อนุมัติให้หน่อย"));
     assert.equal(r.json.data.proposals.length, 0);
-    assert.match(toolResult(1), /ถูกดำเนินการไปแล้ว/);
+    assert.match(toolResult(1), /มีคนตัดสินคำขอนี้ไปแล้ว/);
   });
 
   await t("6 an answer cut by the token limit says so", async () => {
@@ -271,7 +271,7 @@ async function t(name: string, fn: () => Promise<void>) {
     assert.match((await call(chat, "/api/ai/chat", ask("hi"))).json.data.reply, /รอสักครู่/);
     model({ __fail: { status: 500, message: "boom" } });
     const other = await call(chat, "/api/ai/chat", ask("hi"));
-    assert.match(other.json.data.reply, /ลองถามใหม่อีกครั้ง/);
+    assert.match(other.json.data.reply, /ลองถามใหม่ ถ้ายังไม่ได้/);
     assert.equal(other.json.data.engine, "ai");
     assert.equal(await auditCount("ai.engine.down"), 0, "none of these is a lasting failure");
     model(say("ปกติ"));
@@ -377,7 +377,7 @@ async function t(name: string, fn: () => Promise<void>) {
     }
     const quota = await call(quick, "/api/ai/quick", { action: "leave_quota", name: "Admin" });
     assert.equal(quota.json.data.ok, true);
-    assert.match(quota.json.data.markdown, /โควตาวันลา/);
+    assert.match(quota.json.data.markdown, /วันลาคงเหลือปี/);
     const noName = await call(quick, "/api/ai/quick", { action: "leave_quota" });
     assert.equal(noName.json.data.ok, false);
     assert.equal(noName.json.data.needs, "name");

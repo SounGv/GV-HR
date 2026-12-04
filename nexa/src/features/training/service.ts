@@ -292,7 +292,7 @@ export async function cancelEnrollment(
     where: { id: enr.id, status: "ENROLLED" },
     data: { status: "CANCELLED", updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("การลงทะเบียนนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("การลงทะเบียนนี้เปลี่ยนไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   await writeAudit({
     companyId,
     actorUserId: session.sub,

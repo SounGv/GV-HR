@@ -110,7 +110,7 @@ check("with nothing skipped the card has no skipped block", () => {
 check("the stop text says how many were done, where it stopped and that the done ones stay approved", () => {
   const t = stoppedText(2, 4, 3, "ลาพักร้อนของมานะ", "คำขอนี้ถูกดำเนินการโดยผู้อื่น");
   assert.match(t, /อนุมัติแล้ว 2 จาก 4 รายการ แล้วหยุดที่รายการที่ 3/);
-  assert.match(t, /2 รายการแรกอนุมัติเรียบร้อยและยังคงอนุมัติ/);
+  assert.match(t, /2 รายการแรกอนุมัติแล้วและยังคงอนุมัติ/);
   assert.match(t, /อีก 1 รายการ/);
   assert.match(stoppedText(0, 3, 1, "x", "y"), /ยังไม่มีรายการไหนถูกอนุมัติ/);
   assert.doesNotMatch(stoppedText(2, 3, 3, "x", "y"), /อีก \d+ รายการหลังจากนั้น/);

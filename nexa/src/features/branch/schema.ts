@@ -5,8 +5,8 @@ const optText = (max = 200) =>
   z.preprocess(emptyToNull, z.string().trim().max(max).nullable().optional());
 
 export const branchCreateSchema = z.object({
-  name: z.string().trim().min(1, "กรุณากรอกชื่อสาขา").max(120),
-  code: z.string().trim().min(1, "กรุณากรอกรหัสสาขา").max(30),
+  name: z.string().trim().min(1, "ใส่ชื่อสาขา").max(120),
+  code: z.string().trim().min(1, "ใส่รหัสสาขา").max(30),
   address: optText(300),
   phone: optText(50),
 });

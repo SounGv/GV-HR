@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { checkAdjustment, checkRevert, MAX_ADJUST_POINTS, MIN_REASON_LENGTH } from "./adjust-rules";
 import { useAdjustScore, useRevertAdjustment } from "./hooks";
 import type { ReviewPerson } from "./types";
@@ -54,7 +55,7 @@ function Form({ roundId, person, onClose }: { roundId: string; person: ReviewPer
       }
       onClose();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "ทำรายการไม่สำเร็จ ตรวจสัญญาณอินเทอร์เน็ต แล้วลองใหม่");
+      setError(err instanceof ApiError ? err.message : failText(mode === "adjust" ? "ปรับคะแนน" : "ยกเลิกการปรับ"));
     }
   }
 

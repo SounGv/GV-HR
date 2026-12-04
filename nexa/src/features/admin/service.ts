@@ -6,7 +6,20 @@ import { revokeAllForUser } from "@/lib/auth/token-store";
 import { can } from "@/lib/auth/rbac";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import type { RoleCreateInput, RoleUpdateInput } from "./schema";
-import { rolePermissionKeys } from "@/config/permissions";
+import { MODULES, rolePermissionKeys } from "@/config/permissions";
+
+/** Same words as the roles screen (roles-matrix.tsx ACTION_LABEL). */
+const ACTION_WORD: Record<string, string> = {
+  read: "ดู",
+  create: "เพิ่ม",
+  update: "แก้ไข",
+  delete: "ลบ",
+  approve: "อนุมัติ",
+  export: "ส่งออก",
+  offsite: "ลงเวลาเข้างานนอกพื้นที่",
+  manage: "จัดการ",
+  attach: "แนบไฟล์",
+};
 import { isCompanyWideEmployeeViewer } from "@/features/employee/service";
 
 type Meta = { ip?: string; userAgent?: string };
@@ -22,7 +35,13 @@ type Meta = { ip?: string; userAgent?: string };
 function assertGrantable(session: AccessClaims, keys: string[]) {
   const notOwned = keys.filter((k) => !can(session.perms, k));
   if (notOwned.length > 0) {
-    throw Forbidden(`ไม่สามารถมอบสิทธิ์ที่คุณเองไม่มีให้ผู้อื่นได้: ${notOwned.join(", ")}`);
+    // Name each permission the way the roles screen shows it ("เงินเดือน: อนุมัติ"), not its raw key.
+    const named = notOwned.map((k) => {
+      const [mod, action] = k.split(":");
+      const m = MODULES.find((x) => x.key === mod);
+      return m ? `${m.label}: ${ACTION_WORD[action] ?? action}` : k;
+    });
+    throw Forbidden(`ให้สิทธิ์ที่ตัวเองไม่มีไม่ได้ เอาออกก่อนแล้วบันทึกใหม่ (${named.join(" / ")})`);
   }
 }
 
@@ -126,7 +145,7 @@ export async function updateRole(
     select: { id: true, isSystem: true },
   });
   if (!role) throw NotFound("ไม่พบบทบาท");
-  if (role.isSystem) throw Forbidden("ไม่สามารถแก้ไขบทบาทของระบบได้");
+  if (role.isSystem) throw Forbidden("บทบาทระบบแก้ไม่ได้ ถ้าต้องการสิทธิ์ต่างจากนี้ ให้สร้างบทบาทใหม่");
 
   // Check the grant first, then write the role fields and its permissions together (one transaction).
   const permissionIds = input.permissions ? await resolvePermissionIds(session, input.permissions) : null;
@@ -165,8 +184,8 @@ export async function deleteRole(
     select: { id: true, isSystem: true, _count: { select: { users: true } } },
   });
   if (!role) throw NotFound("ไม่พบบทบาท");
-  if (role.isSystem) throw Forbidden("ไม่สามารถลบบทบาทของระบบได้");
-  if (role._count.users > 0) throw BadRequest("มีผู้ใช้ที่ยังใช้บทบาทนี้อยู่ กรุณาย้ายผู้ใช้ก่อน");
+  if (role.isSystem) throw Forbidden("บทบาทระบบลบไม่ได้");
+  if (role._count.users > 0) throw BadRequest("ยังมีผู้ใช้ในบทบาทนี้ ย้ายผู้ใช้ไปบทบาทอื่นก่อนแล้วลบใหม่");
 
   await prisma.role.delete({ where: { id } });
 
@@ -278,7 +297,7 @@ export async function setAiAccessGrant(
     select: { employee: { select: { id: true } } },
   });
   if (!user) throw NotFound("ไม่พบผู้ใช้");
-  if (!user.employee) throw BadRequest("ไม่สามารถกำหนดขอบเขต AI ให้ได้ เพราะบัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน");
+  if (!user.employee) throw BadRequest("บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน จึงกำหนดขอบเขต AI ไม่ได้ ผูกบัญชีกับพนักงานก่อน");
   // Company-wide AI answers are as wide as HR's own view, so only someone who already has that view may grant it.
   if (scope === "COMPANY" && !isCompanyWideEmployeeViewer(session)) {
     throw Forbidden("กำหนดขอบเขต AI ทั้งบริษัทได้เฉพาะผู้ที่ดูข้อมูลพนักงานทั้งบริษัทได้");
@@ -391,7 +410,7 @@ export async function setUserRoles(
       where: { id: { in: roleIds }, OR: [{ companyId }, { companyId: null }], deletedAt: null },
       select: { id: true, name: true, isSystem: true, permissions: { select: { permission: { select: { key: true } } } } },
     });
-    if (roles.length !== roleIds.length) throw BadRequest("มีบทบาทที่ไม่ถูกต้อง");
+    if (roles.length !== roleIds.length) throw BadRequest("บางบทบาทที่เลือกไม่มีแล้ว เปิดหน้านี้ใหม่แล้วเลือกอีกครั้ง");
     // Same reasoning as assertGrantable for role permissions: assigning a
     // role can't hand the target user permissions the caller doesn't have.
     // Roles the user already holds aren't a new grant, so keeping them must
@@ -442,9 +461,9 @@ export async function deleteUser(
     select: { id: true, email: true, username: true, employee: { select: { id: true, deletedAt: true } } },
   });
   if (!user) throw NotFound("ไม่พบผู้ใช้");
-  if (userId === session.sub) throw Forbidden("ไม่สามารถลบบัญชีของตัวเองได้");
+  if (userId === session.sub) throw Forbidden("ลบบัญชีของตัวเองไม่ได้ ให้ผู้ดูแลคนอื่นทำแทน");
   if (user.employee && !user.employee.deletedAt) {
-    throw BadRequest("บัญชีนี้ผูกกับพนักงานที่ยังทำงานอยู่ — ต้องลบพนักงานคนนั้นก่อน");
+    throw BadRequest("บัญชีนี้ผูกกับพนักงานที่ยังทำงานอยู่ ลบพนักงานคนนั้นก่อนแล้วลบบัญชีใหม่");
   }
 
   await prisma.user.update({

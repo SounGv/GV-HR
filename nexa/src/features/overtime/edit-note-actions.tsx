@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useUpdateOvertimeReason, useUpdateOvertimeNote } from "./hooks";
 
 /**
@@ -115,10 +116,10 @@ export function ReasonCard({
       onSave={async (next) => {
         try {
           await mut.mutateAsync({ id, reason: next });
-          toast.success("บันทึกเหตุผลเรียบร้อย");
+          toast.success("บันทึกเหตุผลแล้ว");
           router.refresh();
         } catch (err) {
-          toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+          toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
         }
       }}
     />
@@ -147,10 +148,10 @@ export function DecisionNoteCard({
       onSave={async (next) => {
         try {
           await mut.mutateAsync({ id, note: next });
-          toast.success("บันทึกหมายเหตุเรียบร้อย");
+          toast.success("บันทึกหมายเหตุแล้ว");
           router.refresh();
         } catch (err) {
-          toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+          toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
         }
       }}
     />

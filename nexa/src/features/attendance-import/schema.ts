@@ -23,7 +23,7 @@ const importDate = z
   });
 
 export const attendanceImportRowSchema = z.object({
-  employeeCode: z.string().trim().min(1, "กรุณาระบุรหัสพนักงาน").max(20),
+  employeeCode: z.string().trim().min(1, "ใส่รหัสพนักงาน").max(20),
   date: importDate,
   clockIn: z.string().trim().regex(timeRe, "เวลาเข้าต้องเป็น HH:MM (00:00 ถึง 23:59)"),
   clockOut: z.preprocess(emptyToNull, z.string().trim().regex(timeRe, "เวลาออกต้องเป็น HH:MM (00:00 ถึง 23:59)").nullable().optional()),
@@ -31,7 +31,7 @@ export const attendanceImportRowSchema = z.object({
 export type AttendanceImportRow = z.infer<typeof attendanceImportRowSchema>;
 
 export const attendanceImportPayloadSchema = z.object({
-  rows: z.array(z.record(z.string(), z.unknown())).min(1, "ไม่มีข้อมูล").max(2000, "เกิน 2000 แถว"),
+  rows: z.array(z.record(z.string(), z.unknown())).min(1, "ไฟล์ไม่มีแถวข้อมูล ใส่ข้อมูลอย่างน้อย 1 แถวแล้วนำเข้าใหม่").max(2000, "เกิน 2000 แถว แบ่งไฟล์แล้วนำเข้าทีละส่วน"),
 });
 
 export const ATTENDANCE_IMPORT_COLUMNS = ["employeeCode", "date", "clockIn", "clockOut"] as const;

@@ -211,7 +211,7 @@ export function DetailReportView() {
           </div>
         </TabsContent>
       </Tabs>
-      <p className="text-xs text-muted-foreground print:hidden">เห็นได้เฉพาะ HR · ตัวเลขเป็นคะแนนที่คำนวณไว้แล้ว ไม่เปลี่ยนคะแนนของใคร · ผู้ถูกประเมิน {data.people.length} คน ไม่รวมคนที่ออกจากระบบแล้ว</p>
+      <p className="text-xs text-muted-foreground print:hidden">เห็นได้เฉพาะ HR ตัวเลขเป็นคะแนนที่คำนวณไว้แล้ว ไม่เปลี่ยนคะแนนของใคร ผู้ถูกประเมิน {data.people.length} คน ไม่รวมคนที่ออกจากระบบแล้ว</p>
       <PersonSheet data={data} pick={pick} onClose={() => setPick(null)} />
     </div>
   );

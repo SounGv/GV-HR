@@ -9,6 +9,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 import { DateInput } from "@/components/ui/date-input";
 import { FileAttachField } from "@/components/shared/file-attach-field";
@@ -30,8 +31,8 @@ const LIST = "/leave";
 const formSchema = z
   .object({
     type: z.enum(LEAVE_TYPES),
-    startDate: z.string().min(1, "กรุณาเลือกวันเริ่ม"),
-    endDate: z.string().min(1, "กรุณาเลือกวันสิ้นสุด"),
+    startDate: z.string().min(1, "เลือกวันเริ่ม"),
+    endDate: z.string().min(1, "เลือกวันสิ้นสุด"),
     halfDay: z.boolean(),
     halfDayPeriod: z.enum(HALF_DAY_PERIODS).optional(),
     unit: z.enum(LEAVE_UNITS),
@@ -49,11 +50,11 @@ const formSchema = z
     path: ["halfDay"],
   })
   .refine((d) => !d.halfDay || !!d.halfDayPeriod, {
-    message: "กรุณาเลือกช่วงเวลาลาครึ่งวัน",
+    message: "เลือกช่วงเวลาลาครึ่งวัน",
     path: ["halfDayPeriod"],
   })
   .refine((d) => d.unit !== "HOUR" || !!(d.startTime && d.endTime), {
-    message: "กรุณาระบุเวลาเริ่ม-สิ้นสุด",
+    message: "ใส่เวลาเริ่มและเวลาสิ้นสุด",
     path: ["startTime"],
   })
   .refine((d) => d.unit !== "HOUR" || !d.startTime || !d.endTime || d.endTime > d.startTime, {
@@ -81,7 +82,7 @@ const HOUR_OPTIONS = [1, 2, 3, 4, 5, 6, 7];
 const DEFAULT_HOUR_START = "09:00";
 
 function fmtThaiDate(iso: string) {
-  if (!iso) return "—";
+  if (!iso) return "-";
   return new Intl.DateTimeFormat("th-TH", {
     day: "numeric",
     month: "short",
@@ -209,7 +210,7 @@ export function MobileLeaveForm() {
   const blockedMessage = useMemo(() => {
     // Monday to Saturday is the working week: a request that only covers a Sunday cannot be sent.
     if (isHourly ? !!start && isSunday(new Date(start)) : preview === 0) {
-      return <>วันที่เลือกเป็นวันอาทิตย์ ซึ่งไม่ใช่วันทำงาน (นับวันลาจันทร์–เสาร์) กรุณาเลือกวันอื่น</>;
+      return <>วันอาทิตย์เป็นวันหยุด ไม่ต้องลา เลือกวันจันทร์ถึงเสาร์</>;
     }
     if (certNeeded && !attachment) {
       return <>{medicalCertMessage(sickUses)}</>;
@@ -221,11 +222,11 @@ export function MobileLeaveForm() {
       if (preview > bal.remainingHours) {
         return bal.configured ? (
           <>
-            ชั่วโมง{LEAVE_TYPE_LABEL[type]}คงเหลือไม่พอ — คุณมีสิทธิ์คงเหลือ <b>{bal.remainingHours} ชม.</b> แต่ขอลา{" "}
-            <b>{preview} ชม.</b> กรุณาเลือกเวลาใหม่
+            {LEAVE_TYPE_LABEL[type]}เหลือ <b>{bal.remainingHours} ชม.</b> แต่ขอ <b>{preview} ชม.</b> ลดจำนวนชั่วโมง
+            หรือเปลี่ยนเป็นลาไม่รับค่าจ้าง
           </>
         ) : (
-          <>ชั่วโมง{LEAVE_TYPE_LABEL[type]}คงเหลือไม่พอ — กรุณาติดต่อ HR หรือเปลี่ยนเป็นลาไม่รับค่าจ้าง</>
+          <>{LEAVE_TYPE_LABEL[type]}หมดแล้ว เปลี่ยนเป็นลาไม่รับค่าจ้าง หรือถาม HR</>
         );
       }
       return null;
@@ -233,11 +234,11 @@ export function MobileLeaveForm() {
     if (preview > bal.remaining) {
       return bal.configured ? (
         <>
-          วัน{LEAVE_TYPE_LABEL[type]}คงเหลือไม่พอ — คุณมีสิทธิ์คงเหลือ <b>{bal.remaining} วัน</b> แต่ขอลา{" "}
-          <b>{preview} วัน</b> กรุณาเลือกวันใหม่ หรือเปลี่ยนเป็นลาไม่รับค่าจ้าง
+          {LEAVE_TYPE_LABEL[type]}เหลือ <b>{bal.remaining} วัน</b> แต่ขอ <b>{preview} วัน</b> ลดจำนวนวัน
+          หรือเปลี่ยนเป็นลาไม่รับค่าจ้าง
         </>
       ) : (
-        <>วัน{LEAVE_TYPE_LABEL[type]}คงเหลือไม่พอ — กรุณาติดต่อ HR หรือเปลี่ยนเป็นลาไม่รับค่าจ้าง</>
+        <>{LEAVE_TYPE_LABEL[type]}หมดแล้ว เปลี่ยนเป็นลาไม่รับค่าจ้าง หรือถาม HR</>
       );
     }
     return null;
@@ -246,7 +247,7 @@ export function MobileLeaveForm() {
   /** Tells the person what is missing instead of the button silently doing nothing. */
   function onInvalid(errors: Partial<Record<keyof FormSchema, { message?: string }>>) {
     const firstKey = (Object.keys(errors) as (keyof FormSchema)[]).find((k) => errors[k]?.message);
-    toast.error((firstKey && errors[firstKey]?.message) || "กรุณากรอกข้อมูลให้ครบ");
+    toast.error((firstKey && errors[firstKey]?.message) || "ยังกรอกไม่ครบ ดูช่องที่มีตัวแดง");
     // The message is also shown under its field; bring it into view and move focus to it (a screen reader reads it) once it has rendered.
     if (firstKey) {
       setTimeout(() => {
@@ -276,8 +277,8 @@ export function MobileLeaveForm() {
     : blockedIsCert
       ? "แนบใบรับรองแพทย์ก่อนส่ง"
       : isHourly
-        ? "ชั่วโมงลาไม่พอ — แก้ไขก่อนส่ง"
-        : "วันลาไม่พอ — แก้ไขก่อนส่ง";
+        ? "ชั่วโมงลาไม่พอ แก้เวลาก่อนส่ง"
+        : "วันลาไม่พอ แก้วันก่อนส่ง";
 
   async function onSubmit(values: FormSchema) {
     if (blockedMessage) {
@@ -294,7 +295,7 @@ export function MobileLeaveForm() {
       setSubmitted(true);
       toast.success("ส่งคำขอลาแล้ว รอหัวหน้าอนุมัติ");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งคำขอไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอ"));
     }
   }
 
@@ -329,12 +330,12 @@ export function MobileLeaveForm() {
               value: wasHourly
                 ? hours != null
                   ? `${hours} ชม.`
-                  : "—"
+                  : "-"
                 : lastRequest.halfDay
                   ? `ครึ่งวัน${lastRequest.halfDayPeriod ? ` (${HALF_DAY_PERIOD_LABEL[lastRequest.halfDayPeriod]})` : ""}`
                   : days != null
                     ? `${days} วัน`
-                    : "—",
+                    : "-",
             },
             ...(routedTo ? [{ label: "ส่งถึง", value: routedTo }] : []),
             { label: "สถานะ", value: "รออนุมัติ", highlight: true },
@@ -383,7 +384,7 @@ export function MobileLeaveForm() {
                 UNLIMITED_TYPES.includes(t)
                   ? "ไม่จำกัด"
                   : !bal
-                    ? "—"
+                    ? "-"
                     : bal.configured
                       ? `คงเหลือ ${bal.remaining} วัน${bal.totalHours > 0 ? ` · ${bal.remainingHours} ชม.` : ""}`
                       : "ยังไม่ได้ตั้งค่า";
@@ -486,7 +487,7 @@ export function MobileLeaveForm() {
             <>
               <p className="mb-2 mt-3 text-[15px] font-semibold text-foreground">เวลาเริ่ม</p>
               <label className="block rounded-lg border border-[var(--field-border)] px-3 py-2.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
-                <span className="block text-sm text-muted-foreground">เวลาเริ่ม (สิ้นสุด {endTime || "—"} น.)</span>
+                <span className="block text-sm text-muted-foreground">เวลาเริ่ม (สิ้นสุด {endTime || "-"} น.)</span>
                 <TimeSelect
                   className="mt-0.5 w-full border-0 bg-transparent p-0 text-base font-semibold text-foreground outline-none"
                   {...form.register("startTime", {
@@ -536,7 +537,7 @@ export function MobileLeaveForm() {
           ) : (
             preview !== null && (
               <p className="mt-3 text-xs text-muted-foreground">
-                รวมทั้งหมด <span className="font-semibold text-foreground">{preview}</span> {isHourly ? "ชั่วโมง" : "วัน (นับจันทร์–เสาร์ ไม่นับวันอาทิตย์)"}
+                รวมทั้งหมด <span className="font-semibold text-foreground">{preview}</span> {isHourly ? "ชั่วโมง" : "วัน (นับจันทร์ถึงเสาร์ ไม่นับวันอาทิตย์)"}
               </p>
             )
           )}

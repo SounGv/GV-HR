@@ -24,6 +24,7 @@ import { useAuth } from "@/features/auth/auth-context";
 import { useAiAccess } from "@/features/ai/hooks";
 import { useAiPanel } from "@/features/ai/ai-panel-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useMenuPrefs } from "@/features/menu-prefs/hooks";
 import { SidebarEditor } from "@/features/menu-prefs/sidebar-editor";
 import { EMPTY_MENU_PREFS, isDefaultMenuPrefs, isHidden, orderMenu, type MenuPrefs } from "@/features/menu-prefs/rules";
@@ -115,7 +116,7 @@ export function AppSidebar() {
       setEditing(false);
       toast.success("บันทึกเมนูของคุณแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกเมนูไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกเมนู"));
     }
   }
 

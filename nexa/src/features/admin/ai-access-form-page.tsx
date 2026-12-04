@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { loginIdentifier, displayName } from "@/lib/format";
 import { useRevokeAiAccessGrant, useSetAiAccessGrant } from "./hooks";
 import type { AdminUser, AiAccessScope } from "./types";
@@ -40,20 +41,20 @@ export function AiAccessFormPage({ user }: { user: AdminUser }) {
   async function onSubmit() {
     try {
       await setMut.mutateAsync({ id: user.id, scope });
-      toast.success("บันทึกสิทธิ์ น้องวีบอท เรียบร้อย");
+      toast.success("บันทึกสิทธิ์ น้องวีบอท แล้ว");
       router.push(LIST_HREF);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกสิทธิ์"));
     }
   }
 
   async function onRevoke() {
     try {
       await revokeMut.mutateAsync(user.id);
-      toast.success("ยกเลิกสิทธิ์ น้องวีบอท เรียบร้อย");
+      toast.success("ยกเลิกสิทธิ์ น้องวีบอท แล้ว");
       router.push(LIST_HREF);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกสิทธิ์ น้องวีบอท "));
     }
   }
 
@@ -86,9 +87,8 @@ export function AiAccessFormPage({ user }: { user: AdminUser }) {
         ) : (
           <>
             <p className="text-sm text-muted-foreground">
-              เปิดสิทธิ์ให้ใช้ น้องวีบอท พร้อมกำหนดขอบเขตข้อมูลที่ AI จะดึงมาตอบให้คนนี้ —
-              ถ้าบทบาทของผู้ใช้มีสิทธิ์ AI อยู่แล้ว (เช่น ผู้บริหาร/การเงิน) การตั้งค่านี้จะกำหนด
-              แค่ขอบเขตข้อมูล ไม่ใช่การเปิด-ปิดการใช้งาน
+              เปิดสิทธิ์ให้ใช้ น้องวีบอท พร้อมกำหนดขอบเขตข้อมูลที่ AI จะดึงมาตอบให้คนนี้
+              ถ้าบทบาทของผู้ใช้มีสิทธิ์ AI อยู่แล้ว (เช่น ผู้บริหาร การเงิน) การตั้งค่านี้กำหนดแค่ขอบเขตข้อมูล
             </p>
             <div className="space-y-1.5">
               <label className="text-sm font-medium">ขอบเขตข้อมูลที่ AI เข้าถึงได้</label>

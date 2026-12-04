@@ -28,6 +28,7 @@ import { arrowSelect } from "@/lib/arrow-select";
 import { cn } from "@/lib/utils";
 import {
   NOTE_MAX,
+  joinMissing,
   needsNote,
   unansweredRequired,
   type AnswerValue,
@@ -233,7 +234,7 @@ export function TaskForm({
       router.push(backHref);
     } catch (err) {
       setConfirm(false);
-      toast.error(err instanceof ApiError ? err.message : "ส่งไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ส่งไม่สำเร็จ คำตอบยังเก็บไว้ ลองใหม่ ถ้ายังไม่ได้ แจ้ง HR");
     }
   }
 
@@ -268,7 +269,7 @@ export function TaskForm({
               )}
             >
               <span className="size-1.5 rounded-full bg-destructive" aria-hidden="true" />
-              ยังไม่บันทึก · ลองใหม่
+              ยังไม่บันทึก กด ลองใหม่
             </button>
           ) : (
             !locked && (
@@ -364,7 +365,7 @@ export function TaskForm({
           </div>
           <ul className="space-y-2 text-sm">
             {[
-              "ให้คะแนนจากสิ่งที่เห็นในรอบนี้ ไม่ใช่ความรู้สึกโดยรวม",
+              "ให้คะแนนจากสิ่งที่เห็นจริงในรอบนี้",
               ...(task.noteAtLowest
                 ? [`ให้ “${rubric[rubric.length - 1]?.label}” ต้องเขียนตัวอย่างเหตุการณ์สั้นๆ`]
                 : []),
@@ -420,7 +421,7 @@ export function TaskForm({
                     ? (x.options ?? [])
                         .filter((o) => v.includes(o.value))
                         .map((o) => o.label)
-                        .join(", ")
+                        .join(" ")
                     : x.answerType === "CHOICE"
                       ? (x.options ?? []).find((o) => o.value === v)?.label
                       : typeof v === "string"
@@ -493,12 +494,12 @@ export function TaskForm({
           </ul>
           {!locked && missing.length > 0 && (
             <p className="rounded-lg border border-status-late-border bg-status-late-bg px-3.5 py-2.5 text-sm text-status-late-fg">
-              ยังส่งไม่ได้ · {missing.join(", ")}
+              ยังส่งไม่ได้ ตอบ{joinMissing(missing)} ก่อน
             </p>
           )}
           {!locked && (
             <p className="text-muted-foreground type-hint">
-              ส่งแล้วแก้ไม่ได้ · ผู้ถูกประเมินเห็นผลหลัง HR ประกาศ
+              ส่งแล้วแก้ไม่ได้ ผู้ถูกประเมินจะเห็นผลหลัง HR ประกาศ
             </p>
           )}
         </div>

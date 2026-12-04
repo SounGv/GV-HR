@@ -197,7 +197,7 @@ export async function createLeave(
 
   // The working week is Monday to Saturday, so a request that only covers a Sunday has nothing to take leave for.
   if (isHourly ? isSunday(input.startDate) : days === 0) {
-    throw BadRequest("วันที่เลือกเป็นวันอาทิตย์ ซึ่งไม่ใช่วันทำงาน (นับวันลาจันทร์–เสาร์) กรุณาเลือกวันอื่น");
+    throw BadRequest("วันอาทิตย์เป็นวันหยุด ไม่ต้องลา เลือกวันจันทร์ถึงเสาร์");
   }
 
   // Sick leave: the 3rd use of a month onward (in any month the leave runs through), or more than 2 days in one request, needs a medical certificate attached.
@@ -211,7 +211,7 @@ export async function createLeave(
     const remaining = await getRemainingHourBalance(companyId, employeeId, input.type, input.startDate.getUTCFullYear());
     if (hours! > remaining) {
       throw BadRequest(
-        `ชั่วโมง${LEAVE_TYPE_LABEL[input.type] ?? input.type}คงเหลือไม่พอ — คุณมีสิทธิ์คงเหลือ ${remaining} ชม. แต่ขอลา ${hours} ชม.`,
+        `${LEAVE_TYPE_LABEL[input.type] ?? input.type}เหลือ ${remaining} ชม. แต่ขอ ${hours} ชม. ลดจำนวนชั่วโมง หรือเปลี่ยนเป็นลาไม่รับค่าจ้าง`,
       );
     }
   } else if (deductsBalance(input.type)) {
@@ -221,7 +221,7 @@ export async function createLeave(
         ? `ครึ่งวัน${input.halfDayPeriod ? ` (${HALF_DAY_PERIOD_LABEL[input.halfDayPeriod]})` : ""}`
         : `${days} วัน`;
       throw BadRequest(
-        `วัน${LEAVE_TYPE_LABEL[input.type] ?? input.type}คงเหลือไม่พอ — คุณมีสิทธิ์คงเหลือ ${remaining} วัน แต่ขอลา ${requested}`,
+        `${LEAVE_TYPE_LABEL[input.type] ?? input.type}เหลือ ${remaining} วัน แต่ขอ ${requested} ลดจำนวนวัน หรือเปลี่ยนเป็นลาไม่รับค่าจ้าง`,
       );
     }
   }
@@ -248,7 +248,7 @@ export async function createLeave(
       select: { id: true },
     });
     if (overlap) {
-      throw BadRequest("คุณมีคำขอลาในช่วงวันที่นี้อยู่แล้ว กรุณาตรวจสอบหรือยกเลิกคำขอเดิมก่อนยื่นใหม่");
+      throw BadRequest("มีคำขอลาวันที่เลือกอยู่แล้ว ยกเลิกคำขอเดิมในหน้า ประวัติการลา ก่อน แล้วค่อยขอลาใหม่");
     }
     // Two hourly requests on the same day may not cover the same time, or the hours would be paid or deducted twice.
     if (isHourly) {
@@ -305,7 +305,7 @@ export async function createLeave(
       ? `ครึ่งวัน${input.halfDayPeriod ? ` (${HALF_DAY_PERIOD_LABEL[input.halfDayPeriod]})` : ""}`
       : `${days} วัน`;
   const leaveNotice = {
-    title: "มีคำขอลารออนุมัติ",
+    title: "มีคำขอลา รอคุณอนุมัติ",
     body: `${requester ? displayName(requester) : ""} ขอ${LEAVE_TYPE_LABEL[input.type] ?? input.type} ${amountLabel}`,
     category: "leave",
     link: `/leave/${record.id}`,
@@ -397,11 +397,11 @@ export async function decideLeave(
     },
   });
   if (!req) throw NotFound("ไม่พบคำขอลา");
-  if (req.status !== "PENDING") throw BadRequest("คำขอนี้ถูกดำเนินการไปแล้ว");
+  if (req.status !== "PENDING") throw BadRequest("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
 
   // Governance: can't approve your own request.
   if (req.employeeId === session.employeeId) {
-    throw Forbidden("ไม่สามารถอนุมัติคำขอของตนเองได้");
+    throw Forbidden("อนุมัติคำขอของตัวเองไม่ได้ ต้องให้หัวหน้าหรือ HR อนุมัติ");
   }
   // Authorization: only the requester's manager, or an HR-level approver.
   const isManager = req.employee.managerId === session.employeeId;
@@ -423,7 +423,7 @@ export async function decideLeave(
       const remaining = await getRemainingHourBalance(companyId, req.employeeId, req.type, req.startDate.getUTCFullYear());
       if ((req.hours ?? 0) > remaining) {
         throw BadRequest(
-          `ไม่สามารถอนุมัติได้ — ชั่วโมง${LEAVE_TYPE_LABEL[req.type] ?? req.type}คงเหลือของพนักงานไม่พอ (คงเหลือ ${remaining} ชม. แต่คำขอนี้ ${req.hours} ชม.)`,
+          `อนุมัติไม่ได้ ${LEAVE_TYPE_LABEL[req.type] ?? req.type}ของพนักงานเหลือ ${remaining} ชม. แต่ขอ ${req.hours} ชม. กด ไม่อนุมัติ หรือให้พนักงานเปลี่ยนเป็นลาไม่รับค่าจ้าง`,
         );
       }
       const hourQuota = await getCompanyLeaveHourQuota(companyId);
@@ -442,7 +442,7 @@ export async function decideLeave(
           ? `ครึ่งวัน${req.halfDayPeriod ? ` (${HALF_DAY_PERIOD_LABEL[req.halfDayPeriod]})` : ""}`
           : `${req.days} วัน`;
         throw BadRequest(
-          `ไม่สามารถอนุมัติได้ — วัน${LEAVE_TYPE_LABEL[req.type] ?? req.type}คงเหลือของพนักงานไม่พอ (คงเหลือ ${remaining} วัน แต่คำขอนี้ ${requested})`,
+          `อนุมัติไม่ได้ ${LEAVE_TYPE_LABEL[req.type] ?? req.type}ของพนักงานเหลือ ${remaining} วัน แต่ขอ ${requested} กด ไม่อนุมัติ หรือให้พนักงานเปลี่ยนเป็นลาไม่รับค่าจ้าง`,
         );
       }
       const quota = await getCompanyLeaveQuota(companyId);
@@ -468,7 +468,7 @@ export async function decideLeave(
         updatedById: session.sub,
       },
     });
-    if (count === 0) throw Conflict("คำขอนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+    if (count === 0) throw Conflict("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
     const rec = await tx.leaveRequest.findFirstOrThrow({ where: { id: req.id }, select: requestSelect });
 
     if (input.action === "approve" && usesBalance) {
@@ -485,10 +485,10 @@ export async function decideLeave(
         if (isHourly) {
           const left = remainingLeaveHours(bal);
           if ((req.hours ?? 0) > left) {
-            throw BadRequest(`ไม่สามารถอนุมัติได้ เพราะชั่วโมงคงเหลือของพนักงานไม่พอ (คงเหลือ ${left} ชม. แต่คำขอนี้ ${req.hours} ชม.)`);
+            throw BadRequest(`อนุมัติไม่ได้ ${LEAVE_TYPE_LABEL[req.type] ?? req.type}ของพนักงานเหลือ ${left} ชม. แต่ขอ ${req.hours} ชม. กด ไม่อนุมัติ หรือให้พนักงานเปลี่ยนเป็นลาไม่รับค่าจ้าง`);
           }
         } else if (req.days > Math.max(0, bal.totalDays - bal.usedDays)) {
-          throw BadRequest(`ไม่สามารถอนุมัติได้ เพราะวันลาคงเหลือของพนักงานไม่พอ (คงเหลือ ${Math.max(0, bal.totalDays - bal.usedDays)} วัน แต่คำขอนี้ ${req.days} วัน)`);
+          throw BadRequest(`อนุมัติไม่ได้ ${LEAVE_TYPE_LABEL[req.type] ?? req.type}ของพนักงานเหลือ ${Math.max(0, bal.totalDays - bal.usedDays)} วัน แต่ขอ ${req.days} วัน กด ไม่อนุมัติ หรือให้พนักงานเปลี่ยนเป็นลาไม่รับค่าจ้าง`);
         }
         const hourly = hourlyUsage(isHourly ? req.hours ?? 0 : 0, bal.totalHours);
         const { count: bumped } = await tx.leaveBalance.updateMany({
@@ -497,7 +497,7 @@ export async function decideLeave(
             ? { usedHours: { increment: hourly.usedHours }, usedDays: { increment: hourly.usedDays } }
             : { usedDays: { increment: req.days } },
         });
-        if (bumped === 0) throw Conflict("ยอดวันลาของพนักงานเพิ่งเปลี่ยน กรุณารีเฟรชหน้าแล้วอนุมัติอีกครั้ง");
+        if (bumped === 0) throw Conflict("ยอดวันลาเพิ่งเปลี่ยน เปิดหน้านี้ใหม่แล้วกด อนุมัติ อีกครั้ง");
       } else {
         const hourly = hourlyUsage(isHourly ? req.hours ?? 0 : 0, hourPoolTotal);
         try {
@@ -516,7 +516,7 @@ export async function decideLeave(
         } catch (e) {
           // Another approval created the row first.
           if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-            throw Conflict("ยอดวันลาของพนักงานเพิ่งเปลี่ยน กรุณารีเฟรชหน้าแล้วอนุมัติอีกครั้ง");
+            throw Conflict("ยอดวันลาเพิ่งเปลี่ยน เปิดหน้านี้ใหม่แล้วกด อนุมัติ อีกครั้ง");
           }
           throw e;
         }
@@ -554,8 +554,8 @@ export async function decideLeave(
     companyId,
     req.employeeId,
     {
-      title: nextStatus === "APPROVED" ? "คำขอลาได้รับอนุมัติ" : "คำขอลาไม่ได้รับอนุมัติ",
-      body: `${LEAVE_TYPE_LABEL[req.type] ?? req.type} ${decidedAmountLabel} — ${nextStatus === "APPROVED" ? "อนุมัติแล้ว" : "ไม่อนุมัติ"}${input.note ? `: ${input.note}` : ""}`,
+      title: nextStatus === "APPROVED" ? "คำขอลาอนุมัติแล้ว" : "ไม่อนุมัติคำขอลา",
+      body: `${LEAVE_TYPE_LABEL[req.type] ?? req.type} ${decidedAmountLabel}${input.note ? ` หมายเหตุ: ${input.note}` : ""}`,
       category: "leave",
       link: `/leave/${req.id}`,
     },
@@ -602,7 +602,7 @@ export async function cancelLeave(
       where: { id: req.id, status: req.status },
       data: { status: "CANCELLED", updatedById: session.sub },
     });
-    if (count === 0) throw Conflict("คำขอนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+    if (count === 0) throw Conflict("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
     const rec = await tx.leaveRequest.findFirstOrThrow({
       where: { id: req.id },
       select: requestSelect,
@@ -660,7 +660,7 @@ export async function cancelLeave(
     req.employeeId,
     "leave:approve",
     {
-      title: "คำขอลาถูกยกเลิก",
+      title: "พนักงานยกเลิกคำขอลาแล้ว",
       body: `${displayName(req.employee)} ยกเลิก${LEAVE_TYPE_LABEL[req.type] ?? req.type} ${amountLabel}${wasApproved ? " (ที่อนุมัติไปแล้ว)" : ""}`,
       category: "leave",
       link: `/leave/${req.id}`,

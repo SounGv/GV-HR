@@ -48,6 +48,6 @@ export function rankAttendance(rows: AttendanceRow[]): RankedRow[] {
   untracked.sort((a, b) => a.name.localeCompare(b.name, "th"));
   return [
     ...tracked.map((r, i) => ({ ...r, rank: i + 1, note: "" })),
-    ...untracked.map((r) => ({ ...r, rank: null, note: "ไม่มีบันทึกสแกนเลย (อาจไม่ได้ใช้แอป) จึงไม่จัดอันดับ" })),
+    ...untracked.map((r) => ({ ...r, rank: null, note: "ไม่มีบันทึกการลงเวลาเลย (อาจไม่ได้ใช้แอป) จึงไม่จัดอันดับ" })),
   ];
 }

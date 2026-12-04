@@ -10,6 +10,7 @@ import type { FormFooterAction } from "@/components/shared/form-footer";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 import { useCreateRecognition } from "./hooks";
 import type { RecognitionType } from "./types";
@@ -46,11 +47,11 @@ export function RecognitionFormPage({
         points: type === "POINT" ? Number(points) || 0 : undefined,
         message: message.trim() || undefined,
       });
-      toast.success(`ให้กำลังใจ ${employeeName} เรียบร้อย`);
+      toast.success(`ให้กำลังใจ ${employeeName} แล้ว`);
       router.push(backHref);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ให้กำลังใจไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ให้กำลังใจ"));
     }
   }
 

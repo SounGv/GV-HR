@@ -37,6 +37,7 @@ import { useAuth } from "@/features/auth/auth-context";
 import { useDepartments, useSaveOrgMoves } from "@/features/organization/hooks";
 import { buildCompanyTree } from "@/features/organization/org-tree";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 import { RaterPairsPanel } from "./rater-editor";
 import {
@@ -79,7 +80,7 @@ const DEFAULT_WEIGHTS = PRESET_WEIGHTS;
 const CHECK_STEP = { form: 0, people: 1, raters: 2, schedule: 0 } as const;
 const CHECK_NAME = {
   form: "แบบประเมิน",
-  people: "คนที่ถูกประเมิน",
+  people: "ผู้ถูกประเมิน",
   raters: "ผู้ประเมิน",
   schedule: "กำหนดการและการแจ้ง",
 } as const;
@@ -89,8 +90,8 @@ const dayFmt = (opts: Intl.DateTimeFormatOptions) =>
 const SHORT = dayFmt({ day: "numeric", month: "short" });
 const LONG = dayFmt({ day: "numeric", month: "long", year: "numeric" });
 const asDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
-const fmtShort = (iso: string | null) => (iso ? SHORT.format(asDate(iso)) : "–");
-const fmtLong = (iso: string | null) => (iso ? LONG.format(asDate(iso)) : "–");
+const fmtShort = (iso: string | null) => (iso ? SHORT.format(asDate(iso)) : "-");
+const fmtLong = (iso: string | null) => (iso ? LONG.format(asDate(iso)) : "-");
 const addDays = (iso: string, n: number) =>
   new Date(asDate(iso).getTime() + n * 86_400_000).toISOString().slice(0, 10);
 const spanDays = (a: string, b: string) =>
@@ -193,7 +194,7 @@ export function Wizard({ round }: { round: RoundDetail }) {
   }, [dirty]);
   const badDates = !!(draft.start && draft.end && draft.end < draft.start);
   const blocker = !draft.name.trim()
-    ? "กรุณาตั้งชื่อรอบ"
+    ? "ตั้งชื่อรอบก่อน"
     : badDates
       ? "วันปิดต้องไม่ก่อนวันเปิด"
       : null;
@@ -212,7 +213,7 @@ export function Wizard({ round }: { round: RoundDetail }) {
       if (patch.participantIds) setResyncPeople(true);
       return true;
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
       return false;
     }
   }
@@ -246,7 +247,7 @@ export function Wizard({ round }: { round: RoundDetail }) {
       );
     } catch (err) {
       setConfirmOpen(false);
-      toast.error(err instanceof ApiError ? err.message : "เปิดรอบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("เปิดรอบ"));
     }
   }
 
@@ -308,7 +309,7 @@ export function Wizard({ round }: { round: RoundDetail }) {
           <span className="flex-1" />
           {step === 3 && !ready && !dirty && (
             <span className="order-first w-full text-center text-sm font-semibold text-status-late-fg sm:order-none sm:w-auto">
-              ยังเปิดไม่ได้ · เหลือ {failing.length} ข้อ
+              ยังเปิดไม่ได้ เหลือ {failing.length} ข้อ
             </span>
           )}
           {step < 3 ? (
@@ -327,7 +328,7 @@ export function Wizard({ round }: { round: RoundDetail }) {
               onClick={askOpen}
             >
               <Rocket className="size-4" aria-hidden="true" />
-              {sendsNow ? "เปิดรอบ · ส่งทันที" : `เปิดรอบ · ส่ง ${fmtShort(round.startIso)}`}
+              {sendsNow ? "เปิดรอบและส่งทันที" : `เปิดรอบ ส่ง ${fmtShort(round.startIso)}`}
             </Button>
           )}
         </div>
@@ -337,7 +338,7 @@ export function Wizard({ round }: { round: RoundDetail }) {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="เปิดรอบและส่งข้อความ?"
-        description={`ข้อความจะถูกส่งหา ${round.invitations.total} คน${sendsNow ? " ทันที" : ` ในวันที่ ${fmtLong(round.startIso)}`} ส่งแล้วเรียกคืนไม่ได้ และเปิดรอบแล้วแก้ไขรอบนี้ไม่ได้`}
+        description={`ระบบจะส่งข้อความหา ${round.invitations.total} คน${sendsNow ? " ทันที" : ` ในวันที่ ${fmtLong(round.startIso)}`} ส่งแล้วเรียกคืนไม่ได้ และเปิดรอบแล้วแก้ไขรอบนี้ไม่ได้`}
         confirmLabel="เปิดรอบ"
         onConfirm={doOpen}
         loading={open.isPending}
@@ -408,7 +409,7 @@ function Hero({
           label="ช่วงเวลา"
           value={
             draft.start && draft.end
-              ? `${fmtShort(draft.start)} – ${fmtShort(draft.end)}`
+              ? `${fmtShort(draft.start)} ถึง ${fmtShort(draft.end)}`
               : "ยังไม่ตั้ง"
           }
           small
@@ -505,7 +506,7 @@ function Readiness({
         <div className="min-w-0">
           <p className="text-sm font-semibold">ความพร้อมก่อนเปิดรอบ</p>
           <p className="text-muted-foreground text-xs tabular-nums">
-            ผ่าน {passed} จาก {total} ข้อ{dirty ? " · ยังไม่ได้บันทึกการแก้ล่าสุด" : ""}
+            ผ่าน {passed} จาก {total} ข้อ{dirty ? " ยังไม่ได้บันทึกการแก้ล่าสุด" : ""}
           </p>
           <div className="bg-muted mt-2 h-1.5 overflow-hidden rounded-sm" role="progressbar" aria-label="ความพร้อม" aria-valuemin={0} aria-valuemax={total} aria-valuenow={passed}>
             <div className="h-full bg-primary transition-[width] duration-500" style={{ width: `${total ? (passed / total) * 100 : 0}%` }} />
@@ -592,7 +593,7 @@ function StepSetup({
             onChange={(e) => update({ name: e.target.value })}
           />
           {!draft.name.trim() && (
-            <span className="text-xs font-medium text-status-late-fg">กรุณาตั้งชื่อรอบ</span>
+            <span className="text-xs font-medium text-status-late-fg">ตั้งชื่อรอบก่อน</span>
           )}
         </label>
         <div className="grid gap-1.5 text-sm font-medium">
@@ -610,7 +611,7 @@ function StepSetup({
             </SelectContent>
           </Select>
           <span className="text-muted-foreground text-xs font-medium">
-            เลือกได้เฉพาะแบบที่ยืนยันใช้แล้ว ·{" "}
+            เลือกได้เฉพาะแบบที่ยืนยันใช้แล้ว{" "}
             <Link href="/appraisal/forms" className="text-primary inline-flex min-h-11 items-center font-semibold hover:underline md:min-h-8">
               ไปหน้าแบบประเมิน
             </Link>
@@ -659,7 +660,7 @@ function StepSetup({
           checked={draft.line}
           onChange={(v) => update({ line: v })}
           title="ส่งทาง LINE ด้วย"
-          hint="ในแอปส่งเสมอ · LINE ส่งเฉพาะคนที่ผูกไว้"
+          hint="ในแอปส่งเสมอ LINE ส่งเฉพาะคนที่ผูกไว้"
         />
         <ToggleRow
           checked={draft.remind}
@@ -688,7 +689,7 @@ function ToggleRow({
       <Switch checked={checked} onCheckedChange={(v) => onChange(v === true)} />
       <span className="min-w-0 text-sm">
         <span className="font-semibold">{title}</span>{" "}
-        <span className="text-muted-foreground text-xs">· {hint}</span>
+        <span className="text-muted-foreground text-xs">{hint}</span>
       </span>
     </label>
   );
@@ -699,7 +700,7 @@ function Timeline({ start, end, remind }: { start: string; end: string; remind: 
   const remindDay = addDays(end, -REMIND_BEFORE_DAYS);
   const points: { when: string; what: string; later?: boolean }[] = [
     { when: fmtShort(start), what: "เปิดรอบ ส่งข้อความเชิญ" },
-    { when: `${fmtShort(start)} – ${fmtShort(end)}`, what: "ผู้ประเมินกรอกและส่ง" },
+    { when: `${fmtShort(start)} ถึง ${fmtShort(end)}`, what: "ผู้ประเมินกรอกและส่ง" },
     ...(remind && remindDay > start
       ? [{ when: fmtShort(remindDay), what: "เตือนคนที่ยังไม่ส่ง" }]
       : []),
@@ -817,7 +818,7 @@ function StepPeople({
   return (
     <div>
       <SectionHeading
-        title="เลือกคนที่ถูกประเมิน"
+        title="เลือกผู้ถูกประเมิน"
         hint="กดการ์ดเพื่อเลือกทั้งฝ่าย แล้วเปิดรายชื่อด้านล่างเพื่อติ๊กออกรายคน"
       />
       <div
@@ -922,7 +923,7 @@ function StepPeople({
           <b className="text-[22px] text-primary tabular-nums">
             {selected.size}
           </b>{" "}
-          คนถูกเลือก
+          คนที่เลือกไว้
         </span>
         <span className="min-w-0 truncate text-sm text-muted-foreground">
           {chosenDivs.map((d) => d.name).join(" · ") || "ยังไม่ได้เลือก"}
@@ -1142,7 +1143,7 @@ function StepRaters({
     try {
       await saveHand.mutateAsync({ raterPairs: add.length || remove.length || on ? { add, remove, ...(on ? { manualPeers: true } : {}) } : null });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
     }
   }
 
@@ -1220,7 +1221,7 @@ function StepRaters({
       {typesSaved.length === 0 || m.rows.length === 0 ? (
         <p className="border-border text-muted-foreground rounded-lg border border-dashed px-4 py-6 text-center text-sm">
           {m.rows.length === 0
-            ? "ยังไม่ได้เลือกคนที่ถูกประเมิน กลับไปขั้น “เลือกคน”"
+            ? "ยังไม่ได้เลือกผู้ถูกประเมิน กลับไปขั้น “เลือกคน”"
             : "เลือกรูปแบบด้านบน ระบบจะจับคู่ให้ทันที"}
         </p>
       ) : (
@@ -1243,7 +1244,7 @@ function StepRaters({
               {noPeers
                 .slice(0, 4)
                 .map((e) => e.name)
-                .join(", ")}
+                .join(" ")}
               {noPeers.length > 4 ? " …" : ""}
             </li>
           )}
@@ -1389,19 +1390,19 @@ function MatchTable({ round, missing }: { round: RoundDetail; missing: MatchRow[
                       <SetManager row={r} />
                     ) : (
                       <span className="text-xs font-semibold text-status-late-fg">
-                        ไม่มีหัวหน้า · ให้ HR ตั้งในผังองค์กร
+                        ไม่มีหัวหน้า ให้ HR ตั้งในผังองค์กร
                       </span>
                     )}
                   </td>
                   )}
                   {types.includes("SELF") && (
-                    <td className="px-3 py-2">{r.self ? <Pill>✓ ตนเอง</Pill> : "–"}</td>
+                    <td className="px-3 py-2">{r.self ? <Pill>✓ ตนเอง</Pill> : "-"}</td>
                   )}
                   {types.includes("PEER") && (
-                    <td className="px-3 py-2">{r.peers ? <Pill>{r.peers} คน</Pill> : "–"}</td>
+                    <td className="px-3 py-2">{r.peers ? <Pill>{r.peers} คน</Pill> : "-"}</td>
                   )}
                   {types.includes("SUBORDINATE") && (
-                    <td className="px-3 py-2">{r.subs ? <Pill>{r.subs} คน</Pill> : "–"}</td>
+                    <td className="px-3 py-2">{r.subs ? <Pill>{r.subs} คน</Pill> : "-"}</td>
                   )}
                 </tr>
               );
@@ -1420,7 +1421,7 @@ function MatchTable({ round, missing }: { round: RoundDetail; missing: MatchRow[
       )}
       {missing.length > 0 && can("employee:update") && (
         <p className="border-border text-muted-foreground border-t px-4 py-2.5 text-xs">
-          หัวหน้าที่เลือกตรงนี้จะบันทึกลงผังองค์กรจริง ใช้กับรอบต่อไปและการอนุมัติลา/OT ด้วย ·{" "}
+          หัวหน้าที่เลือกตรงนี้จะบันทึกลงผังองค์กรจริง ใช้กับรอบต่อไปและการอนุมัติลา/OT ด้วย{" "}
           <Link href="/organization" className="text-primary font-semibold hover:underline">
             เปิดผังองค์กร
           </Link>
@@ -1463,7 +1464,7 @@ function SetManager({ row }: { row: MatchRow }) {
       toast.success(`ตั้ง ${chosen?.name ?? ""} เป็นหัวหน้าของ ${row.name} แล้ว`);
       setPick(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
     }
   }
 
@@ -1474,7 +1475,7 @@ function SetManager({ row }: { row: MatchRow }) {
           className="bg-card h-10 w-full max-w-[240px] border-[1.5px] border-status-late-border text-sm font-semibold text-status-late-fg"
           aria-label={`เลือกหัวหน้าให้ ${row.name}`}
         >
-          <SelectValue placeholder="ไม่มีหัวหน้า · เลือก…" />
+          <SelectValue placeholder="ไม่มีหัวหน้า เลือก…" />
         </SelectTrigger>
         <SelectContent>
           {people.map((p) => (
@@ -1512,14 +1513,14 @@ function StepReview({ round, goTo }: { round: RoundDetail; goTo: (i: number) => 
     form: round.formsUsed.map((f) => f.name).join(" · ") || round.formName,
     people: `${round.participantIds.length} คน`,
     raters: `${round.matching.assignmentCount} งานประเมิน · ผู้ประเมิน ${round.matching.raterCount} คน`,
-    schedule: `${fmtShort(round.startIso)} – ${fmtShort(round.endIso)} · LINE ${round.notifyLine ? `${inv.withLine} คน` : "ปิดไว้"} · ในแอป ${inv.appOnly} คน${round.remind ? ` · เตือนก่อนปิด ${REMIND_BEFORE_DAYS} วัน` : ""}`,
+    schedule: `${fmtShort(round.startIso)} ถึง ${fmtShort(round.endIso)} · LINE ${round.notifyLine ? `${inv.withLine} คน` : "ปิดไว้"} · ในแอป ${inv.appOnly} คน${round.remind ? ` · เตือนก่อนปิด ${REMIND_BEFORE_DAYS} วัน` : ""}`,
   };
 
   return (
     <div>
       <SectionHeading
         title="ตรวจและเปิดรอบ"
-        hint="ทุกข้อต้องผ่านก่อนเปิด · กด “แก้” เพื่อกลับไปขั้นนั้น"
+        hint="ทุกข้อต้องผ่านก่อนเปิด กด “แก้” เพื่อกลับไปขั้นนั้น"
       />
       <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
         <div>
@@ -1559,7 +1560,7 @@ function StepReview({ round, goTo }: { round: RoundDetail; goTo: (i: number) => 
                 {noManager
                   .slice(0, 4)
                   .map((r) => r.name)
-                  .join(", ")}
+                  .join(" ")}
                 {noManager.length > 4 ? " …" : ""}{" "}
                 <button
                   type="button"
@@ -1575,7 +1576,7 @@ function StepReview({ round, goTo }: { round: RoundDetail; goTo: (i: number) => 
             <p className="mt-3 flex gap-2 text-sm text-status-late-fg">
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
               ส่งไม่ถึง {inv.unreachable} คน (ยังไม่มีบัญชีเข้าใช้งาน):{" "}
-              {inv.unreachableNames.slice(0, 5).join(", ")}
+              {inv.unreachableNames.slice(0, 5).join(" ")}
               {inv.unreachableNames.length > 5 ? " …" : ""}
             </p>
           )}
@@ -1614,10 +1615,10 @@ function StepReview({ round, goTo }: { round: RoundDetail; goTo: (i: number) => 
             </div>
             <div className="rounded-[4px_16px_16px_16px] bg-card px-3 py-3 text-sm leading-relaxed text-card-foreground">
               <b className="mb-1 block text-sm break-words">ถึงรอบประเมิน: {round.name}</b>
-              คุณมี {ex?.count ?? "–"} คนที่ต้องประเมิน
+              คุณมี {ex?.count ?? "-"} คนที่ต้องประเมิน
               {round.endIso ? ` ปิดรอบวันที่ ${fmtLong(round.endIso)}` : ""}
               <span className="mt-2.5 block rounded-lg bg-primary py-2 text-center font-bold text-primary-foreground">
-                เปิดงานประเมิน →
+                เปิดงานประเมิน
               </span>
             </div>
             <figcaption className="mt-1.5 text-xs text-muted-foreground">

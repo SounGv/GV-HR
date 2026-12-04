@@ -8,9 +8,9 @@ const optional = <T extends z.ZodTypeAny>(inner: T) =>
   z.preprocess((v) => (v === "" || v === null ? undefined : v), inner.optional());
 
 export const assetCreateSchema = z.object({
-  assetCode: z.string().trim().min(1, "กรุณาระบุรหัสทรัพย์สิน").max(40),
-  name: z.string().trim().min(1, "กรุณาระบุชื่อ").max(200),
-  category: z.string().trim().min(1, "กรุณาระบุหมวดหมู่").max(60),
+  assetCode: z.string().trim().min(1, "ใส่รหัสทรัพย์สิน").max(40),
+  name: z.string().trim().min(1, "ใส่ชื่อ").max(200),
+  category: z.string().trim().min(1, "ใส่หมวดหมู่").max(60),
   serialNumber: optional(z.string().trim().max(100)),
   status: z.enum(ASSET_STATUSES).default("AVAILABLE"),
   purchaseDate: optional(calendarDate()),

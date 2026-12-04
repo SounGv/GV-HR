@@ -55,7 +55,7 @@ function DownloadAnswer({ turn }: { turn: Turn }) {
           const name = await exportAnswerToExcel(turn);
           toast.success(`ดาวน์โหลด ${name} แล้ว`);
         } catch {
-          toast.error("สร้างไฟล์ไม่สำเร็จ ลองอีกครั้ง");
+          toast.error("สร้างไฟล์ไม่สำเร็จ ลองใหม่");
         } finally {
           setBusy(false);
         }

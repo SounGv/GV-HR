@@ -23,6 +23,7 @@ import { useAuth } from "@/features/auth/auth-context";
 import { formatDate, getInitials, displayName } from "@/lib/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import {
   useAddDevelopmentItem,
@@ -68,7 +69,7 @@ function MyPlanSection() {
       await addMut.mutateAsync({ planId: plan.id, input: { title } });
       toast.success("เพิ่มเข้าแผนพัฒนาแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "เพิ่มไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("เพิ่มเข้าแผนพัฒนา"));
     }
   }
 
@@ -79,7 +80,7 @@ function MyPlanSection() {
       toast.success("ลบรายการแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบรายการ"));
     }
   }
 
@@ -109,7 +110,7 @@ function MyPlanSection() {
         <Card className="border-primary/30 bg-accent/40">
           <CardContent className="space-y-2 p-4">
             <p className="flex items-center gap-1.5 text-sm font-medium text-accent-foreground">
-              <Sparkles className="size-4" /> จุดที่ควรพัฒนา (จากผลประเมินล่าสุด — {suggestions[0]?.sourceCycle})
+              <Sparkles className="size-4" /> จุดที่ควรพัฒนา (จากผลประเมินล่าสุด {suggestions[0]?.sourceCycle})
             </p>
             <div className="flex flex-wrap gap-2">
               {openSuggestions.map((s) => (
@@ -129,7 +130,7 @@ function MyPlanSection() {
       )}
 
       {plan.items.length === 0 ? (
-        <EmptyState icon={Target} title="ยังไม่มีรายการในแผนพัฒนา" description="เริ่มจากจุดที่ควรพัฒนาด้านบน หรือเพิ่มรายการเอง" />
+        <EmptyState icon={Target} title="ยังไม่มีรายการในแผนพัฒนา" description="กดจุดที่ควรพัฒนาด้านบน หรือกด เพิ่มรายการ เพื่อเริ่ม" />
       ) : (
         <div className="space-y-2">
           {plan.items.map((item) => (
@@ -167,7 +168,7 @@ function ItemCard({ item, onDelete }: { item: DevelopmentItem; onDelete: () => v
     try {
       await updateMut.mutateAsync({ itemId: item.id, input: { status } });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "อัปเดตสถานะไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("เปลี่ยนสถานะ"));
     }
   }
 
@@ -177,7 +178,7 @@ function ItemCard({ item, onDelete }: { item: DevelopmentItem; onDelete: () => v
       await updateMut.mutateAsync({ itemId: item.id, input: { employeeNote } });
       toast.success("บันทึกความคิดเห็นแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกความคิดเห็น"));
     } finally {
       setSavingNote(false);
     }
@@ -191,7 +192,7 @@ function ItemCard({ item, onDelete }: { item: DevelopmentItem; onDelete: () => v
       setShowNoteInput(false);
       toast.success("บันทึกความคืบหน้าแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกความคืบหน้า"));
     }
   }
 
@@ -252,7 +253,7 @@ function ItemCard({ item, onDelete }: { item: DevelopmentItem; onDelete: () => v
         <div className="mt-3 space-y-1.5 border-t border-border pt-3">
           {notes.map((n, i) => (
             <p key={i} className="text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">{formatDate(n.at)}</span> — {n.note}
+              <span className="font-medium text-foreground">{formatDate(n.at)}</span> {n.note}
             </p>
           ))}
         </div>
@@ -321,7 +322,7 @@ function AddItemDialog({
 
   async function submit() {
     if (!title.trim()) {
-      toast.error("กรุณาระบุหัวข้อ");
+      toast.error("ใส่หัวข้อ");
       return;
     }
     try {
@@ -340,7 +341,7 @@ function AddItemDialog({
       reset();
       onOpenChange(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "เพิ่มไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("เพิ่มรายการ"));
     }
   }
 

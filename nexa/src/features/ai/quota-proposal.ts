@@ -42,7 +42,7 @@ export function checkQuotaInput(raw: Record<string, unknown>, thisYear: number):
     const employee = typeof o.employee === "string" ? o.employee.trim() : "";
     if (!employee) return { ok: false, message: `รายการที่ ${i + 1} ไม่ระบุพนักงาน` };
     if (!(QUOTA_TYPES as readonly string[]).includes(o.type as string)) {
-      return { ok: false, message: `รายการที่ ${i + 1} ประเภทลาไม่ถูกต้อง ใช้ได้ ANNUAL (พักร้อน) SICK (ป่วย) PERSONAL (กิจ) ส่วนลาไม่รับค่าจ้างไม่มีโควตา` };
+      return { ok: false, message: `รายการที่ ${i + 1} ประเภทลาไม่ถูกต้อง ใช้ได้ ANNUAL (พักร้อน) SICK (ป่วย) PERSONAL (กิจ) ส่วนลาไม่รับค่าจ้างไม่มีสิทธิ์ลาให้ตั้ง` };
     }
     const d = o.totalDays;
     if (typeof d !== "number" || !Number.isFinite(d) || d < 0 || d > 365 || Math.abs(d * 10 - Math.round(d * 10)) > 1e-9) {
@@ -69,8 +69,8 @@ export interface QuotaRow {
 
 /** What is wrong with a row, as Thai text, or null when it can be applied. */
 export function quotaRowProblem(r: Pick<QuotaRow, "before" | "after" | "used">): string | null {
-  if (r.after < r.used) return `ใช้ไปแล้ว ${round1(r.used)} วัน โควตาที่ตั้งต้องไม่ต่ำกว่าวันที่ใช้ไป (ตั้งได้ตั้งแต่ ${round1(r.used)} วันขึ้นไป)`;
-  if (round1(r.after) === round1(r.before)) return "โควตาเท่าเดิมอยู่แล้ว ไม่ต้องเปลี่ยน";
+  if (r.after < r.used) return `ใช้ไปแล้ว ${round1(r.used)} วัน สิทธิ์ลาที่ตั้งต้องไม่ต่ำกว่าวันที่ใช้ไป (ตั้งได้ตั้งแต่ ${round1(r.used)} วันขึ้นไป)`;
+  if (round1(r.after) === round1(r.before)) return "สิทธิ์ลาเท่าเดิมอยู่แล้ว ไม่ต้องเปลี่ยน";
   return null;
 }
 
@@ -87,23 +87,23 @@ export function buildQuotaCard(token: string, year: number, rows: QuotaRow[], sk
     token,
     kind: "adjust_leave_quota",
     icon: "calendar",
-    kindLabel: "โควตาวันลา",
-    title: `ปรับโควตา ${n} รายการ`,
+    kindLabel: "สิทธิ์ลา",
+    title: `ปรับสิทธิ์ลา ${n} รายการ`,
     rows: [
       { label: "การกระทำ", value: action },
       { label: "ปี", value: String(year + 543) },
     ],
     preview: null,
     table: {
-      head: ["ผู้ได้รับ", "ประเภท", `โควตาปี ${year + 543} ก่อน → หลัง`, "ใช้ไปแล้ว", "คงเหลือหลังปรับ"],
+      head: ["ผู้ได้รับ", "ประเภท", `สิทธิ์ลาปี ${year + 543} ก่อน → หลัง`, "ใช้ไปแล้ว", "คงเหลือหลังปรับ"],
       rows: rows.map((r) => [r.name, quotaTypeLabel(r.type), changeText(r), dayText(r.used), dayText(r.after - r.used)]),
     },
     skipped: skipped.length > 0 ? { title: `ข้ามไว้ ${skipped.length} รายการ (ไม่อยู่ในการ์ด)`, items: skipped } : undefined,
     note:
       lowered.length > 0
-        ? `${lowered.length} รายการโควตาลดลง (${lowered.map((r) => r.name).slice(0, 3).join(", ")}${lowered.length > 3 ? " ฯลฯ" : ""}) ตรวจว่าตั้งใจ การปรับถูกบันทึกประวัติพร้อมค่าก่อนและหลัง`
+        ? `${lowered.length} รายการสิทธิ์ลาลดลง (${lowered.map((r) => r.name).slice(0, 3).join(", ")}${lowered.length > 3 ? " ฯลฯ" : ""}) ตรวจว่าตั้งใจ การปรับถูกบันทึกประวัติพร้อมค่าก่อนและหลัง`
         : "การปรับถูกบันทึกประวัติพร้อมค่าก่อนและหลัง ถ้าต้องการย้อนต้องปรับกลับอีกครั้ง",
-    confirmLabel: `ยืนยัน ปรับโควตา ${n} รายการ`,
-    doneText: `ปรับโควตาแล้ว ${n} รายการ`,
+    confirmLabel: `ยืนยัน ปรับสิทธิ์ลา ${n} รายการ`,
+    doneText: `ปรับสิทธิ์ลาแล้ว ${n} รายการ`,
   };
 }

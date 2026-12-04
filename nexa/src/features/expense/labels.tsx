@@ -2,7 +2,7 @@ import { StatusChip, type StatusTone } from "@/components/shared/status-chip";
 import type { ExpenseCategory, ExpenseStatus } from "./types";
 
 export const EXPENSE_STATUS_LABEL: Record<ExpenseStatus, string> = {
-  DRAFT: "ร่าง",
+  DRAFT: "ฉบับร่าง",
   PENDING: "รออนุมัติ",
   APPROVED: "อนุมัติแล้ว",
   REJECTED: "ไม่อนุมัติ",

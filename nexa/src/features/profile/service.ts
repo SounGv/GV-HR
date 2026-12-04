@@ -136,7 +136,7 @@ export async function generateMyLineLinkCode(session: SessionUser) {
       throw err;
     }
   }
-  throw BadRequest("ไม่สามารถสร้างรหัสเชื่อมต่อได้ กรุณาลองใหม่อีกครั้ง");
+  throw BadRequest("สร้างรหัสเชื่อมต่อไม่สำเร็จ ลองใหม่ ถ้ายังไม่ได้ แจ้ง HR");
 }
 
 export async function unlinkMyLine(session: SessionUser, meta?: Meta) {

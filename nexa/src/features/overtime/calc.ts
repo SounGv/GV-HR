@@ -69,7 +69,7 @@ export function shiftOverlapMessage(start: string, end: string, shift: { startMi
   if (shift.endMin <= shift.startMin) return null;
   const overlaps = parseHM(start) < shift.endMin && parseHM(end) > shift.startMin;
   if (!overlaps) return null;
-  return `วันทำงานปกติขอ OT ได้หลังเลิกงาน ${hhmm(shift.endMin)} น. (หรือก่อนเข้างาน ${hhmm(shift.startMin)} น.) — ถ้าทำงานแต่ลืมสแกน ให้ขอแก้ไขเวลาเข้า-ออกงานแทน`;
+  return `วันทำงานปกติขอ OT ได้หลังเลิกงาน ${hhmm(shift.endMin)} น. (หรือก่อนเข้างาน ${hhmm(shift.startMin)} น.) ถ้าทำงานแต่ลืมลงเวลา ให้ขอแก้เวลาแทน`;
 }
 
 /** OT hours between two "HH:mm" times (0 if end <= start). 2 dp. */

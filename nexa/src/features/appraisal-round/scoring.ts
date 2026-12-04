@@ -132,7 +132,7 @@ export function bandsProblem(bands: readonly Band[]): string | null {
   const seen = new Set<number>();
   for (const b of bands) {
     if (!b.label.trim()) return "ทุกระดับต้องมีชื่อ";
-    if (!(b.minPercent >= 0 && b.minPercent <= 100)) return "เปอร์เซ็นต์ต้องอยู่ระหว่าง 0–100";
+    if (!(b.minPercent >= 0 && b.minPercent <= 100)) return "เปอร์เซ็นต์ต้องอยู่ระหว่าง 0 ถึง 100";
     if (seen.has(b.minPercent)) return "มีระดับที่เริ่มที่เปอร์เซ็นต์เดียวกัน";
     seen.add(b.minPercent);
   }

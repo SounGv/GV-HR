@@ -11,7 +11,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ empl
     const session = await requirePermission("performance:read");
     const { employeeId } = await params;
     const cycle = req.nextUrl.searchParams.get("cycle");
-    if (!cycle) throw BadRequest("กรุณาระบุรอบ (cycle)");
+    if (!cycle) throw BadRequest("เลือกรอบก่อน");
     const plan = await getEmployeePlan(session.companyId, session, employeeId, cycle);
     return ok(plan);
   } catch (err) {

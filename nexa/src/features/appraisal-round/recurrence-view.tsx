@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 import { useCandidates, usePublishedForms, useRecurrenceActions, useRecurrences } from "./hooks";
 import {
@@ -78,7 +79,7 @@ export function RecurrenceView() {
       await actions.update.mutateAsync({ id: r.id, body: toBody(r, { enabled: !r.enabled }) });
       toast.success(r.enabled ? "หยุดการสร้างรอบอัตโนมัติแล้ว รอบที่สร้างไปแล้วยังอยู่" : "เปิดใช้การสร้างรอบอัตโนมัติแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ทำรายการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(r.enabled ? "หยุดรอบอัตโนมัติ" : "เปิดใช้รอบอัตโนมัติ"));
     }
   }
 
@@ -90,7 +91,7 @@ export function RecurrenceView() {
       setRemoving(null);
     } catch (err) {
       setRemoving(null);
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบ"));
     }
   }
 
@@ -149,7 +150,7 @@ export function RecurrenceView() {
                 <TableCell className="min-w-36 whitespace-normal break-words">{r.formName}</TableCell>
                 <TableCell>{presetName(r.preset)}</TableCell>
                 <TableCell className="min-w-40 whitespace-normal break-words">
-                  {r.departmentNames.length === 0 ? "พนักงานที่ยังทำงานอยู่ทุกคน" : `เฉพาะแผนก ${r.departmentNames.join(", ")}`}
+                  {r.departmentNames.length === 0 ? "พนักงานที่ยังทำงานอยู่ทุกคน" : `เฉพาะแผนก ${r.departmentNames.join(" ")}`}
                 </TableCell>
                 <TableCell className="min-w-64 whitespace-normal">
                   <ul className="space-y-1 text-xs">
@@ -253,7 +254,7 @@ function Form({ id, initial, onClose }: { id: string | null; initial: Recurrence
       toast.success(id ? "บันทึกการตั้งรอบแล้ว" : "ตั้งรอบอัตโนมัติแล้ว ระบบจะสร้างฉบับร่างให้ตามกำหนด");
       onClose();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ ตรวจสัญญาณอินเทอร์เน็ต แล้วลองใหม่");
+      setError(err instanceof ApiError ? err.message : failText("บันทึก"));
     }
   }
 

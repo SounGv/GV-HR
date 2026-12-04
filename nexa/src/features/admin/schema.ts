@@ -2,11 +2,11 @@ import { z } from "zod";
 import { ALL_PERMISSION_KEYS } from "@/config/permissions";
 
 const permissionKey = z.string().refine((k) => ALL_PERMISSION_KEYS.includes(k), {
-  message: "สิทธิ์ไม่ถูกต้อง",
+  message: "มีสิทธิ์ที่ระบบไม่รู้จัก เปิดหน้านี้ใหม่แล้วเลือกอีกครั้ง",
 });
 
 export const roleCreateSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อบทบาท").max(60),
+  name: z.string().trim().min(1, "ใส่ชื่อบทบาท").max(60),
   description: z.preprocess(
     (v) => (v === "" || v == null ? undefined : v),
     z.string().trim().max(200).optional(),

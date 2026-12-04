@@ -47,7 +47,7 @@ export default async function OvertimeDetailPage({ params }: { params: Promise<{
   return (
     <div className="space-y-6">
       <PageHeaderBar
-        breadcrumbs={[{ label: "ล่วงเวลา (OT)", href: "/overtime" }, { label: employeeName }]}
+        breadcrumbs={[{ label: "OT", href: "/overtime" }, { label: employeeName }]}
         backHref="/overtime"
         leading={<PersonFace employeeId={request.employee.id} name={employeeName} />}
         title={employeeName}
@@ -73,7 +73,7 @@ export default async function OvertimeDetailPage({ params }: { params: Promise<{
             <InfoRow icon={Clock3} label="วันที่" value={formatDate(request.date)} />
             <InfoRow label="ช่วงเวลา" value={`${request.startTime} - ${request.endTime}`} />
             <InfoRow label="ชั่วโมง" value={`${request.hours} ชั่วโมง`} />
-            <InfoRow label="อัตรา" value={request.multiplier >= 2 ? `ทำงานวันหยุด ${request.multiplier} เท่า` : `ล่วงเวลาวันทำงาน ${request.multiplier} เท่า`} />
+            <InfoRow label="อัตรา" value={request.multiplier >= 2 ? `ทำงานวันหยุด ${request.multiplier} เท่า` : `OT วันทำงาน ${request.multiplier} เท่า`} />
             <InfoRow label="คูณ" value={`${request.multiplier}x`} />
           </div>
           <div className="rounded-lg border border-border bg-muted/40 p-3">

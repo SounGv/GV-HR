@@ -27,7 +27,7 @@ export default function ForgotPasswordPage() {
             <KeyRound className="size-5 text-sidebar-primary" /> ลิงก์ใช้ได้ครั้งเดียว หมดอายุใน 1 ชั่วโมง
           </li>
           <li className="flex items-center gap-3">
-            <ShieldCheck className="size-5 text-sidebar-primary" /> เซสชันเดิมทั้งหมดจะถูกออกจากระบบเพื่อความปลอดภัย
+            <ShieldCheck className="size-5 text-sidebar-primary" /> ตั้งรหัสใหม่แล้ว ทุกเครื่องต้องเข้าสู่ระบบใหม่
           </li>
         </ul>
       </AuthBrandPanel>

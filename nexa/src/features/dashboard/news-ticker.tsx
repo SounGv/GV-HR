@@ -80,7 +80,7 @@ function readBoard(board: HTMLElement, announcement: { id: string; title: string
   }
   const clears = [...board.querySelectorAll<HTMLElement>("[data-follow-clear]")].map((el) => el.dataset.followClear ?? "").filter(Boolean);
   if (clears.length > 0) {
-    items.push({ key: "clear", tone: "ok", icon: GvCheckinIcon, word: "ไม่มีวันนี้", detail: clears.join(", "), href: "#follow-up" });
+    items.push({ key: "clear", tone: "ok", icon: GvCheckinIcon, word: "ไม่มีวันนี้", detail: clears.length > 1 ? `${clears.slice(0, -1).join(" ")} และ ${clears[clears.length - 1]}` : clears[0], href: "#follow-up" });
   }
   return items;
 }

@@ -63,7 +63,8 @@ export async function notifyApprovalOwners(
   if (route.kind === "hr") {
     // Sequential on purpose: one pooled connection.
     for (const id of route.employeeIds) await createNotification(companyId, id, notice, createdById);
-    const names = hrApprovers.filter((h) => route.employeeIds.includes(h.id)).map((h) => displayName(h)).join(", ");
+    const list = hrApprovers.filter((h) => route.employeeIds.includes(h.id)).map((h) => displayName(h));
+    const names = list.length > 1 ? `${list.slice(0, -1).join(" ")} และ ${list[list.length - 1]}` : (list[0] ?? "");
     const on = route.viaDelegatedManager && manager ? ` แทน ${displayName(manager)}` : "";
     return { routedTo: `${names} (ฝ่ายบุคคล)${on}` };
   }

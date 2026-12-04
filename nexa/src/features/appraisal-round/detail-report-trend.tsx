@@ -390,7 +390,7 @@ export function TrendCard({
                 <td className="px-3 py-2 text-muted-foreground">เปลี่ยนจากเดือนก่อน</td>
                 {steps.map((x, i) => (
                   <td key={i} className="px-3 py-2 text-right tabular-nums">
-                    {x === null ? "–" : signed(x)}
+                    {x === null ? "-" : signed(x)}
                   </td>
                 ))}
               </tr>

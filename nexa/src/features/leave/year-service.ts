@@ -31,7 +31,7 @@ interface PlannedRow extends NewBalance {
 async function plan(companyId: string, fromYear: number, toYear: number, carryAnnualCap: number) {
   const problem = yearsProblem(fromYear, toYear);
   if (problem) throw BadRequest(problem);
-  if (!(carryAnnualCap >= 0 && carryAnnualCap <= 60)) throw BadRequest("จำนวนวันที่ยกยอดได้ต้องอยู่ระหว่าง 0–60");
+  if (!(carryAnnualCap >= 0 && carryAnnualCap <= 60)) throw BadRequest("ใส่จำนวนวันที่ยกยอดได้ตั้งแต่ 0 ถึง 60");
 
   const fromRows = await prisma.leaveBalance.findMany({
     where: { companyId, year: fromYear },
@@ -124,7 +124,7 @@ export async function applyRollover(
 ) {
   const { report, rows } = await plan(companyId, input.fromYear, input.toYear, input.carryAnnualCap);
   if (report.to_insert !== input.expectedInsert) {
-    throw BadRequest(`ข้อมูลเปลี่ยนไปหลังดูตัวอย่าง (ตอนนี้จะสร้าง ${report.to_insert} แถว ไม่ใช่ ${input.expectedInsert}) กรุณาดูตัวอย่างใหม่`);
+    throw BadRequest(`ข้อมูลเปลี่ยนหลังดูตัวอย่าง (ตัวอย่างบอก ${input.expectedInsert} แถว ตอนนี้จะสร้าง ${report.to_insert} แถว) กด ดูตัวอย่างก่อนสร้าง อีกครั้ง`);
   }
   if (rows.length === 0) return { inserted: 0, report };
 

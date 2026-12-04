@@ -123,7 +123,7 @@ export default async function DashboardPage() {
             sub={pendingApprovals === 0 ? <span className="font-semibold text-success">✓ ไม่มีงานค้าง</span> : undefined}
             href="/requests?view=approvals"
           /> : null}
-        <CountBox tone="action" label="ต้องตามวันนี้" value={<>เปิดดูรายการ <span aria-hidden="true">›</span></>} sub="คนลืมสแกน ลา ครบทดลองงาน ประชุม" href="/dashboard/follow-up" />
+        <CountBox tone="action" label="ต้องตามวันนี้" value={<>เปิดดูรายการ <span aria-hidden="true">›</span></>} sub="คนลืมลงเวลา ลา ครบทดลองงาน ประชุม" href="/dashboard/follow-up" />
       </div>
       {can(user!.permissions, "calendar:read") && <CalendarView />}
 

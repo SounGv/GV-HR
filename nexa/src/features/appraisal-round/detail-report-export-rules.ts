@@ -169,7 +169,7 @@ export function buildExportTable(input: ExportInput, o: ExportOptions): ExportTa
     title = "คะแนนประเมินรายทีม";
     subtitle = `${range} · ${big.length} ทีม`;
     notes.push(`ทั้งบริษัท คือค่าเฉลี่ยทุกคนทุกแผนก (${input.companyCount} คน)`);
-    if (small.length > 0) notes.push(`ไม่แสดงคะแนนทีม ${small.map((t) => t.department).join(", ")} เพราะมีไม่ถึง ${o.minTeamSize} คน`);
+    if (small.length > 0) notes.push(`ไม่แสดงคะแนนทีม ${small.map((t) => t.department).join(" ")} เพราะมีไม่ถึง ${o.minTeamSize} คน`);
   } else {
     const people = input.people.filter((p) => chosen.has(p.department) && (!p.optional || months.some((m) => p.values[m] != null)));
     const names = displayNames(people, o.nameMode);
@@ -189,7 +189,7 @@ export function buildExportTable(input: ExportInput, o: ExportOptions): ExportTa
       const avgs = months.map((m) => mean(real(people.map((p) => p.values[m] ?? null))));
       rows.push(rowOf(null, "เฉลี่ย", `${people.length} คน`, avgs.reduce<(number | null)[]>((acc, v, k) => ((acc[months[k]!] = v), acc), []), months, true));
     }
-    const depts = [...chosen].length === new Set(input.people.map((p) => p.department)).size ? "ทุกแผนก" : [...chosen].join(", ");
+    const depts = [...chosen].length === new Set(input.people.map((p) => p.department)).size ? "ทุกแผนก" : [...chosen].join(" ");
     title = months.length === 1 ? `ผลประเมินเดือน${fullMonthLabel(monthLabels[0] ?? "")}` : "ผลประเมินเทียบรายเดือน";
     subtitle = `${range} · ${depts} · ${people.length} คน`;
     const nameHead = o.nameMode === "code" ? "รหัสพนักงาน" : o.nameMode === "name" ? "ชื่อ-นามสกุล" : "ชื่อเล่น";

@@ -114,7 +114,7 @@ export async function revertAdjustment(
   meta?: Meta,
 ) {
   const row = await load(companyId, roundId, participantId);
-  if (!row.adjustedAt || row.originalScorePercent === null) throw BadRequest("คะแนนของคนนี้ยังไม่ได้ถูกปรับ");
+  if (!row.adjustedAt || row.originalScorePercent === null) throw BadRequest("คะแนนของคนนี้ยังไม่ได้ปรับ");
   const problem = checkRevert(input.reason);
   if (problem) throw BadRequest(problem);
 

@@ -12,7 +12,7 @@ interface Flagged {
 
 /**
  * Checks the most recently completed business day (Bangkok "yesterday") for
- * two things: clocked in but never clocked out ("ลืมสแกนออก"), and no
+ * two things: clocked in but never clocked out ("ยังไม่มีเวลาออกงาน"), and no
  * attendance record at all with no approved leave covering the day
  * ("ไม่มีข้อมูลลงเวลาเลย" — could be a forgotten scan, could be a genuine
  * unexcused absence; phrased as "needs checking", never asserted as fact).
@@ -126,17 +126,18 @@ export async function checkMissedScans(): Promise<{ checked: number; flagged: nu
     // Sequential — the pooled DB connection (connection_limit=1) can't
     // afford concurrent notification writes.
     for (const r of fresh) {
-      const issueLabel = r.issue === "no_clock_out" ? "ลืมสแกนออกงาน" : "ไม่มีข้อมูลลงเวลาเข้า-ออกงาน";
+      const issueLabel = r.issue === "no_clock_out" ? "ยังไม่มีเวลาออกงาน" : "ไม่มีข้อมูลลงเวลาเข้า-ออกงาน";
+      // Keep "เมื่อวันที่ {date}" in the title: the re-run check above matches on it.
       await createNotification(company.id, r.employeeId, {
         title: `${issueLabel} เมื่อวันที่ ${dateLabel}`,
-        body: "ถ้าลงเวลาไม่ครบจริง กรุณายื่นคำขอแก้ไขเวลาเข้า-ออกงาน",
+        body: "ถ้าลงเวลาไม่ครบจริง กดขอแก้เวลาได้เลย",
         category: "attendance",
         link: "/attendance/corrections",
       });
       if (r.managerId) {
         await createNotification(company.id, r.managerId, {
           title: `${r.name} ${issueLabel}`,
-          body: `วันที่ ${dateLabel} — ตรวจสอบและอนุมัติคำขอแก้ไขเวลาถ้ามีการยื่นมา`,
+          body: `วันที่ ${dateLabel} ถ้ามีคำขอแก้เวลาส่งมา ตรวจแล้วอนุมัติได้เลย`,
           category: "attendance",
           link: "/attendance/corrections",
           // The group summary below already tells the managers; this copy stays in the app.
@@ -147,9 +148,10 @@ export async function checkMissedScans(): Promise<{ checked: number; flagged: nu
 
     const noClockOut = results.filter((r) => r.issue === "no_clock_out").map((r) => r.name);
     const noScan = results.filter((r) => r.issue === "no_scan_at_all").map((r) => r.name);
-    const lines = [`📋 สรุปการลงเวลาที่ต้องตรวจสอบ — วันที่ ${dateLabel}`];
-    if (noClockOut.length) lines.push(`ลืมสแกนออก (${noClockOut.length}): ${noClockOut.join(", ")}`);
-    if (noScan.length) lines.push(`ไม่มีข้อมูลลงเวลาเลย — อาจลืมสแกนหรือขาดงาน ต้องตรวจสอบ (${noScan.length}): ${noScan.join(", ")}`);
+    // One name per line: a comma-joined row of names is hard to scan on a phone.
+    const lines = [`📋 สรุปการลงเวลาที่ต้องตรวจสอบ วันที่ ${dateLabel}`];
+    if (noClockOut.length) lines.push("", `ยังไม่มีเวลาออกงาน ${noClockOut.length} คน`, ...noClockOut);
+    if (noScan.length) lines.push("", `ไม่มีข้อมูลลงเวลาเลย ${noScan.length} คน อาจลืมลงเวลาหรือขาดงาน ตรวจสอบก่อน`, ...noScan);
     await broadcastToLineGroups(company.id, "hr-alerts", lines.join("\n"), "attendance");
   } catch (err) {
     console.error("missed-scan check failed for company", company.id, err);

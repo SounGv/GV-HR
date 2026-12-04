@@ -50,8 +50,8 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <InfoRow icon={UserRound} label="ชื่อ" value={candidate.name} />
-            <InfoRow icon={Mail} label="อีเมล" value={candidate.email || "—"} />
-            <InfoRow icon={Phone} label="โทร" value={candidate.phone || "—"} />
+            <InfoRow icon={Mail} label="อีเมล" value={candidate.email || "-"} />
+            <InfoRow icon={Phone} label="โทร" value={candidate.phone || "-"} />
             <InfoRow label="สถานะ" value={CANDIDATE_STAGE_LABEL[candidate.stage]} />
           </div>
           <div className="rounded-lg border border-border bg-muted/40 p-3">

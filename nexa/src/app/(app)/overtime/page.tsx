@@ -3,7 +3,7 @@ import { requirePagePermission } from "@/lib/auth/page-guard";
 import { PageHeader } from "@/components/shared/page-header";
 import { OvertimeView } from "@/features/overtime/overtime-view";
 
-export const metadata: Metadata = { title: "ล่วงเวลา (OT)" };
+export const metadata: Metadata = { title: "OT" };
 
 export default async function OvertimePage({
   searchParams,
@@ -15,7 +15,7 @@ export default async function OvertimePage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="ทำงานล่วงเวลา (OT)" description="ยื่นคำขอ OT และอนุมัติคำขอของทีม" />
+      <PageHeader title="OT" description="ขอ OT และอนุมัติคำขอของทีม" />
       <OvertimeView defaultTab={view === "overview" ? "approvals" : "me"} />
     </div>
   );

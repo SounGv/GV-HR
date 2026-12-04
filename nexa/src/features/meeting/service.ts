@@ -62,13 +62,13 @@ export async function createMeeting(
   const organizerEmployeeId = requireEmployeeId(session);
 
   const attendeeIds = [...new Set(input.attendeeEmployeeIds)].filter((id) => id !== organizerEmployeeId);
-  if (attendeeIds.length === 0) throw BadRequest("กรุณาเลือกผู้เข้าร่วมอย่างน้อย 1 คน");
+  if (attendeeIds.length === 0) throw BadRequest("เลือกผู้เข้าร่วมอย่างน้อย 1 คน");
 
   const attendees = await prisma.employee.findMany({
     where: { id: { in: attendeeIds }, companyId, deletedAt: null },
     select: { id: true, firstName: true, lastName: true, nickname: true },
   });
-  if (attendees.length !== attendeeIds.length) throw BadRequest("พบผู้เข้าร่วมที่ไม่ถูกต้อง");
+  if (attendees.length !== attendeeIds.length) throw BadRequest("ผู้เข้าร่วมบางคนไม่มีในระบบแล้ว เลือกผู้เข้าร่วมใหม่");
 
   const organizer = await prisma.employee.findFirst({
     where: { id: organizerEmployeeId, companyId, deletedAt: null },
@@ -123,7 +123,7 @@ export async function createMeeting(
       a.id,
       {
         title: "คุณได้รับเชิญเข้าร่วมประชุม",
-        body: `${input.title} — ${when}${organizer ? ` · นัดโดย ${displayName(organizer)}` : ""}`,
+        body: `${input.title} · ${when}${organizer ? ` · นัดโดย ${displayName(organizer)}` : ""}`,
         category: "meeting",
         link: `/meetings/${meeting.id}`,
       },
@@ -185,13 +185,13 @@ export async function cancelMeeting(companyId: string, session: AccessClaims, id
   if (meeting.organizerEmployeeId !== session.employeeId && !isHrLevel(session)) {
     throw Forbidden("ยกเลิกได้เฉพาะผู้นัดประชุม");
   }
-  if (meeting.status !== "SCHEDULED") throw BadRequest("การประชุมนี้ถูกยกเลิกไปแล้ว");
+  if (meeting.status !== "SCHEDULED") throw BadRequest("การประชุมนี้ยกเลิกไปแล้ว");
 
   const { count } = await prisma.meeting.updateMany({
     where: { id: meeting.id, status: "SCHEDULED" },
     data: { status: "CANCELLED", updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("การประชุมนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนยกเลิกการประชุมนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   const updated = await prisma.meeting.findFirstOrThrow({
     where: { id: meeting.id },
     select: meetingSelect,
@@ -210,7 +210,7 @@ export async function cancelMeeting(companyId: string, session: AccessClaims, id
     await createNotification(
       companyId,
       a.employeeId,
-      { title: "การประชุมถูกยกเลิก", body: meeting.title, category: "meeting", link: `/meetings/${meeting.id}` },
+      { title: "ยกเลิกการประชุมแล้ว", body: meeting.title, category: "meeting", link: `/meetings/${meeting.id}` },
       session.sub,
     );
   }
@@ -238,10 +238,10 @@ export async function respondToMeeting(
     },
   });
   if (!meeting) throw NotFound("ไม่พบการประชุม");
-  if (meeting.status !== "SCHEDULED") throw BadRequest("การประชุมนี้ถูกยกเลิกไปแล้ว ไม่สามารถตอบรับได้");
+  if (meeting.status !== "SCHEDULED") throw BadRequest("การประชุมนี้ยกเลิกไปแล้ว ตอบรับไม่ได้");
 
   const attendee = meeting.attendees.find((a) => a.employeeId === employeeId);
-  if (!attendee) throw Forbidden("คุณไม่ได้ถูกเชิญเข้าร่วมการประชุมนี้");
+  if (!attendee) throw Forbidden("คุณไม่ได้อยู่ในรายชื่อผู้เข้าร่วมการประชุมนี้");
 
   const nextStatus = input.action === "accept" ? "ACCEPTED" : "DECLINED";
 
@@ -271,7 +271,7 @@ export async function respondToMeeting(
     meeting.organizerEmployeeId,
     {
       title: nextStatus === "ACCEPTED" ? "ผู้เข้าร่วมตอบรับการประชุม" : "ผู้เข้าร่วมปฏิเสธการประชุม",
-      body: `${responder ? displayName(responder) : "พนักงาน"} — ${meeting.title}`,
+      body: `${responder ? displayName(responder) : "พนักงาน"} · ${meeting.title}`,
       category: "meeting",
       link: `/meetings/${meeting.id}`,
     },

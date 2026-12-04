@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
 
       if (!employee) {
         if (replyToken) {
-          await replyLineMessage(replyToken, "รหัสไม่ถูกต้องหรือหมดอายุ กรุณาสร้างรหัสใหม่จากหน้าโปรไฟล์ในระบบ GV One แล้วส่งมาอีกครั้ง");
+          await replyLineMessage(replyToken, "รหัสนี้ใช้ไม่ได้หรือหมดอายุ เปิดหน้าโปรไฟล์ใน GV One กด สร้างลิงก์เชื่อมต่อใหม่ (หรือ เชื่อมต่อ LINE) แล้วส่งรหัสใหม่มา");
         }
         continue;
       }
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
         // lineUserId is unique: this LINE account is already linked to another employee. Answer instead of failing the whole batch.
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
           if (replyToken) {
-            await replyLineMessage(replyToken, "บัญชี LINE นี้เชื่อมกับพนักงานคนอื่นแล้ว หากต้องการเปลี่ยน ให้ยกเลิกการเชื่อมต่อเดิมจากหน้าโปรไฟล์ในระบบ GV One ก่อน");
+            await replyLineMessage(replyToken, "บัญชี LINE นี้เชื่อมกับพนักงานคนอื่นอยู่ ถ้าจะเปลี่ยน กด ยกเลิกการเชื่อมต่อ ในหน้าโปรไฟล์ของบัญชีเดิมใน GV One ก่อน");
           }
           continue;
         }

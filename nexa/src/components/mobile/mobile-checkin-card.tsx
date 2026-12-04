@@ -172,7 +172,7 @@ function MobileCheckinCardForEmployee() {
           {!hasOut && !isError && (
             <p className="mt-2 flex items-center justify-center gap-1 text-center text-sm text-muted-foreground">
               {isWfh ? (
-                "ทำงานจากที่บ้าน — ไม่ต้องถ่ายรูป/ตรวจตำแหน่ง"
+                "ทำงานจากที่บ้าน ไม่ต้องถ่ายรูปและไม่ตรวจตำแหน่ง"
               ) : (
                 <>
                   <ShieldCheck className="size-3.5" /> ยืนยันตัวตนด้วยกล้องเพื่อความปลอดภัย

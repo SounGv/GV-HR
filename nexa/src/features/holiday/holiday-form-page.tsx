@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { HOLIDAY_TYPES } from "./schema";
 import { useCreateHoliday, useUpdateHoliday } from "./hooks";
 import type { Holiday } from "./types";
@@ -37,8 +38,8 @@ const LIST = "/holidays";
 const TYPE_LABEL: Record<string, string> = { COMPANY: "วันหยุดบริษัท", NATIONAL: "วันหยุดราชการ" };
 
 const formSchema = z.object({
-  date: z.string().min(1, "กรุณาเลือกวันที่"),
-  name: z.string().trim().min(1, "กรุณากรอกชื่อวันหยุด"),
+  date: z.string().min(1, "เลือกวันที่"),
+  name: z.string().trim().min(1, "ใส่ชื่อวันหยุด"),
   type: z.enum(HOLIDAY_TYPES),
   notifyEnabled: z.boolean(),
 });
@@ -66,11 +67,11 @@ export function HolidayFormPage({ holiday }: { holiday?: Holiday }) {
     try {
       if (isEdit) {
         await updateMutation.mutateAsync(values);
-        toast.success("บันทึกการแก้ไขเรียบร้อย");
+        toast.success("บันทึกการแก้ไขแล้ว");
         router.push(LIST);
       } else {
         await createMutation.mutateAsync(values);
-        toast.success("เพิ่มวันหยุดเรียบร้อย");
+        toast.success("เพิ่มวันหยุดแล้ว");
         if (againRef.current) {
           form.reset({ date: "", name: "", type: "COMPANY", notifyEnabled: true });
           if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -79,7 +80,7 @@ export function HolidayFormPage({ holiday }: { holiday?: Holiday }) {
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
     }
   }
 

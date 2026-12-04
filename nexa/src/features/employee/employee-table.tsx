@@ -28,6 +28,7 @@ import {
 import { MultiSelectField, type MultiSelectOption } from "@/components/shared/multi-select-field";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { toCsv, downloadCsv } from "@/lib/csv";
 
 import { fetchEmployees } from "./api";
@@ -153,10 +154,10 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
     if (!deleteTarget) return;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      toast.success("ลบพนักงานเรียบร้อย");
+      toast.success("ลบพนักงานแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบพนักงาน"));
     }
   }
 
@@ -181,9 +182,9 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
         })),
       );
       downloadCsv(`employees-${new Date().toISOString().slice(0, 10)}.csv`, csv);
-      toast.success(`ส่งออกพนักงาน ${rows.length} คนเรียบร้อย`);
+      toast.success(`ส่งออกพนักงาน ${rows.length} คนแล้ว`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งออกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ส่งออก"));
     } finally {
       setIsExporting(false);
     }
@@ -317,7 +318,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
         onRowClick={(row) => router.push(`/employees/${row.id}`)}
         emptyTitle={search || status !== ALL ? "ไม่พบพนักงานที่ตรงกับคำค้นหรือตัวกรอง" : "ยังไม่มีพนักงาน"}
         emptyDescription={
-          search || status !== ALL ? "ลองเปลี่ยนคำค้นหรือกดล้างตัวกรอง" : canCreate ? "เริ่มต้นด้วยการเพิ่มพนักงานคนแรก" : "ยังไม่มีข้อมูลพนักงานในระบบ"
+          search || status !== ALL ? "ลองเปลี่ยนคำค้นหรือกดล้างตัวกรอง" : canCreate ? "กด เพิ่มพนักงาน ด้านบนเพื่อเริ่ม" : "ยังไม่มีพนักงานในระบบ"
         }
       />
       </div>
@@ -358,7 +359,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
         ) : items.length === 0 ? (
           <EmptyState
             title="ไม่พบพนักงาน"
-            description={search || departmentIds.length || status !== ALL || employmentType !== ALL ? "ลองล้างคำค้นหรือตัวกรอง" : "ยังไม่มีข้อมูลพนักงานในระบบ"}
+            description={search || departmentIds.length || status !== ALL || employmentType !== ALL ? "ลองล้างคำค้นหรือตัวกรอง" : canCreate ? "ยังไม่มีพนักงานในระบบ กด เพิ่มพนักงาน ด้านบนเพื่อเริ่ม" : "ยังไม่มีพนักงานในระบบ"}
           />
         ) : (
           <>
@@ -429,7 +430,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
         title="ยืนยันการลบพนักงาน"
         description={
           deleteTarget
-            ? `ต้องการลบ ${deleteTarget.firstName} ${deleteTarget.lastName} (${deleteTarget.employeeCode}) ใช่หรือไม่? ข้อมูลจะถูกซ่อนออกจากระบบ`
+            ? `ต้องการลบ ${deleteTarget.firstName} ${deleteTarget.lastName} (${deleteTarget.employeeCode}) ใช่หรือไม่? ระบบจะซ่อนข้อมูลของคนนี้ออกจากรายชื่อ`
             : undefined
         }
         destructive

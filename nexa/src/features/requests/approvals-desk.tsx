@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/s
 import { useAuth } from "@/features/auth/auth-context";
 import { displayName } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { KIND_LABEL, RejectDialog, detailHref, itemLine, useApprovalQueue, type ReqItem } from "./approval-queue";
+import { KIND_LABEL, REQUEST_LABEL, RejectDialog, detailHref, itemLine, useApprovalQueue, type ReqItem } from "./approval-queue";
 
 type Filter = "all" | ReqItem["kind"];
 
@@ -58,14 +58,14 @@ export function ApprovalsDesk() {
     { key: "all", label: "ทั้งหมด", n: q.items.length },
     { key: "leave", label: "การลา", n: counts.leave },
     { key: "ot", label: "OT", n: counts.ot },
-    { key: "correction", label: "แก้ไขเวลา", n: counts.correction },
+    { key: "correction", label: "แก้เวลาเข้า-ออกงาน", n: counts.correction },
   ];
 
   return (
-    <section aria-label="คำขอรออนุมัติ" className="space-y-3">
+    <section aria-label="รอคุณอนุมัติ" className="space-y-3">
       <div className="flex items-end gap-3">
         <div>
-          <h2 className="text-[15px] leading-snug font-semibold">คำขอรออนุมัติ</h2>
+          <h2 className="text-[15px] leading-snug font-semibold">รอคุณอนุมัติ</h2>
           <p className="text-xs text-muted-foreground">เรียงจากรายการที่รอนานที่สุด อนุมัติหรือไม่อนุมัติได้จากแถวนี้เลย</p>
         </div>
         <span aria-hidden="true" className="mb-2 h-px flex-1 bg-border" />
@@ -110,8 +110,8 @@ export function ApprovalsDesk() {
           <div>
             <EmptyState
               icon={Check}
-              title={filter === "all" ? "ไม่มีคำขอรออนุมัติ" : `ไม่มีคำขอ${chips.find((c) => c.key === filter)?.label ?? ""}รออนุมัติ`}
-              description="คำขอลา, OT และแก้ไขเวลาของทีมที่รอการอนุมัติจะแสดงที่นี่"
+              title={filter === "all" ? "ไม่มีคำขอรอคุณอนุมัติ" : `ไม่มี${REQUEST_LABEL[filter]} รอคุณอนุมัติ`}
+              description="คำขอลา คำขอ OT และคำขอแก้เวลาของทีมที่รอการอนุมัติจะแสดงที่นี่"
             />
           </div>
         ) : (

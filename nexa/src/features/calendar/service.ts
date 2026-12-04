@@ -143,7 +143,7 @@ export async function getMonth(
   for (const l of leaves) {
     pushRange(
       `l-${l.id}`,
-      `ลา — ${displayName(l.employee)}`,
+      `ลา: ${displayName(l.employee)}`,
       "leave",
       // Not the leave type: sick leave is health data and every calendar reader sees these rows.
       "leave",

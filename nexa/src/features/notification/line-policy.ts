@@ -40,7 +40,8 @@ export function shouldPostScansToLineGroups(): boolean {
  * @param title The notification title as shown to the person.
  */
 export function isAnswerNotice(title: string): boolean {
-  return /ได้รับอนุมัติ|ไม่ได้รับอนุมัติ|ถูกยกเลิก|ยกเลิก/.test(title);
+  // Old wording (ได้รับอนุมัติ / ไม่ได้รับอนุมัติ) and the current one (อนุมัติแล้ว / ไม่อนุมัติ) both count.
+  return /ได้รับอนุมัติ|อนุมัติแล้ว|ไม่อนุมัติ|ถูกยกเลิก|ยกเลิก/.test(title);
 }
 
 /**

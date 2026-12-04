@@ -19,8 +19,8 @@ import type { TodayPerson } from "./types";
 type SortKey = "problem" | "name" | "clockIn" | "department";
 
 const SORT_LABEL: Record<SortKey, string> = {
-  problem: "ปัญหาก่อน (ขาด → สาย → ลา)",
-  name: "ชื่อ ก–ฮ",
+  problem: "ปัญหาก่อน (ขาด สาย แล้วลา)",
+  name: "ชื่อ ก ถึง ฮ",
   clockIn: "เวลาเข้างาน",
   department: "แผนก",
 };
@@ -52,7 +52,7 @@ function detailOf(p: TodayPerson): string {
     case "NORMAL":
       return p.clockIn ? `เข้า ${p.clockIn} น.${p.workMode ? ` · ${p.workMode}` : ""}${p.leaveNote ? ` · ${p.leaveNote}` : ""}` : "ลาครึ่งวัน";
     case "ABSENT":
-      return `ยังไม่สแกน · กะเริ่ม ${p.shiftStart} น.${p.pendingLeaveNote ? ` · ${p.pendingLeaveNote}` : ""}`;
+      return `ยังไม่ลงเวลาเข้างาน · กะเริ่ม ${p.shiftStart} น.${p.pendingLeaveNote ? ` · ${p.pendingLeaveNote}` : ""}`;
     case "NOT_YET":
       return `กะเริ่ม ${p.shiftStart} น.${p.pendingLeaveNote ? ` · ${p.pendingLeaveNote}` : ""}`;
     default:

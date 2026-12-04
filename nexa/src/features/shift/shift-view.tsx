@@ -21,6 +21,7 @@ import { useOrgOptions } from "@/features/employee/hooks";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import {
   useTemplates,
@@ -62,7 +63,7 @@ export function ShiftView() {
     <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="space-y-4">
       <TabsList>
         <TabsTrigger value="mine">ตารางของฉัน</TabsTrigger>
-        <TabsTrigger value="swap">คำขอสลับเวร</TabsTrigger>
+        <TabsTrigger value="swap">คำขอสลับกะ</TabsTrigger>
         {canAssign && <TabsTrigger value="roster">จัดตาราง</TabsTrigger>}
       </TabsList>
       <TabsContent value="mine">
@@ -117,7 +118,7 @@ function MyScheduleView({ onGoRoster }: { onGoRoster?: () => void }) {
           <TableRow>
             <TableHead className="w-14 text-center">ลำดับ</TableHead>
             <TableHead>วันที่</TableHead>
-            <TableHead>เวร</TableHead>
+            <TableHead>กะ</TableHead>
             <TableHead className="w-full">เวลา</TableHead>
             <TableHead className="text-center">จัดการ</TableHead>
           </TableRow>
@@ -143,7 +144,7 @@ function MyScheduleView({ onGoRoster }: { onGoRoster?: () => void }) {
                       {tpl.name}
                     </span>
                   ) : (
-                    <span className="text-muted-foreground">ไม่มีเวร</span>
+                    <span className="text-muted-foreground">ไม่มีกะ</span>
                   )}
                 </TableCell>
                 <TableCell className="tabular-nums">{tpl ? `${tpl.startTime}-${tpl.endTime}` : "-"}</TableCell>
@@ -180,7 +181,7 @@ function MyScheduleView({ onGoRoster }: { onGoRoster?: () => void }) {
                   {tpl.name} · {tpl.startTime}-{tpl.endTime}
                 </span>
               ) : (
-                <span className="text-sm text-muted-foreground">ไม่มีเวร</span>
+                <span className="text-sm text-muted-foreground">ไม่มีกะ</span>
               )}
               {cell && <RequestSwapButton assignment={cell} />}
             </div>
@@ -205,7 +206,7 @@ function RequestSwapButton({ assignment }: { assignment: ShiftAssignment }) {
 
   async function submit() {
     if (!targetId) {
-      toast.error("กรุณาเลือกเพื่อนร่วมงาน");
+      toast.error("เลือกเพื่อนร่วมงาน");
       return;
     }
     try {
@@ -214,23 +215,23 @@ function RequestSwapButton({ assignment }: { assignment: ShiftAssignment }) {
         targetEmployeeId: targetId,
         reason: reason.trim() || undefined,
       });
-      toast.success("ส่งคำขอสลับเวรแล้ว");
+      toast.success("ส่งคำขอสลับกะแล้ว");
       setOpen(false);
       setTargetId("");
       setReason("");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งคำขอไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอ"));
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={setOpen} disablePointerDismissal>
-      <Button variant="ghost" size="icon-sm" aria-label="ขอสลับเวร" onClick={() => setOpen(true)}>
+      <Button variant="ghost" size="icon-sm" aria-label="ขอสลับกะ" onClick={() => setOpen(true)}>
         <Repeat className="size-3.5" />
       </Button>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>ขอสลับเวร</DialogTitle>
+          <DialogTitle>ขอสลับกะ</DialogTitle>
           <DialogDescription>
             {formatDate(assignment.date)} · {assignment.template.name} ({assignment.template.startTime}-
             {assignment.template.endTime})
@@ -288,8 +289,8 @@ function SwapRequestRow({
     <Card className="flex flex-row flex-wrap items-center justify-between gap-3 p-3">
       <div className="min-w-0">
         <p className="text-sm font-medium text-foreground">
-          {req.requesterEmployee.firstName} {req.requesterEmployee.lastName} → {req.targetEmployee.firstName}{" "}
-          {req.targetEmployee.lastName}
+          {req.requesterEmployee.firstName} {req.requesterEmployee.lastName} ให้ {req.targetEmployee.firstName}{" "}
+          {req.targetEmployee.lastName} ทำแทน
         </p>
         <p className="text-sm text-muted-foreground">
           {formatDate(req.assignment.date)} · {req.assignment.template.name}
@@ -378,7 +379,7 @@ function SwapRequestsView() {
       await cancelMut.mutateAsync(id);
       toast.success("ยกเลิกคำขอแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกคำขอ"));
     }
   }
 
@@ -387,7 +388,7 @@ function SwapRequestsView() {
       await decideMut.mutateAsync({ id, action });
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
     }
   }
 
@@ -404,7 +405,7 @@ function SwapRequestsView() {
         ) : mineQuery.isLoading ? (
           <TableLoadingState rows={2} />
         ) : mine.length === 0 ? (
-          <EmptyState icon={Repeat} title="ยังไม่มีคำขอสลับเวร" />
+          <EmptyState icon={Repeat} title="ยังไม่มีคำขอสลับกะ" description="กด ขอสลับกะ ข้างกะในแท็บ ตารางของฉัน เพื่อเริ่ม" />
         ) : (
           <SwapRequestList
             rows={mine}
@@ -432,7 +433,7 @@ function SwapRequestsView() {
         ) : inboxQuery.isLoading ? (
           <TableLoadingState rows={2} />
         ) : inbox.length === 0 ? (
-          <EmptyState icon={Repeat} title="ไม่มีคำขอรออนุมัติ" />
+          <EmptyState icon={Repeat} title="ไม่มีคำขอรอคุณอนุมัติ" />
         ) : (
           <SwapRequestList
             rows={inbox}
@@ -504,14 +505,14 @@ function RosterGrid() {
     try {
       await upsertMut.mutateAsync({ employeeId, date, templateId });
     } catch {
-      toast.error("มอบหมายเวรไม่สำเร็จ");
+      toast.error(failText("มอบหมายกะ"));
     }
   }
   async function clearCell(id: string) {
     try {
       await deleteAsgMut.mutateAsync(id);
     } catch {
-      toast.error("ลบเวรไม่สำเร็จ");
+      toast.error(failText("ลบกะ"));
     }
   }
   async function confirmDelTpl() {
@@ -521,7 +522,7 @@ function RosterGrid() {
       toast.success("ลบกะแล้ว");
       setDelTpl(null);
     } catch {
-      toast.error("ลบไม่สำเร็จ");
+      toast.error(failText("ลบกะ"));
     }
   }
 
@@ -531,7 +532,7 @@ function RosterGrid() {
       <Card className="flex flex-row flex-wrap items-center gap-2 p-3">
         <span className="text-sm font-medium text-muted-foreground">กะ:</span>
         {templates.length === 0 && (
-          <span className="text-sm text-muted-foreground">ยังไม่มีกะ — สร้างกะเพื่อเริ่มจัดตาราง</span>
+          <span className="text-sm text-muted-foreground">ยังไม่มีกะ กด สร้างกะ ด้านขวาเพื่อเริ่มจัดตาราง</span>
         )}
         {templates.map((t) => (
           <span
@@ -660,7 +661,7 @@ function RosterGrid() {
                                     onClick={() => clearCell(cell.id)}
                                     className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-destructive hover:bg-destructive/10"
                                   >
-                                    <X className="size-3.5" /> ลบเวร
+                                    <X className="size-3.5" /> ลบกะ
                                   </button>
                                 )}
                               </div>
@@ -697,7 +698,7 @@ function RosterGrid() {
         open={!!delTpl}
         onOpenChange={(o) => !o && setDelTpl(null)}
         title="ลบกะการทำงาน?"
-        description={delTpl ? `การลบ “${delTpl.name}” จะลบเวรที่มอบหมายด้วยกะนี้ทั้งหมด` : undefined}
+        description={delTpl ? `การลบ “${delTpl.name}” จะลบการมอบหมายกะนี้ให้พนักงานทั้งหมดด้วย` : undefined}
         confirmLabel="ลบ"
         destructive
         loading={deleteTplMut.isPending}

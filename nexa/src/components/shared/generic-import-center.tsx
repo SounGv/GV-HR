@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ApiError, type Envelope } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 import { parseCsv, normHeader } from "@/lib/csv-import";
 
@@ -78,7 +79,7 @@ export function GenericImportCenter({
     const text = await file.text();
     const grid = parseCsv(text);
     if (grid.length < 2) {
-      toast.error("ไฟล์ว่างหรือไม่มีข้อมูล");
+      toast.error("ไฟล์นี้ว่าง ใส่ข้อมูลใต้หัวคอลัมน์แล้วเลือกไฟล์ใหม่");
       setRows(null);
       return;
     }
@@ -86,7 +87,7 @@ export function GenericImportCenter({
     const colMap = headerCells.map((h) => headerAliases[h] ?? null);
     const missing = requiredColumns.filter((c) => !colMap.includes(c));
     if (missing.length > 0) {
-      toast.error(`ไม่พบคอลัมน์ ${missing.map((c) => columnLabels[c] ?? c).join(", ")} — ใช้เทมเพลตที่ให้`);
+      toast.error(`ไม่พบคอลัมน์ ${missing.map((c) => columnLabels[c] ?? c).join(" ")} ดาวน์โหลดเทมเพลตแล้วใส่ข้อมูลในนั้น`);
       setRows(null);
       return;
     }
@@ -107,17 +108,17 @@ export function GenericImportCenter({
     if (!rows) return;
     const valid = rows.filter((r) => !r.error).map((r) => r.data);
     if (valid.length === 0) {
-      toast.error("ไม่มีแถวที่ถูกต้องให้นำเข้า");
+      toast.error("ทุกแถวยังมีจุดต้องแก้ แก้ในไฟล์ตามที่แสดงในตาราง แล้วเลือกไฟล์ใหม่");
       return;
     }
     setPending(true);
     try {
       const res = await onImport(valid);
       setSummary(res.data);
-      toast.success(`นำเข้าสำเร็จ: เพิ่ม ${res.data.created} · อัปเดต ${res.data.updated}`);
+      toast.success(`นำเข้าแล้ว: เพิ่ม ${res.data.created} · อัปเดต ${res.data.updated}`);
       onSuccess?.();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "นำเข้าไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("นำเข้า"));
     } finally {
       setPending(false);
     }

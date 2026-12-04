@@ -127,10 +127,10 @@ export async function applyOrgMoves(
 
   for (const m of input.moves) {
     if (!byId.has(m.employeeId))
-      throw NotFound("ไม่พบพนักงานบางคนในรายการ อาจถูกลบไปแล้ว กรุณารีเฟรชหน้า");
+      throw NotFound("ไม่พบพนักงานบางคนในรายการ อาจลบไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
     if (m.managerId && !byId.has(m.managerId)) {
       throw BadRequest(
-        `ไม่พบหัวหน้าที่เลือกให้ ${nameOf(m.employeeId)} อาจถูกลบไปแล้ว กรุณารีเฟรชหน้า`,
+        `ไม่พบหัวหน้าที่เลือกให้ ${nameOf(m.employeeId)} อาจลบไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่`,
       );
     }
   }
@@ -142,7 +142,7 @@ export async function applyOrgMoves(
       where: { companyId, deletedAt: null, id: { in: deptIds } },
     });
     if (found !== deptIds.length)
-      throw BadRequest("ไม่พบแผนกที่เลือก หรือแผนกถูกลบไปแล้ว กรุณารีเฟรชหน้า");
+      throw BadRequest("ไม่พบแผนกที่เลือก หรือแผนกลบไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   }
 
   const problem = checkOrgMoves(everyone, input.moves);
@@ -151,7 +151,7 @@ export async function applyOrgMoves(
   if (problem?.kind === "self")
     throw BadRequest(`ตั้ง ${nameOf(problem.employeeId)} เป็นหัวหน้าของตัวเองไม่ได้`);
   if (problem?.kind === "cycle") {
-    const chain = [...problem.ids, problem.ids[0]].map(nameOf).join(" → ");
+    const chain = [...problem.ids, problem.ids[0]].map(nameOf).join(" ขึ้นกับ ");
     throw BadRequest(`บันทึกไม่ได้ เพราะหัวหน้าจะวนกันเอง: ${chain}`);
   }
 
@@ -205,7 +205,7 @@ async function assertCodeFree(companyId: string, code: string, exceptId?: string
     select: { deletedAt: true },
   });
   if (existing) {
-    throw Conflict(existing.deletedAt ? `รหัสฝ่าย “${code}” เคยใช้กับรายการที่ถูกลบไปแล้ว ใช้รหัสอื่น` : `มีรหัสฝ่าย “${code}” อยู่แล้ว`);
+    throw Conflict(existing.deletedAt ? `รหัสฝ่าย “${code}” เคยใช้กับรายการที่ลบไปแล้ว ใช้รหัสอื่น` : `มีรหัสฝ่าย “${code}” อยู่แล้ว ใช้รหัสอื่น`);
   }
 }
 
@@ -214,7 +214,7 @@ async function assertNoCycle(companyId: string, id: string, parentId: string) {
   let cursor: string | null = parentId;
   let guard = 0;
   while (cursor && guard++ < 50) {
-    if (cursor === id) throw BadRequest("ไม่สามารถตั้งฝ่ายย่อยของตนเองได้");
+    if (cursor === id) throw BadRequest("ตั้งฝ่ายย่อยของฝ่ายนี้เป็นฝ่ายแม่ไม่ได้ เลือกฝ่ายแม่อื่น");
     const parent: { parentId: string | null } | null = await prisma.department.findFirst({
       where: { id: cursor, companyId },
       select: { parentId: true },
@@ -332,9 +332,9 @@ export async function deleteDepartment(
     },
   });
   if (!dept) throw NotFound("ไม่พบฝ่าย");
-  if (dept._count.children > 0) throw BadRequest("ลบไม่ได้ — ยังมีแผนกย่อยอยู่ภายใน");
-  if (dept._count.employees > 0) throw BadRequest("ลบไม่ได้ — ยังมีพนักงานสังกัดอยู่");
-  if (dept._count.positions > 0) throw BadRequest("ลบไม่ได้ — ยังมีตำแหน่งงานผูกกับแผนกนี้อยู่ ย้ายหรือลบตำแหน่งก่อน");
+  if (dept._count.children > 0) throw BadRequest("ลบไม่ได้ ยังมีแผนกย่อยอยู่ข้างใน ย้ายหรือลบแผนกย่อยก่อน");
+  if (dept._count.employees > 0) throw BadRequest("ลบไม่ได้ ยังมีพนักงานสังกัดอยู่ ย้ายพนักงานออกก่อน");
+  if (dept._count.positions > 0) throw BadRequest("ลบไม่ได้ ยังมีตำแหน่งงานผูกกับแผนกนี้อยู่ ย้ายหรือลบตำแหน่งก่อน");
 
   await prisma.department.update({
     where: { id: dept.id },
@@ -383,7 +383,7 @@ async function assertPositionDepartment(companyId: string, departmentId: string 
     where: { id: departmentId, companyId, deletedAt: null },
     select: { id: true },
   });
-  if (!dept) throw BadRequest("ไม่พบฝ่ายที่เลือก หรือฝ่ายถูกลบไปแล้ว");
+  if (!dept) throw BadRequest("ไม่พบฝ่ายที่เลือก หรือฝ่ายลบไปแล้ว เลือกฝ่ายใหม่");
 }
 
 async function assertPositionCodeFree(companyId: string, code: string, exceptId?: string) {
@@ -394,7 +394,7 @@ async function assertPositionCodeFree(companyId: string, code: string, exceptId?
     select: { deletedAt: true },
   });
   if (existing) {
-    throw Conflict(existing.deletedAt ? `รหัสตำแหน่ง “${code}” เคยใช้กับรายการที่ถูกลบไปแล้ว ใช้รหัสอื่น` : `มีรหัสตำแหน่ง “${code}” อยู่แล้ว`);
+    throw Conflict(existing.deletedAt ? `รหัสตำแหน่ง “${code}” เคยใช้กับรายการที่ลบไปแล้ว ใช้รหัสอื่น` : `มีรหัสตำแหน่ง “${code}” อยู่แล้ว ใช้รหัสอื่น`);
   }
 }
 
@@ -487,7 +487,7 @@ export async function deletePosition(
     select: { id: true, _count: { select: { employees: { where: { deletedAt: null } } } } },
   });
   if (!pos) throw NotFound("ไม่พบตำแหน่ง");
-  if (pos._count.employees > 0) throw BadRequest("ลบไม่ได้ — ยังมีพนักงานในตำแหน่งนี้");
+  if (pos._count.employees > 0) throw BadRequest("ลบไม่ได้ ยังมีพนักงานในตำแหน่งนี้ ย้ายพนักงานไปตำแหน่งอื่นก่อน");
 
   await prisma.position.update({
     where: { id: pos.id },

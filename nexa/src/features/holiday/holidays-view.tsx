@@ -21,6 +21,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import { useHolidays, useDeleteHoliday } from "./hooks";
 import type { Holiday } from "./types";
@@ -61,10 +62,10 @@ export function HolidaysView() {
     if (!deleteTarget) return;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      toast.success("ลบวันหยุดเรียบร้อย");
+      toast.success("ลบวันหยุดแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบวันหยุด"));
     }
   }
 
@@ -99,7 +100,7 @@ export function HolidaysView() {
         <EmptyState
           icon={CalendarDays}
           title="ยังไม่มีวันหยุด"
-          description={canManage ? "เพิ่มวันหยุดแรกของปีนี้" : "ยังไม่มีข้อมูลวันหยุดในปีนี้"}
+          description={canManage ? "กด เพิ่มวันหยุด ด้านบนเพื่อเริ่ม" : "HR ยังไม่ได้ใส่วันหยุดของปีนี้"}
         />
       ) : (
         <>

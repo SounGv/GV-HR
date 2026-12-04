@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { formatDate } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import { EnrollmentStatusBadge } from "./labels";
 import {
@@ -53,9 +54,9 @@ export function TrainingView() {
   async function enroll(id: string) {
     try {
       await enrollMut.mutateAsync(id);
-      toast.success("ลงทะเบียนเรียบร้อย");
+      toast.success("ลงทะเบียนแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลงทะเบียนไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลงทะเบียน"));
     }
   }
 
@@ -64,7 +65,7 @@ export function TrainingView() {
       await cancelMut.mutateAsync(id);
       toast.success("ยกเลิกการลงทะเบียนแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกการลงทะเบียน"));
     }
   }
 
@@ -75,7 +76,7 @@ export function TrainingView() {
       toast.success("ลบหลักสูตรแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบหลักสูตร"));
     }
   }
 
@@ -104,7 +105,7 @@ export function TrainingView() {
             <EmptyState
               icon={GraduationCap}
               title="ยังไม่มีหลักสูตร"
-              description={canCreate ? "เริ่มต้นด้วยการสร้างหลักสูตรอบรม" : "ยังไม่มีหลักสูตรเปิดอบรม"}
+              description={canCreate ? "กด สร้างหลักสูตร ด้านบนเพื่อเริ่ม" : "เมื่อ HR เปิดหลักสูตรอบรม จะแสดงที่นี่"}
             />
           ) : (
             <div className="space-y-3">

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCloseRound, useRemindRound, useRound, useRoundProgress, useRoundResults, useUnscheduleRound } from "./hooks";
 import { RoundMatrix } from "./round-tracking";
 import { RoundResults } from "./round-results";
@@ -37,7 +38,7 @@ export function RoundPage({ id }: { id: string }) {
     return (
       <>
         <Header round={round} />
-        <Card className="p-4 text-sm text-muted-foreground">รอบนี้ยังเป็นร่าง ฝ่ายบุคคลกำลังตั้งค่าอยู่ จะดูความคืบหน้าได้เมื่อเปิดรอบแล้ว</Card>
+        <Card className="p-4 text-sm text-muted-foreground">รอบนี้ยังเป็นฉบับร่าง ฝ่ายบุคคลกำลังตั้งค่าอยู่ จะดูความคืบหน้าได้เมื่อเปิดรอบแล้ว</Card>
       </>
     );
   }
@@ -106,7 +107,7 @@ function RoundOverview({ round }: { round: RoundDetail }) {
       const res = await remind.mutateAsync();
       toast.success(res.data.reminded > 0 ? `เตือน ${res.data.reminded} คนแล้ว` : "ไม่มีใครต้องเตือนในตอนนี้");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "เตือนไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("เตือน"));
     }
   }
 
@@ -115,7 +116,7 @@ function RoundOverview({ round }: { round: RoundDetail }) {
       await unschedule.mutateAsync();
       toast.success("กลับเป็นฉบับร่างแล้ว แก้ไขได้");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ทำรายการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกการตั้งเวลา"));
     }
   }
 
@@ -125,7 +126,7 @@ function RoundOverview({ round }: { round: RoundDetail }) {
       toast.success("ปิดรอบแล้ว");
       setConfirmClose(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ปิดรอบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ปิดรอบ"));
     }
   }
 
@@ -141,11 +142,11 @@ function RoundOverview({ round }: { round: RoundDetail }) {
           <div>
             <dt className="text-muted-foreground">ช่วงรอบ</dt>
             <dd className="font-medium">
-              {fmtDay(round.startIso)} – {fmtDay(round.endIso)}
+              {fmtDay(round.startIso)} ถึง {fmtDay(round.endIso)}
             </dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">คนที่ถูกประเมิน</dt>
+            <dt className="text-muted-foreground">ผู้ถูกประเมิน</dt>
             <dd className="font-medium tabular-nums">{round.participantCount ?? round.participantIds.length} คน</dd>
           </div>
         </dl>

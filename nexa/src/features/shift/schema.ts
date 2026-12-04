@@ -6,7 +6,7 @@ const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
 const colorRe = /^#[0-9a-fA-F]{6}$/;
 
 export const templateCreateSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อกะ").max(60),
+  name: z.string().trim().min(1, "ใส่ชื่อกะ").max(60),
   startTime: z.string().regex(timeRe, "เวลาไม่ถูกต้อง"),
   endTime: z.string().regex(timeRe, "เวลาไม่ถูกต้อง"),
   color: z.string().regex(colorRe, "สีไม่ถูกต้อง").default("#2563EB"),

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /** Empty state — no data yet. */
 export function EmptyState({
   icon: Icon = Inbox,
-  title = "ยังไม่มีข้อมูล",
+  title = "ยังไม่มีรายการ",
   description,
   action,
   className,

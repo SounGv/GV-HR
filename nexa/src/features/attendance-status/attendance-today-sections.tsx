@@ -119,7 +119,7 @@ export function AttendanceStatusBar({ data, departmentIds }: SectionProps) {
         <div className="min-w-0 flex-1">
           <p className="text-sm text-white">การเข้างานวันนี้ · ข้อมูล ณ {data.asOf} น.</p>
           <p className="mt-1 text-[19px] leading-snug font-bold">
-            สแกนเข้างานแล้ว <span className="tabular-nums">{scanned}</span> จาก{" "}
+            ลงเวลาเข้างานแล้ว <span className="tabular-nums">{scanned}</span> จาก{" "}
             <span className="tabular-nums">{total}</span> คน
           </p>
 
@@ -236,7 +236,7 @@ const ATTENTION: { status: TodayStatus; empty: string }[] = [
 
 export function personLine(p: TodayPerson, status: TodayStatus): string {
   if (status === "LATE") return `เข้า ${p.clockIn} น. · สาย ${p.lateMinutes ?? 0} นาที${p.leaveNote ? ` · ${p.leaveNote}` : ""}`;
-  if (status === "ABSENT") return `ยังไม่สแกน · กะเริ่ม ${p.shiftStart} น.${p.pendingLeaveNote ? ` · ${p.pendingLeaveNote}` : ""}`;
+  if (status === "ABSENT") return `ยังไม่ลงเวลาเข้างาน · กะเริ่ม ${p.shiftStart} น.${p.pendingLeaveNote ? ` · ${p.pendingLeaveNote}` : ""}`;
   return p.leaveType ? `${p.leaveType}ทั้งวัน` : "ลางานทั้งวัน";
 }
 

@@ -88,7 +88,7 @@ export function CrossTeamDialog({
         <DialogHeader>
           <DialogTitle>เลือกคู่ข้ามทีม</DialogTitle>
           <DialogDescription>
-            เลือกคนที่ถูกประเมินกับผู้ร่วมงานที่ประเมินเขา ข้ามฝ่ายได้ ใช้ประเภท “เพื่อนร่วมงาน” คะแนนนับตามน้ำหนักเพื่อนร่วมงานที่ตั้งไว้
+            เลือกผู้ถูกประเมินกับผู้ร่วมงานที่ประเมินเขา ข้ามฝ่ายได้ ใช้ประเภท “เพื่อนร่วมงาน” คะแนนนับตามน้ำหนักเพื่อนร่วมงานที่ตั้งไว้
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 md:grid-cols-2">
@@ -111,8 +111,8 @@ export function CrossTeamDialog({
         {crowded.length > 0 && (
           <p className="border-warning/40 bg-warning/10 rounded-lg border px-3.5 py-2.5 text-sm" role="status">
             <b>! มี {crowded.length} คนที่จะมีผู้ประเมินเพื่อนมากกว่า {PEER_COMFORT} คน</b> (แนะนำ 2 ถึง {PEER_COMFORT} คนต่อคน เพื่อไม่ให้ผู้ประเมินเหนื่อยและความเห็นไม่เจือจาง):{" "}
-            {crowded.slice(0, 5).map((c) => `${nameOf.get(c.id) ?? "ไม่ทราบชื่อ"} ${c.peers} คน`).join(", ")}
-            {crowded.length > 5 && ` และอีก ${crowded.length - 5} คน`} · เพิ่มได้ตามปกติ ถ้าตั้งใจ
+            {crowded.slice(0, 5).map((c) => `${nameOf.get(c.id) ?? "ไม่ทราบชื่อ"} ${c.peers} คน`).join(" ")}
+            {crowded.length > 5 && ` และอีก ${crowded.length - 5} คน`} ถ้าตั้งใจไว้ เพิ่มได้ตามปกติ
           </p>
         )}
         <DialogFooter className="sticky bottom-0 z-10 bg-muted">

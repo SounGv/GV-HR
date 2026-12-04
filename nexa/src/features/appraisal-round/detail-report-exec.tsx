@@ -87,7 +87,7 @@ export function ExecTab({
       {section === "teams" && (
       <Card className="gap-3 p-4 md:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className={CARD_TITLE}>แต่ละทีมเป็นอย่างไร <span className="ml-1 text-sm font-normal text-muted-foreground">เรียงจากควรดูก่อน · กดเพื่อดูรายคน</span></h3>
+          <h3 className={CARD_TITLE}>แต่ละทีมเป็นอย่างไร <span className="ml-1 text-sm font-normal text-muted-foreground">เรียงจากควรดูก่อน กดเพื่อดูรายคน</span></h3>
           <Segmented value={teamMode} onChange={setTeamMode} label="รูปแบบแสดงทีม" options={[{ value: "rows", label: "แถว" }, { value: "cols", label: "แท่งแนวตั้ง" }]} />
         </div>
         {teamMode === "rows" ? (
@@ -100,7 +100,7 @@ export function ExecTab({
                 <button type="button" onClick={() => setView({ kind: "small" })} className="flex min-h-11 w-full items-center gap-3 px-1 py-2.5 text-left hover:bg-muted/50">
                   <span className="min-w-0 flex-1">
                     <b className="block leading-snug">ทีมเล็ก (แผนกที่มีไม่ถึง 3 คน)</b>
-                    <span className="text-xs text-muted-foreground">{smallPeople.length} คน รวม {small.length} แผนก · ไม่แสดงคะแนนทีม</span>
+                    <span className="text-xs text-muted-foreground">{smallPeople.length} คน รวม {small.length} แผนก ไม่แสดงคะแนนทีม</span>
                   </span>
                   <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">ดูรายคน</span>
                   <ChevronRight className="size-4 text-primary" aria-hidden="true" />
@@ -111,7 +111,7 @@ export function ExecTab({
         ) : (
           <TeamColumns teams={shown} companyAvg={head.avg} onPick={openTeam} />
         )}
-        <p className="text-sm text-muted-foreground">ดี = 90 ขึ้นไป · ปกติ = 80–89 · ควรดู = ต่ำกว่า 80 · “ลดลงมาก” = ลดตั้งแต่ 5 ขึ้นไป · เส้นดำ/เส้นประ = ค่าเฉลี่ยบริษัท · แผนกที่มีไม่ถึง 3 คนไม่แสดงคะแนนรวม</p>
+        <p className="text-sm text-muted-foreground">ดี = 90 ขึ้นไป · ปกติ = 80 ถึง 89 · ควรดู = ต่ำกว่า 80 · “ลดลงมาก” = ลดตั้งแต่ 5 ขึ้นไป · เส้นดำ/เส้นประ = ค่าเฉลี่ยบริษัท · แผนกที่มีไม่ถึง 3 คนไม่แสดงคะแนนรวม</p>
       </Card>
       )}
 
@@ -126,7 +126,7 @@ export function ExecTab({
             </button>
           )}
           {watch.length === 0 && <p className="text-sm text-muted-foreground">ไม่มีใครต่ำกว่า 80 หรือลดลงมากในรอบนี้</p>}
-          <p className="text-sm text-muted-foreground">คะแนนต่ำกว่า 80 หรือลดลงตั้งแต่ 10 ขึ้นไป · เห็นเฉพาะ HR</p>
+          <p className="text-sm text-muted-foreground">คะแนนต่ำกว่า 80 หรือลดลงตั้งแต่ 10 ขึ้นไป เห็นเฉพาะ HR</p>
         </Card>
         <Card className="gap-2 p-4 md:p-5">
           <h3 className={CARD_TITLE}>ดีขึ้นมากสุด <span className="ml-1 rounded-full border border-success/30 bg-success-muted px-2 align-middle text-sm text-success">{best.length} คน</span></h3>
@@ -273,7 +273,7 @@ function ExecSheet({ view, onClose, data, onOpenPerson, onTeam, lists }: { view:
             <ColumnChart values={series} labels={labels} label={`คะแนนทีมรายรอบ ${view.department}`} height={240} />
           </>
         )}
-        <h4 className="mt-3 mb-1 text-sm font-semibold">เทียบรายคน รอบก่อน → รอบนี้</h4>
+        <h4 className="mt-3 mb-1 text-sm font-semibold">เทียบรายคน รอบก่อนกับรอบนี้</h4>
         <Dumbbell
           minCount={0}
           labelA="รอบก่อน"

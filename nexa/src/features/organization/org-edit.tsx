@@ -8,7 +8,7 @@
  */
 
 import { createContext, useContext, useState, type DragEvent, type ReactNode } from "react";
-import { ArrowRightLeft, GripVertical } from "lucide-react";
+import { ArrowRightLeft, ChevronRight, GripVertical } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -226,13 +226,14 @@ export function PendingTray({
           ย้อนกลับทั้งหมด
         </button>
         <button type="button" onClick={onReview} className={cn(TRAY_BTN, "bg-[#bbdefb] text-[#0d47a1] hover:bg-[#90caf9]")}>
-          ตรวจและบันทึก →
+          ตรวจและบันทึก
+          <ChevronRight className="size-4" aria-hidden="true" />
         </button>
       </div>
       <ul className="mt-2 grid max-h-[140px] list-none gap-1 overflow-auto text-[12.5px] text-[#d5dbdf]">
         {rows.map((r) => (
           <li key={r.id} className="min-w-0">
-            {r.name}: <span className="text-[#9aa3aa]">{r.before.dept} · {r.before.manager}</span> →{" "}
+            {r.name}: <span className="text-[#9aa3aa]">{r.before.dept} · {r.before.manager}</span> เป็น{" "}
             <em className="font-bold text-[#90caf9] not-italic">
               {r.after.dept} · {r.after.manager}
             </em>

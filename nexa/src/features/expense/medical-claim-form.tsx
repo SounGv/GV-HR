@@ -30,6 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { PhotoAttachField } from "@/components/shared/photo-attach-field";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { formatDate } from "@/lib/format";
 import { HALF_DAY_PERIOD_LABEL } from "@/features/leave/labels";
 import { useCreateExpense, useMedicalSummary, useSickLeaves } from "./hooks";
@@ -40,9 +41,9 @@ const LIST = "/benefits/medical";
 const NONE = "__none";
 
 const formSchema = z.object({
-  expenseDate: z.string().min(1, "กรุณาเลือกวันที่"),
-  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "จำนวนเงินไม่ถูกต้อง"),
-  hospitalName: z.string().min(1, "กรุณาระบุโรงพยาบาล/คลินิก"),
+  expenseDate: z.string().min(1, "เลือกวันที่"),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "ใส่จำนวนเงินเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง"),
+  hospitalName: z.string().min(1, "ใส่ชื่อโรงพยาบาลหรือคลินิก"),
   description: z.string().optional(),
   sickLeaveRequestId: z.string().optional(),
   receiptUrl: z.string().optional(),
@@ -93,15 +94,15 @@ export function MedicalClaimForm() {
         status,
       };
       await createMut.mutateAsync(input);
-      toast.success(status === "DRAFT" ? "บันทึกแบบร่างแล้ว" : "ส่งคำขอเบิกค่ารักษาพยาบาลเรียบร้อย");
+      toast.success(status === "DRAFT" ? "บันทึกฉบับร่างแล้ว" : "ส่งคำขอเบิกค่ารักษาพยาบาลแล้ว รอหัวหน้าอนุมัติ");
       router.push(LIST);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(status === "DRAFT" ? "บันทึกฉบับร่าง" : "ส่งคำขอ"));
     }
   }
 
   const actions: FormFooterAction[] = [
-    { label: "บันทึกแบบร่าง", onClick: () => submit("DRAFT") },
+    { label: "บันทึกฉบับร่าง", onClick: () => submit("DRAFT") },
     { label: "ส่งคำขอ", onClick: () => submit("PENDING"), primary: true },
   ];
 
@@ -133,8 +134,8 @@ export function MedicalClaimForm() {
             {!summary.eligible && (
               <p className="text-sm font-medium text-destructive">
                 {!summary.passedProbation
-                  ? "คุณยังไม่ผ่านทดลองงาน — ยังไม่มีสิทธิ์เบิกค่ารักษาพยาบาล"
-                  : "คุณทำงานยังไม่ครบ 1 ปี — ยังไม่มีสิทธิ์เบิกค่ารักษาพยาบาล"}
+                  ? "คุณยังไม่ผ่านทดลองงาน จึงยังไม่มีสิทธิ์เบิกค่ารักษาพยาบาล"
+                  : "คุณทำงานยังไม่ครบ 1 ปี จึงยังไม่มีสิทธิ์เบิกค่ารักษาพยาบาล"}
               </p>
             )}
           </>
@@ -193,7 +194,7 @@ export function MedicalClaimForm() {
               <FormItem>
                 <FormLabel>รายละเอียดการรักษา</FormLabel>
                 <FormControl>
-                  <Textarea rows={2} placeholder="เช่น ตรวจสุขภาพประจำปี, รักษาไข้หวัด" {...field} />
+                  <Textarea rows={2} placeholder="เช่น ตรวจสุขภาพประจำปี หรือรักษาไข้หวัด" {...field} />
                 </FormControl>
               </FormItem>
             )}

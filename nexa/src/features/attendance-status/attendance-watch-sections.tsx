@@ -30,8 +30,8 @@ export function WatchlistCard({ data, departmentIds }: WatchProps) {
       <CardHeader className="pb-2">
         <CardTitle className="text-base">ควรติดตาม ({data.windowDays} วันล่าสุด)</CardTitle>
         <p className="text-sm text-muted-foreground">
-          เข้าเกณฑ์เมื่อสาย ≥ {WATCH_LATE_COUNT} ครั้ง, ขาด ≥ {WATCH_ABSENT_DAYS} วัน หรือลากิจ/ไม่รับค่าจ้าง ≥ {WATCH_LEAVE_COUNT}{" "}
-          ครั้ง (ไม่นับลาป่วย) ใช้สำหรับพูดคุยกับพนักงานเป็นรายคน ไม่ใช่ตัดสินจากตัวเลข
+          เข้าเกณฑ์เมื่อสาย ≥ {WATCH_LATE_COUNT} ครั้ง ขาด ≥ {WATCH_ABSENT_DAYS} วัน หรือลากิจ/ไม่รับค่าจ้าง ≥ {WATCH_LEAVE_COUNT}{" "}
+          ครั้ง (ไม่นับลาป่วย) ใช้เป็นจุดเริ่มคุยกับพนักงานทีละคน ฟังเหตุผลก่อนสรุป
         </p>
       </CardHeader>
       <CardContent className="space-y-3">

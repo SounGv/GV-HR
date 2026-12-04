@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 import { IMPORT_COLUMNS, type ImportColumn, type ImportSummary } from "./schema";
 import { useImportEmployees } from "./hooks";
@@ -98,14 +99,14 @@ export function ImportCenter() {
     const text = await file.text();
     const grid = parseCsv(text);
     if (grid.length < 2) {
-      toast.error("ไฟล์ว่างหรือไม่มีข้อมูล");
+      toast.error("ไฟล์นี้ไม่มีแถวข้อมูล กรอกข้อมูลใต้หัวคอลัมน์แล้วเลือกไฟล์ใหม่");
       setRows(null);
       return;
     }
     const headerCells = grid[0].map(normHeader);
     const colMap = headerCells.map((h) => HEADER_ALIASES[h] ?? null);
     if (!colMap.includes("employeeCode") || !colMap.includes("firstName")) {
-      toast.error("ไม่พบคอลัมน์ รหัสพนักงาน หรือ ชื่อ — ใช้เทมเพลตที่ให้");
+      toast.error("ไม่พบคอลัมน์ รหัสพนักงาน หรือ ชื่อ ดาวน์โหลดเทมเพลตแล้วกรอกลงไฟล์นั้น");
       setRows(null);
       return;
     }
@@ -131,15 +132,15 @@ export function ImportCenter() {
     if (!rows) return;
     const valid = rows.filter((r) => !r.error).map((r) => ({ ...r.data, _row: r.sheetRow }));
     if (valid.length === 0) {
-      toast.error("ไม่มีแถวที่ถูกต้องให้นำเข้า");
+      toast.error("ทุกแถวมีข้อผิดพลาด แก้ตามที่ตารางบอกแล้วเลือกไฟล์ใหม่");
       return;
     }
     try {
       const res = await importMut.mutateAsync(valid);
       setSummary(res.data);
-      toast.success(`นำเข้าสำเร็จ: เพิ่ม ${res.data.created} · อัปเดต ${res.data.updated}`);
+      toast.success(`นำเข้าแล้ว เพิ่ม ${res.data.created} คน อัปเดต ${res.data.updated} คน`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "นำเข้าไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("นำเข้า"));
     }
   }
 
@@ -154,9 +155,9 @@ export function ImportCenter() {
           <div>
             <h2 className="font-semibold text-foreground">อัปโหลดไฟล์ CSV</h2>
             <p className="text-xs text-muted-foreground">
-              คอลัมน์: รหัสพนักงาน, ชื่อ, นามสกุล, ชื่อเล่น, อีเมล, เบอร์โทร, แผนก, ตำแหน่ง, สาขา, ศูนย์ต้นทุน,
-              รหัสหัวหน้า, วันเริ่มงาน, สิ้นสุดทดลองงาน, เงินเดือน (Excel ให้ Save As CSV UTF-8) · วันที่ใช้ YYYY-MM-DD
-              หรือ DD/MM/YYYY (ปี พ.ศ. ได้) · ช่องที่เว้นว่างจะไม่ทับข้อมูลเดิมของพนักงาน
+              คอลัมน์: รหัสพนักงาน ชื่อ นามสกุล ชื่อเล่น อีเมล เบอร์โทร แผนก ตำแหน่ง สาขา ศูนย์ต้นทุน
+              รหัสหัวหน้า วันเริ่มงาน สิ้นสุดทดลองงาน และเงินเดือน (Excel ให้ Save As CSV UTF-8) วันที่ใช้ YYYY-MM-DD
+              หรือ DD/MM/YYYY (ปี พ.ศ. ได้) ช่องที่เว้นว่างจะไม่ทับข้อมูลเดิมของพนักงาน
             </p>
           </div>
           <Button variant="outline" onClick={downloadTemplate}>

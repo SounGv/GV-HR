@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 
 import { Segmented } from "./detail-report-svg";
@@ -110,7 +111,7 @@ async function saveExcel(t: ExportTable, file: string, date: string) {
   }
   ws.addRow([]);
   for (const n of t.notes) ws.addRow([n]);
-  ws.addRow([`ทำเมื่อ ${date} โดย HR · ข้อมูลภายในบริษัท ส่งต่อเฉพาะผู้ที่เกี่ยวข้อง`]);
+  ws.addRow([`ทำเมื่อ ${date} โดย HR ข้อมูลภายในบริษัท ส่งต่อเฉพาะผู้ที่เกี่ยวข้อง`]);
   head.forEach((_, i) => (ws.getColumn(i + 1).width = i === (hasRank ? 1 : 0) ? 26 : i === (hasRank ? 2 : 1) ? 18 : 13));
   ws.views = [{ state: "frozen", ySplit: 4 }];
   const buf = await wb.xlsx.writeBuffer();
@@ -341,7 +342,8 @@ export function ExportDialog({
         toast.success("สร้างไฟล์ Excel แล้ว");
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "ส่งออกไม่สำเร็จ ลองใหม่อีกครั้ง");
+      // Errors here come from the browser or the Excel library (English); only the picture step has its own Thai one.
+      toast.error(e instanceof Error && /[฀-๿]/.test(e.message) ? e.message : failText(kind === "png" ? "สร้างรูปภาพ" : "สร้างไฟล์ Excel"));
     } finally {
       setBusy(null);
     }

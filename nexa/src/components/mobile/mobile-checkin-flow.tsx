@@ -6,6 +6,7 @@ import { TileMap, type LatLng } from "@/components/shared/tile-map";
 import { cn } from "@/lib/utils";
 import { getCurrentPosition, distanceMeters } from "@/lib/geolocation";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { useCameraStream, type CameraFacing } from "@/features/attendance/use-camera-stream";
 import { useClockIn, useClockOut, useToday } from "@/features/attendance/hooks";
 import { useBackButton } from "@/hooks/use-back-button";
@@ -204,13 +205,14 @@ export function MobileCheckinFlow({
         // nothing. Say what happened and that the photo is still there.
         const offline =
           (typeof navigator !== "undefined" && navigator.onLine === false) ||
+          (err instanceof ApiError && err.code === "NETWORK") ||
           (err instanceof TypeError && !(err instanceof ApiError));
         setSubmitError(
           offline
-            ? "ไม่มีสัญญาณอินเทอร์เน็ต ยังไม่ได้บันทึกเวลา — รูปที่ถ่ายยังอยู่ กด “ลองใหม่” เมื่อสัญญาณกลับมา"
-            : err instanceof ApiError || err instanceof Error
+            ? "ไม่มีสัญญาณอินเทอร์เน็ต ยังไม่ได้บันทึกเวลา รูปที่ถ่ายยังอยู่ กด ลองใหม่ เมื่อสัญญาณกลับมา"
+            : err instanceof ApiError
               ? err.message
-              : "ดำเนินการไม่สำเร็จ กรุณาลองใหม่",
+              : failText("ลงเวลา"),
         );
         setStep("error");
       }

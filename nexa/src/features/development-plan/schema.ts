@@ -8,7 +8,7 @@ const optionalText = (max: number) =>
 const optionalDate = z.preprocess((v) => (v === "" || v == null ? undefined : v), calendarDate().optional());
 
 export const developmentItemCreateSchema = z.object({
-  title: z.string().trim().min(1, "กรุณาระบุหัวข้อ").max(200),
+  title: z.string().trim().min(1, "ใส่หัวข้อ").max(200),
   description: optionalText(2000),
   method: optionalText(200),
   targetDate: optionalDate,
@@ -35,7 +35,7 @@ export const developmentItemUpdateSchema = z.object({
 export type DevelopmentItemUpdateInput = z.infer<typeof developmentItemUpdateSchema>;
 
 export const progressNoteSchema = z.object({
-  note: z.string().trim().min(1, "กรุณากรอกบันทึกความคืบหน้า").max(1000),
+  note: z.string().trim().min(1, "ใส่บันทึกความคืบหน้า").max(1000),
 });
 export type ProgressNoteInput = z.infer<typeof progressNoteSchema>;
 

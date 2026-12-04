@@ -11,7 +11,7 @@ export default async function BenefitsReportPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="รายงานสวัสดิการ" description="ค่ารักษาพยาบาลและกู้เงินบริษัท — สำหรับ HR/Admin" />
+      <PageHeader title="รายงานสวัสดิการ" description="ค่ารักษาพยาบาลและกู้เงินบริษัท สำหรับ HR และผู้ดูแลระบบ" />
       <BenefitsReportView />
     </div>
   );

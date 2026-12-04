@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { registerSchema, type RegisterInput } from "./schema";
 import { api, ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import {
   Form,
   FormControl,
@@ -34,11 +35,11 @@ export function RegisterForm() {
     setSubmitting(true);
     try {
       await api.post("/api/auth/register", values);
-      toast.success("สร้างองค์กรสำเร็จ ยินดีต้อนรับสู่ GV One");
+      toast.success("สร้างองค์กรแล้ว ยินดีต้อนรับสู่ GV One");
       router.replace("/dashboard");
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "สมัครไม่สำเร็จ กรุณาลองใหม่");
+      toast.error(err instanceof ApiError ? err.message : failText("สมัครใช้งาน"));
       setSubmitting(false);
     }
   }

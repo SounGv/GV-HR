@@ -2,17 +2,17 @@ import { z } from "zod";
 import { passwordSchema } from "@/lib/auth/password-policy";
 
 export const loginSchema = z.object({
-  identifier: z.string().trim().min(1, "กรุณากรอกอีเมลหรือชื่อผู้ใช้").max(200),
-  password: z.string().min(1, "กรุณากรอกรหัสผ่าน"),
+  identifier: z.string().trim().min(1, "ใส่อีเมลหรือชื่อผู้ใช้").max(200),
+  password: z.string().min(1, "ใส่รหัสผ่าน"),
   rememberMe: z.boolean(),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export const registerSchema = z.object({
-  companyName: z.string().trim().min(1, "กรุณากรอกชื่อองค์กร").max(160),
-  firstName: z.string().trim().min(1, "กรุณากรอกชื่อ").max(80),
-  lastName: z.string().trim().min(1, "กรุณากรอกนามสกุล").max(80),
+  companyName: z.string().trim().min(1, "ใส่ชื่อองค์กร").max(160),
+  firstName: z.string().trim().min(1, "ใส่ชื่อ").max(80),
+  lastName: z.string().trim().min(1, "ใส่นามสกุล").max(80),
   email: z.string().trim().toLowerCase().email("อีเมลไม่ถูกต้อง"),
   password: passwordSchema,
 });
@@ -25,24 +25,24 @@ export const forgotPasswordSchema = z.object({
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
 export const resetPasswordSchema = z.object({
-  token: z.string().trim().min(1, "ลิงก์ไม่ถูกต้อง"),
+  token: z.string().trim().min(1, "ลิงก์นี้ใช้ไม่ได้ ขอลิงก์ใหม่จากหน้า ลืมรหัสผ่าน"),
   password: passwordSchema,
 });
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, "กรุณากรอกรหัสผ่านปัจจุบัน"),
+  currentPassword: z.string().min(1, "ใส่รหัสผ่านปัจจุบัน"),
   newPassword: passwordSchema,
 });
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
 export const mfaVerifySchema = z.object({
   mfaToken: z.string().trim().min(1),
-  code: z.string().trim().min(1, "กรุณากรอกรหัสยืนยัน"),
+  code: z.string().trim().min(1, "ใส่รหัสยืนยัน"),
 });
 export type MfaVerifyInput = z.infer<typeof mfaVerifySchema>;
 
 export const mfaCodeSchema = z.object({
-  code: z.string().trim().min(1, "กรุณากรอกรหัสยืนยัน"),
+  code: z.string().trim().min(1, "ใส่รหัสยืนยัน"),
 });
 export type MfaCodeInput = z.infer<typeof mfaCodeSchema>;

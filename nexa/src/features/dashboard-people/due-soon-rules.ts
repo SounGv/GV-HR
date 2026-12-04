@@ -45,10 +45,12 @@ export function dueSoonItems(i: DueSoonInput): DueSoonItem[] {
     items.push({
       key: "leave-year",
       title: `ตั้งสิทธิ์ลาปี ${be}`,
+      // Without a row for the year, leave falls back to the company's default entitlement (0 for daily-paid staff), so
+      // per-person adjustments are lost: that is the consequence to state (leave/service.ts getRemainingBalance).
       sub:
         i.balancePeopleNextYear === 0
-          ? `ยังไม่ได้ตั้งให้ใครเลย ปี ${be - 1} ตั้งไว้ให้ ${i.balancePeopleThisYear} คน`
-          : `ตั้งแล้ว ${i.balancePeopleNextYear} จาก ${i.balancePeopleThisYear} คน`,
+          ? `ยังไม่ได้ตั้งให้ใคร (ปี ${be - 1} ตั้งไว้ ${i.balancePeopleThisYear} คน) ถ้าไม่ตั้ง ระบบจะใช้วันลาตั้งต้นของบริษัทแทน`
+          : `ตั้งแล้ว ${i.balancePeopleNextYear} จาก ${i.balancePeopleThisYear} คน คนที่เหลือจะได้วันลาตั้งต้นของบริษัทแทน`,
       daysLeft,
       href: "/leave/year-setup",
       action: "ตั้งสิทธิ์ลา",
@@ -57,8 +59,9 @@ export function dueSoonItems(i: DueSoonInput): DueSoonItem[] {
   if (i.canSetHolidays && i.holidaysNextYear === 0) {
     items.push({
       key: "holidays",
-      title: `วันหยุดปี ${be} ยังไม่ได้ใส่`,
-      sub: "ในระบบยังไม่มีวันหยุดของปีหน้า วันลาและการนับวันทำงานจะคลาดเคลื่อน",
+      title: `ใส่วันหยุดปี ${be}`,
+      // Payroll counts a day with no clock-in as absent unless it is a company holiday (payroll/service.ts).
+      sub: "ยังไม่มีวันหยุดของปีหน้า ถ้าไม่ใส่ ระบบจะนับวันหยุดนักขัตฤกษ์เป็นวันทำงาน คนที่ไม่มาวันนั้นจะขึ้นว่าขาดงาน",
       daysLeft,
       href: "/holidays",
       action: "ใส่วันหยุด",

@@ -7,7 +7,7 @@ import { BadRequest, NotFound, NoEmployee } from "@/lib/api/errors";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { participantScope, viewableEmployeeIds } from "./viewer-scope";
 import { createNotification } from "@/features/notification/service";
-import { cleanAnswers, draftStatus, summarizeAnswers, unansweredRequired, visibleQuestions, type Answer, type SnapQuestion } from "./answers";
+import { cleanAnswers, draftStatus, joinMissing, summarizeAnswers, unansweredRequired, visibleQuestions, type Answer, type SnapQuestion } from "./answers";
 import { pickForm, type RoundSnapshot } from "./form-snapshot";
 import { ANON_MIN, NAMED_TYPES } from "./imported-comments";
 import { bandsProblem, computeResult, type Band, type CalcMode, type PersonResult } from "./scoring";
@@ -64,7 +64,7 @@ export async function saveSettings(
 ) {
   const problem = bandsProblem(input.bands);
   if (problem) throw BadRequest(problem);
-  if (input.ackRequired && !(input.ackDays && input.ackDays > 0)) throw BadRequest("ถ้าต้องรับทราบผล กรุณาระบุจำนวนวัน");
+  if (input.ackRequired && !(input.ackDays && input.ackDays > 0)) throw BadRequest("ถ้าต้องรับทราบผล ใส่จำนวนวันด้วย");
 
   // Results that were already approved or shown to people are not recalculated under new rules.
   const frozen = await prisma.appraisalParticipant.count({
@@ -82,7 +82,7 @@ export async function saveSettings(
     const waiting = await prisma.appraisalParticipant.count({
       where: { round: { companyId, deletedAt: null }, resultStatus: "APPROVED" },
     });
-    if (waiting > 0) throw BadRequest(`มีผลที่อนุมัติแล้วรอประกาศ ${waiting} คน กรุณาประกาศผลให้เสร็จก่อนจึงปิดการอนุมัติได้`);
+    if (waiting > 0) throw BadRequest(`มีผลที่อนุมัติแล้วรอประกาศ ${waiting} คน ประกาศผลให้เสร็จก่อน แล้วจึงปิดการอนุมัติได้`);
   }
 
   const data = {
@@ -231,7 +231,7 @@ export async function publishResults(companyId: string, session: AccessClaims, r
       try {
         await createNotification(companyId, r.employeeId, {
           title: `ผลประเมิน: ${round.name}`,
-          body: settings.ackRequired ? "ผลประเมินของคุณประกาศแล้ว กรุณาเปิดดูและกดรับทราบ" : "ผลประเมินของคุณประกาศแล้ว",
+          body: settings.ackRequired ? "HR ประกาศผลประเมินของคุณแล้ว เปิดดูแล้วกด รับทราบผล" : "HR ประกาศผลประเมินของคุณแล้ว",
           category: "evaluation",
           link: "/appraisal/my-results",
         }, session.sub);
@@ -452,7 +452,7 @@ export async function saveAssignmentAsHr(
   const answers = cleanAnswers(form.questions as SnapQuestion[], a.raterType, input.answers, form.ratingMax);
   if (input.submit) {
     const missing = unansweredRequired(form.questions as SnapQuestion[], a.raterType, answers, { noteAtLowest: !!form.noteAtLowest });
-    if (missing.length) throw BadRequest(`ยังตอบไม่ครบ: ${missing.join(", ")}`);
+    if (missing.length) throw BadRequest(`ยังส่งไม่ได้ ตอบ${joinMissing(missing)} ก่อน`);
   }
   const status = draftStatus(input.submit, answers.length);
   const saved = await prisma.appraisalAssignment.updateMany({

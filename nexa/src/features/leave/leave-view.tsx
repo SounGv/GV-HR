@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import { BalanceCards } from "./balance-cards";
 import { useLeave, useCancelLeave, useDecideLeave } from "./hooks";
@@ -91,10 +92,10 @@ function MyRequests() {
     if (!cancelTarget) return;
     try {
       await cancelMut.mutateAsync(cancelTarget.id);
-      toast.success("ยกเลิกคำขอเรียบร้อย");
+      toast.success("ยกเลิกคำขอแล้ว");
       setCancelTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกคำขอ"));
     }
   }
 
@@ -126,7 +127,7 @@ function MyRequests() {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : requests.length === 0 ? (
-        <EmptyState icon={CalendarDays} title="ยังไม่มีคำขอลา" description="เริ่มต้นด้วยการยื่นคำขอลา" />
+        <EmptyState icon={CalendarDays} title="ยังไม่มีคำขอลา" description="กด ขอลา ด้านบนเพื่อเริ่ม" />
       ) : (
         <>
         <div className="hidden md:block">
@@ -231,14 +232,14 @@ function Approvals() {
       await decideMut.mutateAsync({ id, action });
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
     }
   }
 
   if (isError) return <ErrorState onRetry={() => refetch()} />;
   if (isLoading) return <TableLoadingState rows={4} />;
   if (requests.length === 0) {
-    return <EmptyState icon={Check} title="ไม่มีคำขอรออนุมัติ" description="คำขอลาของทีมที่รอการอนุมัติจะแสดงที่นี่" />;
+    return <EmptyState icon={Check} title="ไม่มีคำขอรอคุณอนุมัติ" description="คำขอลาของทีมที่รอการอนุมัติจะแสดงที่นี่" />;
   }
 
   return (

@@ -22,8 +22,8 @@ export const QUICK_ACTIONS: { id: QuickAction; label: string; icon: "clock" | "u
   { id: "late_today", label: "ใครมาสายวันนี้", icon: "clock", needs: "none" },
   { id: "absent_today", label: "ใครขาดวันนี้", icon: "users", needs: "none" },
   { id: "pending_approvals", label: "มีอะไรรออนุมัติ", icon: "clip", needs: "none" },
-  { id: "leave_quota", label: "โควตาวันลาของ…", icon: "cal", needs: "name", prefix: "โควตาวันลาของ " },
-  { id: "scan_month", label: "สแกนเข้า-ออกเดือนนี้ของ…", icon: "clock", needs: "name", prefix: "สแกนเข้าออกของ " },
+  { id: "leave_quota", label: "วันลาคงเหลือของ…", icon: "cal", needs: "name", prefix: "วันลาคงเหลือของ " },
+  { id: "scan_month", label: "เวลาเข้า-ออกเดือนนี้ของ…", icon: "clock", needs: "name", prefix: "เวลาเข้าออกของ " },
   { id: "scan_daily", label: "เวลาเข้า-ออกพนักงานรายวัน", icon: "clock", needs: "none" },
   { id: "shifts_week", label: "ตารางกะสัปดาห์นี้", icon: "cal", needs: "none" },
   { id: "eval_progress", label: "ความคืบหน้ารอบประเมิน", icon: "chart", needs: "none" },
@@ -136,13 +136,15 @@ export function parseQuickCommand(raw: string): QuickCommand | null {
   const t = clean(raw);
   if (!t || t.length > 120) return null;
 
-  const quota = /^(?:โควตา(?:วันลา)?|วันลาคงเหลือ|วันลาเหลือ|เช็คโควตา|ดูโควตา)\s*(?:ของ\s*)?(.*)$/.exec(t);
+  // The button types "วันลาคงเหลือของ "; the old words ("โควตา", "เช็คโควตา") still work for people who type them.
+  const quota = /^(?:(?:เช็ค|เช็ก|ดู)\s*)?(?:โควตา(?:วันลา)?|วันลาคงเหลือ|วันลาเหลือ|สิทธิ์ลา)\s*(?:ของ\s*)?(.*)$/.exec(t);
   if (quota) {
     const name = clean(quota[1] ?? "");
     return name ? { action: "leave_quota", name } : { action: "leave_quota" };
   }
-  // "สแกนเข้าออกของสมชาย", also "ดึงรายงาน พนักงานสแกนเข้าออกงาน รายวันของเดือน11 ให้หน่อย" (no name left: the answer links to the report).
-  const scan = /^(?:ดึง|ขอ|ดู|เช็ก|เช็ค)?\s*(?:รายงาน)?\s*(?:พนักงาน)?\s*(?:สแกน|เวลา)เข้า\s*[-/]?\s*ออก(?:งาน)?(.*)$/.exec(t);
+  // "เวลาเข้าออกของสมชาย" (the button), "ลงเวลาเข้าออกของสมชาย", the old "สแกนเข้าออกของสมชาย", also
+  // "ดึงรายงาน พนักงานสแกนเข้าออกงาน รายวันของเดือน11 ให้หน่อย" (no name left: the answer links to the report).
+  const scan = /^(?:ดึง|ขอ|ดู|เช็ก|เช็ค)?\s*(?:รายงาน)?\s*(?:พนักงาน)?\s*(?:สแกน|(?:การ)?(?:ลง)?เวลา)เข้า\s*[-/]?\s*ออก(?:งาน)?(.*)$/.exec(t);
   if (scan) {
     const asked = scan[1] ?? "";
     const { from, to, rest } = rangeIn(asked);

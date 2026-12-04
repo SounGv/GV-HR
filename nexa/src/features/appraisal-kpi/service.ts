@@ -48,7 +48,7 @@ export async function saveProfile(
   meta?: Meta,
 ): Promise<KpiProfileView> {
   const problems = profileProblems(input.indicators, input.bands);
-  if (problems.length) throw BadRequest(problems.join(" · "));
+  if (problems.length) throw BadRequest(problems.join(" และ "));
   const data = {
     name: input.name,
     indicators: input.indicators as unknown as Prisma.InputJsonValue,

@@ -32,7 +32,7 @@ export function MobileProfileView() {
   const latestPayslip = canPayroll ? payrollData?.data?.[0] : null;
 
   const addressSummary = profile
-    ? [profile.district, profile.province].filter(Boolean).join(", ") || profile.addressLine || null
+    ? [profile.district, profile.province].filter(Boolean).join(" ") || profile.addressLine || null
     : null;
 
   const emergencyContact = profile?.emergencyContactName
@@ -46,7 +46,7 @@ export function MobileProfileView() {
   const nameLabel = user.employee ? displayName(user.employee) : loginIdentifier(user);
   const subtitle = user.employee
     ? `${user.employee.position?.title ?? "พนักงาน"} • ${user.employee.department?.name ?? "—"}`
-    : user.roles.map(roleName).join(", ") || "—";
+    : user.roles.map(roleName).join(" ") || "—";
 
   return (
     <MobileScreen title="โปรไฟล์" backHref="/dashboard" contentClassName="space-y-3.5 p-3.5">

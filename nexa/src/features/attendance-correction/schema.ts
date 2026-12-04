@@ -15,10 +15,10 @@ export const attendanceCorrectionCreateSchema = z
     requestedClockOut: optionalTime,
     // The clock-out falls on the day after the work date (a shift that ends past midnight).
     requestedClockOutNextDay: z.boolean().optional(),
-    reason: z.string().trim().min(1, "กรุณาระบุเหตุผล").max(500),
+    reason: z.string().trim().min(1, "ใส่เหตุผล").max(500),
   })
   .refine((d) => !!d.requestedClockIn || !!d.requestedClockOut, {
-    message: "กรุณาระบุเวลาเข้าหรือออกที่ต้องการแก้ไขอย่างน้อยหนึ่งอย่าง",
+    message: "ใส่เวลาเข้าหรือเวลาออกอย่างน้อยหนึ่งช่อง",
     path: ["requestedClockIn"],
   })
   .refine(

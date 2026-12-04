@@ -6,7 +6,7 @@ export const MEETING_RESPONSE_STATUSES = ["PENDING", "ACCEPTED", "DECLINED"] as 
 
 export const meetingCreateSchema = z
   .object({
-    title: z.string().trim().min(1, "กรุณาระบุหัวข้อการประชุม").max(200),
+    title: z.string().trim().min(1, "ใส่หัวข้อการประชุม").max(200),
     description: z.preprocess(
       (v) => (v === "" || v == null ? undefined : v),
       z.string().trim().max(2000).optional(),
@@ -15,9 +15,9 @@ export const meetingCreateSchema = z
       (v) => (v === "" || v == null ? undefined : v),
       z.string().trim().max(200).optional(),
     ),
-    startAt: calendarDate({ message: "กรุณาเลือกวันและเวลาเริ่ม" }),
-    endAt: calendarDate({ message: "กรุณาเลือกวันและเวลาสิ้นสุด" }),
-    attendeeEmployeeIds: z.array(z.string().uuid()).min(1, "กรุณาเลือกผู้เข้าร่วมอย่างน้อย 1 คน"),
+    startAt: calendarDate({ message: "เลือกวันและเวลาเริ่ม" }),
+    endAt: calendarDate({ message: "เลือกวันและเวลาสิ้นสุด" }),
+    attendeeEmployeeIds: z.array(z.string().uuid()).min(1, "เลือกผู้เข้าร่วมอย่างน้อย 1 คน"),
   })
   .refine((d) => d.endAt > d.startAt, {
     message: "เวลาสิ้นสุดต้องหลังเวลาเริ่ม",

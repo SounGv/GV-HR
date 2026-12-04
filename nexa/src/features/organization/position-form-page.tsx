@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { JOB_LEVELS } from "./schema";
 import { useDepartments, useCreatePosition, useUpdatePosition } from "./hooks";
 
@@ -34,8 +35,8 @@ const LIST = "/organization";
 const NONE = "__none__";
 
 const formSchema = z.object({
-  title: z.string().trim().min(1, "กรุณาระบุชื่อตำแหน่ง").max(120),
-  code: z.string().trim().min(1, "กรุณาระบุรหัส").max(30),
+  title: z.string().trim().min(1, "ใส่ชื่อตำแหน่ง").max(120),
+  code: z.string().trim().min(1, "ใส่รหัส").max(30),
   level: z.string(),
   departmentId: z.string(),
 });
@@ -92,7 +93,7 @@ export function PositionFormPage({ position }: { position?: PositionInit }) {
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText(isEdit ? "บันทึกตำแหน่ง" : "สร้างตำแหน่ง"));
     }
   }
 
@@ -182,7 +183,7 @@ export function PositionFormPage({ position }: { position?: PositionInit }) {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value={NONE}>— ไม่ระบุ —</SelectItem>
+                    <SelectItem value={NONE}>ไม่ระบุ</SelectItem>
                     {departments.map((d) => (
                       <SelectItem key={d.id} value={d.id}>
                         {d.name} ({d.code})

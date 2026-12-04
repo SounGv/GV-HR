@@ -391,9 +391,9 @@ export async function decideRequest(
     },
   });
   if (!req) throw NotFound("ไม่พบคำขอ");
-  if (req.status !== "PENDING") throw BadRequest("คำขอนี้ถูกดำเนินการไปแล้ว");
+  if (req.status !== "PENDING") throw BadRequest("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   if (req.requesterEmployeeId === session.employeeId) {
-    throw Forbidden("ไม่สามารถอนุมัติคำขอของตนเองได้");
+    throw Forbidden("อนุมัติคำขอของตัวเองไม่ได้ ต้องให้หัวหน้าหรือ HR อนุมัติ");
   }
 
   const steps = asReqSteps(req.steps);
@@ -437,7 +437,7 @@ export async function decideRequest(
       updatedById: session.sub,
     },
   });
-  if (count === 0) throw Conflict("คำขอนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
 
   const record = await prisma.approvalRequest.findFirstOrThrow({
     where: { id: req.id },
@@ -471,11 +471,11 @@ export async function decideRequest(
     {
       title:
         input.action === "reject"
-          ? "คำขออนุมัติของคุณไม่ได้รับอนุมัติ"
+          ? "ไม่อนุมัติคำขอของคุณ"
           : moreSteps
-            ? "คำขออนุมัติของคุณผ่านอีกหนึ่งขั้น"
-            : "คำขออนุมัติของคุณได้รับอนุมัติแล้ว",
-      body: `${record.title}${input.note ? ` · ${input.note}` : ""}`,
+            ? "คำขอของคุณผ่านอีกหนึ่งขั้น"
+            : "คำขอของคุณอนุมัติแล้ว",
+      body: `${record.title}${input.note ? ` หมายเหตุ: ${input.note}` : ""}`,
       category: "workflow",
       link,
     },
@@ -503,7 +503,7 @@ export async function cancelRequest(
     where: { id: req.id, status: "PENDING" },
     data: { status: "CANCELLED", updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("คำขอนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   await writeAudit({
     companyId,
     actorUserId: session.sub,

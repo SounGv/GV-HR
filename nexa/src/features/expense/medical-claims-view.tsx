@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { getInitials, formatCurrency, formatDate, displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import { ExpenseStatusBadge } from "./labels";
 import { useExpenses, useCancelExpense, useDecideExpense, usePayExpense, useSubmitExpense, useMedicalSummary } from "./hooks";
@@ -99,19 +100,19 @@ function MyClaims() {
     if (!cancelTarget) return;
     try {
       await cancelMut.mutateAsync(cancelTarget.id);
-      toast.success("ยกเลิกรายการเรียบร้อย");
+      toast.success("ยกเลิกรายการแล้ว");
       setCancelTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกคำขอ"));
     }
   }
 
   async function submitDraft(id: string) {
     try {
       await submitMut.mutateAsync(id);
-      toast.success("ส่งคำขอเรียบร้อย");
+      toast.success("ส่งคำขอแล้ว รอหัวหน้าอนุมัติ");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งคำขอไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอ"));
     }
   }
 
@@ -133,7 +134,7 @@ function MyClaims() {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : claims.length === 0 ? (
-        <EmptyState icon={Stethoscope} title="ยังไม่มีรายการเบิกค่ารักษาพยาบาล" description="เริ่มต้นด้วยการยื่นเบิกครั้งแรก" />
+        <EmptyState icon={Stethoscope} title="ยังไม่มีรายการเบิกค่ารักษาพยาบาล" description="กด ยื่นเบิกค่ารักษา ด้านบนเพื่อเริ่ม" />
       ) : (
         <Table>
           <TableHeader>
@@ -203,14 +204,14 @@ function Approvals() {
       await decideMut.mutateAsync({ id, action });
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
     }
   }
 
   if (isError) return <ErrorState onRetry={() => refetch()} />;
   if (isLoading) return <TableLoadingState rows={4} />;
   if (claims.length === 0) {
-    return <EmptyState icon={Check} title="ไม่มีรายการรออนุมัติ" description="คำขอเบิกค่ารักษาพยาบาลของทีมที่รออนุมัติจะแสดงที่นี่" />;
+    return <EmptyState icon={Check} title="ไม่มีรายการรอคุณอนุมัติ" description="คำขอเบิกค่ารักษาพยาบาลของทีมที่รออนุมัติจะแสดงที่นี่" />;
   }
 
   return (
@@ -263,9 +264,9 @@ function ToPay() {
   async function pay(id: string) {
     try {
       await payMut.mutateAsync(id);
-      toast.success("บันทึกการจ่ายเรียบร้อย");
+      toast.success("บันทึกการจ่ายแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกการจ่าย"));
     }
   }
 

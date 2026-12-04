@@ -43,10 +43,10 @@ import type { ChatMessage, ChatStep, OutFile, ProposalCard, QuickRequest } from 
 /** Ready-made questions for the empty result panel, grouped by what HR asks most. */
 const PROMPTS = [
   { icon: Clock, tone: "border-border bg-muted text-primary", q: "เดือนนี้ใครขาด ลา มาสายเยอะที่สุด", hint: "จัดอันดับจากรายงานการลงเวลา" },
-  { icon: Check, tone: "border-border bg-muted text-primary", q: "วันนี้ใครยังไม่สแกนเข้างาน", hint: "แยกตามแผนก" },
+  { icon: Check, tone: "border-border bg-muted text-primary", q: "วันนี้ใครยังไม่ลงเวลาเข้างาน", hint: "แยกตามแผนก" },
   { icon: CalendarDays, tone: "border-border bg-muted text-primary", q: "สัปดาห์หน้าใครลาบ้าง", hint: "ดูก่อนจัดคนเข้ากะ" },
   { icon: Zap, tone: "border-border bg-muted text-primary", q: "สรุปชั่วโมง OT เดือนนี้แยกแผนก", hint: "เฉพาะที่อนุมัติแล้ว" },
-  { icon: LogOut, tone: "border-border bg-muted text-primary", q: "ใครลืมสแกนออกในสัปดาห์นี้", hint: "ให้ตามแก้เวลา" },
+  { icon: LogOut, tone: "border-border bg-muted text-primary", q: "สัปดาห์นี้ใครยังไม่มีเวลาออกงาน", hint: "ให้ตามแก้เวลา" },
   { icon: UsersRound, tone: "border-border bg-muted text-primary", q: "มีพนักงานทั้งหมดกี่คน แยกตามแผนก", hint: "รวมพนักงานรายวัน" },
 ];
 
@@ -348,7 +348,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
       const name = await exportAnswerToExcel(answer);
       toast.success(`ดาวน์โหลด ${name} แล้ว`);
     } catch {
-      toast.error("สร้างไฟล์ไม่สำเร็จ ลองอีกครั้ง หรือเปิดรายงานเต็มแล้วส่งออกจากหน้ารายงาน");
+      toast.error("สร้างไฟล์ไม่สำเร็จ ลองใหม่ หรือเปิดรายงานเต็มแล้วส่งออกจากหน้ารายงาน");
     } finally {
       setExporting(false);
     }
@@ -447,7 +447,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
           <AiMark className="h-8 w-9" />
           <div className="min-w-0">
             <h2 className="text-[14.5px] leading-snug font-semibold">น้องวีบอท</h2>
-            <p className="text-xs text-muted-foreground">ตอบจากข้อมูลจริงในระบบ · ผลลัพธ์แสดงที่แผงขวา</p>
+            <p className="text-xs text-muted-foreground">ตอบจากข้อมูลจริงในระบบ ผลลัพธ์แสดงที่แผงขวา</p>
           </div>
           <button
             type="button"
@@ -491,14 +491,14 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
                 <AiMark className="h-7 w-8" />
                 <div className="rounded-[4px_14px_14px_14px] border border-status-absent-border bg-status-absent-bg px-3 py-2 text-[13px] text-status-absent-fg">
                   <p className="font-semibold">ตอบไม่สำเร็จ การเชื่อมต่อหลุดระหว่างดึงข้อมูล</p>
-                  <p>คำถามยังอยู่ กดลองอีกครั้งได้เลย</p>
+                  <p>คำถามยังอยู่ กดลองใหม่ได้เลย</p>
                   <button
                     type="button"
                     onClick={() => retry(i)}
                     disabled={chat.isPending}
                     className="mt-1.5 inline-flex h-7 items-center gap-1.5 rounded-lg border border-status-absent-border bg-card px-2.5 text-xs font-semibold"
                   >
-                    <RotateCcw className="size-3.5" aria-hidden="true" /> ลองอีกครั้ง
+                    <RotateCcw className="size-3.5" aria-hidden="true" /> ลองใหม่
                   </button>
                 </div>
               </div>
@@ -523,7 +523,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
                   {thinkingStep(elapsed)}
                 </p>
                 <p className="text-xs text-muted-foreground tabular-nums">
-                  ผ่านไป {elapsed} วินาที · คำถามที่ต้องดึงรายงานใช้เวลาประมาณ 20–40 วินาที
+                  ผ่านไป {elapsed} วินาที คำถามที่ต้องดึงรายงานใช้เวลาประมาณ 20 ถึง 40 วินาที
                 </p>
               </div>
             </div>
@@ -575,7 +575,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
               <ArrowUp className="size-4" strokeWidth={2.4} />
             </button>
           </div>
-          <p className="mt-1.5 px-1 text-xs text-muted-foreground">Enter ส่ง · Shift+Enter ขึ้นบรรทัดใหม่ · ตัวเลขที่ใช้จ่ายเงินให้ยืนยันจากรายงานก่อน</p>
+          <p className="mt-1.5 px-1 text-xs text-muted-foreground">Enter ส่ง Shift+Enter ขึ้นบรรทัดใหม่ ตัวเลขที่ใช้จ่ายเงินให้ยืนยันจากรายงานก่อน</p>
         </form>
       </section>
 

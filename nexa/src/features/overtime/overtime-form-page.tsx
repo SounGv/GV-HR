@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { HourMinuteSelect } from "@/components/shared/time-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { computeHours, DAY_OFF_MULTIPLIER, DEFAULT_MULTIPLIER, dayOffReason } from "./calc";
 import { cn } from "@/lib/utils";
 import { useHolidays } from "@/features/holiday/hooks";
@@ -32,7 +33,7 @@ const LIST = "/overtime";
 
 const formSchema = z
   .object({
-    date: z.string().min(1, "กรุณาเลือกวันที่"),
+    date: z.string().min(1, "เลือกวันที่"),
     startTime: z.string().regex(/^\d{2}:\d{2}$/, "เวลาไม่ถูกต้อง"),
     endTime: z.string().regex(/^\d{2}:\d{2}$/, "เวลาไม่ถูกต้อง"),
     reason: z.string().optional(),
@@ -65,7 +66,7 @@ export function OvertimeFormPage() {
   async function onSubmit(values: FormSchema) {
     try {
       await createMut.mutateAsync(values);
-      toast.success("ส่งคำขอ OT เรียบร้อย");
+      toast.success("ส่งคำขอ OT แล้ว รอหัวหน้าอนุมัติ");
       if (againRef.current) {
         form.reset();
         if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -73,7 +74,7 @@ export function OvertimeFormPage() {
         router.push(LIST);
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งคำขอไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอ"));
     }
   }
 
@@ -84,9 +85,9 @@ export function OvertimeFormPage() {
 
   return (
     <FormPageShell
-      breadcrumbs={[{ label: "ล่วงเวลา (OT)", href: LIST }, { label: "ขอ OT ใหม่" }]}
+      breadcrumbs={[{ label: "OT", href: LIST }, { label: "ขอ OT ใหม่" }]}
       backHref={LIST}
-      title="ขอทำงานล่วงเวลา (OT)"
+      title="ขอ OT"
       description="ระบุวันและช่วงเวลาเพื่อส่งให้หัวหน้างานอนุมัติ"
       formId={FORM_ID}
       pending={createMut.isPending}
@@ -164,7 +165,7 @@ export function OvertimeFormPage() {
               <FormItem>
                 <FormLabel>เหตุผล</FormLabel>
                 <FormControl>
-                  <Textarea rows={2} placeholder="ระบุงานที่ต้องทำล่วงเวลา" {...field} />
+                  <Textarea rows={2} placeholder="ระบุงานที่ต้องทำช่วง OT" {...field} />
                 </FormControl>
               </FormItem>
             )}

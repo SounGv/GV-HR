@@ -91,7 +91,7 @@ export function Dumbbell({ rows, labelA, labelB, minCount = MIN_TEAM_SIZE }: { r
                     style={{ background: TRACK }}
                     role="img"
                     aria-label={`${r.name} ${labelA} ${fmt(r.a)} เป็น ${labelB} ${fmt(r.b)}`}
-                    title={`${r.name}: ${labelA} ${fmt(r.a)} → ${labelB} ${fmt(r.b)}`}
+                    title={`${r.name}: ${labelA} ${fmt(r.a)} เป็น ${labelB} ${fmt(r.b)}`}
                   >
                     {r.a !== null && r.b !== null && (
                       <span className="absolute top-[11px] h-1 rounded-full bg-muted-foreground/60" style={{ left: at(Math.min(pos(r.a), pos(r.b))), width: span(Math.abs(pos(r.a) - pos(r.b))) }} />
@@ -100,7 +100,7 @@ export function Dumbbell({ rows, labelA, labelB, minCount = MIN_TEAM_SIZE }: { r
                     {r.b !== null && <span className="absolute top-[5px] size-4 -translate-x-1/2 rounded-full border-2 border-card bg-[var(--chart-1)] ring-1 ring-[var(--chart-1)]/40" style={{ left: at(pos(r.b)) }} />}
                   </div>
                   <div className="text-sm tabular-nums md:text-right">
-                    <span className="text-muted-foreground">{fmt(r.a)} →</span> <b>{fmt(r.b)}</b> <Delta value={d} />
+                    <span className="text-muted-foreground">{fmt(r.a)} เป็น</span> <b>{fmt(r.b)}</b> <Delta value={d} />
                   </div>
                 </>
               )}

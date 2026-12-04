@@ -20,6 +20,7 @@ import { useAuth } from "@/features/auth/auth-context";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import { RequestStatusBadge, STEP_DOT } from "./labels";
 import {
@@ -47,7 +48,7 @@ function Stepper({ req }: { req: ApprovalRequest }) {
               {s.decidedByName && (
                 <span className="ml-1 text-xs text-muted-foreground">
                   · {s.status === "APPROVED" ? "อนุมัติโดย" : "ไม่อนุมัติโดย"} {s.decidedByName}
-                  {s.note ? ` — ${s.note}` : ""}
+                  {s.note ? ` หมายเหตุ: ${s.note}` : ""}
                 </span>
               )}
               {isCurrent && <span className="ml-1 text-xs text-primary">· กำลังรอ</span>}
@@ -153,7 +154,7 @@ function MyRequests() {
       await cancelMut.mutateAsync(id);
       toast.success("ยกเลิกคำขอแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกคำขอ"));
     }
   }
 
@@ -174,7 +175,7 @@ function MyRequests() {
       ) : isLoading ? (
         <TableLoadingState rows={3} />
       ) : requests.length === 0 ? (
-        <EmptyState icon={Send} title="ยังไม่มีคำขอ" description="ส่งคำขออนุมัติตามเวิร์กโฟลว์ที่กำหนดไว้" />
+        <EmptyState icon={Send} title="ยังไม่มีคำขอ" description="กด ส่งคำขอ ด้านบนเพื่อเริ่ม" />
       ) : (
         <RequestTable
           requests={requests}
@@ -205,7 +206,7 @@ function InboxRequests() {
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติแล้ว");
       return true;
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
       return false;
     }
   }
@@ -222,7 +223,7 @@ function InboxRequests() {
   if (isError) return <ErrorState onRetry={() => refetch()} />;
   if (isLoading) return <TableLoadingState rows={3} />;
   if (requests.length === 0) {
-    return <EmptyState icon={Inbox} title="ไม่มีคำขอรออนุมัติ" description="คำขอที่รอบทบาทของคุณอนุมัติจะแสดงที่นี่" />;
+    return <EmptyState icon={Inbox} title="ไม่มีคำขอรอคุณอนุมัติ" description="คำขอที่รอบทบาทของคุณอนุมัติจะแสดงที่นี่" />;
   }
 
   return (
@@ -301,7 +302,7 @@ function Templates() {
       toast.success("ลบเวิร์กโฟลว์แล้ว");
       setDelTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบเวิร์กโฟลว์"));
     }
   }
 
@@ -319,7 +320,7 @@ function Templates() {
       ) : isLoading ? (
         <TableLoadingState rows={3} />
       ) : workflows.length === 0 ? (
-        <EmptyState icon={GitBranch} title="ยังไม่มีเวิร์กโฟลว์" description="สร้างสายอนุมัติแบบหลายขั้นตามที่องค์กรต้องการ" />
+        <EmptyState icon={GitBranch} title="ยังไม่มีเวิร์กโฟลว์" description="กด สร้างเวิร์กโฟลว์ ด้านบนเพื่อเริ่ม" />
       ) : (
         <Table>
           <TableHeader>

@@ -264,7 +264,7 @@ export function roundChecks(s: RoundState): Check[] {
   const pers = perspectiveTotal(s.raterTypes, s.weights);
   return [
     { key: "form", ok: s.formPublished, why: "ยังไม่ได้เลือกแบบประเมินที่ใช้งานแล้ว" },
-    { key: "people", ok: s.participantCount > 0, why: "ยังไม่ได้เลือกคนที่ถูกประเมิน" },
+    { key: "people", ok: s.participantCount > 0, why: "ยังไม่ได้เลือกผู้ถูกประเมิน" },
     {
       key: "raters",
       ok: pers.ok && s.withoutRater === 0,

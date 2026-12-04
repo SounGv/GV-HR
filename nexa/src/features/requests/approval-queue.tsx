@@ -17,6 +17,7 @@ import {
 import { useAuth } from "@/features/auth/auth-context";
 import { displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { LEAVE_TYPE_LABEL, HALF_DAY_PERIOD_LABEL } from "@/features/leave/labels";
 import { useLeave, useDecideLeave } from "@/features/leave/hooks";
 import { useOvertime, useDecideOvertime } from "@/features/overtime/hooks";
@@ -51,8 +52,15 @@ export type ReqItem = LeaveItem | OtItem | CorrectionItem;
 
 export const KIND_LABEL: Record<ReqItem["kind"], string> = {
   leave: "การลา",
-  ot: "ล่วงเวลา (OT)",
-  correction: "แก้ไขเวลา",
+  ot: "OT",
+  correction: "แก้เวลาเข้า-ออกงาน",
+};
+
+/** The request's own name, for sentences such as "ยกเลิกคำขอลา" or "ไม่อนุมัติคำขอ OT". */
+export const REQUEST_LABEL: Record<ReqItem["kind"], string> = {
+  leave: "คำขอลา",
+  ot: "คำขอ OT",
+  correction: "คำขอแก้เวลา",
 };
 
 export function itemLine(item: ReqItem) {
@@ -77,10 +85,10 @@ export function itemLine(item: ReqItem) {
   }
   if (item.kind === "ot") {
     const r = item.request;
-    return `ล่วงเวลา · ${fmtDate(r.date)} · ${r.startTime}–${r.endTime} · ${r.hours} ชม.`;
+    return `OT · ${fmtDate(r.date)} · ${r.startTime}–${r.endTime} · ${r.hours} ชม.`;
   }
   const r = item.request;
-  return `แก้ไขเวลา · ${fmtDate(r.workDate)} · เข้า ${fmtTime(r.requestedClockIn)} ออก ${fmtTime(r.requestedClockOut)}`;
+  return `คำขอแก้เวลา · ${fmtDate(r.workDate)} · เข้า ${fmtTime(r.requestedClockIn)} ออก ${fmtTime(r.requestedClockOut)}`;
 }
 
 export function detailHref(item: ReqItem) {
@@ -138,7 +146,7 @@ export function useApprovalQueue() {
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
       return true;
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ — ตรวจสัญญาณแล้วลองใหม่");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
       return false;
     } finally {
       setBusyKey(null);
@@ -200,7 +208,7 @@ export function RejectDialog({
     <Dialog open={!!target} onOpenChange={(o) => !o && !loading && onCancel()} disablePointerDismissal>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>ไม่อนุมัติคำขอ{target ? KIND_LABEL[target.kind] : ""}</DialogTitle>
+          <DialogTitle>ไม่อนุมัติ{target ? REQUEST_LABEL[target.kind] : "คำขอ"}</DialogTitle>
           <DialogDescription>
             {target
               ? `${displayName(target.request.employee)} · ${itemLine(target)}`
@@ -208,7 +216,7 @@ export function RejectDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-1.5">
-          <Label htmlFor="reject-reason">เหตุผล (ไม่บังคับ — พนักงานจะเห็นพร้อมผลการพิจารณา)</Label>
+          <Label htmlFor="reject-reason">เหตุผล (ไม่บังคับ พนักงานจะเห็นพร้อมผลการพิจารณา)</Label>
           <Textarea
             id="reject-reason"
             value={reason}

@@ -40,7 +40,7 @@ export function useCameraStream(active: boolean, facing: CameraFacing, options?:
       if (cancelled) return;
       timedOut = true;
       setError(true);
-      setErrorMessage("เปิดกล้องไม่สำเร็จ (หมดเวลา) — ลองปิดแล้วเปิดใหม่ หรือข้ามขั้นตอนถ่ายรูป");
+      setErrorMessage("เปิดกล้องไม่ได้ ปิดหน้านี้แล้วเปิดใหม่");
     }, 15_000);
 
     (async () => {
@@ -86,10 +86,10 @@ export function useCameraStream(active: boolean, facing: CameraFacing, options?:
         const name = e instanceof DOMException ? e.name : "";
         setErrorMessage(
           name === "NotAllowedError" || name === "PermissionDeniedError"
-            ? "ไม่ได้รับอนุญาตให้เข้าถึงกล้อง — เปิดสิทธิ์กล้องให้เว็บไซต์นี้ในตั้งค่าเบราว์เซอร์ (ไอคอนล็อค/กล้องข้างช่องที่อยู่เว็บ) แล้วลองใหม่"
+            ? "ยังไม่อนุญาตให้ใช้กล้อง เปิดสิทธิ์กล้องให้เว็บนี้ในตั้งค่าเบราว์เซอร์ (ไอคอนแม่กุญแจข้างช่องที่อยู่เว็บ) แล้วเปิดหน้านี้ใหม่"
             : name === "NotFoundError"
               ? "ไม่พบกล้องบนอุปกรณ์นี้"
-              : "เปิดกล้องไม่ได้ — ตรวจสอบว่าไม่มีแอปอื่นกำลังใช้กล้องอยู่แล้วลองใหม่",
+              : "เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่ แล้วปิดหน้านี้และเปิดใหม่",
         );
       }
     })();

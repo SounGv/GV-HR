@@ -69,10 +69,10 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
           <CardContent className="space-y-3 text-sm">
             <InfoRow icon={Briefcase} label="ประเภทการจ้าง" value={EMPLOYMENT_LABEL[job.employmentType as keyof typeof EMPLOYMENT_LABEL] ?? job.employmentType} />
             <InfoRow icon={Users} label="จำนวนที่รับ" value={`${job.openings} อัตรา`} />
-            <InfoRow icon={MapPin} label="สถานที่" value={job.location ?? "—"} />
+            <InfoRow icon={MapPin} label="สถานที่" value={job.location ?? "-"} />
             <div className="rounded-lg border border-border bg-muted/40 p-3">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">รายละเอียดงาน</p>
-              <p className="mt-2 whitespace-pre-line text-sm text-foreground">{job.description || "—"}</p>
+              <p className="mt-2 whitespace-pre-line text-sm text-foreground">{job.description || "-"}</p>
             </div>
           </CardContent>
         </Card>
@@ -111,7 +111,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
                     {candidate.name}
                   </Link>
                   <p className="text-sm text-muted-foreground">
-                    {candidate.email || "—"}
+                    {candidate.email || "-"}
                     {candidate.phone ? ` · ${candidate.phone}` : ""}
                   </p>
                 </div>

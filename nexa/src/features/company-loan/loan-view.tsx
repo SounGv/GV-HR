@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { getInitials, formatCurrency, formatDate, displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import { LoanStatusBadge } from "./labels";
 import { useLoans, useCancelLoan, useDecideLoan, usePayLoan } from "./hooks";
@@ -73,10 +74,10 @@ function MyLoans() {
     if (!cancelTarget) return;
     try {
       await cancelMut.mutateAsync(cancelTarget.id);
-      toast.success("ยกเลิกคำขอเรียบร้อย");
+      toast.success("ยกเลิกคำขอแล้ว");
       setCancelTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกคำขอ"));
     }
   }
 
@@ -98,7 +99,7 @@ function MyLoans() {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : loans.length === 0 ? (
-        <EmptyState icon={Landmark} title="ยังไม่มีคำขอกู้เงินบริษัท" description="เริ่มต้นด้วยการยื่นกู้ครั้งแรก" />
+        <EmptyState icon={Landmark} title="ยังไม่มีคำขอกู้เงินบริษัท" description="กด ยื่นกู้เงินบริษัท ด้านบนเพื่อเริ่ม" />
       ) : (
         <Table>
           <TableHeader>
@@ -163,14 +164,14 @@ function Approvals() {
       await decideMut.mutateAsync({ id, action });
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
     }
   }
 
   if (isError) return <ErrorState onRetry={() => refetch()} />;
   if (isLoading) return <TableLoadingState rows={4} />;
   if (loans.length === 0) {
-    return <EmptyState icon={Check} title="ไม่มีคำขอรออนุมัติ" description="คำขอกู้เงินบริษัทของทีมที่รออนุมัติจะแสดงที่นี่" />;
+    return <EmptyState icon={Check} title="ไม่มีคำขอรอคุณอนุมัติ" description="คำขอกู้เงินบริษัทของทีมที่รออนุมัติจะแสดงที่นี่" />;
   }
 
   return (
@@ -220,9 +221,9 @@ function ToPay() {
   async function pay(id: string) {
     try {
       await payMut.mutateAsync(id);
-      toast.success("บันทึกการจ่ายเรียบร้อย");
+      toast.success("บันทึกการจ่ายแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกการจ่าย"));
     }
   }
 

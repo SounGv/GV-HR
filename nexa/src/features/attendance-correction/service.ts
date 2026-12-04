@@ -109,7 +109,7 @@ export async function createAttendanceCorrection(
           select: { id: true },
         });
         if (existingPending) {
-          throw Conflict("คุณมีคำขอแก้ไขเวลาสำหรับวันนี้ที่รออนุมัติอยู่แล้ว กรุณารอผลหรือยกเลิกคำขอเดิมก่อน");
+          throw Conflict("วันนี้มีคำขอแก้เวลารออนุมัติอยู่แล้ว รอหัวหน้าตอบ หรือยกเลิกคำขอเดิมก่อน");
         }
         return tx.attendanceCorrectionRequest.create({
           data: {
@@ -131,7 +131,7 @@ export async function createAttendanceCorrection(
   } catch (err) {
     // P2034: the other submission won the race.
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034") {
-      throw Conflict("คุณมีคำขอแก้ไขเวลาสำหรับวันนี้ที่รออนุมัติอยู่แล้ว กรุณารอผลหรือยกเลิกคำขอเดิมก่อน");
+      throw Conflict("วันนี้มีคำขอแก้เวลารออนุมัติอยู่แล้ว รอหัวหน้าตอบ หรือยกเลิกคำขอเดิมก่อน");
     }
     throw err;
   }
@@ -147,8 +147,8 @@ export async function createAttendanceCorrection(
   });
 
   const correctionNotice = {
-    title: "มีคำขอแก้ไขเวลาเข้า-ออกงานรออนุมัติ",
-    body: `${employee ? displayName(employee) : ""} ขอแก้ไขเวลาวันที่ ${input.workDate}`,
+    title: "มีคำขอแก้เวลา รอคุณอนุมัติ",
+    body: `${employee ? displayName(employee) : ""} ขอแก้เวลาวันที่ ${input.workDate}`,
     category: "attendance-correction",
     link: `/attendance/corrections/${record.id}`,
   };
@@ -158,7 +158,7 @@ export async function createAttendanceCorrection(
   await broadcastToLineGroups(
     companyId,
     "hr-alerts",
-    `📝 มีคำขอแก้ไขเวลาเข้า-ออกงานรออนุมัติ\n${employee ? displayName(employee) : ""} ขอแก้ไขเวลาวันที่ ${input.workDate}\n${appBaseUrl() + `/attendance/corrections/${record.id}`}`,
+    `📝 มีคำขอแก้เวลารออนุมัติ\n${employee ? displayName(employee) : ""} ขอแก้เวลาวันที่ ${input.workDate}\n${appBaseUrl() + `/attendance/corrections/${record.id}`}`,
     "attendance-correction",
   );
 
@@ -206,7 +206,7 @@ export async function getAttendanceCorrection(companyId: string, session: Access
     where: { id, companyId, deletedAt: null },
     select: { ...requestSelect, employee: { select: { ...requestSelect.employee.select, managerId: true } } },
   });
-  if (!record) throw NotFound("ไม่พบคำขอแก้ไขเวลา");
+  if (!record) throw NotFound("ไม่พบคำขอแก้เวลา");
 
   const own = record.employee.id === session.employeeId;
   const managesRequester = record.employee.managerId === session.employeeId;
@@ -235,9 +235,9 @@ export async function decideAttendanceCorrection(
       employee: { select: { managerId: true } },
     },
   });
-  if (!req) throw NotFound("ไม่พบคำขอแก้ไขเวลา");
-  if (req.status !== "PENDING") throw BadRequest("คำขอนี้ถูกดำเนินการไปแล้ว");
-  if (req.employeeId === session.employeeId) throw Forbidden("ไม่สามารถอนุมัติคำขอของตนเองได้");
+  if (!req) throw NotFound("ไม่พบคำขอแก้เวลา");
+  if (req.status !== "PENDING") throw BadRequest("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
+  if (req.employeeId === session.employeeId) throw Forbidden("อนุมัติคำขอของตัวเองไม่ได้ ต้องให้หัวหน้าหรือ HR อนุมัติ");
 
   const isManager = req.employee.managerId === session.employeeId;
   if (!isManager && !isHrLevel(session)) {
@@ -266,7 +266,7 @@ export async function decideAttendanceCorrection(
         updatedById: session.sub,
       },
     });
-    if (count === 0) throw Conflict("คำขอนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+    if (count === 0) throw Conflict("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
     const rec = await tx.attendanceCorrectionRequest.findFirstOrThrow({ where: { id: req.id }, select: requestSelect });
 
     if (input.action === "approve") {
@@ -288,7 +288,7 @@ export async function decideAttendanceCorrection(
           clockOutAt: req.requestedClockOut,
           status: clockInMinutes != null ? lateOrPresent(clockInMinutes, shift!.startMin) : "PRESENT",
           earlyLeaveOut: clockOutElapsed != null ? isEarlyLeaveElapsed(clockOutElapsed, shift!, EARLY_LEAVE_GRACE_MIN) : false,
-          note: "แก้ไขเวลาโดยการอนุมัติคำขอแก้ไขเวลาเข้า-ออกงาน",
+          note: "แก้เวลาตามคำขอแก้เวลาที่อนุมัติแล้ว",
           createdById: session.sub,
           updatedById: session.sub,
         },
@@ -319,8 +319,8 @@ export async function decideAttendanceCorrection(
     companyId,
     req.employeeId,
     {
-      title: nextStatus === "APPROVED" ? "คำขอแก้ไขเวลาได้รับอนุมัติ" : "คำขอแก้ไขเวลาไม่ได้รับอนุมัติ",
-      body: `${nextStatus === "APPROVED" ? "อนุมัติแล้ว" : "ไม่อนุมัติ"}${input.note ? `: ${input.note}` : ""}`,
+      title: nextStatus === "APPROVED" ? "คำขอแก้เวลาอนุมัติแล้ว" : "ไม่อนุมัติคำขอแก้เวลา",
+      body: `${nextStatus === "APPROVED" ? "เวลาเข้าออกแก้ตามคำขอแล้ว" : "เวลาเข้าออกยังเป็นเวลาเดิม"}${input.note ? ` หมายเหตุ: ${input.note}` : ""}`,
       category: "attendance-correction",
       link: `/attendance/corrections/${req.id}`,
     },
@@ -341,7 +341,7 @@ export async function cancelAttendanceCorrection(
     where: { id, companyId, deletedAt: null },
     select: { id: true, employeeId: true, status: true },
   });
-  if (!req) throw NotFound("ไม่พบคำขอแก้ไขเวลา");
+  if (!req) throw NotFound("ไม่พบคำขอแก้เวลา");
   if (req.employeeId !== employeeId) throw Forbidden("ยกเลิกได้เฉพาะคำขอของตนเอง");
   if (req.status !== "PENDING") throw BadRequest("คำขอนี้ยกเลิกไม่ได้");
 
@@ -349,7 +349,7 @@ export async function cancelAttendanceCorrection(
     where: { id: req.id, status: "PENDING" },
     data: { status: "CANCELLED", updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("คำขอนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("มีคนตัดสินคำขอนี้ไปแล้ว ปิดแล้วเปิดหน้านี้ใหม่");
   const record = await prisma.attendanceCorrectionRequest.findFirstOrThrow({
     where: { id: req.id },
     select: requestSelect,

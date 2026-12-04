@@ -23,7 +23,7 @@ export interface TodayPerson {
   leaveType: string | null;
   /** Leave taken today by the hour or by half a day while the person also came in, e.g. "ลากิจ 09:00-10:00"; else null. */
   leaveNote: string | null;
-  /** When the person asked for leave that is not approved yet (counted absent until it is), e.g. "ลาป่วยทั้งวัน ยื่นเมื่อ 08:41 · รอหัวหน้าอนุมัติ ยังนับเป็นขาดจนกว่าจะอนุมัติ"; else null. */
+  /** When the person asked for leave that is not approved yet (counted absent until it is), e.g. "ลาป่วยทั้งวัน ขอเมื่อ 08:41 รอหัวหน้าอนุมัติ ระหว่างนี้นับเป็นขาด"; else null. */
   pendingLeaveNote: string | null;
 }
 

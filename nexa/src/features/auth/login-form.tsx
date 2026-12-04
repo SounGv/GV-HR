@@ -26,11 +26,12 @@ import { LoginInput } from "./login-input";
 import { PasswordInput } from "./password-input";
 import { LoginButton } from "./login-button";
 import { safeRedirectPath } from "@/lib/auth/redirect";
+import { failText } from "@/lib/fail-text";
 
 const OAUTH_ERROR_MESSAGE: Record<string, string> = {
-  google_disabled: "ยังไม่ได้เปิดใช้งานเข้าสู่ระบบด้วย Google",
-  google_invalid_state: "เซสชันเข้าสู่ระบบไม่ถูกต้อง กรุณาลองใหม่",
-  google_failed: "เข้าสู่ระบบด้วย Google ไม่สำเร็จ กรุณาลองใหม่",
+  google_disabled: "ตอนนี้เข้าด้วย Google ไม่ได้ เข้าด้วยอีเมลหรือชื่อผู้ใช้แทน",
+  google_invalid_state: "หมดเวลาเข้าระบบแล้ว เข้าสู่ระบบอีกครั้ง",
+  google_failed: failText("เข้าสู่ระบบด้วย Google"),
 };
 
 export function LoginForm({ googleEnabled = false }: { googleEnabled?: boolean }) {
@@ -58,7 +59,7 @@ export function LoginForm({ googleEnabled = false }: { googleEnabled?: boolean }
       if (token) {
         setMfaToken(token);
       } else {
-        toast.error("เซสชันยืนยันตัวตนหมดอายุ กรุณาเข้าสู่ระบบใหม่");
+        toast.error("หมดเวลาเข้าระบบแล้ว เข้าสู่ระบบอีกครั้ง");
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,7 +86,7 @@ export function LoginForm({ googleEnabled = false }: { googleEnabled?: boolean }
       }
       goToRedirect();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
+      setFormError(err instanceof ApiError ? err.message : failText("เข้าสู่ระบบ"));
       setSubmitting(false);
     }
   }
@@ -97,7 +98,7 @@ export function LoginForm({ googleEnabled = false }: { googleEnabled?: boolean }
       await api.post("/api/auth/mfa/verify", { mfaToken, code: mfaCode });
       goToRedirect();
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : "ยืนยันตัวตนไม่สำเร็จ กรุณาลองใหม่";
+      const message = err instanceof ApiError ? err.message : failText("ยืนยันตัวตน");
       toast.error(message);
       setSubmitting(false);
     }

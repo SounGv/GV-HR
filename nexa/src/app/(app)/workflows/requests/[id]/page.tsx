@@ -82,7 +82,7 @@ export default async function WorkflowRequestDetailPage({ params }: { params: Pr
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground">สถานะแต่ละขั้นตอน</p>
             {steps.length === 0 ? (
-              <p className="text-sm text-muted-foreground">ไม่มีข้อมูลขั้นตอน</p>
+              <p className="text-sm text-muted-foreground">คำขอนี้ไม่มีขั้นอนุมัติ</p>
             ) : (
               steps.map((step, index) => (
                 <div key={`${step.name}-${index}`} className="rounded-lg border border-border px-3 py-2 text-sm">

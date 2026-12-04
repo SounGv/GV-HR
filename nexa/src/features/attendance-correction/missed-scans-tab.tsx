@@ -15,7 +15,7 @@ interface Row {
 }
 
 /**
- * The people behind the "ลืมสแกน" card on the home follow-up board, so the card's button lands on the same list.
+ * The people behind the "ลืมลงเวลา" card on the home follow-up board, so the card's button lands on the same list.
  * A time can only be corrected by a request the person files for themselves; once they do, it appears on the
  * "รออนุมัติ" tab. This list is the one to chase before that happens. `data` is null when it failed to load; `lateHours` is the first-scan rule (see LATE_FIRST_SCAN_MIN), passed in because that module reads the database and must not reach the browser.
  */
@@ -23,21 +23,21 @@ export function MissedScansTab({ data, lateHours }: { data: MissedScans | null; 
   if (!data) return <ErrorState />;
 
   const rows: Row[] = [
-    ...data.noClockOut.map((r) => ({ r, reason: "ลืมสแกนออก", detail: `เข้า ${r.clockIn} น. · ออก -` })),
-    ...data.lateFirstScan.map((r) => ({ r, reason: "ลืมสแกนเข้า", detail: `เข้างาน ${r.shiftStart} · สแกนแรก ${r.clockIn} · ออก ${r.clockOut}` })),
+    ...data.noClockOut.map((r) => ({ r, reason: "ยังไม่มีเวลาออกงาน", detail: `เข้า ${r.clockIn} น. · ออก -` })),
+    ...data.lateFirstScan.map((r) => ({ r, reason: "ลืมลงเวลาเข้างาน", detail: `เข้างาน ${r.shiftStart} · ลงเวลาครั้งแรก ${r.clockIn} · ออก ${r.clockOut}` })),
     ...data.outBeforeIn.map((r) => ({ r, reason: "เวลาออกก่อนเวลาเข้า", detail: `เข้า ${r.clockIn} · ออก ${r.clockOut}` })),
   ].sort((a, b) => b.r.dayIso.localeCompare(a.r.dayIso));
 
   if (rows.length === 0) {
-    return <EmptyState icon={Check} title="ทุกคนสแกนครบ" description={`ไม่มีใครลืมสแกนใน ${data.days} วันล่าสุด (ไม่นับวันนี้)`} />;
+    return <EmptyState icon={Check} title="ทุกคนลงเวลาครบ" description={`ไม่มีใครลืมลงเวลาใน ${data.days} วันล่าสุด (ไม่นับวันนี้)`} />;
   }
 
   return (
     <div className="space-y-3">
       <div className="space-y-1 text-sm leading-relaxed text-muted-foreground">
-        <p>{`เวลาเข้า-ออกที่น่าจะผิดใน ${data.days} วันล่าสุด (ไม่นับวันนี้) ชั่วโมงทำงานของวันนั้นยังคิดไม่ถูกจนกว่าจะแก้`}</p>
-        <p>คนที่ลืมต้องกด แก้ไขเวลา ส่งคำขอเอง ตามให้เขาส่งได้เลย พอส่งแล้วคำขอจะขึ้นที่แท็บ รออนุมัติ</p>
-        <p>{`สแกนเข้าหลังเวลากะเกิน ${lateHours} ชม. นับว่าน่าจะลืมสแกนเข้า`}</p>
+        <p>{`เวลาเข้า-ออกที่น่าจะผิดใน ${data.days} วันล่าสุด ไม่รวมวันนี้ ชั่วโมงทำงานของวันนั้นจะถูกต้องเมื่อแก้เวลาแล้ว`}</p>
+        <p>คนที่ลืมต้องกด ขอแก้เวลา ส่งคำขอเอง ตามให้เขาส่งได้เลย พอส่งแล้วคำขอจะขึ้นที่แท็บ รออนุมัติ</p>
+        <p>{`ลงเวลาเข้างานหลังเวลากะเกิน ${lateHours} ชม. นับว่าน่าจะลืมลงเวลาเข้างาน`}</p>
       </div>
       <ul className="divide-y divide-border rounded-lg border border-border bg-card">
         {rows.map(({ r, reason, detail }) => (

@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/s
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { type BranchRow } from "./schema";
 import { useBranches, useDeleteBranch } from "./hooks";
 
@@ -32,7 +33,7 @@ export function BranchView() {
       toast.success("ลบสาขาแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบสาขา"));
     }
   }
 

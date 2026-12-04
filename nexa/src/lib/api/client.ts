@@ -72,17 +72,37 @@ async function doRefresh(): Promise<RefreshOutcome> {
   return refreshPromise;
 }
 
+/** Shown when the server answered with something that is not our JSON (a proxy error page, a timeout page). */
+const SERVER_DOWN = "ระบบขัดข้อง กด ลองใหม่ ถ้ายังไม่ได้ แจ้ง HR";
+/** Shown when the request never reached the server; the browser's own text ("Failed to fetch") means nothing to staff. */
+export const NETWORK_DOWN = "ไม่มีสัญญาณอินเทอร์เน็ต ตรวจสัญญาณแล้วกด ลองใหม่";
+
 async function parse<T>(res: Response): Promise<T> {
   const text = await res.text();
-  const json = text ? JSON.parse(text) : {};
+  let json: { error?: ApiErrorShape } | Record<string, unknown> = {};
+  try {
+    json = text ? JSON.parse(text) : {};
+  } catch {
+    // An HTML error page would otherwise surface as an English SyntaxError.
+    if (!res.ok) throw new ApiError(res.status, { code: "INTERNAL", message: SERVER_DOWN });
+    throw new ApiError(res.status, { code: "BAD_RESPONSE", message: SERVER_DOWN });
+  }
   if (!res.ok) {
-    const body: ApiErrorShape = json?.error ?? {
-      code: "INTERNAL",
-      message: "เกิดข้อผิดพลาด",
-    };
+    const body = (json as { error?: ApiErrorShape }).error ?? { code: "INTERNAL", message: SERVER_DOWN };
     throw new ApiError(res.status, body);
   }
   return json as T;
+}
+
+/** fetch that turns a dropped connection into an ApiError with code NETWORK and a Thai message. */
+async function send(path: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(path, init);
+  } catch (e) {
+    // An aborted request is the caller's own doing; let it through unchanged.
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw new ApiError(0, { code: "NETWORK", message: NETWORK_DOWN });
+  }
 }
 
 async function request<T>(
@@ -91,7 +111,7 @@ async function request<T>(
   retry = true,
 ): Promise<T> {
   const csrfToken = getCsrfToken();
-  const res = await fetch(path, {
+  const res = await send(path, {
     ...options,
     credentials: "include",
     headers: {

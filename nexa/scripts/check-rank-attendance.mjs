@@ -12,7 +12,7 @@ const out = rankAttendance([
 ]);
 assert.deepEqual(out.map((r) => r.name), ["ข", "ค", "ก", "จ", "ง"]);
 assert.deepEqual(out.map((r) => r.rank), [1, 2, 3, 4, null]);
-assert.match(out[4].note, /ไม่มีบันทึกสแกน/);
+assert.match(out[4].note, /ไม่มีบันทึกการลงเวลา/);
 // String numbers from the API are treated as numbers.
 assert.equal(toAttendanceRow({ absent: "2.5" }).absent, 2.5);
 console.log("rank attendance ok");

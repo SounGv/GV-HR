@@ -14,6 +14,7 @@ import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/s
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import { OrgChart } from "./org-chart";
 import { JOB_LEVELS } from "./schema";
@@ -54,7 +55,7 @@ export function OrganizationView() {
   const canDelete = can("employee:delete");
 
   // Nav links deep-link here via ?tab=<departments|positions|chart> (e.g.
-  // "โครงสร้างองค์กร" → /organization?tab=chart) — read once so those links
+  // "ผังองค์กร" → /organization?tab=chart) — read once so those links
   // land on the intended tab instead of always defaulting to "departments".
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -94,7 +95,7 @@ export function OrganizationView() {
       toast.success("ลบฝ่ายแล้ว");
       setDelDept(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบฝ่าย"));
     }
   }
   async function confirmDelPos() {
@@ -104,7 +105,7 @@ export function OrganizationView() {
       toast.success("ลบตำแหน่งแล้ว");
       setDelPos(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบตำแหน่ง"));
     }
   }
 
@@ -148,7 +149,7 @@ export function OrganizationView() {
         ) : deptQuery.isLoading ? (
           <TableLoadingState rows={6} />
         ) : tree.length === 0 ? (
-          <EmptyState icon={Building2} title="ยังไม่มีฝ่าย" description="เริ่มต้นด้วยการเพิ่มฝ่ายหลัก" />
+          <EmptyState icon={Building2} title="ยังไม่มีฝ่าย" description={canCreate ? "กด เพิ่มฝ่าย ด้านบนเพื่อเริ่ม" : "เมื่อ HR เพิ่มฝ่าย รายการจะแสดงที่นี่"} />
         ) : deptRows.length === 0 ? (
           <EmptyState icon={Building2} title="ไม่พบฝ่าย" description="ลองเปลี่ยนคำค้นหา" />
         ) : (
@@ -225,7 +226,7 @@ export function OrganizationView() {
         ) : posQuery.isLoading ? (
           <TableLoadingState rows={6} />
         ) : positions.length === 0 ? (
-          <EmptyState icon={Briefcase} title="ยังไม่มีตำแหน่ง" description="เพิ่มตำแหน่งพร้อมระดับ" />
+          <EmptyState icon={Briefcase} title="ยังไม่มีตำแหน่ง" description={canCreate ? "กด เพิ่มตำแหน่ง ด้านบนเพื่อเริ่ม" : "เมื่อ HR เพิ่มตำแหน่ง รายการจะแสดงที่นี่"} />
         ) : posRows.length === 0 ? (
           <EmptyState icon={Briefcase} title="ไม่พบตำแหน่ง" description="ลองเปลี่ยนคำค้นหา" />
         ) : (

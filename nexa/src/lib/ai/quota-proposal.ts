@@ -66,7 +66,7 @@ export async function prepareQuotaProposal(
     if (!cache.has(e.id)) cache.set(e.id, await currentOf(companyId, e.id, input.year));
     const now = cache.get(e.id)!.get(c.type);
     if (!now) {
-      skipped.push(`${displayName(e)}: ไม่พบข้อมูลโควตา${quotaTypeLabel(c.type)}`);
+      skipped.push(`${displayName(e)}: ไม่พบข้อมูลสิทธิ์${quotaTypeLabel(c.type)}`);
       continue;
     }
     const row: QuotaRow = { employeeId: e.id, name: displayName(e), type: c.type, before: now.total, after: c.totalDays, used: now.used };
@@ -79,7 +79,7 @@ export async function prepareQuotaProposal(
 
   const payload: ProposalPayload = {
     kind: "adjust_leave_quota",
-    title: `ปรับโควตา ${rows.length} รายการ`,
+    title: `ปรับสิทธิ์ลา ${rows.length} รายการ`,
     body: "",
     count: rows.length,
     quota: { year: input.year, items: rows.map((r) => ({ employeeId: r.employeeId, type: r.type, before: r.before, after: r.after })) },
@@ -117,16 +117,16 @@ export async function confirmQuotaProposal(
   for (const it of q.items) {
     if (!cache.has(it.employeeId)) cache.set(it.employeeId, await currentOf(companyId, it.employeeId, q.year));
     const now = cache.get(it.employeeId)!.get(it.type);
-    if (!now) return { status: "refused", message: "ไม่พบข้อมูลโควตาของบางรายการ ยังไม่ได้เปลี่ยนอะไร ให้น้องวีบอทเตรียมใหม่" };
+    if (!now) return { status: "refused", message: "ไม่พบข้อมูลสิทธิ์ลาของบางรายการ ยังไม่ได้เปลี่ยนอะไร ให้น้องวีบอทเตรียมใหม่" };
     if (it.after < now.used) {
-      return { status: "refused", message: `มีคนใช้ลาเพิ่มตั้งแต่เตรียมการ์ด โควตาที่ตั้งต่ำกว่าวันที่ใช้ไป ยังไม่ได้เปลี่ยนอะไร ให้น้องวีบอทเตรียมใหม่` };
+      return { status: "refused", message: `มีคนใช้ลาเพิ่มตั้งแต่เตรียมการ์ด สิทธิ์ลาที่ตั้งต่ำกว่าวันที่ใช้ไป ยังไม่ได้เปลี่ยนอะไร ให้น้องวีบอทเตรียมใหม่` };
     }
     if (r1(now.total) !== r1(it.after)) alreadyAll = false;
     if (r1(now.total) !== r1(it.before) && r1(now.total) !== r1(it.after)) {
-      return { status: "refused", message: "โควตาเดิมของบางคนเปลี่ยนไปตั้งแต่เตรียมการ์ด ยังไม่ได้เปลี่ยนอะไร ให้น้องวีบอทเตรียมใหม่" };
+      return { status: "refused", message: "สิทธิ์ลาเดิมของบางคนเปลี่ยนไปตั้งแต่เตรียมการ์ด ยังไม่ได้เปลี่ยนอะไร ให้น้องวีบอทเตรียมใหม่" };
     }
   }
-  if (alreadyAll) return { status: "already", message: "โควตาเป็นค่าที่ตั้งไว้แล้วทั้งหมด ไม่ได้ปรับซ้ำ" };
+  if (alreadyAll) return { status: "already", message: "สิทธิ์ลาเป็นค่าที่ตั้งไว้แล้วทั้งหมด ไม่ได้ปรับซ้ำ" };
 
   // Same write the entitlement page makes (setEntitlement): total days only, used days untouched.
   await prisma.$transaction(
@@ -155,6 +155,6 @@ export async function confirmQuotaProposal(
     after: { year: q.year, wrong, items: q.items.map((i) => ({ employeeId: i.employeeId, type: i.type, totalDays: i.after })) },
     ...meta,
   });
-  if (wrong > 0) return { status: "refused", message: `บันทึกแล้วแต่ตรวจย้อนพบ ${wrong} รายการไม่ตรง แจ้ง HR ให้ตรวจที่หน้าโควตาวันลา` };
-  return { status: "done", message: `ปรับโควตาแล้ว ${q.items.length} รายการ` };
+  if (wrong > 0) return { status: "refused", message: `บันทึกแล้วแต่ตรวจย้อนพบ ${wrong} รายการไม่ตรง แจ้ง HR ให้ตรวจที่หน้าสิทธิ์ลารายคน` };
+  return { status: "done", message: `ปรับสิทธิ์ลาแล้ว ${q.items.length} รายการ` };
 }

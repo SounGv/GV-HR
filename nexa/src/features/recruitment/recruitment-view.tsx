@@ -22,6 +22,7 @@ import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/s
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 import { EMPLOYMENT_LABEL } from "@/features/employee/labels";
 
 import { CANDIDATE_STAGE_LABEL, CandidateStageBadge, JOB_STATUS_LABEL } from "./labels";
@@ -75,10 +76,10 @@ function Jobs({ canManage }: { canManage: boolean }) {
     if (!deleteTarget) return;
     try {
       await deleteMut.mutateAsync(deleteTarget.id);
-      toast.success("ลบตำแหน่งงานเรียบร้อย");
+      toast.success("ลบตำแหน่งงานแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบตำแหน่งงาน"));
     }
   }
 
@@ -116,7 +117,7 @@ function Jobs({ canManage }: { canManage: boolean }) {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : jobs.length === 0 ? (
-        <EmptyState icon={Briefcase} title="ยังไม่มีตำแหน่งงาน" description={canManage ? "เริ่มต้นด้วยการประกาศรับสมัคร" : "ยังไม่มีข้อมูล"} />
+        <EmptyState icon={Briefcase} title="ยังไม่มีตำแหน่งงาน" description={canManage ? "กด ประกาศตำแหน่ง ด้านบนเพื่อเริ่ม" : "เมื่อ HR ประกาศรับสมัคร ตำแหน่งจะแสดงที่นี่"} />
       ) : (
         visibleJobs.length === 0 ? (
           <EmptyState icon={Briefcase} title="ไม่พบตำแหน่งงาน" description="ลองเปลี่ยนคำค้นหา" />
@@ -175,7 +176,7 @@ function Jobs({ canManage }: { canManage: boolean }) {
         open={!!deleteTarget}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
         title="ลบตำแหน่งงาน"
-        description={deleteTarget ? `ต้องการลบ "${deleteTarget.title}" ใช่หรือไม่? ผู้สมัครที่เกี่ยวข้องจะถูกลบด้วย` : undefined}
+        description={deleteTarget ? `ต้องการลบ "${deleteTarget.title}" ใช่หรือไม่? ระบบจะลบผู้สมัครของตำแหน่งนี้ด้วย` : undefined}
         destructive
         confirmLabel="ลบ"
         loading={deleteMut.isPending}
@@ -219,10 +220,10 @@ function Candidates({ canManage }: { canManage: boolean }) {
     if (!deleteTarget) return;
     try {
       await deleteMut.mutateAsync(deleteTarget.id);
-      toast.success("ลบผู้สมัครเรียบร้อย");
+      toast.success("ลบผู้สมัครแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ลบผู้สมัคร"));
     }
   }
 
@@ -234,7 +235,7 @@ function Candidates({ canManage }: { canManage: boolean }) {
       setStageTarget(null);
       setPendingStage(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "อัปเดตไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("เลื่อนสถานะ"));
     }
   }
 
@@ -305,7 +306,7 @@ function Candidates({ canManage }: { canManage: boolean }) {
       ) : isLoading ? (
         <TableLoadingState rows={5} />
       ) : candidates.length === 0 ? (
-        <EmptyState icon={Users} title="ยังไม่มีผู้สมัคร" description="ผู้สมัครในตำแหน่งที่เลือกจะแสดงที่นี่" />
+        <EmptyState icon={Users} title="ยังไม่มีผู้สมัคร" description={canManage ? "กด เพิ่มผู้สมัคร ด้านบนเพื่อเริ่ม" : "ผู้สมัครในตำแหน่งที่เลือกจะแสดงที่นี่"} />
       ) : (
         visibleCandidates.length === 0 ? (
           <EmptyState icon={Users} title="ไม่พบผู้สมัคร" description="ลองเปลี่ยนคำค้นหา" />

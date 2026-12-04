@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useAuth } from "@/features/auth/auth-context";
 import { getInitials, formatCurrency, formatDate, displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
+import { failText } from "@/lib/fail-text";
 
 import { ExpenseStatusBadge, EXPENSE_CATEGORY_LABEL } from "./labels";
 import {
@@ -87,10 +88,10 @@ function MyClaims() {
     if (!cancelTarget) return;
     try {
       await cancelMut.mutateAsync(cancelTarget.id);
-      toast.success("ยกเลิกคำขอเรียบร้อย");
+      toast.success("ยกเลิกคำขอแล้ว");
       setCancelTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกคำขอ"));
     }
   }
 
@@ -112,7 +113,7 @@ function MyClaims() {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : claims.length === 0 ? (
-        <EmptyState icon={Receipt} title="ยังไม่มีรายการเบิกจ่าย" description="เริ่มต้นด้วยการยื่นขอเบิกค่าใช้จ่าย" />
+        <EmptyState icon={Receipt} title="ยังไม่มีรายการเบิกจ่าย" description="กด ขอเบิกจ่าย ด้านบนเพื่อเริ่ม" />
       ) : (
         <Table>
           <TableHeader>
@@ -175,7 +176,7 @@ function Approvals() {
       await decideMut.mutateAsync({ id, action });
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
     }
   }
 
@@ -185,7 +186,7 @@ function Approvals() {
     return (
       <EmptyState
         icon={Check}
-        title="ไม่มีรายการรออนุมัติ"
+        title="ไม่มีรายการรอคุณอนุมัติ"
         description="รายการเบิกจ่ายของทีมที่รอการอนุมัติจะแสดงที่นี่"
       />
     );
@@ -241,9 +242,9 @@ function ToPay() {
   async function pay(id: string) {
     try {
       await payMut.mutateAsync(id);
-      toast.success("บันทึกการจ่ายเรียบร้อย");
+      toast.success("บันทึกการจ่ายแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกการจ่าย"));
     }
   }
 

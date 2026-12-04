@@ -24,7 +24,7 @@ export function getCurrentPosition(
   const timeoutMs = options?.timeout ?? 10_000;
   return new Promise((resolve, reject) => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      reject(new Error("อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง"));
+      reject(new Error("เครื่องนี้หาตำแหน่งไม่ได้ ลองลงเวลาจากมือถือ"));
       return;
     }
 
@@ -32,7 +32,7 @@ export function getCurrentPosition(
     const hardTimeout = setTimeout(() => {
       if (settled) return;
       settled = true;
-      reject(new Error("หมดเวลาการระบุตำแหน่ง กรุณาลองใหม่"));
+      reject(new Error("หาตำแหน่งไม่เจอ ไปที่โล่งหรือเปิด GPS แล้วกด ลองใหม่"));
     }, timeoutMs + 2_000);
 
     navigator.geolocation.getCurrentPosition(
@@ -46,12 +46,11 @@ export function getCurrentPosition(
         if (settled) return;
         settled = true;
         clearTimeout(hardTimeout);
+        // features/attendance/clock-card.tsx tells "denied" apart by the word "อนุญาต": keep it only in the first message.
         const msg =
           err.code === err.PERMISSION_DENIED
-            ? "กรุณาอนุญาตการเข้าถึงตำแหน่งเพื่อลงเวลา"
-            : err.code === err.POSITION_UNAVAILABLE
-              ? "ไม่สามารถระบุตำแหน่งได้ กรุณาลองใหม่"
-              : "หมดเวลาการระบุตำแหน่ง กรุณาลองใหม่";
+            ? "ยังไม่ได้อนุญาตตำแหน่ง เปิดในตั้งค่าเบราว์เซอร์ แล้วกด ลองใหม่"
+            : "หาตำแหน่งไม่เจอ ไปที่โล่งหรือเปิด GPS แล้วกด ลองใหม่";
         reject(new Error(msg));
       },
       { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 0, ...options },
