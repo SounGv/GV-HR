@@ -99,6 +99,20 @@ export async function getMonth(
     },
     select: { id: true, name: true, startDate: true, endDate: true },
   });
+  // Evaluation rounds of the system in use (the campaigns above are the old set, kept while it is held, HR-024). Rounds that were
+  // opened or scheduled (or have closed) show from their start to their end date; drafts and the monthly templates are HR's
+  // work in progress and stay off the company calendar.
+  const rounds = await prisma.appraisalRound.findMany({
+    where: {
+      companyId,
+      deletedAt: null,
+      isTemplate: false,
+      status: { in: ["SCHEDULED", "OPEN", "CLOSED"] },
+      startDate: { lt: end },
+      endDate: { gte: start },
+    },
+    select: { id: true, name: true, startDate: true, endDate: true },
+  });
 
   // Meetings are personal (unlike holidays/leave): only ones the viewer
   // organizes or was invited to and hasn't declined. Before this, an invite
@@ -155,6 +169,11 @@ export async function getMonth(
     pushRange(`ev-${c.id}`, `ประเมินผล: ${c.name}`, "evaluation", "campaign", c.startDate, c.endDate, {
       href: `/performance/campaigns/${c.id}`,
     });
+  }
+  for (const r of rounds) {
+    if (!r.startDate || !r.endDate) continue;
+    // Everyone can open their own evaluation to-do list; HR reaches the round itself from there or from จัดการประเมิน.
+    pushRange(`ar-${r.id}`, `ประเมินผล: ${r.name}`, "evaluation", "appraisal", r.startDate, r.endDate, { href: "/appraisal/tasks" });
   }
   for (const c of courses) {
     if (!c.scheduledDate) continue;

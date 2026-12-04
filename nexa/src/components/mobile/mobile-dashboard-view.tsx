@@ -5,8 +5,7 @@ import Link from "next/link";
 import { NavIcon } from "@/components/shared/nav-icon";
 import { BarChart3, Bell, CheckCircle2, ChevronRight, ClipboardCheck, ClipboardList, ClipboardPen } from "lucide-react";
 import { useNotifications } from "@/features/notification/hooks";
-import { useEmployeeEvaluationHistory } from "@/features/campaign/hooks";
-import { useMyPendingAppraisalTasks } from "@/features/appraisal-round/hooks";
+import { useMyPendingAppraisalTasks, useMyResults } from "@/features/appraisal-round/hooks";
 import { useAuth } from "@/features/auth/auth-context";
 import type { DashboardActions } from "@/features/dashboard/service";
 import { MobileCheckinCard } from "./mobile-checkin-card";
@@ -74,12 +73,11 @@ export function MobileDashboardView({
   const pendingCount = pending.length;
   const nextPending = pending[0] ?? null;
 
-  const canViewEvalHistory = can("campaign:read");
-  const { data: evalHistory, isLoading: scoreLoading } = useEmployeeEvaluationHistory(
-    canViewEvalHistory ? user.employee?.id : undefined,
-  );
-  const latestEval = evalHistory?.data?.[0];
-  const latestScore = latestEval ? latestEval.calibratedScore ?? latestEval.overallScore : null;
+  // The latest result HR published to this person in the evaluation rounds in use (the same list as ผลประเมินของฉัน, so it shows
+  // only what the person may already see). It used to read the old evaluation set, which has no data, so every tile showed "—".
+  const { data: myResults, isLoading: scoreLoading } = useMyResults();
+  const latestScore = myResults?.data?.find((r) => r.scorePercent !== null)?.scorePercent ?? null;
+  const scoreText = latestScore === null ? "—" : `${Number.isInteger(latestScore) ? latestScore : latestScore.toFixed(1)}%`;
 
   const today = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(new Date());
   const greetName = user.employee ? `คุณ${user.employee.firstName}` : name ?? "";
@@ -230,13 +228,7 @@ export function MobileDashboardView({
           </Link>
           <div className="grid grid-cols-2 gap-2">
             <SummaryTile href="/requests" icon={ClipboardList} label="คำขอของฉัน" value={`${actions.myTotal} รายการ`} />
-            <SummaryTile
-              href={user.employee ? `/employees/${user.employee.id}/evaluation-history` : "/performance"}
-              icon={BarChart3}
-              label="คะแนนการประเมิน"
-              value={scoreLoading ? "…" : latestScore != null ? `${latestScore.toFixed(1)} / 5` : "—"}
-              disabled={!canViewEvalHistory}
-            />
+            <SummaryTile href="/appraisal/my-results" icon={BarChart3} label="คะแนนการประเมิน" value={scoreLoading ? "…" : scoreText} disabled={!user.employee} />
           </div>
         </section>
       </div>
