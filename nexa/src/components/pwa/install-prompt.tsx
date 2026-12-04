@@ -5,13 +5,16 @@ import { usePathname } from "next/navigation";
 import { Check, Clock3, Globe, MoreHorizontal, Share, Smartphone, SquarePlus, Zap } from "lucide-react";
 import { toast } from "sonner";
 
+import { installKind, iosOutsideSafari, type InstallKind } from "@/components/pwa/install-kind";
 import { Logo } from "@/components/shared/logo";
 import { cn } from "@/lib/utils";
 
 /**
- * Invites phone visitors to put GV One on the home screen (mock approved 17 Nov 2026). Three cases, because the browsers differ:
+ * Invites phone visitors to put GV One on the home screen (mock approved 17 Nov 2026). The cases differ by browser (install-kind.ts):
  *  - Android Chrome: the browser tells us the app is installable (`beforeinstallprompt`), and the button opens its own install dialog.
- *  - iPhone: a page cannot start the install, so the sheet lists the three taps (share, add to home screen, add).
+ *  - iPhone Safari: a page cannot start the install, so the sheet lists the three taps (share, add to home screen, add).
+ *  - iPhone Chrome (iOS 16.4+): the same idea from Chrome's own share button, plus the "open as web app" switch it needs.
+ *  - Other iPhone browsers: the Safari steps, with a button that copies the link to open in Safari.
  *  - Inside LINE, Facebook and similar apps: installing is impossible there, so the sheet says how to open the link in the browser.
  * It shows only on the sign-in and home pages, only on phones, never from an installed icon, and waits after "later" or "never".
  * There is no service worker behind the installed icon (see PwaRegister), so it is a full-screen shortcut, not an offline app.
@@ -21,7 +24,7 @@ const STORAGE_KEY = "gv-install-prompt";
 const LATER_DAYS = 7;
 const SHOW_ON = new Set(["/login", "/dashboard"]);
 
-type Kind = "android" | "android-manual" | "ios" | "inapp";
+type Kind = InstallKind;
 
 interface InstallEvent extends Event {
   prompt: () => Promise<void>;
@@ -51,15 +54,13 @@ function writeState(value: { never: true } | { until: number }): void {
 /** Which sheet suits this browser; null when nothing should be offered (desktop, installed, or unknown). */
 function detectKind(hasInstallEvent: boolean): Kind | null {
   if (typeof navigator === "undefined") return null;
-  const ua = navigator.userAgent;
-  const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const isAndroid = /Android/.test(ua);
-  if (!isIos && !isAndroid) return null;
-  const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  if (standalone) return null;
-  if (/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger|; wv\)/.test(ua)) return "inapp";
-  if (isIos) return "ios";
-  return hasInstallEvent ? "android" : "android-manual";
+  return installKind({
+    userAgent: navigator.userAgent,
+    platform: navigator.platform,
+    maxTouchPoints: navigator.maxTouchPoints,
+    standalone: window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true,
+    hasInstallEvent,
+  });
 }
 
 export function InstallPrompt() {
@@ -173,6 +174,9 @@ export function InstallPrompt() {
   }, [open, later]);
 
   if (!open || !kind) return null;
+  // The Safari steps seen from another iPhone browser (old Chrome, Firefox, Edge): the page must move to Safari first.
+  const needsSafari = kind === "ios" && iosOutsideSafari(navigator.userAgent);
+  const isIosKind = kind === "ios" || kind === "ios-chrome";
 
   return (
     <>
@@ -191,14 +195,18 @@ export function InstallPrompt() {
           </span>
           <div className="min-w-0">
             <h2 id="gv-install-title" className="text-[19px] leading-snug font-bold text-foreground">
-              {kind === "inapp" ? "เปิดในเบราว์เซอร์ก่อน" : kind === "ios" ? "เพิ่ม GV One ลงหน้าจอโฮม" : "ติดตั้ง GV One ไว้บนหน้าจอ"}
+              {kind === "inapp" ? "เปิดในเบราว์เซอร์ก่อน" : isIosKind ? "เพิ่ม GV One ลงหน้าจอโฮม" : "ติดตั้ง GV One ไว้บนหน้าจอ"}
             </h2>
             <p className="text-[13px] text-muted-foreground">
               {kind === "inapp"
                 ? "หน้านี้เปิดอยู่ในแอปอื่น จึงติดตั้งจากตรงนี้ไม่ได้"
-                : kind === "ios"
-                  ? "iPhone ต้องทำเองใน Safari ตามนี้"
-                  : window.location.host}
+                : kind === "ios-chrome"
+                  ? "ทำใน Chrome ได้เลย ตามนี้"
+                  : needsSafari
+                    ? "เบราว์เซอร์นี้เพิ่มลงหน้าจอโฮมไม่ได้ เปิดลิงก์นี้ใน Safari แล้วทำตามนี้"
+                    : kind === "ios"
+                      ? "iPhone ต้องทำเองใน Safari ตามนี้"
+                      : window.location.host}
             </p>
           </div>
         </div>
@@ -221,6 +229,20 @@ export function InstallPrompt() {
             </Step>
             <Step n={3} icon={Check}>
               แตะ <b>เพิ่ม</b> มุมขวาบน
+            </Step>
+          </ol>
+        )}
+
+        {kind === "ios-chrome" && (
+          <ol className="mt-3.5 grid gap-2">
+            <Step n={1} icon={Share}>
+              แตะปุ่ม <b>แชร์</b> ท้ายช่องที่อยู่เว็บ
+            </Step>
+            <Step n={2} icon={SquarePlus}>
+              เลือก <b>เพิ่มไปยังหน้าจอโฮม</b>
+            </Step>
+            <Step n={3} icon={Check}>
+              เปิดสวิตช์ <b>เปิดเป็นแอปหน้าเว็บ</b> แล้วแตะ <b>เพิ่ม</b>
             </Step>
           </ol>
         )}
@@ -256,12 +278,12 @@ export function InstallPrompt() {
         <div className="mt-3.5 grid gap-1.5">
           {kind === "android" ? (
             <PrimaryButton onClick={install}>ติดตั้ง</PrimaryButton>
-          ) : kind === "inapp" ? (
+          ) : kind === "inapp" || needsSafari ? (
             <PrimaryButton onClick={copyLink}>คัดลอกลิงก์</PrimaryButton>
           ) : (
             <PrimaryButton onClick={later}>เข้าใจแล้ว</PrimaryButton>
           )}
-          {kind === "android" || kind === "inapp" ? (
+          {kind === "android" || kind === "inapp" || needsSafari ? (
             <TextButton onClick={later}>ไว้ทีหลัง</TextButton>
           ) : (
             <TextButton onClick={never}>ไม่ต้องเตือนอีก</TextButton>
