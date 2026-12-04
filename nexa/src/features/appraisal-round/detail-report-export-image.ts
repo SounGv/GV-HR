@@ -7,7 +7,15 @@ import { pageRows, percentText, type ExportBand, type ExportRow, type ExportTabl
  */
 
 export const EXPORT_CELL: Record<ExportBand, string> = { good: "#dff1e6", ok: "#ffdcb5", watch: "#f6bdbd" };
-export const EXPORT_WORD: Record<ExportBand, string> = { good: "✓ ดี", ok: "ปกติ", watch: "! ควรดู" };
+/**
+ * The status word of a row. Below 80 reads ช่วยพัฒนา, not ควรดู (owner, 4 Dec 2026): the pictures go to the company group, so the
+ * word asks the managers to help instead of marking the person. The full request is LOW_NOTE, printed once under the legend.
+ */
+export const EXPORT_WORD: Record<ExportBand, string> = { good: "✓ ดี", ok: "ปกติ", watch: "! ช่วยพัฒนา" };
+/** The owner's words for the people under 80, once per picture (and in the preview and print), only when someone is under 80. */
+export const LOW_NOTE = "หัวหน้าช่วยดูแลและพัฒนาผู้ที่มีคะแนนต่ำให้ดีขึ้น";
+/** Whether a table has anyone (or any team) under 80 in its status column, so LOW_NOTE is worth printing. */
+export const hasLow = (t: ExportTable): boolean => t.rows.some((r) => !r.total && r.band === "watch");
 export const bandOfScore = (v: number): ExportBand => (v >= 90 ? "good" : v >= 80 ? "ok" : "watch");
 export const showNum = (v: number | null) => (v === null ? "-" : Number.isInteger(v) ? String(v) : v.toFixed(1));
 export const changeText = (d: number | null) => (d === null ? "-" : d === 0 ? "เท่าเดิม" : `${d > 0 ? "▲ เพิ่ม" : "▼ ลด"} ${showNum(Math.abs(d))}`);
@@ -58,7 +66,7 @@ async function personPictures(t: ExportTable, madeOn: string): Promise<Blob[]> {
   if (t.showAverage) cols.push({ key: "avg", w: 140, head: "เฉลี่ย" });
   if (t.showChange) cols.push({ key: "chg", w: 160, head: "ขึ้นลง" });
   // The band of the latest month as a word, so ดี and ปกติ are not told apart by colour alone.
-  cols.push({ key: "status", w: 130, head: "สถานะ" });
+  cols.push({ key: "status", w: 156, head: "สถานะ" });
   const inner = cols.reduce((s, c) => s + c.w, 0);
   const W = Math.max(720, inner + P * 2);
   const out: Blob[] = [];
@@ -68,7 +76,7 @@ async function personPictures(t: ExportTable, madeOn: string): Promise<Blob[]> {
   const legend: { band: ExportBand | null; text: string; x: number; line: number }[] = [];
   let lx = P;
   let line = 0;
-  for (const [band, text] of [["good", "ดี 90% ขึ้นไป"], ["ok", "ปกติ 80% ถึง 89%"], ["watch", "ควรดู ต่ำกว่า 80% (มี !)"], [null, "- ยังไม่มีคะแนนเดือนนั้น"]] as const) {
+  for (const [band, text] of [["good", "ดี 90% ขึ้นไป"], ["ok", "ปกติ 80% ถึง 89%"], ["watch", "ช่วยพัฒนา ต่ำกว่า 80% (มี !)"], [null, "- ยังไม่มีคะแนนเดือนนั้น"]] as const) {
     const w = (band ? 34 : 0) + probe.measureText(text).width;
     if (lx > P && lx + w > W - P) {
       line++;
@@ -77,11 +85,14 @@ async function personPictures(t: ExportTable, madeOn: string): Promise<Blob[]> {
     legend.push({ band, text, x: lx, line });
     lx += w + 26;
   }
-  const extraLines = line * 30;
+  const extraLegend = line * 30;
 
   for (let pg = 0; pg < pages.length; pg++) {
     const rows = pages[pg]!;
-    const H = P + 104 + HEADH + rows.length * ROWH + 136 + extraLines;
+    // LOW_NOTE takes a line of its own under the legend, on a picture that has someone under 80.
+    const low = rows.some((r) => !r.total && r.band === "watch");
+    const extraLines = extraLegend + (low ? 34 : 0);
+    const H =P + 104 + HEADH + rows.length * ROWH + 136 + extraLines;
     const canvas = document.createElement("canvas");
     canvas.width = W * SCALE;
     canvas.height = H * SCALE;
@@ -193,6 +204,12 @@ async function personPictures(t: ExportTable, madeOn: string): Promise<Blob[]> {
       ctx.fillStyle = MUTED;
       ctx.fillText(it.text, it.band ? it.x + 34 : it.x, ly);
     }
+    if (low) {
+      ctx.fillStyle = INK;
+      ctx.font = `600 20px ${FONT}`;
+      ctx.fillText(LOW_NOTE, P, y + (line + 1) * 30 + 4);
+      ctx.font = `400 20px ${FONT}`;
+    }
     y += 30 + extraLines;
     ctx.fillStyle = LINE;
     ctx.fillRect(P, y, W - P * 2, 1);
@@ -220,11 +237,12 @@ async function teamPicture(t: ExportTable, madeOn: string): Promise<Blob> {
   t.monthLabels.forEach((_, i) => cols.push({ w: 124, key: `m${i}` }));
   if (t.showAverage) cols.push({ w: 112, key: "avg" });
   if (t.showChange) cols.push({ w: 170, key: "chg" });
-  cols.push({ w: 140, key: "status" });
+  cols.push({ w: 160, key: "status" });
   const inner = cols.reduce((s, c) => s + c.w, 0);
   const W = Math.max(900, inner + PAD * 2);
   const notes = t.notes.length;
-  const H = PAD + 150 + HEAD + t.rows.length * ROW + 40 + notes * 34 + 120;
+  const low = hasLow(t);
+  const H = PAD + 150 + HEAD + t.rows.length * ROW + 40 + notes * 34 + 120 + (low ? 34 : 0);
 
   const canvas = document.createElement("canvas");
   canvas.width = W * SCALE;
@@ -341,13 +359,19 @@ async function teamPicture(t: ExportTable, madeOn: string): Promise<Blob> {
   }
   y += 14;
   let lx = PAD;
-  for (const [band, text] of [["good", "ดี 90 ขึ้นไป"], ["ok", "ปกติ 80 ถึง 89"], ["watch", "ควรดู ต่ำกว่า 80 (มีเครื่องหมาย !)"]] as const) {
+  for (const [band, text] of [["good", "ดี 90 ขึ้นไป"], ["ok", "ปกติ 80 ถึง 89"], ["watch", "ช่วยพัฒนา ต่ำกว่า 80 (มีเครื่องหมาย !)"]] as const) {
     ctx.fillStyle = EXPORT_CELL[band];
     ctx.fillRect(lx, y, 26, 18);
     ctx.fillStyle = MUTED;
     ctx.font = `400 21px ${FONT}`;
     ctx.fillText(text, lx + 36, y + 10);
     lx += 36 + ctx.measureText(text).width + 30;
+  }
+  if (low) {
+    y += 34;
+    ctx.fillStyle = INK;
+    ctx.font = `600 21px ${FONT}`;
+    ctx.fillText(LOW_NOTE, PAD, y + 10);
   }
   y += 44;
   ctx.fillStyle = LINE;

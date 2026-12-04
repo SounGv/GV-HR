@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 import { Segmented } from "./detail-report-svg";
 import { buildExportTable, exportFileName, monthRangeText, pageRows, percentText, pickMonths, type ExportFormat, type ExportInput, type ExportNameMode, type ExportSort, type ExportTable } from "./detail-report-export-rules";
-import { bandOfScore, changeText, EXPORT_CELL, EXPORT_WORD, exportPng, PEOPLE_PER_PICTURE, showNum } from "./detail-report-export-image";
+import { bandOfScore, changeText, EXPORT_CELL, EXPORT_WORD, exportPng, hasLow, LOW_NOTE, PEOPLE_PER_PICTURE, showNum } from "./detail-report-export-image";
 import type { DetailOverview } from "./detail-report-types";
 import { MIN_TEAM_SIZE } from "./exec-summary-rules";
 
@@ -80,7 +80,7 @@ function printHtml(t: ExportTable, date: string): string {
   tr{break-inside:avoid}@page{margin:12mm}</style></head><body>
   <span class="brand">GV One</span><h1>${esc(t.title)}</h1><p class="sub">${esc(t.subtitle)}</p>
   <table>${head}${rows}</table>${t.notes.map((n) => `<p class="n">${esc(n)}</p>`).join("")}
-  <p class="n">ดี 90 ขึ้นไป (เขียว) · ปกติ 80 ถึง 89 (ส้ม) · ควรดู ต่ำกว่า 80 (แดง มีเครื่องหมาย !)</p>
+  <p class="n">ดี 90 ขึ้นไป (เขียว) · ปกติ 80 ถึง 89 (ส้ม) · ช่วยพัฒนา ต่ำกว่า 80 (แดง มีเครื่องหมาย !)</p>${hasLow(t) ? `<p class="n" style="color:#212529;font-weight:600">${esc(LOW_NOTE)}</p>` : ""}
   <div class="ft"><span>ทำเมื่อ ${esc(date)} โดย HR</span><span>ข้อมูลภายในบริษัท ส่งต่อเฉพาะผู้ที่เกี่ยวข้อง</span></div>
   <script>window.onload=function(){window.print()}</script></body></html>`;
 }
@@ -205,7 +205,8 @@ function PersonPreview({ t }: { t: ExportTable }) {
           </table>
         </div>
         {t.rows.length === 0 && <p className="py-6 text-center text-sm text-[#5f6b7a]">ยังไม่ได้เลือกแผนกที่จะแสดง</p>}
-        <p className="mt-2 text-xs text-[#5f6b7a]">ดี 90% ขึ้นไป (เขียว) · ปกติ 80% ถึง 89% (ส้ม) · ควรดู ต่ำกว่า 80% (แดง มีเครื่องหมาย !) · - ยังไม่มีคะแนนเดือนนั้น · สถานะคือของเดือนสุดท้ายในตาราง</p>
+        <p className="mt-2 text-xs text-[#5f6b7a]">ดี 90% ขึ้นไป (เขียว) · ปกติ 80% ถึง 89% (ส้ม) · ช่วยพัฒนา ต่ำกว่า 80% (แดง มีเครื่องหมาย !) · - ยังไม่มีคะแนนเดือนนั้น · สถานะคือของเดือนสุดท้ายในตาราง</p>
+        {hasLow(t) && <p className="mt-1 text-sm font-semibold text-[#212529]">{LOW_NOTE}</p>}
       </div>
     </div>
   );
@@ -263,7 +264,8 @@ function TeamPreview({ t }: { t: ExportTable }) {
             {n}
           </p>
         ))}
-        <p className="mt-2 text-xs text-[#5f6b7a]">ดี 90 ขึ้นไป · ปกติ 80 ถึง 89 · ควรดู ต่ำกว่า 80 (มีเครื่องหมาย !)</p>
+        <p className="mt-2 text-xs text-[#5f6b7a]">ดี 90 ขึ้นไป · ปกติ 80 ถึง 89 · ช่วยพัฒนา ต่ำกว่า 80 (มีเครื่องหมาย !)</p>
+        {hasLow(t) && <p className="mt-1 text-sm font-semibold text-[#212529]">{LOW_NOTE}</p>}
       </div>
     </div>
   );
