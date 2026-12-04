@@ -173,8 +173,9 @@ function TeamColumns({ teams, companyAvg, onPick }: { teams: ExecTeam[]; company
         height={300}
         deltas={teams.map((t) => t.delta)}
         refValue={companyAvg}
+        byBand
       />
-      <p className="text-center text-xs text-muted-foreground">แท่งเรียงจากควรดูก่อน · ▲▼ ใต้ชื่อทีมคือเปลี่ยนจากรอบก่อน · เส้นบางที่มีป้าย = ค่าเฉลี่ยบริษัท · ทีมสุดท้ายในแถวเป็นสีฟ้า</p>
+      <p className="text-center text-xs text-muted-foreground">แท่งเรียงจากควรดูก่อน สีแท่งตามระดับ: เขียว = ดี ส้ม = ปกติ แดง = ควรดู (มีคำกำกับใต้ชื่อทีม) ▲▼ คือเปลี่ยนจากรอบก่อน เส้นทึบที่มีป้ายคือค่าเฉลี่ยบริษัท</p>
     </div>
   );
 }

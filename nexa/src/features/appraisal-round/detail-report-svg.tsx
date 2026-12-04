@@ -45,19 +45,22 @@ function splitLabel(l: string, narrow: boolean): string[] {
   return narrow && i > 0 ? [l.slice(0, i), l.slice(i + 1)] : [l];
 }
 
-/** Pale bands behind the plot for 80-89 and 90+, with solid marks and words at 80 and 90, so the zones never rely on colour alone. */
-function Zones({ y, L, W, R }: { y: (v: number) => number; L: number; W: number; R: number }) {
+/**
+ * Marks and words at 80 and 90, so the zones never rely on colour alone. Behind plain columns, pale bands for 80-89 and 90+ as well;
+ * when the columns carry the band colour themselves the bands go (they muddied the chart) and the marks turn to dashed hairlines.
+ */
+function Zones({ y, L, W, R, bands = true }: { y: (v: number) => number; L: number; W: number; R: number; bands?: boolean }) {
   const marks: [number, string][] = [
     [90, "ดี 90"],
     [80, "ปกติ 80"],
   ];
   return (
     <g>
-      <rect x={L} y={y(100)} width={W - L - R} height={y(90) - y(100)} fill={TONE_FILL.good} opacity={0.12} />
-      <rect x={L} y={y(90)} width={W - L - R} height={y(80) - y(90)} fill={TONE_FILL.ok} opacity={0.16} />
+      {bands && <rect x={L} y={y(100)} width={W - L - R} height={y(90) - y(100)} fill={TONE_FILL.good} opacity={0.12} />}
+      {bands && <rect x={L} y={y(90)} width={W - L - R} height={y(80) - y(90)} fill={TONE_FILL.ok} opacity={0.16} />}
       {marks.map(([k, t]) => (
         <g key={k}>
-          <line x1={L} x2={W - R} y1={y(k)} y2={y(k)} stroke={EDGE} />
+          <line x1={L} x2={W - R} y1={y(k)} y2={y(k)} stroke={EDGE} strokeDasharray={bands ? undefined : "4 4"} />
           <text x={W - R + 6} y={y(k) + 4} fontSize={12} fill={MUTED}>
             {t}
           </text>
@@ -94,6 +97,7 @@ export function ColumnChart({
   height = 250,
   deltas,
   refValue,
+  byBand = false,
 }: {
   values: (number | null)[];
   labels: string[];
@@ -104,6 +108,11 @@ export function ColumnChart({
   deltas?: (number | null)[];
   /** A line across the columns (for example the company average). */
   refValue?: number | null;
+  /**
+   * Teams side by side (owner, 4 Dec 2026): every column takes its band colour (ดี / ปกติ / ควรดู, the same tokens as the band chips)
+   * with its value on top and the band word under its name, instead of grey columns with only the last one coloured.
+   */
+  byBand?: boolean;
 }) {
   return (
     <Measured plain label={label} min={240}>
@@ -111,17 +120,19 @@ export function ColumnChart({
         const H = height;
         const L = 34;
         const R = 62;
-        const T = 30;
+        // With band colours the company-average key sits above the plot (see below), so the plot starts lower to make room.
+        const T = byBand ? 48 : 30;
         const n = values.length;
         const slot = (W - L - R) / Math.max(n, 1);
         const narrow = slot < 56;
-        const B = narrow ? 70 : 54;
+        // The band word takes one more 16px line under each name.
+        const B = (narrow ? 70 : 54) + (byBand ? 16 : 0);
         const y = (v: number) => T + (H - T - B) * (1 - Math.min(Math.max(v, 0), 100) / 100);
         const lastI = lastReal(values);
-        const bw = Math.min(24, slot * 0.6);
+        const bw = Math.min(byBand ? 30 : 24, slot * 0.6);
         return (
           <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W }} role="img" aria-label={label}>
-            <Zones y={y} L={L} W={W} R={R} />
+            <Zones y={y} L={L} W={W} R={R} bands={!byBand} />
             {[0, 50, 100].map((t) => (
               <g key={t}>
                 <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={GRID} />
@@ -132,10 +143,21 @@ export function ColumnChart({
             ))}
             {refValue !== null && refValue !== undefined && (
               <g>
-                <line x1={L} x2={W - R} y1={y(refValue)} y2={y(refValue)} stroke={TEXT} strokeOpacity={0.55} />
-                <text x={L + 4} y={y(refValue) - 6} fontSize={12} fontWeight={600} fill={TEXT} stroke="var(--card)" strokeWidth={4} paintOrder="stroke">
-                  เฉลี่ยบริษัท {num(refValue)}
-                </text>
+                <line x1={L} x2={W - R} y1={y(refValue)} y2={y(refValue)} stroke={TEXT} strokeOpacity={byBand ? 0.7 : 0.55} strokeWidth={byBand ? 1.5 : 1} />
+                {byBand ? (
+                  // Every column prints its value just above it, so a label on the line itself would sit on one of them: the key
+                  // goes above the plot instead, a short piece of the same line and its words.
+                  <g>
+                    <line x1={L} x2={L + 18} y1={T - 26} y2={T - 26} stroke={TEXT} strokeOpacity={0.7} strokeWidth={1.5} />
+                    <text x={L + 24} y={T - 22} fontSize={12} fontWeight={600} fill={TEXT}>
+                      เฉลี่ยบริษัท {num(refValue)}
+                    </text>
+                  </g>
+                ) : (
+                  <text x={L + 4} y={y(refValue) - 6} fontSize={12} fontWeight={600} fill={TEXT} stroke="var(--card)" strokeWidth={4} paintOrder="stroke">
+                    เฉลี่ยบริษัท {num(refValue)}
+                  </text>
+                )}
               </g>
             )}
             {values.map((v, i) => {
@@ -145,21 +167,33 @@ export function ColumnChart({
               const isLast = i === lastI;
               const parts = splitLabel(labels[i] ?? "", narrow);
               return (
-                <g key={i} {...press(onPick && v !== null ? () => onPick(i) : undefined)} className={onPick && v !== null ? hit : undefined} aria-label={v !== null ? `${labels[i]} เฉลี่ย ${num(v)}` : undefined}>
+                <g key={i} {...press(onPick && v !== null ? () => onPick(i) : undefined)} className={cn("group/col", onPick && v !== null && hit)} aria-label={v !== null ? `${labels[i]} เฉลี่ย ${num(v)}` : undefined}>
                   <title>{v !== null ? `${labels[i]}: ${num(v)} (${BAND_WORD[bandOf(v)]})` : `${labels[i]}: ไม่มีคะแนน`}</title>
                   <rect x={cx - slot / 2} y={T} width={slot} height={H - T - B} fill="transparent" />
-                  {v !== null && <path d={columnPath(cx - bw / 2, y(v), bw, y(0), 4)} fill={isLast ? BLUE : PREV} opacity={isLast ? 1 : 0.5} />}
-                  {v !== null && isLast && (
-                    <text x={cx} y={y(v) - 9} textAnchor="middle" fontSize={18} fontWeight={700} fill={TEXT}>
+                  {v !== null && (
+                    <path
+                      d={columnPath(cx - bw / 2, y(v), bw, y(0), 4)}
+                      fill={byBand ? toneFill(v) : isLast ? BLUE : PREV}
+                      opacity={byBand || isLast ? 1 : 0.5}
+                      className={byBand ? "transition-opacity group-hover/col:opacity-80" : undefined}
+                    />
+                  )}
+                  {v !== null && (byBand || isLast) && (
+                    <text x={cx} y={y(v) - 8} textAnchor="middle" fontSize={byBand ? (narrow ? 12 : 13.5) : 18} fontWeight={700} fill={TEXT} stroke="var(--card)" strokeWidth={byBand ? 3 : 0} paintOrder="stroke">
                       {num(v)}
                     </text>
                   )}
                   {parts.map((p, k) => (
-                    <text key={k} x={cx} y={H - B + 18 + k * 16} textAnchor="middle" fontSize={13} fontWeight={isLast ? 600 : 400} fill={isLast ? TEXT : MUTED}>
+                    <text key={k} x={cx} y={H - B + 18 + k * 16} textAnchor="middle" fontSize={13} fontWeight={!byBand && isLast ? 600 : 400} fill={byBand || isLast ? TEXT : MUTED}>
                       {p}
                     </text>
                   ))}
-                  <DeltaText x={cx} y={H - B + 18 + parts.length * 16 + 2} d={d} short={narrow} />
+                  {byBand && v !== null && (
+                    <text x={cx} y={H - B + 18 + parts.length * 16} textAnchor="middle" fontSize={12} fontWeight={700} fill={`var(--band-${bandOf(v)}-fg)`}>
+                      {BAND_WORD[bandOf(v)]}
+                    </text>
+                  )}
+                  <DeltaText x={cx} y={H - B + 18 + (parts.length + (byBand ? 1 : 0)) * 16 + 2} d={d} short={narrow} />
                 </g>
               );
             })}

@@ -301,6 +301,9 @@
   --trend-2: #42a5f5;
   --trend-3: #455a64;
   --trend-ref: #455a64;
+  /* A department average beside one person's own line (the person is --trend-1). Deep pink, not green, orange or red, which already
+     mean ดี / ปกติ / ควรดู; the pair passed the dataviz palette check in light and dark mode (4 Dec 2026). */
+  --trend-team: #c2185b;
 
   /* Attendance status — one meaning per colour, used the same on every page
      (daily report rows/cards today). Always paired with an icon and a word. */
@@ -469,6 +472,7 @@
   --trend-2: #cfe6ff;
   --trend-3: #9aa7b6;
   --trend-ref: #9aa7b6;
+  --trend-team: #d55181;
 
   --status-normal-bg: #123024;
   --status-normal-border: #1f4a35;

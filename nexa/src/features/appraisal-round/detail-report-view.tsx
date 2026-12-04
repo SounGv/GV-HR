@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { CartesianGrid, Legend, PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Bar, BarChart } from "recharts";
 
 import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/states";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { StatusChip } from "@/components/shared/status-chip";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -64,6 +66,10 @@ export function DetailReportView() {
   /** First month of the time range (a month key); null = from the first round there is. The last month is the chosen round's. */
   const [rangeStart, setRangeStart] = useState<number | null>(null);
   const data = q.data?.data;
+  /** The picked person fills the page (the report stays mounted state-wise, so back returns to the same tab, filters and place). */
+  const [full, setFull] = useState(false);
+  const pushed = useRef(false);
+  const scrollBack = useRef(0);
 
   // The search and department filter of the person tables; the department filter also narrows the overview and team tabs (below).
   const filtered = useMemo(() => {
@@ -72,13 +78,74 @@ export function DetailReportView() {
     return (data?.people ?? []).filter((p) => (chosen.size === 0 || chosen.has(p.department)) && (!s || `${p.name} ${p.code} ${p.department}`.toLowerCase().includes(s)));
   }, [data?.people, search, depts]);
 
+  // A link to one person's full page (?round=…&person=…) opens it straight away; the browser's back button leaves it.
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const round = sp.get("round");
+    const person = sp.get("person");
+    if (round && person) {
+      setRoundId(round);
+      setPick(person);
+      setFull(true);
+    }
+    const onPop = () => {
+      if (!pushed.current && !new URLSearchParams(window.location.search).get("person")) return;
+      pushed.current = false;
+      setFull(false);
+      setPick(null);
+      requestAnimationFrame(() => window.scrollTo(0, scrollBack.current));
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
   if (q.isLoading) return <TableLoadingState rows={8} />;
   if (q.isError || !data) return <ErrorState error={q.error} onRetry={() => q.refetch()} title="โหลดรายงานไม่สำเร็จ" />;
   if (data.rounds.length === 0)
     return <EmptyState title="ยังไม่มีผลประเมินให้ดู" description="รายงานนี้ดึงจากรอบที่เปิดหรือปิดแล้วและคำนวณผลแล้ว ไปที่หน้ารอบประเมินแล้วกด คำนวณผล ก่อน" />;
 
-  /** A person opens in a side panel, on whichever tab they were clicked. */
-  const open = (id: string) => setPick(id);
+  /** A person opens in a wide side panel, on whichever tab they were clicked; the panel's เปิดเต็มหน้า gives them the whole page. */
+  const open = (id: string) => {
+    setPick(id);
+    setFull(false);
+  };
+  // ‹ คนก่อน / คนถัดไป › walk the people on screen (the department filter and search) by rank; someone opened from outside that
+  // list (a team panel after the search changed) walks the whole round instead.
+  const walkList = (filtered.some((p) => p.participantId === pick) ? filtered : data.people)
+    .slice()
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, "th"));
+  const personUrl = (id: string) => `${window.location.pathname}?round=${encodeURIComponent(data.roundId ?? "")}&person=${encodeURIComponent(id)}`;
+  const goFull = () => {
+    if (!pick) return;
+    scrollBack.current = window.scrollY;
+    window.history.pushState(null, "", personUrl(pick));
+    pushed.current = true;
+    setFull(true);
+    window.scrollTo(0, 0);
+  };
+  const leaveFull = () => {
+    // Opened from inside the report: step back in history, which also restores the place (see the popstate handler above).
+    if (pushed.current) {
+      window.history.back();
+      return;
+    }
+    // Opened from a shared link: there is no report page behind it, so show the report here.
+    window.history.replaceState(null, "", window.location.pathname);
+    setFull(false);
+    setPick(null);
+  };
+  const stepTo = (id: string) => {
+    setPick(id);
+    if (full) {
+      window.history.replaceState(null, "", personUrl(id));
+      window.scrollTo(0, 0);
+    }
+  };
+
+  if (full && pick) {
+    const roundName = data.rounds.find((r) => r.id === data.roundId)?.name ?? "";
+    return <PersonPage data={data} pick={pick} list={walkList} roundName={roundName} onStep={stepTo} onBack={leaveFull} />;
+  }
   // The time range: its last month picks the round whose scores the page shows (the score card, the spread, the people lists); its
   // first month cuts the month-by-month parts (the chart, the by-month table, the export). The change against the round before still
   // reads the whole history.
@@ -212,7 +279,7 @@ export function DetailReportView() {
         </TabsContent>
       </Tabs>
       <p className="text-xs text-muted-foreground print:hidden">เห็นได้เฉพาะ HR ตัวเลขเป็นคะแนนที่คำนวณไว้แล้ว ไม่เปลี่ยนคะแนนของใคร ผู้ถูกประเมิน {data.people.length} คน ไม่รวมคนที่ออกจากระบบแล้ว</p>
-      <PersonSheet data={data} pick={pick} onClose={() => setPick(null)} />
+      <PersonSheet data={data} pick={pick} list={walkList} onStep={stepTo} onFull={goFull} onClose={() => setPick(null)} />
     </div>
   );
 }
@@ -260,27 +327,121 @@ function TopTen({ people, onOpen }: { people: DetailPerson[]; onOpen: (id: strin
   );
 }
 
-/** One person's whole sheet (who rated, the questions, the comments, history) in a side panel over the page they were opened from. */
-function PersonSheet({ data, pick, onClose }: { data: DetailOverview; pick: string | null; onClose: () => void }) {
+/** ‹ คนก่อน · คนที่ n จาก N · คนถัดไป ›, walking the people on screen by rank. */
+function PrevNext({ list, pick, onStep, compact }: { list: DetailPerson[]; pick: string; onStep: (id: string) => void; compact?: boolean }) {
+  const i = list.findIndex((p) => p.participantId === pick);
+  if (i < 0 || list.length < 2) return null;
+  const prev = list[i - 1];
+  const next = list[i + 1];
+  return (
+    <div className="flex items-center gap-1.5 print:hidden">
+      <Button type="button" variant="outline" size={compact ? "icon" : "default"} disabled={!prev} onClick={() => prev && onStep(prev.participantId)} aria-label={prev ? `คนก่อน: ${prev.name}` : "ไม่มีคนก่อน"}>
+        <ChevronLeft className="size-4" aria-hidden="true" />
+        {!compact && "คนก่อน"}
+      </Button>
+      <span className="px-1 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+        คนที่ {i + 1} จาก {list.length}
+      </span>
+      <Button type="button" variant="outline" size={compact ? "icon" : "default"} disabled={!next} onClick={() => next && onStep(next.participantId)} aria-label={next ? `คนถัดไป: ${next.name}` : "ไม่มีคนถัดไป"}>
+        {!compact && "คนถัดไป"}
+        <ChevronRight className="size-4" aria-hidden="true" />
+      </Button>
+    </div>
+  );
+}
+
+/** Header card, loading and error states, and the body: the same in the side panel and on the full page. */
+function PersonDetail({ data, picked }: { data: DetailOverview; picked: DetailPerson }) {
+  const detail = useDetailPerson(data.roundId, picked.participantId);
+  return (
+    <div className="min-w-0 space-y-4">
+      <PersonHeader p={picked} d={detail.data?.data} />
+      {detail.isLoading && <TableLoadingState rows={5} />}
+      {detail.isError && <ErrorState error={detail.error} onRetry={() => detail.refetch()} title="โหลดรายละเอียดไม่สำเร็จ" />}
+      {detail.data && <PersonBody roundId={data.roundId as string} d={detail.data.data} />}
+    </div>
+  );
+}
+
+/**
+ * One person's whole sheet (who rated, the questions, the comments, history) in a wide side panel, about three quarters of the
+ * screen, over the page they were opened from (owner's choice ข., 4 Dec 2026). ‹ › walk to the next person; เปิดเต็มหน้า gives
+ * the same view the whole page, with its own link.
+ */
+function PersonSheet({
+  data,
+  pick,
+  list,
+  onStep,
+  onFull,
+  onClose,
+}: {
+  data: DetailOverview;
+  pick: string | null;
+  list: DetailPerson[];
+  onStep: (id: string) => void;
+  onFull: () => void;
+  onClose: () => void;
+}) {
   const picked = data.people.find((p) => p.participantId === pick) ?? null;
-  const detail = useDetailPerson(data.roundId, picked?.participantId ?? null);
   return (
     <Sheet open={picked !== null} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-3xl">
-        <SheetHeader>
-          <SheetTitle>{picked?.name ?? ""}</SheetTitle>
+      <SheetContent side="right" className="w-full overflow-y-auto sm:w-[78vw] sm:max-w-[1100px]">
+        <SheetHeader className="flex-row flex-wrap items-center gap-2 border-b border-border pr-14">
+          <SheetTitle className="min-w-0 flex-1 text-lg leading-snug">{picked?.name ?? ""}</SheetTitle>
           <SheetDescription className="sr-only">คะแนน ผู้ประเมิน และความเห็นของคนที่เลือก</SheetDescription>
+          {picked && <PrevNext list={list} pick={picked.participantId} onStep={onStep} compact />}
+          <Button type="button" onClick={onFull} className="print:hidden">
+            <Maximize2 className="size-4" aria-hidden="true" />
+            เปิดเต็มหน้า
+          </Button>
         </SheetHeader>
         {picked && (
-          <div className="min-w-0 space-y-4 px-4 pb-6">
-            <PersonHeader p={picked} d={detail.data?.data} />
-            {detail.isLoading && <TableLoadingState rows={5} />}
-            {detail.isError && <ErrorState error={detail.error} onRetry={() => detail.refetch()} title="โหลดรายละเอียดไม่สำเร็จ" />}
-            {detail.data && <PersonBody roundId={data.roundId as string} d={detail.data.data} />}
+          <div className="px-4 pb-6">
+            <PersonDetail key={picked.participantId} data={data} picked={picked} />
           </div>
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** The same person view on the whole page: back to the report (same tab, filters and place), the round, and ‹ › to walk on. */
+function PersonPage({
+  data,
+  pick,
+  list,
+  roundName,
+  onStep,
+  onBack,
+}: {
+  data: DetailOverview;
+  pick: string;
+  list: DetailPerson[];
+  roundName: string;
+  onStep: (id: string) => void;
+  onBack: () => void;
+}) {
+  const picked = data.people.find((p) => p.participantId === pick) ?? null;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 print:hidden">
+        <Button type="button" variant="outline" onClick={onBack}>
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          กลับไปรายงาน
+        </Button>
+        <span className="min-w-0 flex-1 text-sm text-muted-foreground">
+          {roundName}
+          {picked ? ` · ${picked.department}` : ""}
+        </span>
+        <PrevNext list={list} pick={pick} onStep={onStep} />
+      </div>
+      {picked ? (
+        <PersonDetail key={picked.participantId} data={data} picked={picked} />
+      ) : (
+        <EmptyState title="ไม่พบคนนี้ในรอบที่เลือก" description="รอบอาจเปลี่ยนไปแล้ว กด กลับไปรายงาน แล้วเลือกคนจากรายงานอีกครั้ง" />
+      )}
+    </div>
   );
 }
 
@@ -331,10 +492,10 @@ function PersonBody({ roundId, d }: { roundId: string; d: DetailPersonView }) {
         <TrendCard
           title="คะแนนย้อนหลังเดือนต่อเดือน"
           labels={d.history.rounds.map((r) => r.label)}
-          main={{ key: "me", name: d.name, values: d.history.me, color: "var(--trend-1)" }}
+          main={{ key: "me", name: d.name, values: d.history.me, color: "var(--trend-1)", endLabel: "คนนี้" }}
           compare={[
-            { key: "team", name: "เฉลี่ยแผนก", values: d.history.dept, color: "var(--trend-2)" },
-            { key: "co", name: "เฉลี่ยทั้งบริษัท", values: d.history.company, color: "var(--trend-ref)", dash: "6 4" },
+            { key: "team", name: "เฉลี่ยแผนก", values: d.history.dept, color: "var(--trend-team)", endLabel: "เฉลี่ยแผนก" },
+            { key: "co", name: "เฉลี่ยทั้งบริษัท", values: d.history.company, color: "var(--trend-ref)", dash: "6 4", endLabel: "เฉลี่ยบริษัท" },
           ]}
         />
       )}

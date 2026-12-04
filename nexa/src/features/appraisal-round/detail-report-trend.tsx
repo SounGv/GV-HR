@@ -26,6 +26,21 @@ export interface TrendSeries {
   /** A CSS colour (the --trend-* tokens, so dark mode has its own steps). */
   color: string;
   dash?: string;
+  /** A short name written in the line's colour at its right end (wide charts only), so the lines are told apart without the legend. */
+  endLabel?: string;
+}
+
+/** Baselines of the right-end labels: at each line's last value, pushed down so no two are closer than `gap` px. */
+export function spreadEnds(ys: number[], gap = 16): number[] {
+  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
+  const out = new Array<number>(ys.length);
+  let prev = -Infinity;
+  for (const { y, i } of order) {
+    const at = Math.max(y, prev + gap);
+    out[i] = at;
+    prev = at;
+  }
+  return out;
 }
 
 const INK = "var(--foreground)";
@@ -100,7 +115,10 @@ export function TrendChart({
         {(W) => {
           const narrow = W < 560;
           const L = 42;
-          const R = hasCounts ? (narrow ? 34 : 46) : narrow ? 12 : 20;
+          // Lines that name themselves at their right end, on a wide chart without the people axis (which uses that side).
+          const ends = [main, ...compare].filter((s) => s.endLabel && lastReal(s.values) >= 0);
+          const showEnds = !narrow && !hasCounts && ends.length > 0;
+          const R = hasCounts ? (narrow ? 34 : 46) : showEnds ? 104 : narrow ? 12 : 20;
           const T = 26;
           // The plot grows with the card (0.34 of its width, 220 to 360px), so the line keeps its shape in a wide card.
           const PH = narrow ? 210 : Math.round(Math.min(360, Math.max(240, W * 0.34)));
@@ -206,6 +224,15 @@ export function TrendChart({
                   </g>
                 ),
               )}
+              {showEnds &&
+                (() => {
+                  const ys = spreadEnds(ends.map((s) => y(s.values[lastReal(s.values)] as number) + 4));
+                  return ends.map((s, k) => (
+                    <text key={`end-${s.key}`} x={L + iw + 10} y={ys[k]} fontSize={13} fontWeight={700} fill={s.color} stroke="var(--card)" strokeWidth={3} paintOrder="stroke">
+                      {s.endLabel}
+                    </text>
+                  ));
+                })()}
               {hover && <line x1={x(hover.i)} x2={x(hover.i)} y1={T} y2={plotB} stroke={MUTED} strokeOpacity={0.5} />}
               {labels.map((l, i) => (
                 <rect
