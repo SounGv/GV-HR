@@ -12,7 +12,25 @@ import { resolveMobileModule } from "@/config/mobile-module-registry";
 
 import { isMobileCustomPath, resolveMobileRoute } from "@/config/mobile-routes";
 
+import { useMobileSlotSetter, usePublishedChrome } from "@/components/layout/page-chrome";
+
 import { MobileScreen } from "./mobile-screen";
+
+/**
+ * The phone's place for what a computer shows in the top band: the page's status (a detail page's รออนุมัติ chip) and its
+ * buttons (สร้างรอบประเมิน, อนุมัติ, บันทึกข้อมูลบริษัท ...), which pages draw with PageActions or PageHeaderBar.
+ * The row takes no room when the page has neither.
+ */
+function MobilePageActions() {
+  const setSlot = useMobileSlotSetter();
+  const status = usePublishedChrome()?.status;
+  return (
+    <>
+      {status ? <div className="flex flex-wrap items-center gap-2">{status}</div> : null}
+      <div ref={setSlot ?? undefined} className="flex flex-wrap items-center justify-end gap-2 empty:hidden" />
+    </>
+  );
+}
 
 
 
@@ -97,6 +115,8 @@ export function MobileContentWrapper({ children }: { children: React.ReactNode }
       contentClassName="mobile-module-body space-y-4 p-4 pb-36"
 
     >
+
+      <MobilePageActions />
 
       {children}
 

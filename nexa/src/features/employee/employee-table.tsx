@@ -284,7 +284,8 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
           ))}
         </dl>
       )}
-      <PageActions>
+      {/* Phones draw these two in the list itself (below), so the band copy is for a computer only. */}
+      <PageActions desktopOnly>
         {exportButton()}
         {addButton()}
       </PageActions>

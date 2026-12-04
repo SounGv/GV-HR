@@ -115,7 +115,11 @@ function MyRequests() {
 
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-foreground">ประวัติการลา</h2>
-        <PageActions>
+        {/* The phone's ประวัติการลา is its own screen with no row for page buttons, so ขอลา sits here on a phone. */}
+        <Button className="md:hidden" render={<Link href="/leave/new" />}>
+          <Plus className="size-4" /> ขอลา
+        </Button>
+        <PageActions desktopOnly>
           <Button render={<Link href="/leave/new" />}>
             <Plus className="size-4" /> ขอลา
           </Button>

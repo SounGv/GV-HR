@@ -817,7 +817,7 @@ export function ReportView() {
           )}
           {/* On a computer these two go up into the band beside the tabs; phones keep them here. */}
           <div className="flex items-center gap-2 md:hidden">{reportButtons}</div>
-          <PageActions>{reportButtons}</PageActions>
+          <PageActions desktopOnly>{reportButtons}</PageActions>
         </div>
       </div>
 
