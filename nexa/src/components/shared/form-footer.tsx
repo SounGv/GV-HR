@@ -38,7 +38,8 @@ export function FormFooter({
   const primary = actions.filter((a) => a.primary);
   return (
     <>
-      <PageActions>
+      {/* The phone has its own bar below, so the band copy is for a computer only (otherwise it leaves an empty row on a phone). */}
+      <PageActions desktopOnly>
         <div className="hidden items-center gap-2 md:flex">
           <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
             {cancelLabel}

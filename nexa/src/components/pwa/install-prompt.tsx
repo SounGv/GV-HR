@@ -139,7 +139,11 @@ export function InstallPrompt() {
       await navigator.clipboard.writeText(`${window.location.origin}/login`);
       toast.success("คัดลอกลิงก์แล้ว นำไปวางในเบราว์เซอร์ได้เลย");
     } catch {
-      toast.error("คัดลอกไม่ได้ ให้แตะ ⋯ แล้วเลือกเปิดในเบราว์เซอร์แทน");
+      toast.error(
+        kind === "inapp"
+          ? "คัดลอกไม่ได้ ให้แตะ ⋯ แล้วเลือกเปิดในเบราว์เซอร์แทน"
+          : "คัดลอกไม่ได้ ให้กดค้างที่ช่องที่อยู่เว็บเพื่อคัดลอก แล้วไปวางใน Safari",
+      );
     }
   }
 
@@ -203,7 +207,7 @@ export function InstallPrompt() {
                 : kind === "ios-chrome"
                   ? "ทำใน Chrome ได้เลย ตามนี้"
                   : needsSafari
-                    ? "เบราว์เซอร์นี้เพิ่มลงหน้าจอโฮมไม่ได้ เปิดลิงก์นี้ใน Safari แล้วทำตามนี้"
+                    ? "ทำใน Safari ง่ายที่สุด คัดลอกลิงก์ไปเปิดใน Safari แล้วทำตามนี้"
                     : kind === "ios"
                       ? "iPhone ต้องทำเองใน Safari ตามนี้"
                       : window.location.host}
