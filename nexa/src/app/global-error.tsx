@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { Roboto } from "next/font/google";
+import { reportBrowserError } from "@/lib/system-alert/report-browser-error";
 
 const roboto = Roboto({ subsets: ["latin"], weight: ["400", "700"], display: "swap" });
 
@@ -17,6 +19,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => reportBrowserError(error), [error]);
   return (
     <html lang="th">
       <body

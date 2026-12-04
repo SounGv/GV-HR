@@ -52,6 +52,7 @@ const NOUN: Record<string, string> = {
   role: "บทบาท",
   shift: "กะ",
   succession: "สืบทอดตำแหน่ง",
+  system_alert: "แจ้งเตือนระบบมีปัญหา",
   training: "อบรม",
   user: "บัญชีผู้ใช้",
   workflow: "เวิร์กโฟลว์",
@@ -100,6 +101,8 @@ const VERB: Record<string, string> = {
   broadcast: "ส่งถึงทุกคน",
   unlink_line: "ยกเลิกเชื่อม LINE",
   update_self: "แก้ข้อมูลตัวเอง",
+  line: "ส่ง LINE",
+  app: "ลงกระดิ่งในแอป",
 };
 
 export function auditActionLabel(code: string): string {
@@ -128,6 +131,7 @@ const ENTITY: Record<string, string> = {
   Expense: "ค่าใช้จ่าย",
   PayrollPeriod: "งวดเงินเดือน",
   Payslip: "สลิปเงินเดือน",
+  SystemAlert: "แจ้งเตือนระบบ",
 };
 
 export const auditEntityLabel = (name: string): string => ENTITY[name] ?? name;

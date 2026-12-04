@@ -3,6 +3,8 @@ import { ZodError } from "zod";
 import { Prisma } from "@prisma/client";
 import { AppError, type ErrorCode } from "./errors";
 import { slimAvatars } from "@/lib/avatar";
+import { reportSystemError } from "@/lib/system-alert";
+import { sourceFromStack } from "@/lib/system-alert/policy";
 
 /**
  * Standard success/error envelope so every endpoint responds consistently:
@@ -74,6 +76,9 @@ export function handleApiError(err: unknown): NextResponse {
 
   // Unknown / unexpected — log server-side, return opaque 500.
   console.error("[api] unhandled error:", err);
+  // Expected errors above are answers to the person; this one is a fault, so the admins hear about it.
+  const e = err instanceof Error ? err : new Error(String(err));
+  reportSystemError({ source: sourceFromStack(e.stack), message: `${e.name}: ${e.message}` });
   return NextResponse.json(errorBody("INTERNAL", "ระบบขัดข้อง ลองใหม่ ถ้ายังไม่ได้ แจ้ง HR"), {
     status: 500,
   });

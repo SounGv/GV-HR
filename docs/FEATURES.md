@@ -269,3 +269,6 @@
 
 ## F-64. ⚪ ยังไม่ได้นับ — นำเข้าผลประเมิน
 โค้ด `features/performance-import` (ผลจาก Favpo นำเข้าด้วยสคริปต์แยก ไม่ได้ผ่านหน้านี้)
+
+## F-65. 🟡 มีแต่ยังไม่ใช้ — แจ้งเตือนผู้ดูแลเมื่อระบบมีปัญหา (เพิ่ม 2026-12-04)
+โค้ด `lib/system-alert`, `lib/integrations/line-alert.ts`, `instrumentation.ts`, webhook `/api/integrations/line-alert/webhook` · ส่งทาง LINE บัญชี "GV One แจ้งเตือนระบบ" (แยกจาก GV Attendance) ถ้าส่งไม่ได้ลงกระดิ่งของผู้มีสิทธิ์ `admin:read` · บันทึกใน audit log `system_alert.*` · รอตั้งค่าใน HR-026

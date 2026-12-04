@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportBrowserError } from "@/lib/system-alert/report-browser-error";
 
 /**
  * Segment error boundary for the authenticated app. Surfaces the real error
@@ -17,6 +18,7 @@ export default function AppError({
   useEffect(() => {
     // Also log to the console for anyone who does open dev tools.
     console.error("App error boundary:", error);
+    reportBrowserError(error);
   }, [error]);
 
   return (

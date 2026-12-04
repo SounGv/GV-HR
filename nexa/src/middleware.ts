@@ -46,6 +46,8 @@ const PUBLIC_API = new Set([
   // LINE's servers call this directly (no session cookie) — authenticates
   // itself via the x-line-signature HMAC header, checked inside the handler.
   "/api/integrations/line/webhook",
+  // Same for the webhook of the alert account "GV One แจ้งเตือนระบบ" (LINE_ALERT_CHANNEL_SECRET).
+  "/api/integrations/line-alert/webhook",
   // gv-ops-bot (a separate service) calls this directly (no session cookie) —
   // authenticates itself via a GV_OPS_BOT_API_KEY bearer token, checked
   // inside the handler.
