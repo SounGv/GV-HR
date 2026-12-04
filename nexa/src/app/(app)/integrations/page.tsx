@@ -3,7 +3,7 @@ import { requirePagePermission } from "@/lib/auth/page-guard";
 import { PageHeader } from "@/components/shared/page-header";
 import { IntegrationHub } from "@/features/integrations/integration-hub";
 
-export const metadata: Metadata = { title: "เชื่อมต่อระบบอื่น" };
+export const metadata: Metadata = { title: "การเชื่อมต่อระบบ" };
 
 export default async function IntegrationsPage() {
   await requirePagePermission("admin:read");
@@ -11,7 +11,7 @@ export default async function IntegrationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="เชื่อมต่อระบบอื่น"
+        title="การเชื่อมต่อระบบ"
         description="เชื่อม LINE, Google, Microsoft และระบบบัญชีเข้ากับ GV One"
       />
       <IntegrationHub />

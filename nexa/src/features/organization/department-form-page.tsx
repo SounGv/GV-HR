@@ -90,7 +90,7 @@ export function DepartmentFormPage({ department }: { department?: DepartmentInit
 
   return (
     <FormPageShell
-      breadcrumbs={[{ label: "โครงสร้างองค์กร", href: LIST }, { label: isEdit ? "แก้ไขฝ่าย/แผนก" : "เพิ่มฝ่าย/แผนก" }]}
+      breadcrumbs={[{ label: "แผนกและตำแหน่ง", href: LIST }, { label: isEdit ? "แก้ไขฝ่าย/แผนก" : "เพิ่มฝ่าย/แผนก" }]}
       backHref={LIST}
       title={isEdit ? "แก้ไขฝ่าย/แผนก" : "เพิ่มฝ่าย/แผนก"}
       description="เลือก “ฝ่ายแม่” เพื่อทำเป็นแผนกย่อย"

@@ -10,7 +10,7 @@ import { AttendanceQuickActions } from "@/features/attendance/quick-actions";
 import { AttendanceHistory } from "@/features/attendance/attendance-history";
 import { RecognitionTiles } from "@/features/recognition/recognition-tiles";
 
-export const metadata: Metadata = { title: "เวลาเข้า-ออกงาน" };
+export const metadata: Metadata = { title: "เข้างาน / ออกงาน" };
 
 export default async function AttendancePage() {
   await requirePagePermission("attendance:read");
@@ -23,11 +23,11 @@ export default async function AttendancePage() {
     // This path has its own phone layout, so the phone needs its own header here too, or the message is a dead end with no way back.
     return (
       <>
-        <MobileScreen title="ลงเวลาทำงาน" backHref="/dashboard" contentClassName="p-4">
+        <MobileScreen title="เข้างาน / ออกงาน" backHref="/dashboard" contentClassName="p-4">
           {state}
         </MobileScreen>
         <div className="hidden space-y-6 md:block">
-          <PageHeader title="ลงเวลาทำงาน" description="ลงเวลาเข้า-ออกงาน และดูประวัติเวลาทำงานของคุณ" />
+          <PageHeader title="เข้างาน / ออกงาน" description="ลงเวลาเข้า-ออกงาน และดูประวัติเวลาทำงานของคุณ" />
           {state}
         </div>
       </>
@@ -39,7 +39,7 @@ export default async function AttendancePage() {
       <MobileAttendanceView />
       <div className="hidden space-y-6 md:block">
         <PageHeader
-          title="ลงเวลาทำงาน"
+          title="เข้างาน / ออกงาน"
           description="ลงเวลาเข้า-ออกงาน และดูประวัติเวลาทำงานของคุณ"
         />
         <ClockCard />

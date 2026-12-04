@@ -10,7 +10,7 @@ export default async function AssetsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="ทรัพย์สินและครุภัณฑ์" description="ทะเบียนทรัพย์สินบริษัท และการเบิก/คืนให้พนักงาน" />
+      <PageHeader title="เอกสารและทรัพย์สิน" description="ทะเบียนทรัพย์สินบริษัท และการเบิก/คืนให้พนักงาน" />
       <AssetsView />
     </div>
   );

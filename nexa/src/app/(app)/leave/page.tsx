@@ -10,7 +10,7 @@ import { LeaveView } from "@/features/leave/leave-view";
 
 
 
-export const metadata: Metadata = { title: "การลา" };
+export const metadata: Metadata = { title: "ประวัติการลา" };
 
 
 
@@ -40,7 +40,8 @@ export default async function LeavePage({
 
       <div className={isOverview ? "space-y-6 p-4 md:p-0" : "hidden space-y-6 md:block"}>
 
-        <PageHeader title="การลาและ OT" description="ขอลา ดูวันลาคงเหลือ และอนุมัติคำขอของทีม" />
+        {/* The page title is the menu's name: ประวัติการลา from the side menu, วันลาพนักงาน from the phone's HR menu (?view=overview). */}
+        <PageHeader title={isOverview ? "วันลาพนักงาน" : "ประวัติการลา"} description="ขอลา ดูวันลาคงเหลือ และอนุมัติคำขอของทีม" />
 
         <LeaveView defaultTab={isOverview ? "team" : "me"} />
 

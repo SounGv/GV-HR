@@ -11,7 +11,7 @@ export default async function HolidaysPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="วันหยุดประจำปี"
+        title="วันหยุด"
         description="จัดการปฏิทินวันหยุดขององค์กร"
       />
       <HolidaysView />

@@ -3,7 +3,7 @@ import { requirePagePermission } from "@/lib/auth/page-guard";
 import { PageHeader } from "@/components/shared/page-header";
 import { ExpenseView } from "@/features/expense/expense-view";
 
-export const metadata: Metadata = { title: "เบิกจ่าย" };
+export const metadata: Metadata = { title: "เบิกจ่ายทั่วไป" };
 
 export default async function ExpensesPage() {
   await requirePagePermission("expense:read");
@@ -11,7 +11,7 @@ export default async function ExpensesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="เบิกจ่ายค่าใช้จ่าย"
+        title="เบิกจ่ายทั่วไป"
         description="ยื่นขอเบิกค่าใช้จ่าย ติดตามสถานะ อนุมัติ และบันทึกการจ่าย"
       />
       <ExpenseView />

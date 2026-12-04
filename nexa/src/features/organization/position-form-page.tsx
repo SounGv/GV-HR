@@ -104,7 +104,7 @@ export function PositionFormPage({ position }: { position?: PositionInit }) {
 
   return (
     <FormPageShell
-      breadcrumbs={[{ label: "โครงสร้างองค์กร", href: LIST }, { label: isEdit ? "แก้ไขตำแหน่ง" : "เพิ่มตำแหน่ง" }]}
+      breadcrumbs={[{ label: "แผนกและตำแหน่ง", href: LIST }, { label: isEdit ? "แก้ไขตำแหน่ง" : "เพิ่มตำแหน่ง" }]}
       backHref={LIST}
       title={isEdit ? "แก้ไขตำแหน่ง" : "เพิ่มตำแหน่ง"}
       description="กำหนดชื่อตำแหน่ง ระดับ และฝ่ายที่สังกัด"

@@ -63,13 +63,13 @@ const EXACT: Record<string, MobileRouteMeta> = {
   "/kpi/new": { title: "สร้าง KPI", backHref: "/kpi" },
   "/meetings": { title: "นัดประชุม", backHref: "/services" },
   "/meetings/new": { title: "นัดประชุมใหม่", backHref: "/meetings" },
-  "/organization": { title: "โครงสร้างองค์กร", backHref: "/services" },
+  "/organization": { title: "แผนกและตำแหน่ง", backHref: "/services" },
   "/organization/departments/new": { title: "เพิ่มแผนก", backHref: "/organization" },
   "/organization/positions/new": { title: "เพิ่มตำแหน่ง", backHref: "/organization" },
   "/overtime": { title: "OT", backHref: "/requests" },
   "/overtime/new": { title: "ขอ OT", backHref: "/requests" },
   "/performance": { title: "ประเมินผล", backHref: "/dashboard" },
-  "/appraisal": { title: "ภาพรวมการประเมิน", backHref: "/services" },
+  "/appraisal": { title: "จัดการประเมิน", backHref: "/services" },
   "/benefits": { title: "สวัสดิการ", backHref: "/services" },
   "/benefits/medical": { title: "ค่ารักษาพยาบาล", backHref: "/benefits" },
   // Opened from the home quick menu as well as from the medical list, so back goes to whichever it was.
@@ -187,6 +187,11 @@ export function resolveMobileRoute(pathname: string, searchParams?: URLSearchPar
 
   if (pathname === "/leave" && searchParams?.get("view") === "overview") {
     return { title: "วันลาพนักงาน", backHref: "/services" };
+  }
+
+  // The same page under the name of the menu that opened it (ผังองค์กร or แผนกและตำแหน่ง).
+  if (pathname === "/organization" && searchParams?.get("tab") === "chart") {
+    return { title: "ผังองค์กร", backHref: "/services" };
   }
 
   if (pathname === "/kpi" && searchParams?.get("view") === "org") {
