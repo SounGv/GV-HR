@@ -27,4 +27,11 @@ check("the phone map step button follows clock-in or clock-out", () => {
   assert.ok(!/<\/>?\s*ถ่ายรูปลงเวลาเข้างาน\n/.test(src), "the map step button is a fixed clock-in label again");
 });
 
+check("every status badge on a calendar day has an entry in the legend", () => {
+  const src = read("src/features/calendar/calendar-view.tsx");
+  const badges = [...src.slice(src.indexOf("MY_STATUS_BADGE"), src.indexOf("MY_STATUS_LEGEND")).matchAll(/^\s{2}([A-Z]+): \{ label/gm)].map((m) => m[1]);
+  const legend = src.slice(src.indexOf("MY_STATUS_LEGEND"), src.indexOf("MY_STATUS_LEGEND") + 700);
+  for (const b of badges) assert.ok(legend.includes(`status: "${b}"`), `the "${b}" badge has no legend entry, so people cannot tell what its mark means`);
+});
+
 console.log(`\n${n} checks passed`);

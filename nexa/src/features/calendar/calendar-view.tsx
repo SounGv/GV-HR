@@ -63,6 +63,7 @@ const MY_STATUS_BADGE: Record<MyDayStatus, { label: string; className: string }>
 };
 const MY_STATUS_LEGEND: { status: MyDayStatus; label: string }[] = [
   { status: "PRESENT", label: "มาทำงาน" },
+  { status: "LATE", label: "มาสาย" },
   { status: "LEAVE", label: "ลา" },
   { status: "HOLIDAY", label: "วันหยุดประจำปี" },
   { status: "WEEKEND", label: "วันหยุด" },
