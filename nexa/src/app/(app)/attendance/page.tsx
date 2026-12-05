@@ -48,7 +48,7 @@ export default async function AttendancePage() {
         <RecognitionTiles />
         <AttendanceQuickActions />
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-foreground">ประวัติการลงเวลา (30 วันล่าสุด)</h2>
+          <h2 className="text-sm font-semibold text-foreground">ประวัติการลงเวลา</h2>
           <AttendanceHistory />
         </div>
       </div>

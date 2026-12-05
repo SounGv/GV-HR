@@ -252,7 +252,7 @@ export function MobileCheckinFlow({
       )}
 
       {/* First screen: the whole map and one button. The camera only opens (and asks for permission) when the person presses it. */}
-      {step === "map" && <FullMapView geo={geo} stepIndex={activeStepIndex} onClose={onClose} onNext={() => setStep("camera")} />}
+      {step === "map" && <FullMapView geo={geo} stepIndex={activeStepIndex} onClose={onClose} onNext={() => setStep("camera")} mode={mode} />}
 
       {step === "camera" && (
         <CameraStep
@@ -488,7 +488,7 @@ function CameraStep({
 }
 
 /** First screen of check-in: the whole map (drag to move, plus and minus to zoom), where the person is against the branch circle, and one button to take the photo. */
-function FullMapView({ geo, stepIndex, onClose, onNext }: { geo: Geo; stepIndex: number; onClose: () => void; onNext: () => void }) {
+function FullMapView({ geo, stepIndex, onClose, onNext, mode }: { geo: Geo; stepIndex: number; onClose: () => void; onNext: () => void; mode: "in" | "out" }) {
   const mp = mapProps(geo);
   const inside = geo.distance != null && geo.radius != null ? geo.distance <= geo.radius : null;
   const warn = inside === false || !!geo.gpsError;
@@ -544,7 +544,7 @@ function FullMapView({ geo, stepIndex, onClose, onNext }: { geo: Geo; stepIndex:
           </p>
         )}
         <button type="button" onClick={onNext} autoFocus className={cn(PRIMARY_BTN, "mt-3 flex h-[56px] w-full items-center justify-center gap-2.5 text-[17px]")}>
-          <Camera className="size-6" aria-hidden="true" /> ถ่ายรูปลงเวลาเข้างาน
+          <Camera className="size-6" aria-hidden="true" /> {mode === "in" ? "ถ่ายรูปลงเวลาเข้างาน" : "ถ่ายรูปลงเวลาออกงาน"}
         </button>
       </div>
     </div>
