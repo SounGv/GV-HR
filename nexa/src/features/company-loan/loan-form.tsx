@@ -46,7 +46,7 @@ export function LoanForm() {
   async function onSubmit(values: FormSchema) {
     try {
       await createMut.mutateAsync(values as LoanFormValues);
-      toast.success("ส่งคำขอกู้เงินบริษัทแล้ว รอหัวหน้าอนุมัติ");
+      toast.success("ส่งคำขอกู้เงินบริษัทแล้ว รอฝ่ายบุคคลหรือการเงินอนุมัติ");
       router.push(LIST);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอกู้"));

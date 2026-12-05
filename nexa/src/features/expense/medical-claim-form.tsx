@@ -94,7 +94,7 @@ export function MedicalClaimForm() {
         status: "PENDING",
       };
       await createMut.mutateAsync(input);
-      toast.success("ส่งคำขอเบิกค่ารักษาพยาบาลแล้ว รอหัวหน้าอนุมัติ");
+      toast.success("ส่งคำขอเบิกค่ารักษาพยาบาลแล้ว รอฝ่ายบุคคลหรือการเงินอนุมัติ");
       router.push(LIST);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอ"));

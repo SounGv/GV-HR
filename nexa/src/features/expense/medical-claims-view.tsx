@@ -110,7 +110,7 @@ function MyClaims() {
   async function submitDraft(id: string) {
     try {
       await submitMut.mutateAsync(id);
-      toast.success("ส่งคำขอแล้ว รอหัวหน้าอนุมัติ");
+      toast.success("ส่งคำขอแล้ว รอฝ่ายบุคคลหรือการเงินอนุมัติ");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอ"));
     }
