@@ -84,7 +84,8 @@ export function JobFormPage({ job }: { job?: JobInit }) {
   });
 
   async function onSubmit(values: FormSchema) {
-    const payload = { ...values, departmentId: values.departmentId === NONE ? undefined : values.departmentId };
+    // null (not undefined) so choosing "ไม่ระบุ" on edit clears the stored department; create treats null as empty.
+    const payload = { ...values, departmentId: !values.departmentId || values.departmentId === NONE ? null : values.departmentId };
     try {
       if (isEdit) {
         await updateMut.mutateAsync(payload);

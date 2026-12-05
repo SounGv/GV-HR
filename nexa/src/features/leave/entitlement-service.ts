@@ -4,6 +4,7 @@ import { writeAudit } from "@/lib/audit";
 import { BadRequest, NotFound } from "@/lib/api/errors";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { PAID_TYPES, type PaidType } from "./year-rollover";
+import { getCompanyLeaveHourQuota, isDailyCompensation } from "./service";
 
 type Meta = { ip?: string; userAgent?: string };
 
@@ -77,9 +78,16 @@ export async function setEntitlement(
     select: { totalDays: true, usedDays: true },
   });
   const totalDays = r1(input.totalDays);
+  // A new row carries the company hour quota (as the balance cards show it); 0 would send later hourly leave to the days.
+  // Daily-wage staff get none, the same as getBalancesFor. An existing row keeps its hours.
+  const totalHours = before
+    ? 0
+    : (await isDailyCompensation(input.employeeId))
+      ? 0
+      : ((await getCompanyLeaveHourQuota(companyId))[input.type] ?? 0);
   await prisma.leaveBalance.upsert({
     where: { employeeId_year_type: { employeeId: input.employeeId, year: input.year, type: input.type } },
-    create: { companyId, employeeId: input.employeeId, year: input.year, type: input.type, totalDays, usedDays: 0 },
+    create: { companyId, employeeId: input.employeeId, year: input.year, type: input.type, totalDays, usedDays: 0, totalHours },
     update: { totalDays },
   });
   await writeAudit({

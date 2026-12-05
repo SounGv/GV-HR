@@ -351,12 +351,15 @@ export async function listExpenses(
     employeeIds = reports.map((r) => r.id);
     if (employeeIds.length === 0) return [];
   }
+  // The approver's queue never holds their own claims: decideExpense refuses them, so they only led to a 403.
+  const notMine = query.scope === "team" && session.employeeId ? { NOT: { employeeId: session.employeeId } } : {};
 
   const rows = await prisma.expenseClaim.findMany({
     where: {
       companyId,
       deletedAt: null,
       ...(employeeIds ? { employeeId: { in: employeeIds } } : {}),
+      ...notMine,
       ...(query.status ? { status: query.status } : {}),
     },
     select: claimListSelect,

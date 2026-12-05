@@ -8,6 +8,7 @@ import { useNotifications } from "@/features/notification/hooks";
 import { useMyPendingAppraisalTasks, useMyResults } from "@/features/appraisal-round/hooks";
 import { useAuth } from "@/features/auth/auth-context";
 import type { DashboardActions } from "@/features/dashboard/service";
+import { approvalsHref } from "@/features/dashboard/approval-links";
 import { MobileCheckinCard } from "./mobile-checkin-card";
 import { MobileBell } from "./mobile-header";
 
@@ -126,7 +127,7 @@ export function MobileDashboardView({
           ) : (
             <div className="divide-y divide-gv-border overflow-hidden gv-lg-card">
               {toApprove > 0 && (
-                <Link href="/requests?view=approvals" className="flex items-center gap-3 p-3.5 active:bg-icon-chip-bg/60">
+                <Link href={approvalsHref(actions.approvals)} className="flex items-center gap-3 p-3.5 active:bg-icon-chip-bg/60">
                   <TodoIcon count={toApprove}>
                     <ClipboardCheck className="size-7" />
                   </TodoIcon>

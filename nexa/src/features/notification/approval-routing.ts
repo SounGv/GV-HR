@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { displayName } from "@/lib/format";
 import { createNotification, notifyPermissionHolders } from "./service";
+import { canAny } from "@/lib/auth/rbac";
+import { rolePermissionKeys, type RoleWithPermissionRows } from "@/config/permissions";
 import { routeApproval } from "./approval-routing-rules";
 
 // shortcut: the HR department is found by its code. If HR ever renames the code, requests fall back
@@ -10,6 +12,21 @@ const HR_DEPARTMENT_CODE = "HR";
 const ACTIVE = ["ACTIVE", "ON_LEAVE"] as const;
 
 type Notice = { title: string; body: string; category?: string; link?: string };
+
+/**
+ * Whether a manager's login may decide a request of this kind, the way the decide routes check it:
+ * the login is not removed or disabled, and its roles grant `<module>:approve` or `<module>:manage`.
+ * Roles are expanded like the login claims (rolePermissionKeys), so system-role presets count.
+ */
+function managerLoginCanDecide(
+  user: { status: string; deletedAt: Date | null; roles: { role: RoleWithPermissionRows }[] },
+  approveKey: string,
+): boolean {
+  if (user.deletedAt || user.status === "DISABLED") return false;
+  const mod = approveKey.split(":")[0];
+  const perms = [...new Set(user.roles.flatMap((ur) => rolePermissionKeys(ur.role)))];
+  return canAny(perms, [`${mod}:approve`, `${mod}:manage`]);
+}
 
 /**
  * Announces a request that needs a decision to the right people and says where it went.
@@ -35,9 +52,26 @@ export async function notifyApprovalOwners(
   const manager = requester?.managerId
     ? await prisma.employee.findFirst({
         where: { id: requester.managerId, companyId, deletedAt: null, status: { in: [...ACTIVE] } },
-        select: { id: true, firstName: true, lastName: true, nickname: true, approvalDelegatedToHr: true },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          nickname: true,
+          approvalDelegatedToHr: true,
+          user: {
+            select: {
+              status: true,
+              deletedAt: true,
+              roles: { select: { role: { select: { name: true, isSystem: true, permissions: { select: { permission: { select: { key: true } } } } } } } },
+            },
+          },
+        },
       })
     : null;
+  // The decide API lets the manager in only with the approve or manage permission of this request kind
+  // (leave:approve|leave:manage, ...) on a login that still works. Without it the request would sit
+  // with someone who gets 403, so it goes to HR as if there were no manager.
+  const managerCanDecide = !!manager?.user && managerLoginCanDecide(manager.user, permissionKey);
 
   const hrApprovers = await prisma.employee.findMany({
     where: {
@@ -51,7 +85,7 @@ export async function notifyApprovalOwners(
   });
 
   const route = routeApproval({
-    manager: manager ? { id: manager.id, approvalDelegatedToHr: manager.approvalDelegatedToHr } : null,
+    manager: manager ? { id: manager.id, approvalDelegatedToHr: manager.approvalDelegatedToHr, canDecide: managerCanDecide } : null,
     requesterId,
     hrApproverIds: hrApprovers.map((h) => h.id),
   });

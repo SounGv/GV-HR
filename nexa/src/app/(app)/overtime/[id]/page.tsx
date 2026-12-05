@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Clock3, UserRound } from "lucide-react";
 
 import { requirePagePermission } from "@/lib/auth/page-guard";
+import { can, canAny } from "@/lib/auth/rbac";
 import { AppError } from "@/lib/api/errors";
 import { NoAccessRequest } from "@/components/shared/no-access-request";
 import { PageHeaderBar } from "@/components/shared/page-header-bar";
@@ -37,7 +38,9 @@ export default async function OvertimeDetailPage({ params }: { params: Promise<{
   const isManager = request.employee.managerId === session.employeeId;
   const isHrLevel = session.perms.includes("*") || session.perms.includes("overtime:approve");
   const isOwnRequest = request.employee.id === session.employeeId;
-  const canDecide = request.status === "PENDING" && !isOwnRequest && (isManager || isHrLevel);
+  // The decide route also needs overtime:approve or overtime:manage; a manager on file without it gets 403.
+  const passesRoute = canAny(session.perms, ["overtime:approve", "overtime:manage"]);
+  const canDecide = request.status === "PENDING" && !isOwnRequest && passesRoute && (isManager || can(session.perms, "overtime:approve"));
   // No status restriction — see updateOvertimeReason's own comment for why
   // (descriptive text only, and a manager needs to fix the generic
   // system-written reason on auto-approved reconciliation records too).

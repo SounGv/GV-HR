@@ -36,7 +36,8 @@ export interface Candidate {
 
 export interface JobFormValues {
   title: string;
-  departmentId?: string;
+  /** null = no department ("ไม่ระบุ"); on edit it clears the stored one. */
+  departmentId?: string | null;
   description?: string;
   location?: string;
   employmentType: string;

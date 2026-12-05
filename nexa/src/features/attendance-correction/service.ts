@@ -187,11 +187,14 @@ export async function listAttendanceCorrections(
     employeeIds = reports.map((r) => r.id);
     if (employeeIds.length === 0) return [];
   }
+  // "team" is the approval queue: never your own request there (the decide step refuses it with 403).
+  const excludeSelf = query.scope === "team" && session.employeeId ? { NOT: { employeeId: session.employeeId } } : {};
 
   return prisma.attendanceCorrectionRequest.findMany({
     where: {
       companyId,
       deletedAt: null,
+      ...excludeSelf,
       ...(employeeIds ? { employeeId: { in: employeeIds } } : {}),
       ...(query.status ? { status: query.status } : {}),
     },

@@ -11,6 +11,7 @@ import { cleanAnswers, draftStatus, joinMissing, summarizeAnswers, unansweredReq
 import { pickForm, type RoundSnapshot } from "./form-snapshot";
 import { ANON_MIN, NAMED_TYPES } from "./imported-comments";
 import { bandsProblem, computeResult, type Band, type CalcMode, type PersonResult } from "./scoring";
+import { isStale, staleMessage, type StaleAction } from "./result-freshness";
 
 type Meta = { ip?: string; userAgent?: string };
 
@@ -116,6 +117,8 @@ export async function calculateRound(companyId: string, session: AccessClaims, r
   });
   if (!round) throw NotFound("ไม่พบรอบประเมิน");
   if (round.status !== "OPEN" && round.status !== "CLOSED") throw BadRequest("คำนวณผลได้เฉพาะรอบที่เปิดอยู่หรือปิดแล้ว");
+  // When this run started: an answer sent after it is not in the result, so approving and publishing look at this (see staleProblem).
+  const startedAt = new Date();
   const settings = await getSettings(companyId);
   const snapshot = round.formSnapshot as unknown as RoundSnapshot | null;
   const weights = weightsOf(round.perspectiveWeights);
@@ -181,7 +184,7 @@ export async function calculateRound(companyId: string, session: AccessClaims, r
     action: "appraisal_round.calculate",
     entity: "AppraisalRound",
     entityId: roundId,
-    after: { calculated, noAnswers, kept, adjustedKept, mode: settings.calcMode },
+    after: { calculated, noAnswers, kept, adjustedKept, mode: settings.calcMode, startedAt: startedAt.toISOString() },
     ...meta,
   });
   return { calculated, noAnswers, kept, adjustedKept };
@@ -191,6 +194,47 @@ export async function calculateRound(companyId: string, session: AccessClaims, r
 
 const idsOrAll = (ids: readonly string[] | undefined) => (ids && ids.length ? { id: { in: [...ids] } } : {});
 
+/**
+ * Stops approving or publishing while some answers are not in the stored results: a sheet sent after that person was
+ * calculated, or a person still ยังไม่คำนวณ who now has a sent sheet (they would silently drop out). It never recalculates;
+ * HR presses คำนวณผล again. Adjusted and imported results are kept by calculateRound, so they are not held up here.
+ */
+async function assertResultsFresh(companyId: string, roundId: string, participantIds: string[] | undefined, from: ("CALCULATED" | "APPROVED")[], action: StaleAction) {
+  const lastRun = await prisma.auditLog.findFirst({
+    where: { companyId, entity: "AppraisalRound", entityId: roundId, action: "appraisal_round.calculate" },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true, after: true },
+  });
+  const startedIso = (lastRun?.after as { startedAt?: unknown } | null)?.startedAt;
+  const lastRunStart = lastRun ? (typeof startedIso === "string" && !Number.isNaN(Date.parse(startedIso)) ? new Date(startedIso) : lastRun.createdAt) : null;
+  const rows = await prisma.appraisalParticipant.findMany({
+    where: { roundId, resultStatus: { in: ["NOT_CALCULATED", ...from] }, ...idsOrAll(participantIds) },
+    select: {
+      resultStatus: true,
+      calculatedAt: true,
+      adjustedAt: true,
+      scoreBreakdown: true,
+      employee: { select: { firstName: true, lastName: true, nickname: true } },
+      assignments: { where: { status: "SUBMITTED" }, select: { submittedAt: true } },
+    },
+    orderBy: { employee: { employeeCode: "asc" } },
+  });
+  const stale = rows.filter((r) =>
+    isStale(
+      {
+        resultStatus: r.resultStatus,
+        calculatedAt: r.calculatedAt,
+        adjustedAt: r.adjustedAt,
+        imported: (r.scoreBreakdown as { source?: string } | null)?.source === "favpo-import",
+        submittedAt: r.assignments.map((a) => a.submittedAt),
+      },
+      lastRunStart,
+      from,
+    ),
+  );
+  if (stale.length) throw BadRequest(staleMessage(stale.map((r) => displayName(r.employee)), action));
+}
+
 /** CALCULATED -> APPROVED for the chosen people (all calculated ones when none are chosen). Only when the company asks for approval. */
 export async function approveResults(companyId: string, session: AccessClaims, roundId: string, participantIds?: string[], meta?: Meta) {
   const settings = await getSettings(companyId);
@@ -199,6 +243,7 @@ export async function approveResults(companyId: string, session: AccessClaims, r
   const round = await prisma.appraisalRound.findFirst({ where: { id: roundId, companyId, deletedAt: null }, select: { status: true } });
   if (!round) throw NotFound("ไม่พบรอบประเมิน");
   if (round.status !== "CLOSED") throw BadRequest("อนุมัติผลได้เมื่อปิดรอบแล้ว");
+  await assertResultsFresh(companyId, roundId, participantIds, ["CALCULATED"], "อนุมัติผล");
   const res = await prisma.appraisalParticipant.updateMany({
     where: { roundId, round: { companyId, deletedAt: null }, resultStatus: "CALCULATED", ...idsOrAll(participantIds) },
     data: { resultStatus: "APPROVED", approvedAt: new Date(), approvedById: session.sub },
@@ -217,6 +262,7 @@ export async function publishResults(companyId: string, session: AccessClaims, r
   if (round.status !== "CLOSED") throw BadRequest("ประกาศผลได้เมื่อปิดรอบแล้ว");
   const settings = await getSettings(companyId);
   const from = settings.approvalLevels >= 1 ? "APPROVED" : "CALCULATED";
+  await assertResultsFresh(companyId, roundId, participantIds, [from], from === "APPROVED" ? "อนุมัติผลและประกาศผล" : "ประกาศผล");
 
   const rows = await prisma.appraisalParticipant.findMany({
     where: { roundId, resultStatus: from, ...idsOrAll(participantIds) },

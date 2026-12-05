@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CalendarDays, Clock3, FileText, UserRound } from "lucide-react";
 
 import { requirePagePermission } from "@/lib/auth/page-guard";
+import { can, canAny } from "@/lib/auth/rbac";
 import { AppError } from "@/lib/api/errors";
 import { NoAccessRequest } from "@/components/shared/no-access-request";
 import { PageHeaderBar } from "@/components/shared/page-header-bar";
@@ -43,13 +44,14 @@ export default async function LeaveDetailPage({ params }: { params: Promise<{ id
       ? `ครึ่งวัน${request.halfDayPeriod ? ` (${HALF_DAY_PERIOD_LABEL[request.halfDayPeriod]})` : ""}`
       : `${request.days} วัน`;
 
-  // Mirrors decideLeave's own authorization exactly (isManager || HR-level,
-  // never your own request) — this just decides whether to show the
-  // buttons; the service still re-checks everything server-side on submit.
+  // Mirrors the decide route and decideLeave exactly: the route needs leave:approve or leave:manage,
+  // then the service needs the requester's manager or HR-level, never your own request. A manager on
+  // file without leave:manage would only get 403, so no buttons for them. The service still re-checks.
   const isManager = request.employee.managerId === session.employeeId;
-  const isHrLevel = session.perms.includes("*") || session.perms.includes("leave:approve");
+  const isHrLevel = can(session.perms, "leave:approve");
   const isOwnRequest = request.employee.id === session.employeeId;
-  const canDecide = request.status === "PENDING" && !isOwnRequest && (isManager || isHrLevel);
+  const passesRoute = canAny(session.perms, ["leave:approve", "leave:manage"]);
+  const canDecide = request.status === "PENDING" && !isOwnRequest && passesRoute && (isManager || isHrLevel);
 
   return (
     <div className="space-y-6">

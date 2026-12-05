@@ -839,7 +839,7 @@ export interface ParticipantResult {
   roundStatus: string;
   ratingMax: number;
   ratingLabels: unknown;
-  groups: { raterType: string; total: number; submitted: number; /** True when written answers are held back because too few people answered. */ textsHeld: boolean; summary: QuestionSummary[] }[];
+  groups: { raterType: string; total: number; submitted: number; /** True when the group's scores, counts and written answers are all held back because too few people answered (non-HR viewers only). */ textsHeld: boolean; summary: QuestionSummary[] }[];
   result: {
     status: string;
     scorePercent: number | null;
@@ -924,7 +924,15 @@ export async function getParticipantResult(
       overallScore: p.overallScore,
       grade: p.grade,
       adjustedFrom: p.adjustedAt && isHr ? p.originalScorePercent : null,
-      types: ((p.scoreBreakdown as unknown as { types?: { raterType: string; raters: number; percent: number; weightUsed: number }[] } | null)?.types ?? []),
+      // A small group of peers or subordinates would point at the one or two people who rated, so anyone but HR gets
+      // only the groups listMyResults would show the employee (self, manager, and groups of ANON_MIN or more).
+      // When one group is held back, the shown groups' percent and weight together with the overall score would give the
+      // held group's percent by subtraction, so a non-HR viewer then gets the overall score only (no per-group split).
+      types: (() => {
+        const all = (p.scoreBreakdown as unknown as { types?: { raterType: string; raters: number; percent: number; weightUsed: number }[] } | null)?.types ?? [];
+        const shown = all.filter((x) => !holdsBackTexts(x.raterType, x.raters, isHr));
+        return shown.length === all.length ? shown : [];
+      })(),
     },
     importedComments: commentsFor(parseImportedComments(p.importedComments), isHr),
     namedComments,
@@ -932,14 +940,14 @@ export async function getParticipantResult(
       const mine = p.assignments.filter((a) => a.raterType === t);
       const done = mine.filter((a) => a.status === "SUBMITTED");
       const textsHeld = holdsBackTexts(t, done.length, isHr);
-      const summary = summarizeAnswers(questions, t, done.map((a) => (Array.isArray(a.answers) ? (a.answers as unknown as Answer[]) : [])), ratingMax);
       return {
         raterType: t,
         total: mine.length,
         submitted: done.length,
         textsHeld,
-        // Scores stay (they are plain counts); what people wrote is dropped before it leaves the server.
-        summary: textsHeld ? summary.map((s) => ({ ...s, texts: [], notes: [] })) : summary,
+        // A held group sends nothing of what was given: with one or two raters, per-question averages and level counts
+        // show what each person scored just as plainly as their words would, so scores, counts and texts all stay on the server.
+        summary: textsHeld ? [] : summarizeAnswers(questions, t, done.map((a) => (Array.isArray(a.answers) ? (a.answers as unknown as Answer[]) : [])), ratingMax),
       };
     }),
   };

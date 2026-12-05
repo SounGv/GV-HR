@@ -27,7 +27,12 @@ function toData(input: AssetUpdateInput) {
   const { purchasePrice, ...rest } = input;
   return {
     ...rest,
-    ...(purchasePrice !== undefined ? { purchasePrice: Math.round(purchasePrice) } : {}),
+    // null = cleared on the edit form; Math.round(null) would store 0 instead.
+    ...(purchasePrice === null
+      ? { purchasePrice: null }
+      : purchasePrice !== undefined
+        ? { purchasePrice: Math.round(purchasePrice) }
+        : {}),
   };
 }
 

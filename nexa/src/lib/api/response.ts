@@ -42,6 +42,19 @@ function errorBody(code: ErrorCode, message: string, details?: unknown) {
   return { error: { code, message, ...(details ? { details } : {}) } };
 }
 
+const GENERIC_VALIDATION_MESSAGE = "ข้อมูลบางช่องไม่ถูก ตรวจช่องที่มีตัวแดงแล้วส่งอีกครั้ง";
+const THAI_TEXT = /[฀-๿]/;
+
+/**
+ * Forms do not mark fields from `details`, so the toast must name the problem.
+ * Our schemas carry Thai messages; Zod's own defaults are English, so only a
+ * Thai first-issue message is shown and anything else falls back to the generic text.
+ */
+function validationMessage(err: ZodError): string {
+  const first = err.issues[0]?.message?.trim();
+  return first && THAI_TEXT.test(first) ? first : GENERIC_VALIDATION_MESSAGE;
+}
+
 /**
  * Central error mapper. Wrap route-handler bodies in try/catch and pass the
  * caught value here — it normalizes AppError, ZodError, and Prisma known errors
@@ -55,10 +68,9 @@ export function handleApiError(err: unknown): NextResponse {
   }
 
   if (err instanceof ZodError) {
-    return NextResponse.json(
-      errorBody("VALIDATION", "ข้อมูลบางช่องไม่ถูก ตรวจช่องที่มีตัวแดงแล้วส่งอีกครั้ง", err.flatten()),
-      { status: 422 },
-    );
+    return NextResponse.json(errorBody("VALIDATION", validationMessage(err), err.flatten()), {
+      status: 422,
+    });
   }
 
   if (err instanceof Prisma.PrismaClientKnownRequestError) {

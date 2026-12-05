@@ -31,6 +31,13 @@ export interface TemplateFormValues {
 
 export type SwapRequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
 
+/** A person the asker can hand a shift to (GET /api/shifts/colleagues). */
+export interface SwapColleague {
+  id: string;
+  name: string;
+  employeeCode: string;
+}
+
 export interface SwapRequestPerson {
   id: string;
   employeeCode: string;

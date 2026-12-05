@@ -9,6 +9,7 @@ import {
   getActionCenter,
   getMySnapshot,
   } from "@/features/dashboard/service";
+import { MY_REQUESTS_HREF, approvalsHref } from "@/features/dashboard/approval-links";
 import { accountName } from "@/lib/format";
 
 export const metadata: Metadata = { title: "หน้าหลัก" };
@@ -101,7 +102,7 @@ export default async function DashboardPage() {
           <>
             <CountBox compact label="เวลาเข้างานวันนี้" value={fmtClock(mine.clockInAt) ?? "ยังไม่ลงเวลา"} sub={fmtClock(mine.clockOutAt) ? `ออก ${fmtClock(mine.clockOutAt)}` : undefined} href="/attendance" />
             <CountBox compact label="วันลาคงเหลือ" value={mine.leaveBalances.map((b) => `${b.label} ${b.configured ? b.remaining : "-"}`).join(" · ")} href="/leave" />
-            <CountBox compact label="คำขอของฉันที่รออนุมัติ" value={`${actions.myPending} รายการ`} href="/workflows" />
+            <CountBox compact label="คำขอของฉันที่รออนุมัติ" value={`${actions.myPending} รายการ`} href={MY_REQUESTS_HREF} />
           </>
         )}
         {canSeeCompany && <CountBox label="พนักงาน" value={s.headcount} unit="คน" sub={<HeadcountUsage />} href={can(user!.permissions, "employee:read") ? "/employees?status=ACTIVE" : undefined} />}
@@ -115,13 +116,15 @@ export default async function DashboardPage() {
                 <span className="font-semibold text-status-leave-fg">ลา {s.onLeaveToday}</span>
               </>
             }
-            href={can(user!.permissions, "report:read") ? "/dashboard/attendance" : undefined} />}
+            // Only when /dashboard/attendance lets this person in (attendance:approve or attendance:manage);
+            // report:read alone (Finance) was sent there and bounced back home.
+            href={canSeeAttendance ? "/dashboard/attendance" : undefined} />}
         {pendingApprovals > 0 || canSeeCompany ? <CountBox
             label="รอคุณอนุมัติ"
             value={pendingApprovals}
             unit="รายการ"
             sub={pendingApprovals === 0 ? <span className="font-semibold text-success">✓ ไม่มีงานค้าง</span> : undefined}
-            href="/requests?view=approvals"
+            href={approvalsHref(actions.approvals)}
           /> : null}
         <CountBox tone="action" label="ต้องตามวันนี้" value={<>เปิดดูรายการ <span aria-hidden="true">›</span></>} sub="คนลืมลงเวลา ลา ครบทดลองงาน ประชุม" href="/dashboard/follow-up" />
       </div>

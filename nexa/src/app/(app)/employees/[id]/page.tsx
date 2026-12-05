@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CharacterAvatar, characterFor } from "@/components/shared/character-avatar";
 import { avatarSrc } from "@/lib/avatar";
 import { EmployeeStatusBadge } from "@/features/employee/status-badge";
-import { EMPLOYMENT_LABEL, GENDER_LABEL, MARITAL_LABEL } from "@/features/employee/labels";
+import { COMPENSATION_LABEL, EMPLOYMENT_LABEL, GENDER_LABEL, MARITAL_LABEL } from "@/features/employee/labels";
 import { EmployeeDocumentList } from "@/features/employee-document/employee-document-list";
 import { EmployeeCompetencyGapView } from "@/features/competency-matrix/employee-gap-view";
 import { formatDate, formatCurrency, displayName } from "@/lib/format";
@@ -174,10 +174,24 @@ export default async function EmployeeDetailPage({
         </InfoCard>
 
         <InfoCard title="เงินเดือนและบัญชีธนาคาร">
-          <InfoRow
-            label="เงินเดือนพื้นฐาน"
-            value={employee.baseSalary ? formatCurrency(Number(employee.baseSalary)) : null}
-          />
+          {/* Pay follows the pay type; the service blanks all three rates for people who must not see pay. */}
+          <InfoRow label="ประเภทค่าจ้าง" value={COMPENSATION_LABEL[employee.compensationType] ?? null} />
+          {employee.compensationType === "DAILY" ? (
+            <InfoRow
+              label="ค่าจ้างต่อวัน"
+              value={employee.dailyRate ? formatCurrency(Number(employee.dailyRate)) : null}
+            />
+          ) : employee.compensationType === "HOURLY" ? (
+            <InfoRow
+              label="ค่าจ้างต่อชั่วโมง"
+              value={employee.hourlyRate ? formatCurrency(Number(employee.hourlyRate)) : null}
+            />
+          ) : (
+            <InfoRow
+              label="เงินเดือนพื้นฐาน"
+              value={employee.baseSalary ? formatCurrency(Number(employee.baseSalary)) : null}
+            />
+          )}
           <InfoRow label="ธนาคาร" value={employee.bankName} />
           <InfoRow label="เลขที่บัญชี" value={employee.bankAccountNo} />
         </InfoCard>

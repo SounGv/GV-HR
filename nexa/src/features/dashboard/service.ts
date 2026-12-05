@@ -10,7 +10,7 @@ import { bangkokParts } from "@/lib/datetime";
 const LEAVE_TYPES_FOR_SUMMARY = ["ANNUAL", "SICK", "PERSONAL"] as const;
 
 export interface DashboardActions {
-  approvals: { leave: number; overtime: number; correction: number; expense: number; workflow: number };
+  approvals: { leave: number; overtime: number; correction: number; expense: number; loan: number; workflow: number };
   myPending: number;
   /** All of my own leave/OT/expense/workflow requests, any status — for a
    * "how many have I filed" glance stat, distinct from myPending's "how many
@@ -81,9 +81,12 @@ export async function getActionCenter(
     : hasReports
       ? await prisma.attendanceCorrectionRequest.count({ where: { ...reportFilter, employeeId: { in: reportIds } } })
       : 0;
-  const expense = hasReports
-    ? await prisma.expenseClaim.count({ where: { ...reportFilter, employeeId: { in: reportIds } } })
-    : 0;
+  // Expense claims and company loans are decided only by expense:approve holders, company-wide (the decide routes
+  // require it; listExpenses/listLoans give them the whole company). A manager without it cannot act on a report's
+  // claim, so it is not counted for them, and nobody counts their own.
+  const isFinance = can(perms, "expense:approve");
+  const expense = isFinance ? await prisma.expenseClaim.count({ where: { ...reportFilter, ...notMine } }) : 0;
+  const loan = isFinance ? await prisma.companyLoanRequest.count({ where: { ...reportFilter, ...notMine } }) : 0;
   const pendingRequests = await prisma.approvalRequest.findMany({
     where: { companyId, status: "PENDING" },
     select: { steps: true, currentStep: true, requesterEmployeeId: true },
@@ -117,7 +120,7 @@ export async function getActionCenter(
   }).length;
 
   return {
-    approvals: { leave, overtime, correction, expense, workflow },
+    approvals: { leave, overtime, correction, expense, loan, workflow },
     // The same three kinds "คำขอของฉัน" (/requests) lists — leave, OT and time corrections —
     // so the number on the home page matches what opens. Expense claims and workflow
     // requests have their own pages.

@@ -210,12 +210,15 @@ export async function listLoans(companyId: string, session: AccessClaims, query:
     employeeIds = reports.map((r) => r.id);
     if (employeeIds.length === 0) return [];
   }
+  // The approver's queue never holds their own requests: decideLoan refuses them, so they only led to a 403.
+  const notMine = query.scope === "team" && session.employeeId ? { NOT: { employeeId: session.employeeId } } : {};
 
   const rows = await prisma.companyLoanRequest.findMany({
     where: {
       companyId,
       deletedAt: null,
       ...(employeeIds ? { employeeId: { in: employeeIds } } : {}),
+      ...notMine,
       ...(query.status ? { status: query.status } : {}),
     },
     select: loanListSelect,

@@ -535,6 +535,9 @@ function FormsSection() {
  */
 /** The Favpo project hub: three groups of plain link rows (form, rounds, reports) that reach every part of the evaluation setup in one click. */
 function FavpoHub() {
+  const { can } = useAuth();
+  // These two pages need campaign:update; a manager with only campaign:manage would land on "no access".
+  const isHr = can("campaign:update");
   const groups: { title: string; links: { href: string; label: string }[] }[] = [
     {
       title: "แบบประเมิน",
@@ -548,13 +551,13 @@ function FavpoHub() {
       title: "รอบประเมิน",
       links: [
         { href: "/appraisal/rounds", label: "รอบประเมินทั้งหมด (ตั้งค่ารอบ ตรวจเช็ค จับคู่ผู้ประเมิน)" },
-        { href: "/appraisal/recurring", label: "รอบอัตโนมัติ (เปิดรอบซ้ำทุกเดือน)" },
+        ...(isHr ? [{ href: "/appraisal/recurring", label: "รอบอัตโนมัติ (เปิดรอบซ้ำทุกเดือน)" }] : []),
       ],
     },
     {
       title: "รายงาน",
       links: [
-        { href: "/appraisal/report", label: "รายงานประเมิน (ภาพรวม รายทีม รายคน เทียบรายเดือน)" },
+        ...(isHr ? [{ href: "/appraisal/report", label: "รายงานประเมิน (ภาพรวม รายทีม รายคน เทียบรายเดือน)" }] : []),
         { href: "/appraisal/my-results", label: "ผลประเมินของฉัน" },
       ],
     },

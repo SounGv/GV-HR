@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,6 +13,7 @@ import type { FormFooterAction } from "@/components/shared/form-footer";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -36,10 +38,23 @@ import type { ExpenseFormValues } from "./types";
 
 const FORM_ID = "expense-form";
 const LIST = "/expenses";
+const MEDICAL_NEW = "/benefits/medical/new";
+
+/**
+ * Medical claims are left out: the server requires a hospital name and checks the yearly cap, and only the
+ * medical form (/benefits/medical/new) asks for those, so a medical claim sent from here could never go through.
+ */
+const GENERAL_CATEGORIES = [
+  "travel",
+  "food",
+  "supplies",
+  "accommodation",
+  "other",
+] as const satisfies readonly Exclude<(typeof EXPENSE_CATEGORIES)[number], "medical">[];
 
 const formSchema = z.object({
   title: z.string().min(1, "ใส่รายการ"),
-  category: z.enum(EXPENSE_CATEGORIES),
+  category: z.enum(GENERAL_CATEGORIES),
   amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "ใส่จำนวนเงินเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง"),
   expenseDate: z.string().min(1, "เลือกวันที่"),
   description: z.string().optional(),
@@ -67,7 +82,7 @@ export function ExpenseFormPage() {
   async function onSubmit(values: FormSchema) {
     try {
       await createMut.mutateAsync(values as ExpenseFormValues);
-      toast.success("ส่งคำขอเบิกจ่ายแล้ว รอหัวหน้าอนุมัติ");
+      toast.success("ส่งคำขอเบิกจ่ายแล้ว รอฝ่ายบุคคลหรือการเงินอนุมัติ");
       if (againRef.current) {
         form.reset();
         if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -124,13 +139,19 @@ export function ExpenseFormPage() {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {EXPENSE_CATEGORIES.map((c) => (
+                      {GENERAL_CATEGORIES.map((c) => (
                         <SelectItem key={c} value={c}>
                           {EXPENSE_CATEGORY_LABEL[c]}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                  <FormDescription>
+                    ค่ารักษาพยาบาลเบิกที่หน้า{" "}
+                    <Link href={MEDICAL_NEW} className="font-medium text-primary underline-offset-2 hover:underline">
+                      เบิกค่ารักษา
+                    </Link>
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

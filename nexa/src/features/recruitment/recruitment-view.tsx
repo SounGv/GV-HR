@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusChip } from "@/components/shared/status-chip";
 import {
@@ -228,7 +229,7 @@ function Candidates({ canManage }: { canManage: boolean }) {
   }
 
   async function confirmStageChange() {
-    if (!stageTarget || !pendingStage) return;
+    if (!stageTarget || !pendingStage || pendingStage === stageTarget.stage) return;
     try {
       await updateMut.mutateAsync({ id: stageTarget.id, input: { stage: pendingStage } });
       toast.success(`เลื่อนสถานะเป็น ${CANDIDATE_STAGE_LABEL[pendingStage]} แล้ว`);
@@ -346,7 +347,7 @@ function Candidates({ canManage }: { canManage: boolean }) {
                         size="sm"
                         onClick={() => {
                           setStageTarget(c);
-                          setPendingStage(c.stage);
+                          setPendingStage(null);
                         }}
                       >
                         <ArrowRightLeft className="size-4" /> เลื่อนสถานะ
@@ -387,11 +388,32 @@ function Candidates({ canManage }: { canManage: boolean }) {
           }
         }}
         title="เลื่อนสถานะผู้สมัคร"
-        description={stageTarget ? `ย้าย "${stageTarget.name}" เป็น ${pendingStage ? CANDIDATE_STAGE_LABEL[pendingStage] : "สถานะใหม่"} หรือไม่?` : undefined}
-        confirmLabel="ยืนยัน"
+        description={
+          stageTarget
+            ? `ตอนนี้ "${stageTarget.name}" อยู่ที่ ${CANDIDATE_STAGE_LABEL[stageTarget.stage]} เลือกสถานะใหม่แล้วกด เลื่อนสถานะ`
+            : undefined
+        }
+        confirmLabel="เลื่อนสถานะ"
         loading={updateMut.isPending}
+        confirmDisabled={!stageTarget || !pendingStage || pendingStage === stageTarget.stage}
         onConfirm={confirmStageChange}
-      />
+      >
+        <div className="grid gap-2">
+          <Label htmlFor="candidate-next-stage">สถานะใหม่</Label>
+          <Select value={pendingStage} onValueChange={(v) => setPendingStage((v as CandidateStage | null) ?? null)}>
+            <SelectTrigger id="candidate-next-stage" className="w-full">
+              <SelectValue placeholder="เลือกสถานะ" />
+            </SelectTrigger>
+            <SelectContent>
+              {CANDIDATE_STAGES.map((s) => (
+                <SelectItem key={s} value={s} disabled={s === stageTarget?.stage}>
+                  {CANDIDATE_STAGE_LABEL[s]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </ConfirmDialog>
     </div>
   );
 }

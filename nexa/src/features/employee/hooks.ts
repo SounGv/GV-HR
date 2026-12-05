@@ -46,7 +46,12 @@ export function useCreateEmployee() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: EmployeeFormValues) => createEmployee(input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: employeeKeys.all }),
+    // Awaited so "บันทึกและเพิ่มใหม่" remounts the form with the fresh next employee code.
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: employeeKeys.all }),
+        qc.invalidateQueries({ queryKey: employeeKeys.orgOptions }),
+      ]),
   });
 }
 
@@ -57,6 +62,7 @@ export function useUpdateEmployee(id: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: employeeKeys.all });
       qc.invalidateQueries({ queryKey: employeeKeys.detail(id) });
+      qc.invalidateQueries({ queryKey: employeeKeys.orgOptions });
     },
   });
 }
@@ -65,6 +71,9 @@ export function useDeleteEmployee() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteEmployee(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: employeeKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: employeeKeys.all });
+      qc.invalidateQueries({ queryKey: employeeKeys.orgOptions });
+    },
   });
 }

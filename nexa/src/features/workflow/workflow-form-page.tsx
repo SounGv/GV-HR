@@ -74,7 +74,8 @@ export function WorkflowFormPage({ workflow }: { workflow?: ApprovalWorkflow }) 
       if (isEdit && workflow) {
         await updateMut.mutateAsync({
           id: workflow.id,
-          input: { name: name.trim(), description: description.trim() || undefined, steps: stepDefs, active },
+          // "" (not undefined) so an emptied description is cleared; the update schema stores it as null.
+          input: { name: name.trim(), description: description.trim(), steps: stepDefs, active },
         });
         toast.success("บันทึกเวิร์กโฟลว์แล้ว");
       } else {

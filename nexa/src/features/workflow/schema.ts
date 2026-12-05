@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { clearable, updateSchemaOf } from "@/lib/zod-update";
 
 const optionalText = z.preprocess(
   (v) => (v === "" || v == null ? undefined : v),
@@ -19,7 +20,11 @@ export const workflowCreateSchema = z.object({
 });
 export type WorkflowCreateInput = z.infer<typeof workflowCreateSchema>;
 
-export const workflowUpdateSchema = workflowCreateSchema.partial();
+// updateSchemaOf, not .partial(): .partial() keeps `active`'s default, so a PATCH without `active`
+// switched a paused workflow back on. description is clearable: "" or null stores null.
+export const workflowUpdateSchema = updateSchemaOf(workflowCreateSchema).extend({
+  description: clearable(z.string().trim().max(1000)),
+});
 export type WorkflowUpdateInput = z.infer<typeof workflowUpdateSchema>;
 
 export const requestCreateSchema = z.object({

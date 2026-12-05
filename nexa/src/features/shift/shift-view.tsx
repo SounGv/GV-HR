@@ -34,6 +34,7 @@ import {
   useSwapRequests,
   useDecideSwapRequest,
   useCancelSwapRequest,
+  useSwapColleagues,
 } from "./hooks";
 import type { ShiftTemplate, ShiftAssignment, SwapRequest } from "./types";
 
@@ -194,12 +195,11 @@ function MyScheduleView({ onGoRoster }: { onGoRoster?: () => void }) {
 }
 
 function RequestSwapButton({ assignment }: { assignment: ShiftAssignment }) {
-  const { user } = useAuth();
-  const myEmployeeId = user.employee?.id ?? null;
-  const { data: orgData } = useOrgOptions();
-  const coworkers = (orgData?.data.managers ?? []).filter((e) => e.id !== myEmployeeId);
-
   const [open, setOpen] = useState(false);
+  // Own endpoint on shift:read: the org options list needs employee:read, which a plain employee lacks.
+  const colleaguesQuery = useSwapColleagues(open);
+  const coworkers = colleaguesQuery.data?.data ?? [];
+
   const [targetId, setTargetId] = useState("");
   const [reason, setReason] = useState("");
   const createMut = useCreateSwapRequest();
@@ -237,15 +237,23 @@ function RequestSwapButton({ assignment }: { assignment: ShiftAssignment }) {
             {assignment.template.endTime})
           </DialogDescription>
         </DialogHeader>
+        {colleaguesQuery.isError ? (
+          <ErrorState
+            error={colleaguesQuery.error}
+            title="โหลดรายชื่อเพื่อนร่วมงานไม่สำเร็จ"
+            onRetry={() => colleaguesQuery.refetch()}
+            className="py-8"
+          />
+        ) : (
         <div className="space-y-3">
-          <Select value={targetId} onValueChange={(v) => setTargetId(v ?? "")}>
+          <Select value={targetId} onValueChange={(v) => setTargetId(v ?? "")} disabled={colleaguesQuery.isLoading}>
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="เลือกเพื่อนร่วมงานที่จะให้ทำแทน" />
+              <SelectValue placeholder={colleaguesQuery.isLoading ? "กำลังโหลดรายชื่อ" : "เลือกเพื่อนร่วมงานที่จะให้ทำแทน"} />
             </SelectTrigger>
             <SelectContent>
               {coworkers.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
-                  {c.firstName} {c.lastName} ({c.employeeCode})
+                  {c.name} ({c.employeeCode})
                 </SelectItem>
               ))}
             </SelectContent>
@@ -260,6 +268,7 @@ function RequestSwapButton({ assignment }: { assignment: ShiftAssignment }) {
             ส่งคำขอ
           </Button>
         </div>
+        )}
       </DialogContent>
     </Dialog>
   );

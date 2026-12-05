@@ -92,6 +92,14 @@ function ScoreIcon({ score, small, picked }: { score: number; max: number; small
 const isAnswered = (v: AnswerValue | undefined) =>
   v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0);
 
+/** The answers as the server takes them: answered questions only, with the example when one was written. */
+const toList = (values: Values, notes: Record<string, string>) =>
+  Object.entries(values)
+    .filter(([, v]) => isAnswered(v))
+    .map(([questionId, value]) =>
+      notes[questionId]?.trim() ? { questionId, value, note: notes[questionId] } : { questionId, value },
+    );
+
 export function TaskForm({
   task,
   save,
@@ -137,42 +145,63 @@ export function TaskForm({
   // A failed auto-save stays visible (with a retry) until a save goes through.
   const [saveFailed, setSaveFailed] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const dirty = useRef(false);
   const topRef = useRef<HTMLDivElement>(null);
 
-  const list = Object.entries(values)
-    .filter(([, v]) => isAnswered(v))
-    .map(([questionId, value]) =>
-      notes[questionId]?.trim()
-        ? { questionId, value, note: notes[questionId] }
-        : { questionId, value },
-    );
+  // What is on screen, kept in refs too, so a save always sends the newest answers even before React re-renders.
+  const valuesRef = useRef(values);
+  const notesRef = useRef(notes);
+  // Every edit bumps editVersion; a save that went through records the version it started from. Unsaved = the two differ,
+  // so an edit made while a save is on its way stays unsaved and goes out with the next save.
+  const editVersion = useRef(0);
+  const savedVersion = useRef(0);
+  // The one request on its way (draft save or submit). Saves wait for it, so an older answer list can never arrive after a newer one.
+  const inFlight = useRef<Promise<unknown> | null>(null);
+  const isDirty = () => editVersion.current !== savedVersion.current;
+
+  const list = toList(values, notes);
   const missing = unansweredRequired(questions, task.raterType, list as never, {
     noteAtLowest: task.noteAtLowest,
   });
 
+  function setValuesNow(next: Values) {
+    editVersion.current++;
+    valuesRef.current = next;
+    setValues(next);
+  }
   function setValue(qid: string, v: AnswerValue) {
-    dirty.current = true;
-    setValues((c) => ({ ...c, [qid]: v }));
+    setValuesNow({ ...valuesRef.current, [qid]: v });
   }
   /** Takes a score back (tapping the chosen one again); with nothing left the sheet is "not started" again after the save. */
   function clearValue(qid: string) {
-    dirty.current = true;
-    setValues((c) => {
-      const next = { ...c };
-      delete next[qid];
-      return next;
-    });
+    const next = { ...valuesRef.current };
+    delete next[qid];
+    setValuesNow(next);
   }
   function setNote(qid: string, t: string) {
-    dirty.current = true;
-    setNotes((c) => ({ ...c, [qid]: t }));
+    editVersion.current++;
+    const next = { ...notesRef.current, [qid]: t };
+    notesRef.current = next;
+    setNotes(next);
+  }
+
+  /** Sends the answers as they are now, after any request already on its way. A draft with nothing new is not sent. */
+  async function send(submit: boolean) {
+    while (inFlight.current) await inFlight.current.catch(() => undefined);
+    if (!submit && !isDirty()) return;
+    const version = editVersion.current;
+    const req = save.mutateAsync({ answers: toList(valuesRef.current, notesRef.current), submit });
+    inFlight.current = req;
+    try {
+      await req;
+    } finally {
+      if (inFlight.current === req) inFlight.current = null;
+    }
+    savedVersion.current = Math.max(savedVersion.current, version);
   }
 
   async function saveNow() {
     try {
-      await save.mutateAsync({ answers: list, submit: false });
-      dirty.current = false;
+      await send(false);
       setSaveFailed(false);
       setSavedAt(timeNow());
     } catch (err) {
@@ -190,18 +219,18 @@ export function TaskForm({
 
   // Auto-save a moment after the last change.
   useEffect(() => {
-    if (locked || !dirty.current) return;
+    if (locked || !isDirty()) return;
     const t = setTimeout(saveNow, 1200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [values, notes]);
 
-  // Leaving this screen inside the app (back button, another menu) within the 1.2 s wait would drop the last answer:
-  // save it on the way out.
+  // Leaving this screen inside the app (back button, another menu) or hiding the page (switching app on a phone) within
+  // the 1.2 s wait would drop the last answer: save it on the way out.
   const flushRef = useRef<() => void>(() => {});
   useEffect(() => {
     flushRef.current = () => {
-      if (!locked && dirty.current) void saveNow();
+      if (!locked && isDirty()) void saveNow();
     };
   });
   useEffect(() => {
@@ -209,14 +238,23 @@ export function TaskForm({
     return () => flush.current();
   }, []);
 
-  // Closing the page with answers not yet saved asks first.
+  // Closing the page with answers not yet saved (or still on their way) tries to save and asks first.
   useEffect(() => {
     if (locked) return;
     const h = (e: BeforeUnloadEvent) => {
-      if (dirty.current) e.preventDefault();
+      if (!isDirty() && !inFlight.current) return;
+      flushRef.current();
+      e.preventDefault();
+    };
+    const hidden = () => {
+      if (document.visibilityState === "hidden") flushRef.current();
     };
     window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("beforeunload", h);
+      document.removeEventListener("visibilitychange", hidden);
+    };
   }, [locked]);
 
   function go(next: "start" | "q" | "review", index = cur) {
@@ -228,8 +266,7 @@ export function TaskForm({
 
   async function onSubmit() {
     try {
-      await save.mutateAsync({ answers: list, submit: true });
-      dirty.current = false;
+      await send(true);
       toast.success(`ส่งผลประเมิน ${task.personName} แล้ว`);
       router.push(backHref);
     } catch (err) {

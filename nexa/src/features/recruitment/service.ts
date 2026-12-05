@@ -24,7 +24,7 @@ const jobSelect = {
   openings: true,
   status: true,
   createdAt: true,
-  _count: { select: { candidates: true } },
+  _count: { select: { candidates: { where: { deletedAt: null } } } },
 } satisfies Prisma.JobPostingSelect;
 
 /** List rows: no resumeUrl, which can be a multi-MB base64 data URL (a list of them passes the response size cap). */
@@ -154,16 +154,25 @@ export async function deleteJob(
     select: { id: true },
   });
   if (!existing) throw NotFound("ไม่พบตำแหน่งงาน");
-  await prisma.jobPosting.update({
-    where: { id },
-    data: { deletedAt: new Date(), updatedById: session.sub },
-  });
+  // The confirm dialog tells HR the job's candidates go too, so soft-delete them in the same transaction.
+  const now = new Date();
+  const [, removed] = await prisma.$transaction([
+    prisma.jobPosting.update({
+      where: { id },
+      data: { deletedAt: now, updatedById: session.sub },
+    }),
+    prisma.candidate.updateMany({
+      where: { jobPostingId: id, companyId, deletedAt: null },
+      data: { deletedAt: now, updatedById: session.sub },
+    }),
+  ]);
   await writeAudit({
     companyId,
     actorUserId: session.sub,
     action: "job.delete",
     entity: "JobPosting",
     entityId: id,
+    after: { candidatesDeleted: removed.count },
     ...meta,
   });
 }
@@ -172,7 +181,7 @@ export async function deleteJob(
 
 export async function getCandidate(companyId: string, id: string) {
   const candidate = await prisma.candidate.findFirst({
-    where: { id, companyId, deletedAt: null },
+    where: { id, companyId, deletedAt: null, jobPosting: { deletedAt: null } },
     select: candidateSelect,
   });
   if (!candidate) throw NotFound("ไม่พบผู้สมัคร");
@@ -187,6 +196,8 @@ export async function listCandidates(
     where: {
       companyId,
       deletedAt: null,
+      // Candidates of a deleted job are gone with it (older rows were left undeleted before the delete cascaded).
+      jobPosting: { deletedAt: null },
       ...(filter.jobPostingId ? { jobPostingId: filter.jobPostingId } : {}),
       ...(filter.stage ? { stage: filter.stage } : {}),
     },
@@ -241,10 +252,18 @@ export async function updateCandidate(
   meta?: Meta,
 ) {
   const existing = await prisma.candidate.findFirst({
-    where: { id, companyId, deletedAt: null },
+    where: { id, companyId, deletedAt: null, jobPosting: { deletedAt: null } },
     select: { id: true },
   });
   if (!existing) throw NotFound("ไม่พบผู้สมัคร");
+  if (input.jobPostingId) {
+    // Moving to another job: it must be a live job of the same company.
+    const job = await prisma.jobPosting.findFirst({
+      where: { id: input.jobPostingId, companyId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!job) throw NotFound("ไม่พบตำแหน่งงานที่เลือก เปิดหน้านี้ใหม่แล้วเลือกตำแหน่งอีกครั้ง");
+  }
 
   const candidate = await prisma.candidate.update({
     where: { id },

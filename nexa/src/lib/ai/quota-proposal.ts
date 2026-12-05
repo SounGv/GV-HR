@@ -24,7 +24,8 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 /** Entitlement now and days used for each paid type of one person (the company default when the person has no row yet). */
 async function currentOf(companyId: string, employeeId: string, year: number) {
   const rows = await getBalancesFor(companyId, employeeId, year);
-  return new Map(rows.map((b) => [b.type as string, { total: r1(b.totalDays), used: r1(b.usedDays) }]));
+  // hours: the row's hour quota, or the company one for a type with no row yet (0 for daily-wage staff).
+  return new Map(rows.map((b) => [b.type as string, { total: r1(b.totalDays), used: r1(b.usedDays), hours: b.totalHours }]));
 }
 
 /** Draws the card for a leave quota change. Nothing is saved. */
@@ -133,7 +134,16 @@ export async function confirmQuotaProposal(
     q.items.map((it) =>
       prisma.leaveBalance.upsert({
         where: { employeeId_year_type: { employeeId: it.employeeId, year: q.year, type: it.type as QuotaType } },
-        create: { companyId, employeeId: it.employeeId, year: q.year, type: it.type as QuotaType, totalDays: r1(it.after), usedDays: 0 },
+        // A new row keeps the hour quota the person already sees; 0 would send later hourly leave to the days.
+        create: {
+          companyId,
+          employeeId: it.employeeId,
+          year: q.year,
+          type: it.type as QuotaType,
+          totalDays: r1(it.after),
+          usedDays: 0,
+          totalHours: cache.get(it.employeeId)?.get(it.type)?.hours ?? 0,
+        },
         update: { totalDays: r1(it.after) },
         select: { id: true },
       }),

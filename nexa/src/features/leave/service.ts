@@ -132,7 +132,7 @@ export async function getRemainingBalance(
 }
 
 /** HR-configured hourly quota (hours/year) for the leave types that support it. */
-async function getCompanyLeaveHourQuota(companyId: string): Promise<Record<string, number>> {
+export async function getCompanyLeaveHourQuota(companyId: string): Promise<Record<string, number>> {
   const company = await prisma.company.findFirst({
     where: { id: companyId, deletedAt: null },
     select: { leaveQuotaSickHours: true, leaveQuotaPersonalHours: true },
@@ -343,11 +343,16 @@ export async function listLeave(
     if (employeeIds.length === 0) return [];
   }
   // scope "all", or scope "team" for an HR-level approver → company-wide
+  // "team" + PENDING is the approval queue: never your own request there (decideLeave refuses it with 403). The team
+  // history tab (no status) keeps HR's own leave like everyone else's.
+  const excludeSelf =
+    query.scope === "team" && query.status === "PENDING" && session.employeeId ? { NOT: { employeeId: session.employeeId } } : {};
 
   return prisma.leaveRequest.findMany({
     where: {
       companyId,
       deletedAt: null,
+      ...excludeSelf,
       ...(employeeIds ? { employeeId: { in: employeeIds } } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(query.type ? { type: query.type } : {}),
@@ -447,6 +452,10 @@ export async function decideLeave(
       }
       const quota = await getCompanyLeaveQuota(companyId);
       quotaDaysForNewBalance = quota[req.type] ?? 0;
+      // A day request can be the first to create this year's row; give it the hour quota too,
+      // or later hourly leave of this type would come out of the days instead.
+      const hourQuota = await getCompanyLeaveHourQuota(companyId);
+      quotaHoursForNewBalance = hourQuota[req.type] ?? 0;
     }
   }
 

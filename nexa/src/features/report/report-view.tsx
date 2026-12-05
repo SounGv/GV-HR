@@ -54,6 +54,7 @@ import { cn } from "@/lib/utils";
 import { failText } from "@/lib/fail-text";
 import { toCsv, downloadCsv } from "@/lib/csv";
 import { REPORT_LABELS, REPORT_TYPES, REPORT_PERIOD_KIND, type ReportType } from "./schema";
+import { REPORT_TYPE_PERMISSION } from "./permissions";
 import { useCostCenters } from "@/features/cost-center/hooks";
 import { useReports } from "./hooks";
 import type { ReportParams } from "./api";
@@ -566,13 +567,12 @@ function groupSpans(columns: ReportColumn[]): { key: string; group: string | und
 export function ReportView() {
   const { can } = useAuth();
   const canExport = can("report:export");
-  // Payroll figures are more sensitive than plain report:read implies — hide
-  // the option entirely rather than let someone pick it and hit a 403 (the
-  // API enforces the same payroll:read gate independently, see
-  // src/app/api/reports/route.ts's TYPE_PERMISSION).
-  const visibleReportTypes = REPORT_TYPES.filter(
-    (t) => (t !== "payroll" || can("payroll:read")) && (t !== "appraisal_detail" || can("campaign:manage")),
-  );
+  // Some report types need more than report:read. Hide them with the same table the API checks
+  // (./permissions.ts) so the list never offers a report that answers 403.
+  const visibleReportTypes = REPORT_TYPES.filter((t) => {
+    const needed = REPORT_TYPE_PERMISSION[t];
+    return !needed || can(needed);
+  });
 
   // Nav/quick-menu links deep-link here via ?view=<ReportType>, or a
   // comma-joined list of several (e.g. "รายงานการเข้างาน" → /reports?view=attendance,

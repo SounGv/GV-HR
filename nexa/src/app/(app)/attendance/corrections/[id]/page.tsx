@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Clock3, FileText, UserRound } from "lucide-react";
 
 import { requirePagePermission } from "@/lib/auth/page-guard";
+import { canAny } from "@/lib/auth/rbac";
 import { AppError } from "@/lib/api/errors";
 import { NoAccessRequest } from "@/components/shared/no-access-request";
 import { PageHeaderBar } from "@/components/shared/page-header-bar";
@@ -43,7 +44,9 @@ export default async function AttendanceCorrectionDetailPage({ params }: { param
   const isManager = request.employee.managerId === session.employeeId;
   const isHrLevel = session.perms.includes("*") || session.perms.includes("attendance:approve");
   const isOwnRequest = request.employee.id === session.employeeId;
-  const canDecide = request.status === "PENDING" && !isOwnRequest && (isManager || isHrLevel);
+  // The decide route also needs attendance:approve or attendance:manage; a manager on file without it gets 403.
+  const passesRoute = canAny(session.perms, ["attendance:approve", "attendance:manage"]);
+  const canDecide = request.status === "PENDING" && !isOwnRequest && passesRoute && (isManager || isHrLevel);
 
   return (
     <div className="space-y-6">

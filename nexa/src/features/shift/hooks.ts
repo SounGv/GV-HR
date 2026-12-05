@@ -10,6 +10,7 @@ import {
   fetchMyAssignments,
   upsertAssignment,
   deleteAssignment,
+  fetchSwapColleagues,
   fetchSwapRequests,
   createSwapRequest,
   decideSwapRequest,
@@ -23,6 +24,7 @@ export const shiftKeys = {
   assignments: (from: string, to: string) => ["shifts", "assignments", from, to] as const,
   myAssignments: (from: string, to: string) => ["shifts", "assignments", "mine", from, to] as const,
   swapRequests: (scope: "mine" | "inbox") => ["shifts", "swap-requests", scope] as const,
+  colleagues: ["shifts", "colleagues"] as const,
 };
 
 export function useTemplates() {
@@ -80,6 +82,11 @@ export function useUpsertAssignment() {
 export function useDeleteAssignment() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: (id: string) => deleteAssignment(id), onSuccess: invalidate });
+}
+
+/** Colleagues for the swap picker; loaded only while the dialog is open. */
+export function useSwapColleagues(enabled: boolean) {
+  return useQuery({ queryKey: shiftKeys.colleagues, queryFn: fetchSwapColleagues, enabled, staleTime: 5 * 60_000 });
 }
 
 export function useSwapRequests(scope: "mine" | "inbox") {

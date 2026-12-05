@@ -195,16 +195,35 @@ export async function publishForm(companyId: string, session: AccessClaims, id: 
   const problems = formProblems(drafts);
   if (problems.length) throw BadRequest(`ยังยืนยันใช้ไม่ได้ ${problems.join(" และ ")}`);
 
-  await prisma.$transaction([
-    prisma.appraisalForm.updateMany({
+  // Draft rounds (and templates) still on an earlier version would fail their checks and show a blank form once that
+  // version is retired, so they move to this one with it. Open and closed rounds keep the version they were sent with.
+  const moved = await prisma.$transaction(async (tx) => {
+    const earlier = (
+      await tx.appraisalForm.findMany({
+        where: { lineageId: form.lineageId, companyId, status: { in: ["PUBLISHED", "ARCHIVED"] }, id: { not: id } },
+        select: { id: true },
+      })
+    ).map((f) => f.id);
+    await tx.appraisalForm.updateMany({
       where: { lineageId: form.lineageId, companyId, status: "PUBLISHED", id: { not: id } },
       data: { status: "ARCHIVED" },
-    }),
-    prisma.appraisalForm.update({
+    });
+    await tx.appraisalForm.update({
       where: { id },
       data: { status: "PUBLISHED", publishedAt: new Date(), updatedById: session.sub },
-    }),
-  ]);
+    });
+    if (earlier.length === 0) return { rounds: 0, people: 0 };
+    const draftRound = { companyId, status: "DRAFT" as const, deletedAt: null };
+    const rounds = await tx.appraisalRound.updateMany({
+      where: { ...draftRound, formId: { in: earlier } },
+      data: { formId: id, updatedById: session.sub },
+    });
+    const people = await tx.appraisalParticipant.updateMany({
+      where: { formId: { in: earlier }, round: draftRound },
+      data: { formId: id },
+    });
+    return { rounds: rounds.count, people: people.count };
+  });
   // Every published question goes into the bank (best effort: publishing never fails because of it).
   try {
     await saveToBank(companyId, session, form.ratingMax, form.questions);
@@ -217,6 +236,7 @@ export async function publishForm(companyId: string, session: AccessClaims, id: 
     action: "appraisal_form.publish",
     entity: "AppraisalForm",
     entityId: id,
+    after: { movedDraftRounds: moved.rounds, movedDraftPeople: moved.people },
     ...meta,
   });
   return { id };

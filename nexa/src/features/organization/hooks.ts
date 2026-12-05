@@ -13,6 +13,7 @@ import {
   updatePosition,
   deletePosition,
 } from "./api";
+import { employeeKeys } from "@/features/employee/hooks";
 import type { DepartmentFormValues, PositionFormValues } from "./types";
 import type { OrgMove } from "./org-tree";
 
@@ -36,7 +37,12 @@ export function usePositions() {
 
 function useInvalidate() {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: orgKeys.all });
+  // The employee form and other pickers read departments/positions from ["org","options"].
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: orgKeys.all }),
+      qc.invalidateQueries({ queryKey: employeeKeys.orgOptions }),
+    ]);
 }
 
 /**
@@ -51,6 +57,7 @@ export function useSaveOrgMoves() {
       Promise.all([
         qc.invalidateQueries({ queryKey: orgKeys.all }),
         qc.invalidateQueries({ queryKey: ["employees"] }),
+        qc.invalidateQueries({ queryKey: employeeKeys.orgOptions }),
       ]),
   });
 }

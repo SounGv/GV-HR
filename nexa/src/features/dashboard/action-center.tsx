@@ -4,6 +4,7 @@ import { ArrowRight, CalendarClock, CheckCircle2 } from "lucide-react";
 import { GvApprovalsIcon, GvCorrectionIcon, GvExpenseIcon, GvIconTile, GvLeaveIcon, GvOtIcon, GvWorkflowIcon, type GvIconProps } from "@/components/shared/gv-icons";
 import { FollowRow } from "./follow-up";
 import type { DashboardActions } from "./service";
+import { APPROVAL_HREF, MY_REQUESTS_HREF, approvalsHref } from "./approval-links";
 
 interface ApprovalTile {
   key: keyof DashboardActions["approvals"];
@@ -16,9 +17,16 @@ const TILES: ApprovalTile[] = [
   { key: "leave", label: "การลา", href: "/leave?view=overview", icon: GvLeaveIcon },
   { key: "overtime", label: "OT", href: "/overtime?view=overview", icon: GvOtIcon },
   { key: "correction", label: "ขอแก้เวลา", href: "/attendance/corrections", icon: GvCorrectionIcon },
-  { key: "expense", label: "เบิกจ่าย", href: "/expenses", icon: GvExpenseIcon },
-  { key: "workflow", label: "คำขออนุมัติอื่นๆ", href: "/workflows", icon: GvWorkflowIcon },
+  { key: "expense", label: "เบิกจ่าย", href: APPROVAL_HREF.expense, icon: GvExpenseIcon },
+  { key: "loan", label: "กู้เงินบริษัท", href: APPROVAL_HREF.loan, icon: GvExpenseIcon },
+  { key: "workflow", label: "คำขออนุมัติอื่นๆ", href: APPROVAL_HREF.workflow, icon: GvWorkflowIcon },
 ];
+
+/** The card's own "ไปอนุมัติ" link: the page of the only kind waiting, else the first kind listed (each row links to its own page). */
+function goApproveHref(data: DashboardActions, tiles: ApprovalTile[]): string {
+  const href = approvalsHref(data.approvals);
+  return href === "/dashboard/follow-up" ? (tiles[0]?.href ?? APPROVAL_HREF.requests) : href;
+}
 
 /**
  * "รอคุณอนุมัติ": a white card with the total up front, one row per approval
@@ -77,13 +85,13 @@ export function ActionCenter({ data }: { data: DashboardActions }) {
             </span>
           )}
           {data.myPending > 0 && (
-            <Link href="/workflows" className="text-xs text-muted-foreground hover:text-foreground hover:underline">
+            <Link href={MY_REQUESTS_HREF} className="text-xs text-muted-foreground hover:text-foreground hover:underline">
               คำขอของฉันที่รออนุมัติ <span className="font-medium text-foreground tabular-nums">{data.myPending}</span>
             </Link>
           )}
           {tiles.length > 0 && (
             <Link
-              href="/requests?view=approvals"
+              href={goApproveHref(data, tiles)}
               className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--flip7-teal-dark)] px-3.5 text-[13px] font-semibold text-white  transition-colors hover:bg-[#0d47a1]"
             >
               ไปอนุมัติ <ArrowRight className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
@@ -114,7 +122,7 @@ export function ApprovalsFollowCard({ data }: { data: DashboardActions }) {
       tag=""
       order={1}
       open
-      link={{ href: "/requests?view=approvals", label: "ไปอนุมัติ" }}
+      link={{ href: goApproveHref(data, tiles), label: "ไปอนุมัติ" }}
     >
       <ul>
         {tiles.map((t) => {
@@ -147,7 +155,7 @@ export function MyWorkLine({ data }: { data: DashboardActions }) {
         </span>
       )}
       {data.myPending > 0 && (
-        <Link href="/workflows" className="inline-flex min-h-9 items-center hover:text-foreground hover:underline">
+        <Link href={MY_REQUESTS_HREF} className="inline-flex min-h-9 items-center hover:text-foreground hover:underline">
           คำขอของฉันที่รออนุมัติ <span className="ml-1 font-medium text-foreground tabular-nums">{data.myPending}</span>
         </Link>
       )}

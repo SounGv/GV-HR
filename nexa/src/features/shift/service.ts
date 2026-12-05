@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
 import { bangkokParts } from "@/lib/datetime";
+import { displayName } from "@/lib/format";
 import { BadRequest, Conflict, Forbidden, NotFound, NoEmployee } from "@/lib/api/errors";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import type { ShiftAssignment } from "./types";
@@ -183,6 +184,33 @@ export async function listAssignments(
   }));
 }
 
+/**
+ * Active people the asker can hand a shift to. Only `shift:read` is needed, so it returns just id, display name
+ * and code (never the employee record) and leaves the asker out. Limited to the asker's own department (a swap is
+ * between people who can cover each other's shift), so an employee does not get the whole company's names and
+ * nicknames; someone with no department sees the others with no department.
+ */
+export async function listSwapColleagues(
+  companyId: string,
+  selfEmployeeId: string | null,
+): Promise<{ id: string; name: string; employeeCode: string }[]> {
+  const self = selfEmployeeId
+    ? await prisma.employee.findFirst({ where: { id: selfEmployeeId, companyId }, select: { departmentId: true } })
+    : null;
+  const rows = await prisma.employee.findMany({
+    where: {
+      companyId,
+      deletedAt: null,
+      status: "ACTIVE",
+      ...(selfEmployeeId ? { id: { not: selfEmployeeId }, departmentId: self?.departmentId ?? null } : {}),
+    },
+    select: { id: true, firstName: true, lastName: true, nickname: true, employeeCode: true },
+    orderBy: { firstName: "asc" },
+    take: 2000,
+  });
+  return rows.map((r) => ({ id: r.id, name: displayName(r), employeeCode: r.employeeCode }));
+}
+
 /** Self-scoped schedule — a dedicated function so the existing company-wide
  * `listAssignments` (used by the roster grid) is untouched. */
 export async function listMyAssignments(
@@ -334,10 +362,10 @@ export async function createSwapRequest(
   }
 
   const target = await prisma.employee.findFirst({
-    where: { id: input.targetEmployeeId, companyId, deletedAt: null },
+    where: { id: input.targetEmployeeId, companyId, deletedAt: null, status: "ACTIVE" },
     select: { id: true },
   });
-  if (!target) throw BadRequest("ไม่พบพนักงานที่เลือก");
+  if (!target) throw BadRequest("ไม่พบพนักงานที่เลือก หรือคนนี้ไม่ได้ทำงานอยู่แล้ว เลือกเพื่อนร่วมงานคนอื่น");
 
   // One open request per shift: two pending requests would let the second approval take the shift back from the first person.
   const open = await prisma.shiftSwapRequest.findFirst({

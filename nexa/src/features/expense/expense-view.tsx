@@ -47,12 +47,13 @@ function TitleLink({ r }: { r: ExpenseClaim }) {
   );
 }
 
-export function ExpenseView() {
+/** @param defaultTab "approvals" opens the queue first (the home page's "รอคุณอนุมัติ" links here with ?view=approvals). */
+export function ExpenseView({ defaultTab = "me" }: { defaultTab?: "me" | "approvals" }) {
   const { can } = useAuth();
   const canApprove = can("expense:approve");
 
   return (
-    <Tabs defaultValue="me" className="space-y-4">
+    <Tabs defaultValue={canApprove ? defaultTab : "me"} className="space-y-4">
       <TabsList>
         <TabsTrigger value="me">คำขอของฉัน</TabsTrigger>
         {canApprove && <TabsTrigger value="approvals">รออนุมัติ</TabsTrigger>}

@@ -1,5 +1,5 @@
 import { api, type Envelope } from "@/lib/api/client";
-import type { ShiftTemplate, ShiftAssignment, SwapRequest, TemplateFormValues } from "./types";
+import type { ShiftTemplate, ShiftAssignment, SwapColleague, SwapRequest, TemplateFormValues } from "./types";
 
 export function fetchTemplates() {
   return api.get<Envelope<ShiftTemplate[]>>("/api/shifts/templates");
@@ -36,6 +36,10 @@ export function upsertAssignment(input: {
 
 export function deleteAssignment(id: string) {
   return api.del<Envelope<{ ok: true }>>(`/api/shifts/assignments/${id}`);
+}
+
+export function fetchSwapColleagues() {
+  return api.get<Envelope<SwapColleague[]>>("/api/shifts/colleagues");
 }
 
 export function fetchSwapRequests(scope: "mine" | "inbox") {

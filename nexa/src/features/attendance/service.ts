@@ -56,7 +56,8 @@ type Meta = { ip?: string; userAgent?: string };
  * started the day before (e.g. 22:00–06:00). Look for an open session (clocked
  * in, not yet clocked out) on today's date first, then fall back to
  * yesterday's — otherwise an overnight shift can never clock out through the
- * normal flow once the calendar date rolls over.
+ * normal flow once the calendar date rolls over. The fallback applies only when
+ * today has no clock-in and yesterday's session is still current (16 hours).
  */
 async function findOpenAttendanceRecord(employeeId: string, todayUTC: Date) {
   const select = {
@@ -73,14 +74,20 @@ async function findOpenAttendanceRecord(employeeId: string, todayUTC: Date) {
     where: { employeeId_workDate: { employeeId, workDate: todayUTC } },
     select,
   });
-  if (today?.clockInAt && !today.clockOutAt) return today;
+  // Today already has a clock-in (open or closed): that is the day being acted on. Falling back here
+  // would let a second clock-out close yesterday's forgotten record instead.
+  if (today?.clockInAt) return today;
 
+  // No clock-in today: yesterday's open record counts only while it is still the running shift
+  // (the same 16-hour rule getToday uses), not a clock-out forgotten days ago.
   const yesterdayUTC = new Date(todayUTC.getTime() - 24 * 60 * 60 * 1000);
   const yesterday = await prisma.attendanceRecord.findUnique({
     where: { employeeId_workDate: { employeeId, workDate: yesterdayUTC } },
     select,
   });
-  if (yesterday?.clockInAt && !yesterday.clockOutAt) return yesterday;
+  if (yesterday?.clockInAt && !yesterday.clockOutAt && isOpenSessionCurrent(yesterday.clockInAt, new Date())) {
+    return yesterday;
+  }
 
   return today ?? null;
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { calendarDate } from "@/lib/date-schema";
-import { updateSchemaOf } from "@/lib/zod-update";
+import { clearable, updateSchemaOf } from "@/lib/zod-update";
 
 export const ASSET_STATUSES = ["AVAILABLE", "ASSIGNED", "REPAIR", "RETIRED"] as const;
 
@@ -19,9 +19,18 @@ export const assetCreateSchema = z.object({
 });
 export type AssetCreateInput = z.infer<typeof assetCreateSchema>;
 
-// Typed against the create input: updateSchemaOf builds its shape dynamically, so its own inferred type is loose.
-export const assetUpdateSchema = updateSchemaOf(assetCreateSchema) as unknown as z.ZodType<Partial<AssetCreateInput>>;
-export type AssetUpdateInput = z.infer<typeof assetUpdateSchema>;
+type AssetClearableKey = "serialNumber" | "purchaseDate" | "purchasePrice" | "note";
+export type AssetUpdateInput = Partial<Omit<AssetCreateInput, AssetClearableKey>> & {
+  [K in AssetClearableKey]?: AssetCreateInput[K] | null;
+};
+// Typed by hand: updateSchemaOf builds its shape dynamically, so its own inferred type is loose.
+// Fields the edit form can empty parse to null so the stored value is cleared.
+export const assetUpdateSchema = updateSchemaOf(assetCreateSchema).extend({
+  serialNumber: clearable(z.string().trim().max(100)),
+  purchaseDate: clearable(calendarDate()),
+  purchasePrice: clearable(z.coerce.number().min(0)),
+  note: clearable(z.string().trim().max(500)),
+}) as unknown as z.ZodType<AssetUpdateInput>;
 
 export const assetListQuerySchema = z.object({
   status: z.enum(ASSET_STATUSES).optional(),
