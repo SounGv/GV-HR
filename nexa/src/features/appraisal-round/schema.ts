@@ -38,6 +38,9 @@ export const roundUpdateSchema = z.object({
     .optional(),
 });
 
+/** "เลื่อนวันปิดรอบ" on a round that is already OPEN or SCHEDULED: a Bangkok calendar day (YYYY-MM-DD). */
+export const endDateSchema = z.object({ endDate: day });
+
 export const answersSchema = z.object({
   answers: z.array(z.object({ questionId: z.string().min(1), value: z.unknown(), note: z.string().max(2000).optional() })).max(200),
   submit: z.boolean().default(false),

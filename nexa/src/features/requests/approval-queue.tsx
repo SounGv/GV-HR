@@ -24,6 +24,7 @@ import { useOvertime, useDecideOvertime } from "@/features/overtime/hooks";
 import { useAttendanceCorrections, useDecideAttendanceCorrection } from "@/features/attendance-correction/hooks";
 import type { LeaveRequest } from "@/features/leave/types";
 import type { OvertimeRequest } from "@/features/overtime/types";
+import { otTimeRangeLabel } from "@/features/overtime/calc";
 import type { AttendanceCorrectionRequest } from "@/features/attendance-correction/types";
 
 /**
@@ -85,7 +86,7 @@ export function itemLine(item: ReqItem) {
   }
   if (item.kind === "ot") {
     const r = item.request;
-    return `OT · ${fmtDate(r.date)} · ${r.startTime}–${r.endTime} · ${r.hours} ชม.`;
+    return `OT · ${fmtDate(r.date)} · ${otTimeRangeLabel(r.startTime, r.endTime)} · ${r.hours} ชม.`;
   }
   const r = item.request;
   return `คำขอแก้เวลา · ${fmtDate(r.workDate)} · เข้า ${fmtTime(r.requestedClockIn)} ออก ${fmtTime(r.requestedClockOut)}`;

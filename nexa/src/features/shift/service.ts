@@ -2,8 +2,9 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
 import { bangkokParts } from "@/lib/datetime";
-import { displayName } from "@/lib/format";
+import { displayName, formatDate } from "@/lib/format";
 import { BadRequest, Conflict, Forbidden, NotFound, NoEmployee } from "@/lib/api/errors";
+import { createNotification, notifyPermissionHolders } from "@/features/notification/service";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import type { ShiftAssignment } from "./types";
 import { shiftTemplateProblem } from "./template-rules";
@@ -337,6 +338,57 @@ const swapRequestSelect = {
   },
 } satisfies Prisma.ShiftSwapRequestSelect;
 
+/** Where swap notices point: the shift page, whose "คำขอสลับกะ" tab lists them. */
+const SWAP_LINK = "/shifts";
+
+type SwapNotice = { title: string; body: string };
+
+/** "5 ธ.ค. 2569 กะเช้า 08:00-17:00 น." for a swap request's shift. */
+function swapShiftText(r: { assignment: { date: Date; template: { name: string; startTime: string; endTime: string } } }): string {
+  const t = r.assignment.template;
+  return `${formatDate(r.assignment.date)} ${t.name} ${t.startTime}-${t.endTime} น.`;
+}
+
+/**
+ * In-app only (line: false): swap notices are not on the LINE list and the free LINE plan has no room for them.
+ * Category "shift" keeps them out of LINE even where `line` is not passed through.
+ */
+async function notifySwap(companyId: string, employeeId: string, notice: SwapNotice, createdById: string) {
+  await createNotification(companyId, employeeId, { ...notice, category: "shift", link: SWAP_LINK, line: false }, createdById);
+}
+
+/**
+ * Tells whoever can decide a swap request that one is waiting. decideSwapRequest lets in the requester's
+ * manager and every holder of `shift:approve` (isHrLevel), so the notice goes to the manager when there is an
+ * active one with a working login who has not handed approvals to HR, and otherwise to the `shift:approve`
+ * holders, the same one-owner routing leave and OT use. Sequential calls only (one pooled connection).
+ */
+async function notifySwapApprovers(companyId: string, requesterId: string, notice: SwapNotice, createdById: string) {
+  const requester = await prisma.employee.findFirst({
+    where: { id: requesterId, companyId, deletedAt: null },
+    select: { managerId: true },
+  });
+  const manager = requester?.managerId
+    ? await prisma.employee.findFirst({
+        where: { id: requester.managerId, companyId, deletedAt: null, status: { in: ["ACTIVE", "ON_LEAVE"] } },
+        select: { id: true, approvalDelegatedToHr: true, user: { select: { status: true, deletedAt: true } } },
+      })
+    : null;
+  const managerCanAct =
+    !!manager && manager.id !== requesterId && !manager.approvalDelegatedToHr && !!manager.user && !manager.user.deletedAt && manager.user.status !== "DISABLED";
+  if (manager && managerCanAct) {
+    await notifySwap(companyId, manager.id, notice, createdById);
+    return;
+  }
+  await notifyPermissionHolders(
+    companyId,
+    "shift:approve",
+    requesterId,
+    { ...notice, category: "shift", link: SWAP_LINK, line: false },
+    createdById,
+  );
+}
+
 /**
  * One-directional coverage request: give my assigned shift to a coworker.
  * Not a bilateral swap — the target doesn't have to give anything back.
@@ -394,6 +446,23 @@ export async function createSwapRequest(
     entityId: record.id,
     ...meta,
   });
+
+  // Nobody heard about a new swap request before: the approver had to open the inbox to find it.
+  const who = displayName(record.requesterEmployee);
+  const colleague = displayName(record.targetEmployee);
+  const shiftText = swapShiftText(record);
+  await notifySwapApprovers(
+    companyId,
+    session.employeeId,
+    { title: "มีคำขอสลับกะรอคุณอนุมัติ", body: `${who} ขอให้ ${colleague} ทำกะแทน วันที่ ${shiftText}` },
+    session.sub,
+  );
+  await notifySwap(
+    companyId,
+    record.targetEmployee.id,
+    { title: "มีคนขอให้คุณทำกะแทน", body: `${who} ขอให้คุณทำกะวันที่ ${shiftText} แทน รอหัวหน้าอนุมัติ` },
+    session.sub,
+  );
 
   return record;
 }
@@ -505,6 +574,29 @@ export async function decideSwapRequest(
     after: { status: nextStatus },
     ...meta,
   });
+
+  // The requester and the colleague used to learn the answer only by opening the shift page.
+  const approved = nextStatus === "APPROVED";
+  const who = displayName(updated.requesterEmployee);
+  const colleague = displayName(updated.targetEmployee);
+  const shiftText = swapShiftText(updated);
+  const note = input.note ? ` หมายเหตุ: ${input.note}` : "";
+  await notifySwap(
+    companyId,
+    updated.requesterEmployee.id,
+    approved
+      ? { title: "คำขอสลับกะอนุมัติแล้ว", body: `กะวันที่ ${shiftText} ย้ายไปให้ ${colleague} แล้ว${note}` }
+      : { title: "ไม่อนุมัติคำขอสลับกะ", body: `กะวันที่ ${shiftText} ยังเป็นของคุณ ไปทำงานตามกะเดิม${note}` },
+    session.sub,
+  );
+  await notifySwap(
+    companyId,
+    updated.targetEmployee.id,
+    approved
+      ? { title: "อนุมัติให้คุณทำกะแทนแล้ว", body: `คุณทำกะวันที่ ${shiftText} แทน ${who}${note}` }
+      : { title: "ไม่อนุมัติคำขอสลับกะ", body: `${who} ขอให้คุณทำกะวันที่ ${shiftText} แทน คำขอนี้ไม่อนุมัติ คุณไม่ต้องทำกะนี้${note}` },
+    session.sub,
+  );
 
   return updated;
 }

@@ -11,10 +11,19 @@ import { ErrorState, TableLoadingState } from "@/components/shared/states";
 import { StatusChip, type StatusTone } from "@/components/shared/status-chip";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
-import { useCloseRound, useRemindRound, useRound, useRoundProgress, useRoundResults, useUnscheduleRound } from "./hooks";
+import {
+  useChangeRoundEndDate,
+  useCloseRound,
+  useRemindRound,
+  useRound,
+  useRoundProgress,
+  useRoundResults,
+  useUnscheduleRound,
+} from "./hooks";
 import { RoundMatrix } from "./round-tracking";
 import { RoundResults } from "./round-results";
 import { Wizard } from "./wizard";
@@ -97,7 +106,15 @@ function RoundOverview({ round }: { round: RoundDetail }) {
   const remind = useRemindRound(round.id);
   const close = useCloseRound(round.id);
   const unschedule = useUnscheduleRound(round.id);
+  const changeEnd = useChangeRoundEndDate(round.id);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [endDraft, setEndDraft] = useState<string | null>(null);
+  // Bangkok today: the new end day can be today or later, and never before the start day (the server checks both too).
+  const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const minEnd = round.startIso && round.startIso > todayIso ? round.startIso : todayIso;
+  const endInvalid = !!endDraft && endDraft < minEnd;
+  // Starts on the current end day; when that day is already over (the answers are locked), on the first day allowed.
+  const openEndDialog = () => setEndDraft(round.endIso && round.endIso >= minEnd ? round.endIso : minEnd);
   const p = progress.data?.data;
   const pct = p && p.total > 0 ? Math.round((p.submitted / p.total) * 100) : 0;
   const scoresOnly = imported && p?.total === 0;
@@ -127,6 +144,17 @@ function RoundOverview({ round }: { round: RoundDetail }) {
       setConfirmClose(false);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : failText("ปิดรอบ"));
+    }
+  }
+
+  async function doChangeEnd() {
+    if (!endDraft) return;
+    try {
+      const res = await changeEnd.mutateAsync(endDraft);
+      toast.success(`เลื่อนวันปิดรอบเป็น ${fmtDay(res.data.endIso)} แล้ว`);
+      setEndDraft(null);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : failText("เลื่อนวันปิดรอบ"));
     }
   }
 
@@ -194,6 +222,7 @@ function RoundOverview({ round }: { round: RoundDetail }) {
                   <HubButton onClick={doRemind} disabled={remind.isPending}>
                     เตือนทุกคนที่ยังไม่ส่ง
                   </HubButton>
+                  <HubButton onClick={openEndDialog}>เลื่อนวันปิดรอบ</HubButton>
                   <HubButton onClick={() => setConfirmClose(true)}>ปิดรอบ</HubButton>
                 </>
               ) : (
@@ -229,6 +258,9 @@ function RoundOverview({ round }: { round: RoundDetail }) {
               <Button className="h-11 md:h-9" onClick={doRemind} disabled={remind.isPending}>
                 <Bell className="size-4" /> เตือนทุกคนที่ยังไม่ส่ง
               </Button>
+              <Button variant="outline" className="h-11 md:h-9" onClick={openEndDialog}>
+                เลื่อนวันปิดรอบ
+              </Button>
               <Button variant="outline" className="h-11 md:h-9" onClick={() => setConfirmClose(true)}>
                 ปิดรอบ
               </Button>
@@ -250,6 +282,33 @@ function RoundOverview({ round }: { round: RoundDetail }) {
         onConfirm={doClose}
         loading={close.isPending}
       />
+      <ConfirmDialog
+        open={endDraft !== null}
+        onOpenChange={(o) => !o && setEndDraft(null)}
+        title="เลื่อนวันปิดรอบ"
+        description={`วันปิดรอบตอนนี้ ${fmtDay(round.endIso)} ผู้ประเมินส่งผลได้ถึงสิ้นวันปิดรอบ`}
+        confirmLabel="ยืนยัน"
+        onConfirm={doChangeEnd}
+        loading={changeEnd.isPending}
+        confirmDisabled={!endDraft || endInvalid || endDraft === round.endIso}
+      >
+        <label className="grid gap-1.5 text-sm font-medium">
+          วันปิดรอบใหม่
+          <Input
+            type="date"
+            className="h-11 md:h-11 md:min-h-11"
+            value={endDraft ?? ""}
+            min={minEnd}
+            onChange={(e) => setEndDraft(e.target.value)}
+            aria-invalid={endInvalid || undefined}
+          />
+          {endInvalid && (
+            <span className="text-xs font-medium text-status-late-fg">
+              {minEnd === todayIso ? "เลือกวันนี้หรือวันหลังจากนี้" : `เลือกตั้งแต่วันเปิดรอบ ${fmtDay(minEnd)}`}
+            </span>
+          )}
+        </label>
+      </ConfirmDialog>
     </div>
   );
 }

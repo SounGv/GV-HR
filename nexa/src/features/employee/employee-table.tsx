@@ -80,7 +80,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
   // Render only the layout that fits, so avatars are not loaded twice.
   const isMobile = useIsMobile();
   const searchParams = useSearchParams();
-  const { can } = useAuth();
+  const { can, singleBranch } = useAuth();
   const canCreate = can("employee:create");
   const canEdit = can("employee:update");
   const canDelete = can("employee:delete");
@@ -166,7 +166,8 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
     try {
       const rows = await fetchAllEmployees(query);
       const csv = toCsv(
-        EXPORT_COLUMNS,
+        // One branch: the file has no สาขา column (lib/branch-mode.ts).
+        singleBranch ? EXPORT_COLUMNS.filter((c) => c.key !== "branch") : EXPORT_COLUMNS,
         rows.map((e) => ({
           employeeCode: e.employeeCode,
           name: `${e.firstName} ${e.lastName}`,

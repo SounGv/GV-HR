@@ -66,7 +66,7 @@ function Punch({
         )}
         {distance != null && (
           <p className="flex items-center gap-1.5">
-            <Navigation className="size-3.5" /> ห่างจากสาขา {Math.round(distance)} ม.
+            <Navigation className="size-3.5" /> ห่างจากสำนักงาน {Math.round(distance)} ม.
           </p>
         )}
       </div>

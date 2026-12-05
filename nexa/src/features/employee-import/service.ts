@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
 import { BadRequest } from "@/lib/api/errors";
 import { can } from "@/lib/auth/rbac";
+import { onlyBranchId } from "@/lib/branch-mode";
 import type { SessionUser } from "@/lib/auth/session";
 import { importRowSchema, type ImportSummary } from "./schema";
 
@@ -33,6 +34,7 @@ export async function importEmployees(
   const deptMap = new Map(depts.map((d) => [norm(d.name), d.id]));
   const posMap = new Map(positions.map((p) => [norm(p.title), p.id]));
   const branchMap = new Map(branches.map((b) => [norm(b.name), b.id]));
+  const soleBranchId = onlyBranchId(branches);
   const costCenterMap = new Map(costCenters.map((c) => [norm(c.name), c.id]));
   const codeMap = new Map(allEmployees.filter((e) => !e.deletedAt).map((e) => [e.employeeCode, e.id]));
   // employeeCode is only unique per (companyId, employeeCode) at the DB
@@ -139,8 +141,12 @@ export async function importEmployees(
           await tx.employee.update({ where: { id: existingId }, data: provided });
           updated++;
         } else {
+          // A new person with no branch in the file gets the company's only branch, like the add-employee form
+          // (single-branch mode, lib/branch-mode.ts), so they clock in within the same area as everyone else.
+          // Rows that update someone already in the system are never given a branch this way.
+          const defaultBranch = !branchId && soleBranchId ? { branchId: soleBranchId } : {};
           const createdRow = await tx.employee.create({
-            data: { companyId, employeeCode: r.employeeCode, lastName: "", ...provided, createdById: session.sub },
+            data: { companyId, employeeCode: r.employeeCode, lastName: "", ...provided, ...defaultBranch, createdById: session.sub },
             select: { id: true },
           });
           idByCode.set(r.employeeCode, createdRow.id);

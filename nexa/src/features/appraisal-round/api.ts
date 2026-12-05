@@ -33,6 +33,8 @@ export const openRound = (id: string) =>
     `/api/appraisal-rounds/${id}/open`,
   );
 export const closeRound = (id: string) => api.post<Envelope<{ id: string }>>(`/api/appraisal-rounds/${id}/close`);
+export const changeRoundEndDate = (id: string, endDate: string) =>
+  api.patch<Envelope<{ id: string; endIso: string }>>(`/api/appraisal-rounds/${id}/end-date`, { endDate });
 export const remindRound = (id: string) => api.post<Envelope<{ reminded: number }>>(`/api/appraisal-rounds/${id}/remind`);
 export const cloneRound = (id: string) => api.post<Envelope<{ id: string }>>(`/api/appraisal-rounds/${id}/clone`);
 export const unscheduleRound = (id: string) => api.post<Envelope<{ id: string }>>(`/api/appraisal-rounds/${id}/unschedule`);

@@ -17,7 +17,8 @@ const NOUN: Record<string, string> = {
   asset: "ทรัพย์สิน",
   attendance: "การลงเวลา",
   attendance_correction: "คำขอแก้เวลา",
-  branch: "สาขา",
+  // A branch is the workplace (สำนักงาน): the company has one, and the screens no longer say สาขา (5 Dec 2026).
+  branch: "สำนักงาน",
   calendar: "ปฏิทิน",
   calibration: "ปรับคะแนน",
   campaign: "รอบประเมิน",
@@ -123,7 +124,7 @@ const ENTITY: Record<string, string> = {
   Role: "บทบาท",
   Department: "แผนก",
   Position: "ตำแหน่ง",
-  Branch: "สาขา",
+  Branch: "สำนักงาน",
   Holiday: "วันหยุด",
   Announcement: "ประกาศ",
   Campaign: "รอบประเมิน",

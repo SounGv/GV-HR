@@ -13,7 +13,8 @@ import { AttachmentLink } from "@/components/shared/attachment-link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate, displayName } from "@/lib/format";
 import { getLeave } from "@/features/leave/service";
-import { LeaveDecideActions } from "@/features/leave/decide-actions";
+import { LeaveDecideActions, LeaveHrCancelAction } from "@/features/leave/decide-actions";
+import { deductsBalance } from "@/features/leave/days";
 import { LEAVE_TYPE_LABEL, LeaveStatusBadge, HALF_DAY_PERIOD_LABEL } from "@/features/leave/labels";
 
 export const metadata: Metadata = { title: "รายละเอียดคำขอลา" };
@@ -52,6 +53,9 @@ export default async function LeaveDetailPage({ params }: { params: Promise<{ id
   const isOwnRequest = request.employee.id === session.employeeId;
   const passesRoute = canAny(session.perms, ["leave:approve", "leave:manage"]);
   const canDecide = request.status === "PENDING" && !isOwnRequest && passesRoute && (isManager || isHrLevel);
+  // HR cancels someone else's approved leave (cancelLeave's leaveCancelProblem: HR-level = leave:approve, any APPROVED
+  // leave). Your own leave follows the employee rule on the list, so not here. The cancel route lets leave:approve in.
+  const canHrCancel = request.status === "APPROVED" && !isOwnRequest && isHrLevel;
 
   return (
     <div className="space-y-6">
@@ -65,6 +69,12 @@ export default async function LeaveDetailPage({ params }: { params: Promise<{ id
         actions={
           <div className="flex items-center gap-3">
             <LeaveDecideActions id={request.id} show={canDecide} />
+            <LeaveHrCancelAction
+              id={request.id}
+              employeeName={employeeName}
+              givesDaysBack={deductsBalance(request.type)}
+              show={canHrCancel}
+            />
             <Link href="/leave" className="text-sm text-muted-foreground hover:text-foreground">
               กลับรายการ
             </Link>

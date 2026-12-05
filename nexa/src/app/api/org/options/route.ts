@@ -3,8 +3,14 @@ import { prisma } from "@/lib/prisma";
 import { ok, handleApiError } from "@/lib/api/response";
 import { suggestNextEmployeeCode, teamScopeFilter } from "@/features/employee/service";
 import { avatarPaths } from "@/lib/avatar-server";
+import { can } from "@/lib/auth/rbac";
+import { managerLoginCanDecide } from "@/features/notification/approval-routing";
+import type { ApproverState } from "@/features/employee/types";
 
 export const runtime = "nodejs";
+
+/** The request kinds a supervisor decides for their team: leave, OT and time corrections. */
+const APPROVE_KEYS = ["leave:approve", "overtime:approve", "attendance:approve"] as const;
 
 /** Reference data for employee forms: departments, positions, branches, cost centers, managers. */
 export async function GET() {
@@ -46,7 +52,47 @@ export async function GET() {
     });
     // Each person's picture (short photo address) and gender, so every picker built on this list can draw it.
     const photos = await avatarPaths(managers.map((m) => m.id));
-    const withPhotos = managers.map((m) => ({ ...m, avatarUrl: photos.get(m.id) ?? null }));
+    // HR only (employee:update): whether each person could approve their team's leave, OT and time corrections,
+    // the same test the request routing uses (managerLoginCanDecide), so the หัวหน้างาน page and the employee
+    // form can warn when a supervisor's team requests would go to HR instead. A supervisor who handed approvals
+    // to HR (approvalDelegatedToHr) is "delegated": routing sends the team to HR whatever the login can do.
+    // Others get no approverState at all.
+    let approver: Map<string, ApproverState> | null = null;
+    if (can(session.perms, "employee:update")) {
+      const logins = await prisma.employee.findMany({
+        where: scope ? { ...where, AND: [scope] } : where,
+        select: {
+          id: true,
+          approvalDelegatedToHr: true,
+          user: {
+            select: {
+              status: true,
+              deletedAt: true,
+              roles: { select: { role: { select: { name: true, isSystem: true, permissions: { select: { permission: { select: { key: true } } } } } } } },
+            },
+          },
+        },
+        take: 2000,
+      });
+      approver = new Map(
+        logins.map((e): [string, ApproverState] => {
+          const user = e.user;
+          const state: ApproverState = e.approvalDelegatedToHr
+            ? "delegated"
+            : !user || user.deletedAt || user.status === "DISABLED"
+              ? "no_login"
+              : APPROVE_KEYS.every((key) => managerLoginCanDecide(user, key))
+                ? "ok"
+                : "no_role";
+          return [e.id, state];
+        }),
+      );
+    }
+    const withPhotos = managers.map((m) => ({
+      ...m,
+      avatarUrl: photos.get(m.id) ?? null,
+      ...(approver ? { approverState: approver.get(m.id) ?? "no_login" } : {}),
+    }));
     const nextEmployeeCode = await suggestNextEmployeeCode(companyId);
 
     return ok({ departments, positions, branches, costCenters, managers: withPhotos, nextEmployeeCode });

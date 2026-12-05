@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CalendarDays, Coins, FileText, UserRound } from "lucide-react";
 
 import { requirePagePermission } from "@/lib/auth/page-guard";
+import { sessionCan } from "@/lib/auth/rbac";
 import { AppError } from "@/lib/api/errors";
 import { PageHeaderBar } from "@/components/shared/page-header-bar";
 import { PersonFace } from "@/components/shared/person-face";
@@ -12,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency, formatDate, displayName } from "@/lib/format";
 import { getExpense } from "@/features/expense/service";
 import { EXPENSE_CATEGORY_LABEL, ExpenseStatusBadge } from "@/features/expense/labels";
+import { ExpenseDetailActions } from "@/features/expense/expense-detail-actions";
 
 export const metadata: Metadata = { title: "รายละเอียดรายการเบิกจ่าย" };
 
@@ -25,6 +27,12 @@ export default async function ExpenseDetailPage({ params }: { params: Promise<{ 
   });
 
   const employeeName = displayName(claim.employee);
+  // Same rules as /api/expenses/[id]/decide and /pay: the route asks for expense:approve, the service takes PENDING
+  // (decide) or APPROVED (pay), and nobody approves their own claim.
+  const canApprove = sessionCan(session, "expense:approve");
+  const own = !!session.employeeId && claim.employee.id === session.employeeId;
+  const canDecide = canApprove && claim.status === "PENDING" && !own;
+  const canPay = canApprove && claim.status === "APPROVED";
 
   return (
     <div className="space-y-6">
@@ -36,9 +44,17 @@ export default async function ExpenseDetailPage({ params }: { params: Promise<{ 
         description={`${claim.employee.employeeCode} · ${EXPENSE_CATEGORY_LABEL[claim.category]}`}
         status={<ExpenseStatusBadge status={claim.status} />}
         actions={
-          <Link href="/expenses" className="text-sm text-muted-foreground hover:text-foreground">
-            กลับรายการ
-          </Link>
+          <>
+            <Link href="/expenses" className="text-sm text-muted-foreground hover:text-foreground">
+              กลับรายการ
+            </Link>
+            <ExpenseDetailActions
+              claimId={claim.id}
+              summary={`${employeeName} · ${claim.title} · ${formatCurrency(Number(claim.amount))}`}
+              canDecide={canDecide}
+              canPay={canPay}
+            />
+          </>
         }
       />
 

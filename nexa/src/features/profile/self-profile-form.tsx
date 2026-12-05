@@ -27,6 +27,7 @@ import { ErrorState, TableLoadingState } from "@/components/shared/states";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
 import { getInitials, fullName } from "@/lib/format";
+import { useAuth } from "@/features/auth/auth-context";
 import { fileToSquareDataUrl } from "@/lib/image";
 import { selfProfileSchema, type SelfProfileInput } from "./schema";
 import { useGenerateLineLinkCode, useMyProfile, useUnlinkLine, useUpdateMyProfile } from "./hooks";
@@ -66,6 +67,8 @@ function toFormState(p: MyProfile): FormState {
 
 export function SelfProfileForm() {
   const router = useRouter();
+  // One branch: no สาขา row under ข้อมูลการจ้างงาน (lib/branch-mode.ts).
+  const { singleBranch } = useAuth();
   const { data, isLoading, isError, refetch } = useMyProfile();
   const updateMut = useUpdateMyProfile();
   const [form, setForm] = useState<FormState | null>(null);
@@ -248,7 +251,7 @@ export function SelfProfileForm() {
           <ReadOnly label="รหัสพนักงาน" value={profile.employeeCode} />
           <ReadOnly label="ฝ่าย/แผนก" value={profile.department?.name ?? "-"} />
           <ReadOnly label="ตำแหน่ง" value={profile.position?.title ?? "-"} />
-          <ReadOnly label="สาขา" value={profile.branch?.name ?? "-"} />
+          {!singleBranch && <ReadOnly label="สาขา" value={profile.branch?.name ?? "-"} />}
           <ReadOnly label="สถานะ" value={STATUS_LABEL[profile.status] ?? profile.status} />
           <ReadOnly label="วันเริ่มงาน" value={profile.hireDate ? profile.hireDate.slice(0, 10) : "-"} />
         </div>

@@ -251,7 +251,20 @@ export interface RoundState {
   withoutRater: number;
   startIso: string | null;
   endIso: string | null;
+  /** Today in Bangkok. When given, a round whose end day is already past cannot open. */
+  todayIso?: string;
 }
+
+/** True once the round's end day is over (Bangkok dates): answers are taken through the end day itself, not after it. */
+export const endPassed = (endIso: string | null, todayIso: string): boolean => !!endIso && endIso < todayIso;
+
+/**
+ * The round status a rater sees: an OPEN round whose end day is over reads as CLOSED, so it leaves "ที่ต้องประเมิน"
+ * and the badge. Nothing closes the round itself (HR does, with "ปิดรอบ"), so when HR moves the end day with
+ * "เลื่อนวันปิดรอบ" it reads as OPEN again. HR's own screens keep the real status.
+ */
+export const raterRoundStatus = <S extends string>(status: S, endIso: string | null, todayIso: string): S | "CLOSED" =>
+  status === "OPEN" && endPassed(endIso, todayIso) ? "CLOSED" : status;
 
 export interface Check {
   key: "form" | "people" | "raters" | "schedule";
@@ -277,8 +290,12 @@ export function roundChecks(s: RoundState): Check[] {
     },
     {
       key: "schedule",
-      ok: !!(s.startIso && s.endIso && s.endIso >= s.startIso),
-      why: !(s.startIso && s.endIso) ? "ยังไม่ได้เลือกวันเปิดและวันปิดรอบ" : "วันปิดต้องไม่ก่อนวันเปิด",
+      ok: !!(s.startIso && s.endIso && s.endIso >= s.startIso) && !(s.todayIso && endPassed(s.endIso, s.todayIso)),
+      why: !(s.startIso && s.endIso)
+        ? "ยังไม่ได้เลือกวันเปิดและวันปิดรอบ"
+        : s.endIso < s.startIso
+          ? "วันปิดต้องไม่ก่อนวันเปิด"
+          : "วันปิดรอบผ่านไปแล้ว เลื่อนวันปิดก่อนเปิดรอบ",
     },
   ];
 }

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/features/auth/auth-context";
 import { IMPORT_COLUMNS, type ImportColumn, type ImportSummary } from "./schema";
 import { useImportEmployees } from "./hooks";
 
@@ -74,15 +75,23 @@ function normHeader(h: string): string {
 export function ImportCenter() {
   const inputRef = useRef<HTMLInputElement>(null);
   const importMut = useImportEmployees();
+  const { singleBranch } = useAuth();
   const [rows, setRows] = useState<PreviewRow[] | null>(null);
   const [fileName, setFileName] = useState("");
   const [summary, setSummary] = useState<ImportSummary | null>(null);
 
   function downloadTemplate() {
-    const headers =
-      "รหัสพนักงาน,ชื่อ,นามสกุล,ชื่อเล่น,อีเมล,เบอร์โทร,แผนก,ตำแหน่ง,สาขา,ศูนย์ต้นทุน,รหัสหัวหน้า,วันเริ่มงาน,สิ้นสุดทดลองงาน,เงินเดือน";
-    const sample =
-      "2001,สมชาย,ใจดี,ชาย,somchai@example.com,0812345678,แผนกบัญชี,จนท.ฝ่ายบัญชี,สำนักงานใหญ่,CC บัญชี,1001,2026-10-01,2027-01-28,25000";
+    // One branch: the template leaves the สาขา column out. A file that still has one is read as before (HEADER_ALIASES).
+    const headers = [
+      "รหัสพนักงาน", "ชื่อ", "นามสกุล", "ชื่อเล่น", "อีเมล", "เบอร์โทร", "แผนก", "ตำแหน่ง",
+      ...(singleBranch ? [] : ["สาขา"]),
+      "ศูนย์ต้นทุน", "รหัสหัวหน้า", "วันเริ่มงาน", "สิ้นสุดทดลองงาน", "เงินเดือน",
+    ].join(",");
+    const sample = [
+      "2001", "สมชาย", "ใจดี", "ชาย", "somchai@example.com", "0812345678", "แผนกบัญชี", "จนท.ฝ่ายบัญชี",
+      ...(singleBranch ? [] : ["สำนักงานใหญ่"]),
+      "CC บัญชี", "1001", "2026-10-01", "2027-01-28", "25000",
+    ].join(",");
     const blob = new Blob(["﻿" + headers + "\n" + sample + "\n"], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -146,6 +155,9 @@ export function ImportCenter() {
 
   const validCount = rows?.filter((r) => !r.error).length ?? 0;
   const errorCount = rows?.filter((r) => r.error).length ?? 0;
+  // The preview shows a สาขา column only when there are several branches, or the file itself filled one in.
+  const previewColumns =
+    singleBranch && !rows?.some((r) => r.data.branch) ? IMPORT_COLUMNS.filter((c) => c !== "branch") : IMPORT_COLUMNS;
 
   return (
     <div className="space-y-5">
@@ -155,7 +167,7 @@ export function ImportCenter() {
           <div>
             <h2 className="font-semibold text-foreground">อัปโหลดไฟล์ CSV</h2>
             <p className="text-xs text-muted-foreground">
-              คอลัมน์: รหัสพนักงาน ชื่อ นามสกุล ชื่อเล่น อีเมล เบอร์โทร แผนก ตำแหน่ง สาขา ศูนย์ต้นทุน
+              คอลัมน์: รหัสพนักงาน ชื่อ นามสกุล ชื่อเล่น อีเมล เบอร์โทร แผนก ตำแหน่ง {singleBranch ? "" : "สาขา "}ศูนย์ต้นทุน
               รหัสหัวหน้า วันเริ่มงาน สิ้นสุดทดลองงาน และเงินเดือน (Excel ให้ Save As CSV UTF-8) วันที่ใช้ YYYY-MM-DD
               หรือ DD/MM/YYYY (ปี พ.ศ. ได้) ช่องที่เว้นว่างจะไม่ทับข้อมูลเดิมของพนักงาน
             </p>
@@ -210,7 +222,7 @@ export function ImportCenter() {
               <thead className="sticky top-0 bg-muted/80 ">
                 <tr className="text-left">
                   <th className="px-2 py-2 text-xs font-medium text-muted-foreground">สถานะ</th>
-                  {IMPORT_COLUMNS.map((c) => (
+                  {previewColumns.map((c) => (
                     <th key={c} className="px-2 py-2 text-xs font-medium text-muted-foreground">
                       {COLUMN_LABEL[c]}
                     </th>
@@ -229,7 +241,7 @@ export function ImportCenter() {
                         <CheckCircle2 className="size-4 text-success" />
                       )}
                     </td>
-                    {IMPORT_COLUMNS.map((c) => (
+                    {previewColumns.map((c) => (
                       <td key={c} className="max-w-[160px] truncate px-2 py-1.5" title={r.data[c] ?? ""}>
                         {r.data[c] ?? ""}
                       </td>

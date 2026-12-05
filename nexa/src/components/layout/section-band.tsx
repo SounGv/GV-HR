@@ -9,7 +9,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { navIconArt } from "@/config/nav-icon-art";
 import { Separator } from "@/components/ui/separator";
 import { previousOf, readTrail } from "@/components/mobile/nav-trail";
-import { NAV_GROUPS } from "@/config/navigation";
+import { navGroupsFor } from "@/config/navigation";
 import { resolveSection } from "@/config/section-tabs";
 import { useAuth } from "@/features/auth/auth-context";
 import { useAiPanel } from "@/features/ai/ai-panel-context";
@@ -38,7 +38,7 @@ export function SectionBand() {
   const pathname = usePathname();
   const search = useSearchParams();
   const router = useRouter();
-  const { can } = useAuth();
+  const { can, singleBranch } = useAuth();
   const { data: aiAccess } = useAiAccess();
   const badge = useNavBadges();
   const chrome = usePublishedChrome();
@@ -53,8 +53,10 @@ export function SectionBand() {
     [can, aiAccess?.data.allowed],
   );
   // Same rule as the side menu: only an account that may use the assistant (managers, HR, or a person HR granted) sees the button.
-  const showAi = NAV_GROUPS.some((g) => g.items.some((i) => i.featured && i.opensAiPanel && canSee(i.permission)));
-  const section = useMemo(() => resolveSection(NAV_GROUPS, canSee, pathname, search), [canSee, pathname, search]);
+  // Same menu as the side menu: no สาขา tab while the company has one branch (lib/branch-mode.ts).
+  const navGroups = useMemo(() => navGroupsFor(singleBranch), [singleBranch]);
+  const showAi = navGroups.some((g) => g.items.some((i) => i.featured && i.opensAiPanel && canSee(i.permission)));
+  const section = useMemo(() => resolveSection(navGroups, canSee, pathname, search), [navGroups, canSee, pathname, search]);
 
   const isHome = pathname === HOME_PATH;
   // The rater's answering screen is one focused task: no menu tabs around it.

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { calendarDate } from "@/lib/date-schema";
-import { parseHM, MIN_OT_MINUTES, OT_DAY_TYPES } from "./calc";
+import { otMinutes, otRangeMessage, MIN_OT_MINUTES, OT_DAY_TYPES } from "./calc";
 
 export const OT_STATUSES = ["PENDING", "APPROVED", "REJECTED", "CANCELLED"] as const;
 const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -11,6 +11,9 @@ export const otCreateSchema = z
     date: calendarDate({ message: "เลือกวันที่" }),
     startTime: z.string().regex(timeRe, "เวลาไม่ถูกต้อง"),
     endTime: z.string().regex(timeRe, "เวลาไม่ถูกต้อง"),
+    // OT that runs past midnight: the end time is on the day after `date`. Stored as an end time
+    // before the start time (no extra column), the same reading service.ts already uses.
+    endsNextDay: z.boolean().optional().default(false),
     reason: z.preprocess(
       (v) => (v === "" || v == null ? undefined : v),
       z.string().trim().max(500).optional(),
@@ -21,9 +24,9 @@ export const otCreateSchema = z
   // that then pays ฿0 once estimateAmount rounds it to the nearest half hour,
   // which reads as a bug ("approved but paid nothing") rather than a policy.
   .superRefine((d, ctx) => {
-    const diffMinutes = parseHM(d.endTime) - parseHM(d.startTime);
+    const diffMinutes = otMinutes(d.startTime, d.endTime, d.endsNextDay);
     if (diffMinutes <= 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "เวลาสิ้นสุดต้องหลังเวลาเริ่ม", path: ["endTime"] });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: otRangeMessage(d.endsNextDay), path: ["endTime"] });
       return;
     }
     if (diffMinutes < MIN_OT_MINUTES) {

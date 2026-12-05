@@ -19,6 +19,8 @@ import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
 import { LeaveStatusBadge } from "@/features/leave/labels";
 import { useLeave, useCancelLeave } from "@/features/leave/hooks";
+import { leaveCancelProblem } from "@/features/leave/cancel-rule";
+import { bangkokParts } from "@/lib/datetime";
 import { useOvertime, useCancelOvertime } from "@/features/overtime/hooks";
 import { useAttendanceCorrections, useCancelAttendanceCorrection } from "@/features/attendance-correction/hooks";
 import {
@@ -91,8 +93,10 @@ function RequestsBody({ defaultTab }: { defaultTab: "me" | "approvals" }) {
 }
 
 function MyRequests() {
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const hasEmployee = !!user.employee;
+  const isHr = can("leave:approve");
+  const todayBangkok = bangkokParts().dateUTC;
   const leaveQ = useLeave("me", undefined, { enabled: hasEmployee });
   const otQ = useOvertime("me", undefined, { enabled: hasEmployee });
   const correctionQ = useAttendanceCorrections("me", undefined, { enabled: hasEmployee });
@@ -183,8 +187,10 @@ function MyRequests() {
                   <p className="mt-0.5 text-sm text-muted-foreground">{itemLine(item)}</p>
                 </div>
               </Link>
-              {/* A time correction can only be withdrawn while it is still waiting; leave and OT also after approval. */}
-              {(item.request.status === "PENDING" || (item.request.status === "APPROVED" && item.kind !== "correction")) && (
+              {/* A time correction can only be withdrawn while it is still waiting; OT also after approval; approved leave only before it starts (HR any time). */}
+              {(item.kind === "leave"
+                ? leaveCancelProblem({ status: item.request.status, startDate: item.request.startDate, todayBangkok, isOwn: true, isHr }) === null
+                : item.request.status === "PENDING" || (item.request.status === "APPROVED" && item.kind === "ot")) && (
                 <Button variant="ghost" size="sm" className="h-11 min-w-16 text-destructive" onClick={() => setTarget(item)}>
                   ยกเลิก
                 </Button>

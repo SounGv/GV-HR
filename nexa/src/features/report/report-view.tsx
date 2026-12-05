@@ -565,7 +565,8 @@ function groupSpans(columns: ReportColumn[]): { key: string; group: string | und
 }
 
 export function ReportView() {
-  const { can } = useAuth();
+  // singleBranch: no สาขา filter while the company has one branch (lib/branch-mode.ts); nothing could be narrowed by it.
+  const { can, singleBranch } = useAuth();
   const canExport = can("report:export");
   // Some report types need more than report:read. Hide them with the same table the API checks
   // (./permissions.ts) so the list never offers a report that answers 403.
@@ -834,7 +835,9 @@ export function ReportView() {
         <MultiSelectField label="แผนก" placeholder="ทุกแผนก" options={departmentOptions} selected={departmentIds} onChange={setDepartmentIds} />
         <MultiSelectField label="ประเภทการจ้าง" placeholder="ทุกประเภท" options={employmentOptions} selected={employmentTypes} onChange={setEmploymentTypes} />
         <MultiSelectField label="พนักงาน" placeholder="ทุกคน" options={employeeOptions} selected={employeeIds} onChange={setEmployeeIds} />
-        <MultiSelectField label="สาขา" placeholder="ทุกสาขา" options={branchOptions} selected={branchIds} onChange={setBranchIds} />
+        {!singleBranch && (
+          <MultiSelectField label="สาขา" placeholder="ทุกสาขา" options={branchOptions} selected={branchIds} onChange={setBranchIds} />
+        )}
         <MultiSelectField
           label="ศูนย์ต้นทุน"
           placeholder="ทุกศูนย์ต้นทุน"

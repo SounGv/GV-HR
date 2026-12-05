@@ -1,13 +1,74 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, X } from "lucide-react";
+import { Check, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
-import { useDecideLeave } from "./hooks";
+import { useCancelLeave, useDecideLeave } from "./hooks";
+
+/**
+ * HR (leave:approve) cancels someone else's approved leave from the detail page (D1, 5 Dec 2026): the server allowed it
+ * but no screen offered it. Visibility is computed by the page (`show`); cancelLeave re-checks every rule, gives the
+ * days back and notifies the employee.
+ */
+export function LeaveHrCancelAction({
+  id,
+  employeeName,
+  givesDaysBack,
+  show,
+}: {
+  id: string;
+  employeeName: string;
+  /** Paid types only (deductsBalance): unpaid leave never took days from the balance. */
+  givesDaysBack: boolean;
+  show: boolean;
+}) {
+  const router = useRouter();
+  const cancelMut = useCancelLeave();
+  const [open, setOpen] = useState(false);
+
+  if (!show) return null;
+
+  async function confirmCancel() {
+    try {
+      await cancelMut.mutateAsync(id);
+      toast.success(givesDaysBack ? "ยกเลิกใบลาแล้ว วันลาคืนเข้าสิทธิ์ของพนักงานแล้ว" : "ยกเลิกใบลาแล้ว");
+      setOpen(false);
+      router.refresh();
+    } catch (err) {
+      setOpen(false);
+      toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกใบลา"));
+    }
+  }
+
+  return (
+    <>
+      <Button variant="outline" size="sm" className="text-destructive" disabled={cancelMut.isPending} onClick={() => setOpen(true)}>
+        <Undo2 className="size-4" aria-hidden="true" /> ยกเลิกใบลา
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="ยกเลิกใบลาที่อนุมัติแล้ว?"
+        description={
+          givesDaysBack
+            ? `วันลาจะคืนเข้าสิทธิ์ของ ${employeeName} และระบบจะแจ้งให้ ${employeeName} ทราบ`
+            : `ระบบจะแจ้งให้ ${employeeName} ทราบ`
+        }
+        destructive
+        confirmLabel="ยกเลิกใบลา"
+        cancelLabel="ปิด"
+        loading={cancelMut.isPending}
+        onConfirm={confirmCancel}
+      />
+    </>
+  );
+}
 
 /**
  * Approve/reject buttons for the leave detail page (/leave/[id]) — the page

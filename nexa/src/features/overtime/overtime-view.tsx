@@ -22,9 +22,10 @@ import { LeaveStatusBadge } from "@/features/leave/labels";
 
 import { useOvertime, useCancelOvertime, useDecideOvertime } from "./hooks";
 import type { OvertimeRequest } from "./types";
+import { otTimeRangeLabel } from "./calc";
 
 function line(r: OvertimeRequest) {
-  return `${formatDate(r.date)} · ${r.startTime}–${r.endTime} · ${r.hours} ชม.${r.multiplier >= 2 ? " · วันหยุด 2 เท่า" : ""}`;
+  return `${formatDate(r.date)} · ${otTimeRangeLabel(r.startTime, r.endTime)} · ${r.hours} ชม.${r.multiplier >= 2 ? " · วันหยุด 2 เท่า" : ""}`;
 }
 
 export function OvertimeView({ defaultTab = "me" }: { defaultTab?: "me" | "approvals" }) {
@@ -125,7 +126,7 @@ function MyRequests() {
                       {formatDate(r.date)}
                     </Link>
                   </TableCell>
-                  <TableCell className="tabular-nums">{r.startTime}–{r.endTime}</TableCell>
+                  <TableCell className="tabular-nums">{otTimeRangeLabel(r.startTime, r.endTime)}</TableCell>
                   <TableCell className="tabular-nums">{r.hours} ชม.</TableCell>
                   <TableCell>{r.multiplier >= 2 ? "วันหยุด 2 เท่า" : "ปกติ"}</TableCell>
                   <TableCell className="whitespace-normal break-words text-muted-foreground">{r.reason || "-"}</TableCell>
@@ -241,7 +242,7 @@ function Approvals() {
                 </Link>
               </TableCell>
               <TableCell className="tabular-nums">{formatDate(r.date)}</TableCell>
-              <TableCell className="tabular-nums">{r.startTime}–{r.endTime}</TableCell>
+              <TableCell className="tabular-nums">{otTimeRangeLabel(r.startTime, r.endTime)}</TableCell>
               <TableCell className="tabular-nums">{r.hours} ชม.</TableCell>
               <TableCell>{r.multiplier >= 2 ? "วันหยุด 2 เท่า" : "ปกติ"}</TableCell>
               <TableCell className="whitespace-normal break-words text-muted-foreground">{r.reason || "-"}</TableCell>

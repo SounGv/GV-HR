@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { LocateFixed, Save, Loader2, MapPin, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { LocateFixed, Save, Loader2, MapPin, Plus, QrCode, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Card } from "@/components/ui/card";
@@ -11,34 +12,50 @@ import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/s
 import { getCurrentPosition } from "@/lib/geolocation";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
+import { useAuth } from "@/features/auth/auth-context";
 import { useGeofences, useUpdateGeofence } from "./hooks";
 import type { Geofence } from "./api";
 
 export function GeofenceSettings() {
   const { data, isLoading, isError, refetch } = useGeofences();
+  const { can } = useAuth();
 
   if (isError) return <ErrorState onRetry={() => refetch()} />;
   if (isLoading) return <TableLoadingState rows={3} />;
 
   const branches = data?.data ?? [];
   if (branches.length === 0) {
-    return <EmptyState icon={MapPin} title="ยังไม่มีสาขา" description="เพิ่มสาขาก่อนตั้งค่าพื้นที่ลงเวลาเข้างาน" />;
+    // The สาขา menu is hidden while the company has one branch or none (lib/branch-mode.ts), so the way to add one is here.
+    return (
+      <EmptyState
+        icon={MapPin}
+        title="ยังไม่มีสำนักงาน"
+        description="เพิ่มสำนักงานก่อน แล้วกลับมาตั้งพื้นที่ลงเวลาเข้างาน"
+        action={
+          can("admin:update") ? (
+            <Button render={<Link href="/branches/new" />}>
+              <Plus className="size-4" /> เพิ่มสำนักงาน
+            </Button>
+          ) : undefined
+        }
+      />
+    );
   }
 
   return (
     <div className="space-y-4">
       <Card className="border-info/30 bg-info/5 p-4 text-sm text-info">
-        กำหนดพิกัดและรัศมีของแต่ละสาขา พนักงานจะลงเวลาเข้างานได้เมื่ออยู่ในรัศมีที่กำหนดเท่านั้น
+        กำหนดพิกัดและรัศมีของสำนักงาน พนักงานจะลงเวลาเข้างานได้เมื่ออยู่ในรัศมีที่กำหนดเท่านั้น
         ถ้าเว้นพิกัดว่างไว้ จะไม่จำกัดพื้นที่ ลงเวลาเข้างานได้ทุกที่
       </Card>
       {branches.map((b) => (
-        <BranchGeofenceCard key={b.id} branch={b} />
+        <BranchGeofenceCard key={b.id} branch={b} canOpenQr={can("admin:read")} />
       ))}
     </div>
   );
 }
 
-function BranchGeofenceCard({ branch }: { branch: Geofence }) {
+function BranchGeofenceCard({ branch, canOpenQr }: { branch: Geofence; canOpenQr: boolean }) {
   const updateMut = useUpdateGeofence();
   const [lat, setLat] = useState(branch.lat != null ? String(branch.lat) : "");
   const [lng, setLng] = useState(branch.lng != null ? String(branch.lng) : "");
@@ -93,9 +110,13 @@ function BranchGeofenceCard({ branch }: { branch: Geofence }) {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium text-foreground">{branch.name}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {branch.address || `รหัสสาขา ${branch.code}`}
-          </p>
+          {branch.address && <p className="truncate text-xs text-muted-foreground">{branch.address}</p>}
+          {/* The QR to post at the door. Its page sits under /branches, which the menu hides while there is one branch. */}
+          {canOpenQr && (
+            <Link href={`/branches/${branch.id}/qr`} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+              <QrCode className="size-4" aria-hidden="true" /> QR ลงเวลาเข้างาน
+            </Link>
+          )}
         </div>
         <span
           className={

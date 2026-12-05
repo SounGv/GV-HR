@@ -9,14 +9,40 @@ import { notifyApprovalOwners } from "@/features/notification/approval-routing";
 import { broadcastToLineGroups } from "@/lib/integrations/line-group-broadcast";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { can } from "@/lib/auth/rbac";
-import { computeHours, dayOffReason, estimateAmount, shiftOverlapMessage, DAY_OFF_MULTIPLIER, multiplierFor } from "./calc";
+import {
+  computeHours,
+  dayOffReason,
+  estimateAmount,
+  findOtClash,
+  isOvernightRange,
+  otClashMessage,
+  otRangeMessage,
+  parseHM,
+  shiftOverlapMessage,
+  DAY_OFF_MULTIPLIER,
+  multiplierFor,
+} from "./calc";
 import { resolveShiftMinutes } from "@/lib/attendance-shift";
 import type { OtCreateInput, OtDecideInput, OtListQuery, OtUpdateReasonInput, OtUpdateNoteInput } from "./schema";
 import { appBaseUrl } from "@/lib/app-url";
 import { displayName } from "@/lib/format";
-import { timeRangesOverlap } from "@/features/leave/days";
 
 type Meta = { ip?: string; userAgent?: string };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const addDays = (date: Date, days: number) => new Date(date.getTime() + days * DAY_MS);
+
+/**
+ * The shift HR assigned for that day in "กะการทำงาน", or null when none is assigned. Used for the part of an
+ * overnight OT after midnight: the company default shift is not applied to the next day, only a real assignment.
+ */
+async function assignedShiftMinutes(employeeId: string, date: Date): Promise<{ startMin: number; endMin: number } | null> {
+  const assignment = await prisma.shiftAssignment.findUnique({
+    where: { employeeId_date: { employeeId, date } },
+    select: { template: { select: { startTime: true, endTime: true } } },
+  });
+  return assignment ? { startMin: parseHM(assignment.template.startTime), endMin: parseHM(assignment.template.endTime) } : null;
+}
 
 const requestSelect = {
   id: true,
@@ -55,8 +81,11 @@ export async function createOvertime(
   meta?: Meta,
 ) {
   const employeeId = requireEmployeeId(session);
-  const hours = computeHours(input.startTime, input.endTime);
-  if (hours <= 0) throw BadRequest("ช่วงเวลาไม่ถูกต้อง");
+  // With endsNextDay the end time is on the next day (e.g. 20:00-01:00 = 5 hours). Only the time strings are
+  // stored, end before start, which every reader already treats as past midnight; `hours` is stored here once
+  // and the list, approval, payroll and reports all read that stored value.
+  const hours = computeHours(input.startTime, input.endTime, input.endsNextDay);
+  if (hours <= 0) throw BadRequest(otRangeMessage(input.endsNextDay));
   // The system, not the requester, sets the kind of day from the date: a Sunday or a company
   // holiday is a day off. An off Saturday cannot be known yet, so the approver corrects it on approval.
   const holidays = await prisma.holiday.findMany({
@@ -70,29 +99,38 @@ export async function createOvertime(
     ) !== null;
   const multiplier = multiplierFor(isDayOff ? "DAY_OFF" : "NORMAL");
   if (!isDayOff) {
-    const overlap = shiftOverlapMessage(input.startTime, input.endTime, await resolveShiftMinutes(employeeId, input.date));
+    const shift = await resolveShiftMinutes(employeeId, input.date);
+    const nextShift = isOvernightRange(input.startTime, input.endTime)
+      ? await assignedShiftMinutes(employeeId, addDays(input.date, 1))
+      : null;
+    const overlap = shiftOverlapMessage(input.startTime, input.endTime, shift, nextShift);
     if (overlap) throw BadRequest(overlap);
   }
   const dayOffNote = isDayOff ? " (ทำงานวันหยุด 2 เท่า)" : "";
 
   // The same hours may not be asked for twice: both would be approved and paid.
-  // A range that runs past midnight is compared as clashing with anything that day.
+  // The day before, the same day and the day after are compared on one timeline, so an overnight OT
+  // (22:00-02:00) clashes with a request the next day at 00:30-03:00.
   // Check and insert run under one lock per person: two quick taps used to pass the check together and both be saved.
   // Pay is NOT worked out here: it is calculated when the request is approved (decideOvertime),
   // from the rate then in force and the pay on record at that time.
   const record = await withAdvisoryLock(`overtime:${employeeId}`, async (tx) => {
-    const sameDay = await tx.overtimeRequest.findMany({
-      where: { companyId, employeeId, date: input.date, deletedAt: null, status: { in: ["PENDING", "APPROVED"] } },
-      select: { startTime: true, endTime: true },
+    const nearby = await tx.overtimeRequest.findMany({
+      where: {
+        companyId,
+        employeeId,
+        date: { gte: addDays(input.date, -1), lte: addDays(input.date, 1) },
+        deletedAt: null,
+        status: { in: ["PENDING", "APPROVED"] },
+      },
+      select: { date: true, startTime: true, endTime: true },
     });
-    const wraps = (a: string, b: string) => b <= a;
-    const clash = sameDay.find(
-      (o) =>
-        wraps(o.startTime, o.endTime) ||
-        wraps(input.startTime, input.endTime) ||
-        timeRangesOverlap(input.startTime, input.endTime, o.startTime, o.endTime),
+    const clash = findOtClash(
+      input.startTime,
+      input.endTime,
+      nearby.map((o) => ({ ...o, dayOffset: Math.round((o.date.getTime() - input.date.getTime()) / DAY_MS) })),
     );
-    if (clash) throw BadRequest(`วันนั้นมีคำขอ OT ${clash.startTime}-${clash.endTime} น. อยู่แล้ว เลือกช่วงเวลาที่ไม่ซ้ำกัน`);
+    if (clash) throw BadRequest(otClashMessage(clash));
 
     return tx.overtimeRequest.create({
       data: {
@@ -338,7 +376,11 @@ export async function decideOvertime(
   const rateChanged = multiplier !== req.multiplier;
   // Approving OT on a normal day that overlaps the shift would pay normal hours twice.
   if (nextStatus === "APPROVED" && multiplier < DAY_OFF_MULTIPLIER) {
-    const overlap = shiftOverlapMessage(req.startTime, req.endTime, await resolveShiftMinutes(req.employeeId, req.date));
+    const shift = await resolveShiftMinutes(req.employeeId, req.date);
+    const nextShift = isOvernightRange(req.startTime, req.endTime)
+      ? await assignedShiftMinutes(req.employeeId, addDays(req.date, 1))
+      : null;
+    const overlap = shiftOverlapMessage(req.startTime, req.endTime, shift, nextShift);
     if (overlap) throw BadRequest(`อนุมัติไม่ได้ ${overlap}`);
   }
 

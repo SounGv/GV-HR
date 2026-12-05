@@ -6,6 +6,7 @@ import { FollowRow, FollowRowFailed, type FollowPerson } from "@/features/dashbo
 import { STATUS_META } from "@/features/attendance-status/status-meta";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { cn } from "@/lib/utils";
+import { otTimeRangeLabel } from "@/features/overtime/calc";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import {
   loadMeetingsToday,
@@ -178,7 +179,7 @@ export function OvertimeTodayCard({ rows }: { rows: OvertimeToday[] }) {
         name: r.name,
         avatarUrl: r.avatarUrl,
         gender: r.gender,
-        sub: `${r.startTime}-${r.endTime} น. · ${r.hours} ชม. · ${r.status === "APPROVED" ? "อนุมัติแล้ว" : "รออนุมัติ"}`,
+        sub: `${otTimeRangeLabel(r.startTime, r.endTime)} น. · ${r.hours} ชม. · ${r.status === "APPROVED" ? "อนุมัติแล้ว" : "รออนุมัติ"}`,
       }))}
       count={rows.length}
       tone={waiting ? "warn" : "info"}
@@ -198,7 +199,7 @@ export function OvertimeTodayCard({ rows }: { rows: OvertimeToday[] }) {
               gender={r.gender}
               avatarUrl={r.avatarUrl}
               seed={r.employeeId}
-              sub={`${r.startTime}-${r.endTime} น. · ${r.hours} ชม.`}
+              sub={`${otTimeRangeLabel(r.startTime, r.endTime)} น. · ${r.hours} ชม.`}
               tag={
                 <span
                   className={cn(

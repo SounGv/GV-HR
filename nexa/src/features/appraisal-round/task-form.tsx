@@ -34,6 +34,7 @@ import {
   type AnswerValue,
   type SnapQuestion,
 } from "./answers";
+import { endPassed } from "./rules";
 import { RATER_LABEL, type TaskDetail } from "./types";
 
 /*
@@ -49,6 +50,8 @@ const fmtDay = (iso: string | null) =>
         new Date(`${iso}T00:00:00Z`),
       )
     : "";
+/** Today's Bangkok date as YYYY-MM-DD: "ปิดรับคำตอบแล้ว" only once the end day is over, not when HR closed the round early. */
+const todayBangkok = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
 const timeNow = () =>
   new Intl.DateTimeFormat("th-TH", {
     hour: "2-digit",
@@ -349,7 +352,9 @@ export function TaskForm({
           <Lock className="size-4 shrink-0" aria-hidden="true" />
           {task.status === "SUBMITTED"
             ? "ส่งผลประเมินแล้ว แก้ไขไม่ได้"
-            : "รอบนี้ปิดแล้ว ส่งผลเพิ่มไม่ได้"}
+            : !onBehalfOf && task.endIso && endPassed(task.endIso, todayBangkok())
+              ? `รอบนี้ปิดรับคำตอบแล้ว (วันปิดรอบ ${fmtDay(task.endIso)}) ติดต่อ HR ถ้าต้องส่งเพิ่ม`
+              : "รอบนี้ปิดแล้ว ส่งผลเพิ่มไม่ได้"}
         </p>
       )}
 

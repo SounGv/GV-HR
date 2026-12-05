@@ -14,6 +14,8 @@ import type { AccessClaims } from "@/lib/auth/jwt";
 import { can } from "@/lib/auth/rbac";
 import { canTakeHourly, computeLeaveDays, computeLeaveHours, deductsBalance, isSunday, PAID_LEAVE_TYPES, timeRangesOverlap, needsMedicalCertificate, sickUsesBefore, medicalCertMessage, sickWindow } from "./days";
 import { HALF_DAY_PERIOD_LABEL } from "./labels";
+import { leaveCancelProblem, NOT_OWN_MESSAGE } from "./cancel-rule";
+import { bangkokParts } from "@/lib/datetime";
 import type { DecideInput, LeaveCreateInput, LeaveListQuery } from "./schema";
 import { appBaseUrl } from "@/lib/app-url";
 
@@ -73,7 +75,7 @@ function isHrLevel(session: AccessClaims): boolean {
 const FALLBACK_DAY_QUOTA: Record<string, number> = { ANNUAL: 10, SICK: 30, PERSONAL: 3 };
 
 /** HR-configured default quota (days/year) per paid leave type, for this company. */
-async function getCompanyLeaveQuota(companyId: string): Promise<Record<string, number>> {
+export async function getCompanyLeaveQuota(companyId: string): Promise<Record<string, number>> {
   const company = await prisma.company.findFirst({
     where: { id: companyId, deletedAt: null },
     select: { leaveQuotaAnnualDays: true, leaveQuotaSickDays: true, leaveQuotaPersonalDays: true },
@@ -580,7 +582,6 @@ export async function cancelLeave(
   id: string,
   meta?: Meta,
 ) {
-  const employeeId = requireEmployeeId(session);
   const req = await prisma.leaveRequest.findFirst({
     where: { id, companyId, deletedAt: null },
     select: {
@@ -598,10 +599,17 @@ export async function cancelLeave(
     },
   });
   if (!req) throw NotFound("ไม่พบคำขอลา");
-  if (req.employeeId !== employeeId) throw Forbidden("ยกเลิกได้เฉพาะคำขอของตนเอง");
-  if (req.status !== "PENDING" && req.status !== "APPROVED") {
-    throw BadRequest("คำขอนี้ยกเลิกไม่ได้");
-  }
+  // Own PENDING: any time. Own APPROVED: only before it starts (Bangkok date). HR-level: any APPROVED leave.
+  const isOwn = !!session.employeeId && req.employeeId === session.employeeId;
+  const problem = leaveCancelProblem({
+    status: req.status,
+    startDate: req.startDate,
+    todayBangkok: bangkokParts().dateUTC,
+    isOwn,
+    isHr: isHrLevel(session),
+  });
+  if (problem) throw problem === NOT_OWN_MESSAGE ? Forbidden(problem) : BadRequest(problem);
+  const byHr = !isOwn;
 
   const wasApproved = req.status === "APPROVED";
   const isHourly = req.unit === "HOUR";
@@ -652,6 +660,8 @@ export async function cancelLeave(
     action: "leave.cancel",
     entity: "LeaveRequest",
     entityId: req.id,
+    before: { status: req.status },
+    after: { status: "CANCELLED", byHr },
     ...meta,
   });
 
@@ -660,6 +670,10 @@ export async function cancelLeave(
     : req.halfDay
       ? `ครึ่งวัน${req.halfDayPeriod ? ` (${HALF_DAY_PERIOD_LABEL[req.halfDayPeriod]})` : ""}`
       : `${req.days} วัน`;
+  const typeLabel = LEAVE_TYPE_LABEL[req.type] ?? req.type;
+  const whatCancelled = byHr
+    ? `HR ยกเลิก${typeLabel} ${amountLabel} ของ ${displayName(req.employee)} (ที่อนุมัติไปแล้ว)`
+    : `${displayName(req.employee)} ยกเลิก${typeLabel} ${amountLabel}${wasApproved ? " (ที่อนุมัติไปแล้ว)" : ""}`;
   // The manager either still needs to know not to act on a now-cancelled
   // PENDING request, or (if it was already APPROVED) that the leave they
   // were expecting no longer happens — silent cancellation otherwise leaves
@@ -669,20 +683,28 @@ export async function cancelLeave(
     req.employeeId,
     "leave:approve",
     {
-      title: "พนักงานยกเลิกคำขอลาแล้ว",
-      body: `${displayName(req.employee)} ยกเลิก${LEAVE_TYPE_LABEL[req.type] ?? req.type} ${amountLabel}${wasApproved ? " (ที่อนุมัติไปแล้ว)" : ""}`,
+      title: byHr ? "HR ยกเลิกใบลาแล้ว" : "พนักงานยกเลิกคำขอลาแล้ว",
+      body: whatCancelled,
       category: "leave",
       link: `/leave/${req.id}`,
     },
     session.sub,
   );
-  await broadcastToLineGroups(
-    companyId,
-    "hr-alerts",
-    `↩️ ${displayName(req.employee)} ยกเลิก${LEAVE_TYPE_LABEL[req.type] ?? req.type} ${amountLabel}${wasApproved ? " (ที่อนุมัติไปแล้ว)" : ""}`,
-    "leave",
-    "info",
-  );
+  // HR cancelled someone else's leave: the employee must hear it from the system, not find out later.
+  if (byHr) {
+    await createNotification(
+      companyId,
+      req.employeeId,
+      {
+        title: "HR ยกเลิกใบลาของคุณแล้ว",
+        body: `${typeLabel} ${amountLabel}${deductsBalance(req.type) ? " วันลาคืนเข้าสิทธิ์แล้ว" : ""}`,
+        category: "leave",
+        link: `/leave/${req.id}`,
+      },
+      session.sub,
+    );
+  }
+  await broadcastToLineGroups(companyId, "hr-alerts", `↩️ ${whatCancelled}`, "leave", "info");
 
   return updated;
 }

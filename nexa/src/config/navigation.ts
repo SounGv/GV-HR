@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { GvHomeIcon, GvTimeIcon, GvLeaveIcon, GvPeopleIcon, GvEvaluationIcon, GvMoneyIcon, GvReportIcon, GvSystemIcon, type GvIconProps } from "@/components/shared/gv-icons";
+import { withoutBranchOnlyItems } from "@/lib/branch-mode";
 import {
   LayoutDashboard,
   CalendarDays,
@@ -59,6 +60,8 @@ export interface NavItem {
   featured?: boolean;
   /** A small heading above this item in the side menu when it differs from the item before it (settings group). */
   section?: string;
+  /** Hidden while the company has one branch (single-branch mode, lib/branch-mode.ts); the page still opens by its address. */
+  multiBranchOnly?: boolean;
 }
 
 export interface NavGroup {
@@ -190,7 +193,8 @@ export const NAV_GROUPS: NavGroup[] = [
     chipColor: "#1976d2",
     items: [
       { label: "ข้อมูลบริษัท", href: "/company", icon: Building2, permission: "admin:read", ready: true, section: "บริษัท" },
-      { label: "สาขา", href: "/branches", icon: Building2, permission: "admin:read", ready: true, section: "บริษัท" },
+      // One branch (owner, 5 Dec 2026): the menu leaves สาขา out until a second branch exists (navGroupsFor below).
+      { label: "สาขา", href: "/branches", icon: Building2, permission: "admin:read", ready: true, section: "บริษัท", multiBranchOnly: true },
       { label: "ศูนย์ต้นทุน", href: "/cost-centers", icon: Building2, permission: "admin:read", ready: true, section: "บริษัท" },
       { label: "ตั้งค่าพื้นที่ลงเวลาเข้างาน", href: "/attendance/settings", icon: MapPinned, permission: "attendance:update", ready: true, section: "เวลาและการลา" },
       { label: "ตั้งสิทธิ์ลาปีใหม่", href: "/leave/year-setup", icon: CalendarCheck, permission: "employee:update", ready: true, section: "เวลาและการลา" },
@@ -203,3 +207,8 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
 ];
+
+/** The menu this company sees: without the branch-only items while it has one branch. Side menu, tab row and บริการ use it. */
+export function navGroupsFor(singleBranch: boolean): NavGroup[] {
+  return withoutBranchOnlyItems(NAV_GROUPS, singleBranch);
+}

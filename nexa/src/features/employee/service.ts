@@ -10,6 +10,7 @@ import { listAssetsHeldBy } from "@/features/asset/service";
 import { notifyPermissionHolders } from "@/features/notification/service";
 import { assertCanDisableLogin } from "./account";
 import { nextEmployeeCode } from "./next-code";
+import { soleBranchId } from "@/lib/branch-mode-server";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import {
   EMPLOYEE_SORTABLE,
@@ -291,9 +292,11 @@ export async function createEmployee(
 ): Promise<EmployeeDetail> {
   await assertValidOrgRefs(companyId, null, input);
   await assertEmployeeCodeFree(companyId, input.employeeCode);
+  // One-branch company: the branch field is hidden, so a new employee gets the only branch here (form, import, API alike).
+  const branchId = input.branchId || (await soleBranchId(companyId)) || undefined;
   const created = await prisma.employee.create({
     data: {
-      ...toDecimalFields(input),
+      ...toDecimalFields({ ...input, branchId }),
       companyId,
       createdById: actor.sub,
       updatedById: actor.sub,

@@ -18,9 +18,11 @@ import { useAuth } from "@/features/auth/auth-context";
 import { displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
+import { bangkokParts } from "@/lib/datetime";
 
 import { BalanceCards } from "./balance-cards";
 import { useLeave, useCancelLeave, useDecideLeave } from "./hooks";
+import { leaveCancelProblem } from "./cancel-rule";
 import { LEAVE_TYPE_LABEL, LeaveStatusBadge, HALF_DAY_PERIOD_LABEL } from "./labels";
 import type { LeaveRequest } from "./types";
 
@@ -81,12 +83,17 @@ export function LeaveView({ defaultTab = "me" }: { defaultTab?: "me" | "approval
 }
 
 function MyRequests() {
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const hasEmployee = !!user.employee;
   const { data, isLoading, isError, refetch } = useLeave("me", undefined, { enabled: hasEmployee });
   const cancelMut = useCancelLeave();
   const [cancelTarget, setCancelTarget] = useState<LeaveRequest | null>(null);
   const requests = data?.data ?? [];
+  // The same rule the server applies: approved leave that has started is cancelled by HR, not by the employee.
+  const isHr = can("leave:approve");
+  const todayBangkok = bangkokParts().dateUTC;
+  const canCancel = (r: LeaveRequest) =>
+    leaveCancelProblem({ status: r.status, startDate: r.startDate, todayBangkok, isOwn: true, isHr }) === null;
 
   async function confirmCancel() {
     if (!cancelTarget) return;
@@ -163,7 +170,7 @@ function MyRequests() {
                     <LeaveStatusBadge status={r.status} />
                   </TableCell>
                   <TableCell className="text-center">
-                    {r.status === "PENDING" || r.status === "APPROVED" ? (
+                    {canCancel(r) ? (
                       <Button
                         variant="ghost"
                         size="icon"
@@ -195,7 +202,7 @@ function MyRequests() {
                   </p>
                 </div>
               </Link>
-              {(r.status === "PENDING" || r.status === "APPROVED") && (
+              {canCancel(r) && (
                 <Button
                   variant="ghost"
                   size="sm"

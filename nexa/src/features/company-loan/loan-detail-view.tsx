@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { PageHeaderBar } from "@/components/shared/page-header-bar";
 import { AttachmentLink } from "@/components/shared/attachment-link";
+import { DecisionActions } from "@/components/shared/decision-actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,13 +17,15 @@ import { formatCurrency, formatDate, displayName } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
 import { LoanStatusBadge } from "./labels";
-import { useLoan, useRepayLoan } from "./hooks";
+import { useDecideLoan, useLoan, usePayLoan, useRepayLoan } from "./hooks";
 
 export function LoanDetailView({ loanId }: { loanId: string }) {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const canApprove = can("expense:approve");
   const { data, isLoading, isError } = useLoan(loanId);
   const repayMut = useRepayLoan();
+  const decideMut = useDecideLoan();
+  const payMut = usePayLoan();
   const [repayOpen, setRepayOpen] = useState(false);
   const [repayAmount, setRepayAmount] = useState("");
 
@@ -31,6 +34,11 @@ export function LoanDetailView({ loanId }: { loanId: string }) {
   const loan = data.data;
   const employeeName = displayName(loan.employee);
   const outstanding = loan.amount - loan.repaidAmount;
+  // Same rules as /api/company-loans/[id]/decide and /pay: expense:approve, PENDING to decide or APPROVED to pay, and
+  // nobody approves their own request. The mutations refresh this page's query when they succeed.
+  const own = !!user.employee && loan.employee.id === user.employee.id;
+  const canDecide = canApprove && loan.status === "PENDING" && !own;
+  const canPay = canApprove && loan.status === "APPROVED";
 
   async function submitRepay() {
     const amount = Number(repayAmount);
@@ -57,9 +65,19 @@ export function LoanDetailView({ loanId }: { loanId: string }) {
         description={`${loan.employee.employeeCode} · ปี ${loan.year}`}
         status={<LoanStatusBadge status={loan.status} />}
         actions={
-          <Link href="/benefits/loans" className="text-sm text-muted-foreground hover:text-foreground">
-            กลับรายการ
-          </Link>
+          <>
+            <Link href="/benefits/loans" className="text-sm text-muted-foreground hover:text-foreground">
+              กลับรายการ
+            </Link>
+            <DecisionActions
+              subject="คำขอกู้เงินบริษัท"
+              summary={`${employeeName} · ${formatCurrency(loan.amount)} · ${loan.installmentCount} งวด`}
+              canDecide={canDecide}
+              canPay={canPay}
+              onDecide={(action, note) => decideMut.mutateAsync({ id: loan.id, action, note })}
+              onPay={() => payMut.mutateAsync(loan.id)}
+            />
+          </>
         }
       />
 

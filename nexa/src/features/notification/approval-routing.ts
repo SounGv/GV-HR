@@ -17,8 +17,9 @@ type Notice = { title: string; body: string; category?: string; link?: string };
  * Whether a manager's login may decide a request of this kind, the way the decide routes check it:
  * the login is not removed or disabled, and its roles grant `<module>:approve` or `<module>:manage`.
  * Roles are expanded like the login claims (rolePermissionKeys), so system-role presets count.
+ * Also used by /api/org/options to warn HR about supervisors whose team requests would go to HR.
  */
-function managerLoginCanDecide(
+export function managerLoginCanDecide(
   user: { status: string; deletedAt: Date | null; roles: { role: RoleWithPermissionRows }[] },
   approveKey: string,
 ): boolean {

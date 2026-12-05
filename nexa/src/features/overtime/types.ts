@@ -29,5 +29,7 @@ export interface OtFormValues {
   date: string;
   startTime: string;
   endTime: string;
+  /** The end time is on the day after `date` (OT past midnight). */
+  endsNextDay?: boolean;
   reason?: string;
 }

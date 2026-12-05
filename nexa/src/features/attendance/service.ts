@@ -8,6 +8,7 @@ import { checkGeofence } from "@/lib/geo";
 import { can } from "@/lib/auth/rbac";
 import { bangkokParts, lateOrPresent, EARLY_LEAVE_GRACE_MIN } from "@/lib/datetime";
 import { resolveShiftMinutes } from "@/lib/attendance-shift";
+import { soleBranchId } from "@/lib/branch-mode-server";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { broadcastToLineGroups } from "@/lib/integrations/line-group-broadcast";
 import { shouldPostScansToLineGroups } from "@/features/notification/line-policy";
@@ -113,6 +114,17 @@ async function loadEmployeeWithBranch(companyId: string, employeeId: string) {
 }
 
 /**
+ * Check a scanned branch QR and return the branch id the scan counts for. It must be the employee's own branch.
+ * An employee with no branch who scans the QR of the company's only live branch is accepted as that branch
+ * (people saved before single-branch mode filled the branch in). GPS rules for them are unchanged.
+ */
+async function verifyQrBranch(companyId: string, employeeBranchId: string | null, qrBranchId: string): Promise<string> {
+  if (qrBranchId === employeeBranchId) return qrBranchId;
+  if (!employeeBranchId && (await soleBranchId(companyId)) === qrBranchId) return qrBranchId;
+  throw BadRequest("QR นี้เป็นของสำนักงานอื่น สแกน QR ของสำนักงานที่คุณสังกัด");
+}
+
+/**
  * Enforce the branch geofence.
  *  - No geofence configured on the branch → location isn't needed, skip.
  *  - Geofence configured but no GPS point supplied → ask the user to enable GPS.
@@ -135,7 +147,7 @@ function enforceGeofence(
   }
   if (point.lat == null || point.lng == null) {
     throw BadRequest(
-      `สาขา ${branch!.name} ต้องใช้ตำแหน่งตอนลงเวลา เปิด GPS แล้วอนุญาตตำแหน่ง แล้วลองใหม่`,
+      `ลงเวลาที่ ${branch!.name} ต้องใช้ตำแหน่ง เปิด GPS แล้วอนุญาตตำแหน่ง แล้วลองใหม่`,
     );
   }
   const { distance, withinRadius } = checkGeofence(
@@ -164,7 +176,7 @@ function resolveOffsite(
     throw new AppError(
       "FORBIDDEN",
       403,
-      `อยู่ห่างสาขา ${geo.branchName ?? ""} ${distance} เมตร ลงเวลานอกพื้นที่ไม่ได้ เข้าไปในพื้นที่แล้วลองใหม่ หรือขอสิทธิ์จาก HR`,
+      `อยู่ห่างสำนักงาน ${distance} เมตร ลงเวลานอกพื้นที่ไม่ได้ เข้าไปในพื้นที่แล้วลองใหม่ หรือขอสิทธิ์จาก HR`,
       { offsite: true, permitted: false, distance, branchName: geo.branchName },
     );
   }
@@ -225,15 +237,25 @@ export async function clockIn(
   // Scanning the branch's own QR code is treated the same as being inside the
   // geofence — it's a physical-presence proof, so GPS distance isn't required.
   let qrVerified = false;
+  let qrBranchId: string | null = null;
   if (input.qrBranchId) {
-    if (input.qrBranchId !== employee.branch?.id) {
-      throw BadRequest("QR นี้เป็นของสาขาอื่น สแกน QR ของสาขาที่คุณสังกัด");
-    }
+    qrBranchId = await verifyQrBranch(companyId, employee.branch?.id ?? null, input.qrBranchId);
     qrVerified = true;
   }
 
-  // WFH is a declared exception: the employee isn't expected to be inside the
-  // branch geofence, so skip the distance check and off-site reason entirely.
+  // WFH counts as clocking in outside the area (owner, 5 Dec 2026), so it needs
+  // `attendance:offsite` like any off-site clock-in, and is refused the same way
+  // (403 with details.offsite/permitted:false) when that permission is missing.
+  // With the permission it stays a declared exception: no distance check and no
+  // off-site reason.
+  if (isWfh && !qrVerified && !can(session.perms, "attendance:offsite")) {
+    throw new AppError(
+      "FORBIDDEN",
+      403,
+      "ลงเวลาแบบ WFH นับเป็นการลงเวลานอกพื้นที่ คุณยังไม่มีสิทธิ์นี้ ลงเวลาที่สำนักงาน หรือขอสิทธิ์จาก HR",
+      { offsite: true, permitted: false, wfh: true, distance: null, branchName: employee.branch?.name ?? null },
+    );
+  }
   const geo =
     isWfh || qrVerified
       ? { distance: null, outside: false, branchName: employee.branch?.name ?? null }
@@ -270,7 +292,7 @@ export async function clockIn(
       clockInAccuracy: input.accuracy ?? null,
       clockInPhotoUrl: input.photo ?? null,
       clockInDevice: input.device ?? null,
-      clockInBranchId: employee.branch?.id ?? null,
+      clockInBranchId: employee.branch?.id ?? qrBranchId,
       clockInViaQr: qrVerified,
       workMode: resolvedWorkMode,
       ...(offsiteNote ? { note: offsiteNote } : {}),
@@ -296,7 +318,7 @@ export async function clockIn(
           clockInAccuracy: input.accuracy ?? null,
           clockInPhotoUrl: input.photo ?? null,
           clockInDevice: input.device ?? null,
-          clockInBranchId: employee.branch?.id ?? null,
+          clockInBranchId: employee.branch?.id ?? qrBranchId,
           clockInViaQr: qrVerified,
           workMode: resolvedWorkMode,
           note: offsiteNote,
@@ -361,9 +383,7 @@ export async function clockOut(
 
   let qrVerified = false;
   if (input.qrBranchId) {
-    if (input.qrBranchId !== employee.branch?.id) {
-      throw BadRequest("QR นี้เป็นของสาขาอื่น สแกน QR ของสาขาที่คุณสังกัด");
-    }
+    await verifyQrBranch(companyId, employee.branch?.id ?? null, input.qrBranchId);
     qrVerified = true;
   }
 

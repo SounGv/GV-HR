@@ -530,7 +530,7 @@ function FullMapView({ geo, stepIndex, onClose, onNext }: { geo: Geo; stepIndex:
               {geo.me ? (inside === false ? "อยู่นอกพื้นที่ทำงาน" : inside ? "อยู่ในพื้นที่ทำงาน" : "ได้ตำแหน่งแล้ว") : geo.gpsError ? "หาตำแหน่งไม่ได้" : "กำลังหาตำแหน่ง…"}
             </p>
             <p className="text-sm text-muted-foreground">
-              {geo.branchName ?? "ไม่ระบุสาขา"}
+              {geo.branchName ?? "ไม่ระบุสำนักงาน"}
               {geo.distance != null ? ` · ห่าง ${Math.round(geo.distance).toLocaleString("th-TH")} เมตร` : ""}
               {geo.radius != null ? ` · รัศมี ${Math.round(geo.radius).toLocaleString("th-TH")} ม.` : ""}
             </p>

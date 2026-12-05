@@ -40,7 +40,7 @@ export async function updateGeofence(
       updatedById: session.sub,
     },
   });
-  if (result.count === 0) throw NotFound("ไม่พบสาขา");
+  if (result.count === 0) throw NotFound("ไม่พบสำนักงานนี้ ลองโหลดหน้าใหม่");
 
   await writeAudit({
     companyId,

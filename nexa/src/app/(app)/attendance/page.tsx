@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requirePagePermission } from "@/lib/auth/page-guard";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { can } from "@/lib/auth/rbac";
 import { NoEmployeeState } from "@/components/shared/states";
 import { PageHeader } from "@/components/shared/page-header";
 import { MobileAttendanceView } from "@/components/mobile/mobile-attendance-view";
@@ -42,7 +43,8 @@ export default async function AttendancePage() {
           title="เข้างาน / ออกงาน"
           description="ลงเวลาเข้า-ออกงาน และดูประวัติเวลาทำงานของคุณ"
         />
-        <ClockCard />
+        {/* WFH counts as clocking in outside the area: only people with attendance:offsite get the switch. */}
+        <ClockCard canWfh={can(user.permissions, "attendance:offsite")} />
         <RecognitionTiles />
         <AttendanceQuickActions />
         <div className="space-y-3">

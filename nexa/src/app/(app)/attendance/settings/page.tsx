@@ -12,7 +12,7 @@ export default async function GeofenceSettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="ตั้งค่าพื้นที่ลงเวลาเข้างาน"
-        description="กำหนดพิกัดและรัศมีของแต่ละสาขา เพื่อบังคับให้ลงเวลาเข้างานได้เฉพาะในพื้นที่"
+        description="กำหนดพิกัดและรัศมีของสำนักงาน เพื่อให้ลงเวลาเข้างานได้เฉพาะในพื้นที่"
       />
       <GeofenceSettings />
     </div>

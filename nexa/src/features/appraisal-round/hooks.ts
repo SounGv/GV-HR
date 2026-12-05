@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/auth-context";
 import {
+  changeRoundEndDate,
   cloneRound,
   closeRound,
   createRound,
@@ -83,6 +84,18 @@ export function useOpenRound(id: string) {
 export function useCloseRound(id: string) {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: () => closeRound(id), onSuccess: invalidate });
+}
+/** "เลื่อนวันปิดรอบ": refreshes the round and the raters' task lists (a round past its end reads as open again). */
+export function useChangeRoundEndDate(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (endDate: string) => changeRoundEndDate(id, endDate),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: appraisalRoundKeys.all }),
+        qc.invalidateQueries({ queryKey: appraisalRoundKeys.tasks }),
+      ]),
+  });
 }
 export function useRemindRound(id: string) {
   const invalidate = useInvalidate();

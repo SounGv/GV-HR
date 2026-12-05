@@ -17,7 +17,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { NAV_GROUPS, type NavItem } from "@/config/navigation";
+import { navGroupsFor, type NavItem } from "@/config/navigation";
 import { bestMatchHref } from "@/config/section-tabs";
 import { useNavBadges } from "./use-nav-badges";
 import { useAuth } from "@/features/auth/auth-context";
@@ -38,7 +38,9 @@ import { navIconArt } from "@/config/nav-icon-art";
 export function AppSidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { can, logout } = useAuth();
+  const { can, logout, singleBranch } = useAuth();
+  // One branch: the menu leaves สาขา out (lib/branch-mode.ts).
+  const navGroups = navGroupsFor(singleBranch);
   const { data: aiAccess } = useAiAccess();
   const { toggle: toggleAiPanel, open: aiPanelOpen } = useAiPanel();
 
@@ -68,7 +70,7 @@ export function AppSidebar() {
   const bestMatch = bestMatchHref(
     pathname,
     searchParams,
-    NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href)),
+    navGroups.flatMap((g) => g.items.map((i) => i.href)),
   );
   const isActive = (href: string) => href === bestMatch;
   const groupHasActive = (labels: { href: string }[]) => labels.some((i) => isActive(i.href));
@@ -76,7 +78,7 @@ export function AppSidebar() {
   // Collapsible groups: open the group containing the current route by default.
   const [open, setOpen] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
-    for (const g of NAV_GROUPS) init[g.label] = groupHasActive(g.items);
+    for (const g of navGroups) init[g.label] = groupHasActive(g.items);
     return init;
   });
   const toggle = (label: string) => setOpen((s) => ({ ...s, [label]: !s[label] }));
@@ -85,7 +87,7 @@ export function AppSidebar() {
   // groups opened earlier fold away by themselves. Groups opened by hand stay
   // open until the next page change. A page outside every group changes nothing.
   useEffect(() => {
-    const activeGroup = NAV_GROUPS.find((g) => groupHasActive(g.items));
+    const activeGroup = navGroups.find((g) => groupHasActive(g.items));
     if (!activeGroup) return;
     setOpen({ [activeGroup.label]: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,8 +99,8 @@ export function AppSidebar() {
   const [draft, setDraft] = useState<MenuPrefs>(EMPTY_MENU_PREFS);
 
   // Featured items (AI Assistant) sit on their own above the groups, so they never appear inside one.
-  const showAi = NAV_GROUPS.some((g) => g.items.some((i) => i.featured && i.opensAiPanel && canSee(i.permission)));
-  const visibleGroups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.featured && canSee(i.permission)) })).filter(
+  const showAi = navGroups.some((g) => g.items.some((i) => i.featured && i.opensAiPanel && canSee(i.permission)));
+  const visibleGroups = navGroups.map((g) => ({ ...g, items: g.items.filter((i) => !i.featured && canSee(i.permission)) })).filter(
     (g) => g.items.length > 0,
   );
   const ordered = orderMenu(visibleGroups, editing ? draft : prefs);

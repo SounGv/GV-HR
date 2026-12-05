@@ -172,6 +172,10 @@ export async function updateRole(
     ...meta,
   });
 
+  // No sign-out here (D10, 5 Dec 2026): each access token is rebuilt from the database on refresh (lib/auth/service.ts
+  // refresh), so the new menus show within one access-token lifetime. Revoking would only force everyone in the role to
+  // type their password again on every save.
+
   return { id };
 }
 
@@ -446,6 +450,8 @@ export async function setUserRoles(
     after: { roleIds },
     ...meta,
   });
+  // No sign-out (D10, 5 Dec 2026): the access token is rebuilt from the database on refresh, so the new menus show by
+  // themselves within a few minutes, or right away after the person signs out and in again.
 }
 
 /**

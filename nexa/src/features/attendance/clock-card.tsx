@@ -67,7 +67,12 @@ const GeofenceMap = dynamic(() => import("./geofence-map").then((m) => m.Geofenc
   loading: () => <div className="h-44 w-full animate-pulse rounded-lg bg-white/5" />,
 });
 
-export function ClockCard() {
+/**
+ * `canWfh`: the viewer holds `attendance:offsite`. WFH counts as clocking in
+ * outside the area, so the สำนักงาน / WFH switch is shown only to them (the
+ * server refuses WFH without that permission anyway).
+ */
+export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
   const { data, isLoading, refetch } = useToday();
   const clockIn = useClockIn();
   const clockOut = useClockOut();
@@ -280,7 +285,7 @@ export function ClockCard() {
         lat: coords?.lat,
         lng: coords?.lng,
         accuracy: coords?.accuracy,
-        workMode: mode,
+        workMode: canWfh ? mode : "ONSITE",
         photo: photoRef.current ?? undefined,
         offsiteReason: reason,
         device: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 380) : undefined,
@@ -291,8 +296,9 @@ export function ClockCard() {
       setOffsiteReason("");
       refetch();
     } catch (err) {
-      const details = err instanceof ApiError ? (err.details as { offsite?: boolean; permitted?: boolean; distance?: number; branchName?: string | null } | undefined) : undefined;
-      if (details?.offsite) {
+      const details = err instanceof ApiError ? (err.details as { offsite?: boolean; permitted?: boolean; wfh?: boolean; distance?: number; branchName?: string | null } | undefined) : undefined;
+      // A WFH refusal has no distance to show, so its message goes out as a toast.
+      if (details?.offsite && !details.wfh) {
         setOffsite({ kind: "in", distance: details.distance ?? 0, branchName: details.branchName ?? null, permitted: details.permitted ?? true });
       } else {
         toast.error(err instanceof ApiError ? err.message : failText("ลงเวลาเข้างาน"));
@@ -411,7 +417,7 @@ export function ClockCard() {
       </div>
 
       {/* Mode toggle — persistent, no dialog needed to reach it */}
-      {!isLoading && !hasIn && !hasOut && (
+      {canWfh && !isLoading && !hasIn && !hasOut && (
         <div className="relative mt-5 flex rounded-lg bg-white/5 p-1">
           <button
             type="button"
@@ -507,7 +513,7 @@ export function ClockCard() {
                 disabled={checking}
                 onClick={() => setQrOpen(true)}
                 className="h-14 flex-1 gap-2 rounded-lg border-white/15 bg-white/5 text-sm font-semibold text-white hover:bg-white/10"
-                aria-label="สแกน QR ที่สาขา"
+                aria-label="สแกน QR ที่สำนักงาน"
               >
                 <QrCode className="size-5" /> สแกน QR
               </Button>
@@ -684,7 +690,7 @@ export function ClockCard() {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>สแกน QR เพื่อ{hasIn ? "ลงเวลาออกงาน" : "ลงเวลาเข้างาน"}</DialogTitle>
-            <DialogDescription>เล็งกล้องไปที่ QR ของสาขาที่ติดไว้หน้างาน</DialogDescription>
+            <DialogDescription>เล็งกล้องไปที่ QR ที่ติดไว้หน้างาน</DialogDescription>
           </DialogHeader>
           <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-slate-900">
             <video ref={qrCam.videoRef} playsInline muted className="size-full object-cover" />
@@ -808,7 +814,7 @@ function GpsStatusChip({
   if (!hasGeofence) {
     return (
       <div className="relative mt-3 flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-xs text-slate-300">
-        <MapPinned className="size-3.5 shrink-0 text-success" /> GPS พร้อม สาขานี้ไม่ตรวจระยะ
+        <MapPinned className="size-3.5 shrink-0 text-success" /> GPS พร้อม ไม่ตรวจระยะ ลงเวลาได้ทุกที่
       </div>
     );
   }

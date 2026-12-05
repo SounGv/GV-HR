@@ -92,7 +92,8 @@ export function RolesMatrix() {
     if (!selected) return;
     try {
       await updateMut.mutateAsync({ permissions: [...perms] });
-      toast.success("บันทึกสิทธิ์แล้ว");
+      // Nobody is signed out (D10): the menus follow when each access token refreshes from the database.
+      toast.success("บันทึกสิทธิ์แล้ว เมนูใหม่จะขึ้นเองภายในไม่กี่นาที หรือให้คนในบทบาทนี้ออกจากระบบแล้วเข้าใหม่");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : failText("บันทึกสิทธิ์"));
     }

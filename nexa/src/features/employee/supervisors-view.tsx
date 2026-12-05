@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { Search, UserMinus, UserPlus, Users } from "lucide-react";
+import { Plus, Search, UserMinus, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { MultiSelectField, type MultiSelectOption } from "@/components/shared/multi-select-field";
@@ -16,6 +17,7 @@ import { ApiError } from "@/lib/api/client";
 import { displayName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { updateEmployee } from "./api";
+import { ApproverBanner, ApproverChip } from "./approver-state";
 import { employeeKeys, useOrgOptions } from "./hooks";
 import type { OrgOptions } from "./types";
 
@@ -41,6 +43,10 @@ export function SupervisorsView({ canEdit }: { canEdit: boolean }) {
   const [confirmAdd, setConfirmAdd] = useState(false);
   const [removing, setRemoving] = useState<Person | null>(null);
   const [busy, setBusy] = useState(false);
+  // "ตั้งหัวหน้าคนใหม่": pick someone who has no team yet; nothing is saved until เพิ่มเข้าทีม.
+  const [newOpen, setNewOpen] = useState(false);
+  const [newSearch, setNewSearch] = useState("");
+  const [newPick, setNewPick] = useState("");
 
   const departments = useMemo(() => new Map((data?.data.departments ?? []).map((d) => [d.id, d.name])), [data]);
   const people = useMemo(() => (data?.data.managers ?? []).filter((p) => WORKING.has(p.status)), [data]);
@@ -62,6 +68,30 @@ export function SupervisorsView({ canEdit }: { canEdit: boolean }) {
   const current = picked === NONE ? NONE : (byId.has(picked) ? picked : (supervisors[0]?.id ?? NONE));
   const supervisor = current === NONE ? null : (byId.get(current) ?? null);
   const team = supervisor ? (teamOf.get(supervisor.id) ?? []) : withoutSupervisor;
+  // A new supervisor picked from the dialog has no team yet, so the list above would not show them: put them on top
+  // while they are selected, so it is clear whose team the right side is.
+  const listed = supervisor && !teamOf.has(supervisor.id) ? [supervisor, ...shown] : shown;
+
+  // Who can become a new supervisor: anyone working who does not lead a team yet.
+  const nq = newSearch.trim().toLowerCase();
+  const candidates = useMemo(
+    () =>
+      people
+        .filter((p) => !teamOf.has(p.id))
+        .filter((p) => {
+          if (!nq) return true;
+          const dept = (p.departmentId && departments.get(p.departmentId)) || "";
+          return `${displayName(p)} ${p.employeeCode} ${dept}`.toLowerCase().includes(nq);
+        })
+        .sort((a, b) => a.firstName.localeCompare(b.firstName, "th")),
+    [people, teamOf, departments, nq],
+  );
+
+  function closeNew() {
+    setNewOpen(false);
+    setNewSearch("");
+    setNewPick("");
+  }
 
   // Who could join this team: everyone working who is not already in it, not the supervisor, and not above the supervisor
   // (the server refuses that too; hiding them here saves a pointless error).
@@ -124,7 +154,7 @@ export function SupervisorsView({ canEdit }: { canEdit: boolean }) {
           หัวหน้างาน <span className="tabular-nums">({supervisors.length})</span>
         </h2>
         <ul className="max-h-[60vh] divide-y divide-border overflow-y-auto">
-          {shown.map((p) => (
+          {listed.map((p) => (
             <li key={p.id}>
               <button
                 type="button"
@@ -139,12 +169,13 @@ export function SupervisorsView({ canEdit }: { canEdit: boolean }) {
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm break-words text-foreground">{displayName(p)}</span>
                   <span className="block text-xs text-muted-foreground">{p.employeeCode}</span>
+                  <ApproverChip state={p.approverState} className="mt-1" />
                 </span>
                 <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{teamOf.get(p.id)?.length ?? 0} คน</span>
               </button>
             </li>
           ))}
-          {shown.length === 0 && <li className="py-3 text-sm text-muted-foreground">ไม่พบหัวหน้าที่ตรงกับคำค้นหา</li>}
+          {listed.length === 0 && <li className="py-3 text-sm text-muted-foreground">ไม่พบหัวหน้าที่ตรงกับคำค้นหา</li>}
         </ul>
         <button
           type="button"
@@ -155,6 +186,11 @@ export function SupervisorsView({ canEdit }: { canEdit: boolean }) {
           <span>ยังไม่มีหัวหน้า</span>
           <span className="tabular-nums text-muted-foreground">{withoutSupervisor.length} คน</span>
         </button>
+        {canEdit && (
+          <Button variant="outline" className="min-h-11 w-full" onClick={() => setNewOpen(true)}>
+            <Plus className="size-4" aria-hidden="true" /> ตั้งหัวหน้าคนใหม่
+          </Button>
+        )}
       </section>
 
       {/* Right: the selected team */}
@@ -177,6 +213,8 @@ export function SupervisorsView({ canEdit }: { canEdit: boolean }) {
             </Button>
           )}
         </div>
+
+        {supervisor && <ApproverBanner state={supervisor.approverState} name={supervisor.firstName} />}
 
         {team.length === 0 ? (
           <EmptyState icon={Users} title="ยังไม่มีลูกทีม" description={canEdit ? "เลือกพนักงานด้านล่าง แล้วกด เพิ่มเข้าทีม" : "หัวหน้าคนนี้ยังไม่มีลูกทีม"} />
@@ -229,6 +267,58 @@ export function SupervisorsView({ canEdit }: { canEdit: boolean }) {
         )}
         {!canEdit && <p className="text-sm text-muted-foreground">ดูได้อย่างเดียว การเปลี่ยนหัวหน้าทำได้เฉพาะ HR</p>}
       </section>
+
+      <Dialog open={newOpen} onOpenChange={(o) => !o && closeNew()}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>ตั้งหัวหน้าคนใหม่</DialogTitle>
+            <DialogDescription>เลือกคนที่จะเป็นหัวหน้า แล้วเพิ่มลูกทีมทางขวา ยังไม่มีอะไรเปลี่ยนจนกว่าจะกด เพิ่มเข้าทีม</DialogDescription>
+          </DialogHeader>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input value={newSearch} onChange={(e) => setNewSearch(e.target.value)} placeholder="ค้นหาชื่อหรือรหัส" className="pl-9" aria-label="ค้นหาชื่อหรือรหัส" />
+          </div>
+          <ul className="max-h-72 divide-y divide-border overflow-y-auto" aria-label="คนที่ตั้งเป็นหัวหน้าได้">
+            {candidates.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={() => setNewPick(p.id)}
+                  aria-pressed={newPick === p.id}
+                  className={cn(
+                    "flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-muted",
+                    newPick === p.id && "bg-accent font-semibold",
+                  )}
+                >
+                  <PersonAvatar name={displayName(p)} gender={p.gender} seed={p.id} src={p.avatarUrl} className="size-8" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm break-words text-foreground">{displayName(p)}</span>
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {p.employeeCode} · {(p.departmentId && departments.get(p.departmentId)) || "ไม่มีแผนก"}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+            {candidates.length === 0 && <li className="py-3 text-sm text-muted-foreground">ไม่พบคนที่ตรงกับคำค้นหา</li>}
+          </ul>
+          <DialogFooter>
+            <Button variant="outline" onClick={closeNew}>
+              ยกเลิก
+            </Button>
+            <Button
+              disabled={!newPick}
+              onClick={() => {
+                setPicked(newPick);
+                setToAdd([]);
+                closeNew();
+              }}
+            >
+              เลือก
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
         open={confirmAdd}

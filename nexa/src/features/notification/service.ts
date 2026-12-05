@@ -6,6 +6,7 @@ import { BadRequest } from "@/lib/api/errors";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import type { SendNotificationInput } from "./schema";
 import { appBaseUrl } from "@/lib/app-url";
+import { ROLE_PRESETS, expandPermissions } from "@/config/permissions";
 
 type Meta = { ip?: string; userAgent?: string };
 
@@ -109,12 +110,17 @@ export async function createNotification(
  * when a request has no direct manager to send it to (leave/OT/correction
  * from someone with `managerId = null` used to notify nobody at all, so HR
  * only saw it by opening the inbox). Sequential on purpose: one pooled connection.
+ *
+ * Holders are found two ways: a permission row on one of their roles (as before), and a system role whose
+ * preset in config/permissions.ts grants the key, wildcards included (the same top-up the login claims get
+ * from rolePermissionKeys). Without the second, a key added to the catalog after the roles were copied
+ * reached nobody. The second way adds only active employees with a working login; each person is notified once.
  */
 export async function notifyPermissionHolders(
   companyId: string,
   permissionKey: string,
   excludeEmployeeId: string | null,
-  input: { title: string; body: string; category?: string; link?: string },
+  input: { title: string; body: string; category?: string; link?: string; line?: boolean },
   createdById?: string | null,
 ) {
   const holders = await prisma.employee.findMany({
@@ -126,6 +132,31 @@ export async function notifyPermissionHolders(
     },
     select: { id: true },
   });
+  const presetRoleNames = ROLE_PRESETS.filter(
+    (p) => p.isSystem && expandPermissions(p.permissions).includes(permissionKey),
+  ).map((p) => p.name);
+  if (presetRoleNames.length > 0) {
+    const seen = new Set(holders.map((h) => h.id));
+    const presetHolders = await prisma.employee.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        status: { in: ["ACTIVE", "ON_LEAVE"] },
+        ...(excludeEmployeeId ? { id: { not: excludeEmployeeId } } : {}),
+        user: {
+          deletedAt: null,
+          status: { not: "DISABLED" },
+          roles: { some: { role: { isSystem: true, name: { in: presetRoleNames } } } },
+        },
+      },
+      select: { id: true },
+    });
+    for (const h of presetHolders) {
+      if (seen.has(h.id)) continue;
+      seen.add(h.id);
+      holders.push(h);
+    }
+  }
   for (const h of holders) {
     await createNotification(companyId, h.id, input, createdById);
   }

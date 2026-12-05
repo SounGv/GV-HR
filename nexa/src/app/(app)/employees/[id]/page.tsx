@@ -5,6 +5,7 @@ import { Mail, Phone, MapPin, Pencil, KeyRound, RotateCcw, Sparkle, CheckCircle2
 
 import { requirePagePermission } from "@/lib/auth/page-guard";
 import { can } from "@/lib/auth/rbac";
+import { isSingleBranchCompany } from "@/lib/branch-mode-server";
 import { getEmployee } from "@/features/employee/service";
 import { listAssetsHeldBy } from "@/features/asset/service";
 import { AppError } from "@/lib/api/errors";
@@ -50,6 +51,8 @@ export default async function EmployeeDetailPage({
   // see what this employee is holding — a manager with just employee:read does not.
   const canViewAssets = can(session.perms, "asset:read") && isHrLevelRecognition;
   const heldAssets = canViewAssets ? await listAssetsHeldBy(session.companyId, employee.id) : [];
+  // One branch: no สาขา row (lib/branch-mode.ts).
+  const singleBranch = await isSingleBranchCompany(session.companyId);
 
   return (
     <div className="space-y-6">
@@ -147,7 +150,7 @@ export default async function EmployeeDetailPage({
 
         <InfoCard title="การจ้างงาน">
           <InfoRow label="ประเภทการจ้าง" value={EMPLOYMENT_LABEL[employee.employmentType]} />
-          <InfoRow label="สาขา" value={employee.branch?.name ?? null} />
+          {!singleBranch && <InfoRow label="สาขา" value={employee.branch?.name ?? null} />}
           <InfoRow label="แผนก" value={employee.department?.name ?? null} />
           <InfoRow label="ศูนย์ต้นทุน" value={employee.costCenter?.name ?? null} />
           <InfoRow label="ตำแหน่ง" value={employee.position?.title ?? null} />

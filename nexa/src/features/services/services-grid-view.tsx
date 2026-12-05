@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { NavIcon } from "@/components/shared/nav-icon";
 import { PageHeader } from "@/components/shared/page-header";
-import { NAV_GROUPS } from "@/config/navigation";
+import { navGroupsFor } from "@/config/navigation";
 import { navIconArt } from "@/config/nav-icon-art";
 import { useAuth } from "@/features/auth/auth-context";
 
@@ -15,17 +15,17 @@ import { useAuth } from "@/features/auth/auth-context";
  * neither the side menu nor the phone page. The phone page is MobileServicesView.
  */
 export function ServicesGridView() {
-  const { can } = useAuth();
+  const { can, singleBranch } = useAuth();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
 
   const groups = useMemo(
     () =>
-      NAV_GROUPS.map((g) => ({
+      navGroupsFor(singleBranch).map((g) => ({
         label: g.label,
         items: g.items.filter((i) => !i.featured && !i.isLogout && can(i.permission) && (!q || i.label.toLowerCase().includes(q))),
       })).filter((g) => g.items.length > 0),
-    [can, q],
+    [can, q, singleBranch],
   );
 
   return (

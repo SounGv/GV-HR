@@ -28,6 +28,7 @@ import {
 import { getInitials, displayName } from "@/lib/format";
 import { fileToSquareDataUrl } from "@/lib/image";
 import { failText } from "@/lib/fail-text";
+import { isSingleBranch, onlyBranchId } from "@/lib/branch-mode";
 import {
   COMPENSATION_TYPES,
   EMPLOYEE_STATUSES,
@@ -37,6 +38,7 @@ import {
 } from "./schema";
 import { COMPENSATION_LABEL, EMPLOYMENT_LABEL, GENDER_LABEL, MARITAL_LABEL, STATUS_LABEL } from "./labels";
 import { employmentPayMismatch } from "./pay-consistency";
+import { ApproverHint } from "./approver-state";
 import type { EmployeeFormValues, OrgOptions } from "./types";
 
 const NONE = "__none__";
@@ -122,6 +124,12 @@ export function EmployeeForm({
   const payMismatch = employmentPayMismatch(form.watch("employmentType"), compensationType);
   const branchId = form.watch("branchId");
   const departmentId = form.watch("departmentId");
+  // The chosen supervisor, for the "cannot approve" hint under the field (approverState is sent to HR only).
+  const managerId = form.watch("managerId");
+  const chosenManager = managerId && managerId !== NONE ? orgOptions?.managers.find((m) => m.id === managerId) : undefined;
+  // Single-branch mode (lib/branch-mode.ts): with one branch or none there is nothing to choose, so the field is left out.
+  // Hidden too until the options load, so a multi-branch company never sends a branch nobody could see.
+  const hideBranch = !orgOptions || isSingleBranch(orgOptions.branches.length);
   // Branch → department → position is a real hierarchy (Department.branchId,
   // Position.departmentId) — narrow each picker by its parent instead of
   // always offering every department/position company-wide, which let HR
@@ -190,6 +198,12 @@ export function EmployeeForm({
     const cleaned = Object.fromEntries(
       Object.entries(values).map(([k, v]) => [k, v === NONE ? null : v]),
     ) as unknown as EmployeeFormValues;
+    if (hideBranch) {
+      // No สาขา field on screen: a new employee gets the only branch (the same clock-in area as everyone else);
+      // an edit sends no branchId at all, so the stored branch (or none, for people never linked) stays as it is.
+      if (employeeId) delete cleaned.branchId;
+      else cleaned.branchId = onlyBranchId(orgOptions?.branches) ?? undefined;
+    }
     onSubmit(cleaned);
   }
 
@@ -249,8 +263,10 @@ export function EmployeeForm({
           <section aria-labelledby="emp-employment" className="space-y-4 border-t border-border pt-6 first:border-t-0 first:pt-0">
             <h3 id="emp-employment" className="text-base font-medium">การจ้างงาน</h3>
             <FieldGrid>
-              <SelectField form={form} name="branchId" label="สาขา" placeholder="เลือกสาขา" clearable
-                options={(orgOptions?.branches ?? []).map((b) => ({ value: b.id, label: b.name }))} />
+              {!hideBranch && (
+                <SelectField form={form} name="branchId" label="สาขา" placeholder="เลือกสาขา" clearable
+                  options={(orgOptions?.branches ?? []).map((b) => ({ value: b.id, label: b.name }))} />
+              )}
               <SelectField form={form} name="departmentId" label="แผนก" placeholder="เลือกแผนก" clearable
                 options={departmentsInBranch.map((d) => ({ value: d.id, label: d.name }))} />
               <SelectField form={form} name="positionId" label="ตำแหน่ง" placeholder="เลือกตำแหน่ง" clearable
@@ -259,7 +275,8 @@ export function EmployeeForm({
                 options={(orgOptions?.managers ?? []).filter((m) => m.id !== employeeId).map((m) => ({
                   value: m.id,
                   label: `${displayName(m)} · ${m.employeeCode}`,
-                }))} />
+                }))}
+                hint={chosenManager && <ApproverHint state={chosenManager.approverState} name={chosenManager.firstName} />} />
               <SelectField form={form} name="costCenterId" label="ศูนย์ต้นทุน" placeholder="เลือกศูนย์ต้นทุน" clearable
                 options={(orgOptions?.costCenters ?? []).map((c) => ({ value: c.id, label: c.name }))} />
               <SelectField form={form} name="employmentType" label="ประเภทการจ้าง"
@@ -433,6 +450,7 @@ function SelectField({
   options,
   placeholder,
   clearable,
+  hint,
 }: {
   form: AnyForm;
   name: keyof FormSchema;
@@ -440,6 +458,8 @@ function SelectField({
   options: { value: string; label: string }[];
   placeholder?: string;
   clearable?: boolean;
+  /** Shown under the field, e.g. a warning about the chosen value that does not block saving. */
+  hint?: React.ReactNode;
 }) {
   return (
     <FormField
@@ -471,6 +491,7 @@ function SelectField({
             </SelectContent>
           </Select>
           <FormMessage />
+          {hint}
         </FormItem>
       )}
     />

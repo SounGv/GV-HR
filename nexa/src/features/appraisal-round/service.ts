@@ -16,7 +16,9 @@ import { cleanAnswers, draftStatus, joinMissing, summarizeAnswers, unansweredReq
 import {
   applyRaterOverrides,
   autoRaterTypes,
+  endPassed,
   matchRaters,
+  raterRoundStatus,
   planInvitations,
   readOverrides,
   roundChecks,
@@ -383,6 +385,8 @@ async function loadRoundDetail(companyId: string, id: string) {
     withoutRater,
     startIso,
     endIso,
+    // Only a draft is about to open; a round already running keeps its readiness list as it was.
+    ...(round.status === "DRAFT" ? { todayIso: iso(bangkokParts().dateUTC) } : {}),
   });
 
   const byType = new Map<string, number>();
@@ -652,12 +656,57 @@ export async function sendInvitations(companyId: string, roundId: string, actorU
   return { sent, failed };
 }
 
+/**
+ * The "ปิดรอบ" button, the only way a round closes (owner rule, 5 Dec 2026: HR closes rounds, nothing closes one without HR).
+ * The end date only stops raters' answers (saveMyAnswers); the round stays OPEN until HR presses this.
+ * Closing only stops answers: nothing is calculated or published here.
+ */
 export async function closeRound(companyId: string, session: AccessClaims, id: string, meta?: Meta) {
   const round = await loadDraft(companyId, id);
   if (round.status !== "OPEN" && round.status !== "SCHEDULED") throw BadRequest("ปิดได้เฉพาะรอบที่เปิดอยู่");
   await prisma.appraisalRound.update({ where: { id }, data: { status: "CLOSED", closedAt: new Date(), updatedById: session.sub } });
   await writeAudit({ companyId, actorUserId: session.sub, action: "appraisal_round.close", entity: "AppraisalRound", entityId: id, ...meta });
   return { id };
+}
+
+/**
+ * "เลื่อนวันปิดรอบ": HR moves the end date of a round that is OPEN or SCHEDULED, so raters can answer again
+ * (raterRoundStatus reads it as open once the new end day is today or later). The new day must be on or after the start
+ * day and not before today (Bangkok): a day already over would only lock the answers again.
+ * The write is guarded on the status, so a round closed in the meantime is left alone.
+ */
+export async function changeRoundEndDate(companyId: string, session: AccessClaims, id: string, endIso: string, meta?: Meta) {
+  const round = await prisma.appraisalRound.findFirst({
+    where: { id, companyId, deletedAt: null },
+    select: { id: true, status: true, startDate: true, endDate: true },
+  });
+  if (!round) throw NotFound("ไม่พบรอบประเมิน");
+  if (round.status !== "OPEN" && round.status !== "SCHEDULED") {
+    throw BadRequest(round.status === "CLOSED" ? "รอบนี้ปิดแล้ว เลื่อนวันปิดรอบไม่ได้" : "รอบนี้ยังเป็นฉบับร่าง แก้วันปิดรอบในหน้าตั้งค่ารอบ");
+  }
+  const startIso = round.startDate ? iso(round.startDate) : null;
+  const beforeIso = round.endDate ? iso(round.endDate) : null;
+  const todayIso = iso(bangkokParts().dateUTC);
+  if (startIso && endIso < startIso) throw BadRequest(`วันปิดรอบต้องไม่ก่อนวันเปิดรอบ (${fmtDay(startIso)}) เลือกวันใหม่`);
+  if (endIso < todayIso) throw BadRequest("วันที่เลือกผ่านไปแล้ว เลือกวันนี้หรือวันหลังจากนี้");
+  if (endIso === beforeIso) throw BadRequest(`วันปิดรอบเป็น ${fmtDay(endIso)} อยู่แล้ว เลือกวันอื่น`);
+
+  const moved = await prisma.appraisalRound.updateMany({
+    where: { id, companyId, deletedAt: null, status: { in: ["OPEN", "SCHEDULED"] } },
+    data: { endDate: new Date(`${endIso}T00:00:00Z`), updatedById: session.sub },
+  });
+  if (moved.count !== 1) throw BadRequest("รอบนี้ปิดแล้ว เลื่อนวันปิดรอบไม่ได้");
+  await writeAudit({
+    companyId,
+    actorUserId: session.sub,
+    action: "appraisal_round.end_date",
+    entity: "AppraisalRound",
+    entityId: id,
+    before: { endIso: beforeIso },
+    after: { endIso },
+    ...meta,
+  });
+  return { id, endIso };
 }
 
 /**
@@ -1012,19 +1061,24 @@ export async function listMyAssignments(companyId: string, session: AccessClaims
       })
     ).map((p) => p.id),
   );
-  return rows.filter((r) => !copied.has(r.participantId)).map((r) => ({
-    id: r.id,
-    raterType: r.raterType,
-    status: r.status,
-    // Shown beside "กำลังทำ" so a sheet with one stray answer is easy to recognise.
-    answered: Array.isArray(r.answers) ? r.answers.length : 0,
-    personName: fullName(r.participant.employee),
-    personCode: r.participant.employee.employeeCode,
-    roundId: r.participant.round.id,
-    roundName: r.participant.round.name,
-    roundStatus: r.participant.round.status,
-    endIso: r.participant.round.endDate ? iso(r.participant.round.endDate) : null,
-  }));
+  const todayIso = iso(bangkokParts().dateUTC);
+  return rows.filter((r) => !copied.has(r.participantId)).map((r) => {
+    const endIso = r.participant.round.endDate ? iso(r.participant.round.endDate) : null;
+    return {
+      id: r.id,
+      raterType: r.raterType,
+      status: r.status,
+      // Shown beside "กำลังทำ" so a sheet with one stray answer is easy to recognise.
+      answered: Array.isArray(r.answers) ? r.answers.length : 0,
+      personName: fullName(r.participant.employee),
+      personCode: r.participant.employee.employeeCode,
+      roundId: r.participant.round.id,
+      roundName: r.participant.round.name,
+      // Past its end day the round no longer takes this rater's answers, so it reads as closed (out of the to-do list and badge).
+      roundStatus: raterRoundStatus(r.participant.round.status, endIso, todayIso),
+      endIso,
+    };
+  });
 }
 
 async function loadMine(companyId: string, session: AccessClaims, id: string) {
@@ -1059,6 +1113,7 @@ async function loadMine(companyId: string, session: AccessClaims, id: string) {
 
 export async function getMyAssignment(companyId: string, session: AccessClaims, id: string) {
   const { a, snap } = await loadMine(companyId, session, id);
+  const endIso = a.participant.round.endDate ? iso(a.participant.round.endDate) : null;
   const photos = await avatarPaths([a.participant.employeeId]);
   return {
     id: a.id,
@@ -1070,8 +1125,9 @@ export async function getMyAssignment(companyId: string, session: AccessClaims, 
     personAvatarUrl: photos.get(a.participant.employeeId) ?? null,
     personRole: [a.participant.positionName, a.participant.departmentName].filter(Boolean).join(" · ") || null,
     roundName: a.participant.round.name,
-    roundStatus: a.participant.round.status,
-    endIso: a.participant.round.endDate ? iso(a.participant.round.endDate) : null,
+    // Same as the list: past the end day the form opens read-only.
+    roundStatus: raterRoundStatus(a.participant.round.status, endIso, iso(bangkokParts().dateUTC)),
+    endIso,
     ratingMax: snap.ratingMax,
     ratingLabels: snap.ratingLabels,
     noteAtLowest: snap.noteAtLowest,
@@ -1091,6 +1147,12 @@ export async function saveMyAnswers(
   const { a, snap } = await loadMine(companyId, session, id);
   if (a.participant.round.status !== "OPEN") throw BadRequest("รอบนี้ปิดแล้ว");
   if (a.status === "SUBMITTED") throw BadRequest("ส่งผลประเมินแล้ว แก้ไขไม่ได้");
+  // The end day is the last day answers are taken (Bangkok date). HR can still fill in late paper answers with "กรอกแทน"
+  // (saveAssignmentAsHr) until the round is closed.
+  const endIso = a.participant.round.endDate ? iso(a.participant.round.endDate) : null;
+  if (endIso && endPassed(endIso, iso(bangkokParts().dateUTC))) {
+    throw BadRequest(`รอบนี้ปิดรับคำตอบแล้ว (วันปิดรอบ ${fmtDay(endIso)}) ติดต่อ HR ถ้าต้องส่งเพิ่ม`);
+  }
 
   const answers = cleanAnswers(snap.questions, a.raterType, input.answers, snap.ratingMax);
   if (input.submit) {
@@ -1177,13 +1239,17 @@ export async function remindAll(companyId: string, session: AccessClaims, id: st
 }
 
 /**
- * Run once a day by the cron route: opens scheduled rounds whose start day has come
- * (sending their invitations), then reminds raters who have not submitted yet when a
- * round closes within REMIND_BEFORE_DAYS. A rater is reminded at most once a day.
+ * Run once a day by the cron route: opens scheduled rounds whose start day has come (sending their invitations),
+ * then reminds raters who have not submitted yet when a round closes within REMIND_BEFORE_DAYS. A rater is reminded
+ * at most once a day.
+ * It never closes a round (owner rule, 5 Dec 2026: HR closes rounds with "ปิดรอบ"). Past the end day raters simply
+ * cannot answer (saveMyAnswers), and HR can still fill in or move the end day with "เลื่อนวันปิดรอบ".
+ * Rounds whose end day is over get no invitations: raters could not answer them anyway.
  */
 export async function runRoundJobs() {
   const todayIso = iso(bangkokParts().dateUTC);
-  const summary = { opened: 0, invitationsSent: 0, reminded: 0, draftsMade: 0, draftsNudged: 0, draftsFailed: 0 };
+  const summary = { opened: 0, invitationsSent: 0, reminded: 0, draftsMade: 0, draftsNudged: 0, draftsFailed: 0, skippedEnded: 0 };
+  const ended = (endDate: Date | null) => !!endDate && endPassed(iso(endDate), todayIso);
 
   // Recurring rounds first: a draft made today shows up in HR's bell this morning.
   // A failure here must not stop the invitations and reminders below, which people are waiting for.
@@ -1201,9 +1267,10 @@ export async function runRoundJobs() {
   // Reminders only reach people who were invited, so without this step they would hear nothing at all.
   const missed = await prisma.appraisalRound.findMany({
     where: { deletedAt: null, status: "OPEN", participants: { some: { assignments: { some: { notifiedAt: null } } } } },
-    select: { id: true, companyId: true },
+    select: { id: true, companyId: true, endDate: true },
   });
   for (const r of missed) {
+    if (ended(r.endDate)) continue;
     try {
       const res = await sendInvitations(r.companyId, r.id);
       summary.invitationsSent += res.sent;
@@ -1215,9 +1282,15 @@ export async function runRoundJobs() {
   // One round failing must not stop the others from opening or being reminded.
   const due = await prisma.appraisalRound.findMany({
     where: { deletedAt: null, status: "SCHEDULED", startDate: { lte: new Date(`${todayIso}T00:00:00Z`) } },
-    select: { id: true, companyId: true },
+    select: { id: true, companyId: true, endDate: true },
   });
   for (const r of due) {
+    // The daily run missed its start day and the period is already over: left SCHEDULED for HR to move the end day,
+    // unschedule or close, rather than inviting people to a round they cannot answer.
+    if (ended(r.endDate)) {
+      summary.skippedEnded++;
+      continue;
+    }
     try {
       const res = await sendInvitations(r.companyId, r.id);
       summary.opened++;

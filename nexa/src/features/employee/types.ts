@@ -143,6 +143,16 @@ export interface OrgOptions {
     employmentType: EmploymentType;
     branchId: string | null;
     costCenterId: string | null;
+    /**
+     * Whether this person could approve their team's requests, sent only to viewers with employee:update (HR):
+     * "delegated" = they handed approvals to HR (approvalDelegatedToHr), checked first;
+     * "no_login" = no working login (none, deleted or DISABLED), "no_role" = a login whose roles lack the approve
+     * or manage permission for leave, OT or time corrections (any one missing). In all three the team's requests
+     * (or those kinds) go to HR instead. Undefined for everyone else.
+     */
+    approverState?: ApproverState;
   }[];
   nextEmployeeCode: string;
 }
+
+export type ApproverState = "ok" | "no_login" | "no_role" | "delegated";

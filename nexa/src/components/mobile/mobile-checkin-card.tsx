@@ -125,7 +125,7 @@ function MobileCheckinCardForEmployee() {
         <p className="relative mt-1.5 text-2xl font-bold tracking-tight text-accent-foreground">{statusLabel}</p>
         <p className="relative mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
           {isWfh ? <Home className="size-3.5" /> : <Building2 className="size-3.5" />}
-          {isWfh ? WORK_MODE_LABEL.WFH : (branch?.name ?? "ไม่ระบุสาขา")}
+          {isWfh ? WORK_MODE_LABEL.WFH : (branch?.name ?? "ไม่ระบุสำนักงาน")}
         </p>
 
         <div className="relative mt-4 border-t border-[var(--lg-edge)] pt-4">

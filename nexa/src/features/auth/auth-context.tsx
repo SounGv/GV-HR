@@ -11,6 +11,8 @@ interface AuthContextValue {
   can: (permission: string) => boolean;
   canAny: (permissions: string[]) => boolean;
   logout: () => Promise<void>;
+  /** The company has at most one branch: hide the word สาขา and every branch choice (lib/branch-mode.ts). */
+  singleBranch: boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -18,9 +20,12 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 /** Seeded with the server-resolved user so there is no auth flash on load. */
 export function AuthProvider({
   user,
+  singleBranch = false,
   children,
 }: {
   user: CurrentUser;
+  /** Counted once by the app layout (isSingleBranchCompany). Left out = show branches as before. */
+  singleBranch?: boolean;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -40,7 +45,7 @@ export function AuthProvider({
     }
   }, [router]);
 
-  const value = useMemo(() => ({ user, can, canAny, logout }), [user, can, canAny, logout]);
+  const value = useMemo(() => ({ user, can, canAny, logout, singleBranch }), [user, can, canAny, logout, singleBranch]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

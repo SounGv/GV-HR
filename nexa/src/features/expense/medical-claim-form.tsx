@@ -72,12 +72,12 @@ export function MedicalClaimForm() {
     },
   });
 
-  async function submit(status: "DRAFT" | "PENDING") {
+  // No draft here: the server needs amount and date even for a draft, and a
+  // draft has no edit route, so it could only be cancelled (D8, 5 Dec 2026).
+  async function submit() {
+    const valid = await form.trigger();
+    if (!valid) return;
     const values = form.getValues();
-    if (status === "PENDING") {
-      const valid = await form.trigger();
-      if (!valid) return;
-    }
     try {
       const description = [values.description, values.note ? `หมายเหตุ: ${values.note}` : ""]
         .filter(Boolean)
@@ -91,20 +91,17 @@ export function MedicalClaimForm() {
         hospitalName: values.hospitalName,
         sickLeaveRequestId: values.sickLeaveRequestId === NONE ? undefined : values.sickLeaveRequestId,
         receiptUrl: values.receiptUrl,
-        status,
+        status: "PENDING",
       };
       await createMut.mutateAsync(input);
-      toast.success(status === "DRAFT" ? "บันทึกฉบับร่างแล้ว" : "ส่งคำขอเบิกค่ารักษาพยาบาลแล้ว รอหัวหน้าอนุมัติ");
+      toast.success("ส่งคำขอเบิกค่ารักษาพยาบาลแล้ว รอหัวหน้าอนุมัติ");
       router.push(LIST);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : failText(status === "DRAFT" ? "บันทึกฉบับร่าง" : "ส่งคำขอ"));
+      toast.error(err instanceof ApiError ? err.message : failText("ส่งคำขอ"));
     }
   }
 
-  const actions: FormFooterAction[] = [
-    { label: "บันทึกฉบับร่าง", onClick: () => submit("DRAFT") },
-    { label: "ส่งคำขอ", onClick: () => submit("PENDING"), primary: true },
-  ];
+  const actions: FormFooterAction[] = [{ label: "ส่งคำขอ", onClick: () => submit(), primary: true }];
 
   return (
     <FormPageShell

@@ -23,7 +23,8 @@ import { HourMinuteSelect } from "@/components/shared/time-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
-import { computeHours, DAY_OFF_MULTIPLIER, DEFAULT_MULTIPLIER, dayOffReason } from "./calc";
+import { Checkbox } from "@/components/ui/checkbox";
+import { computeHours, DAY_OFF_MULTIPLIER, DEFAULT_MULTIPLIER, dayOffReason, otMinutes, otRangeMessage } from "./calc";
 import { cn } from "@/lib/utils";
 import { useHolidays } from "@/features/holiday/hooks";
 import { useCreateOvertime } from "./hooks";
@@ -36,11 +37,14 @@ const formSchema = z
     date: z.string().min(1, "เลือกวันที่"),
     startTime: z.string().regex(/^\d{2}:\d{2}$/, "เวลาไม่ถูกต้อง"),
     endTime: z.string().regex(/^\d{2}:\d{2}$/, "เวลาไม่ถูกต้อง"),
+    endsNextDay: z.boolean(),
     reason: z.string().optional(),
   })
-  .refine((d) => d.endTime > d.startTime, {
-    message: "เวลาสิ้นสุดต้องหลังเวลาเริ่ม",
-    path: ["endTime"],
+  // Same rule as the API schema (calc.ts otMinutes): same day needs end after start; next day needs end before start.
+  .superRefine((d, ctx) => {
+    if (otMinutes(d.startTime, d.endTime, d.endsNextDay) <= 0) {
+      ctx.addIssue({ code: "custom", message: otRangeMessage(d.endsNextDay), path: ["endTime"] });
+    }
   });
 type FormSchema = z.infer<typeof formSchema>;
 
@@ -51,17 +55,17 @@ export function OvertimeFormPage() {
 
   const form = useForm<FormSchema>({
     resolver: zodResolver(formSchema),
-    defaultValues: { date: "", startTime: "18:00", endTime: "20:00", reason: "" },
+    defaultValues: { date: "", startTime: "18:00", endTime: "20:00", endsNextDay: false, reason: "" },
   });
 
-  const [date, start, end] = form.watch(["date", "startTime", "endTime"]);
+  const [date, start, end, endsNextDay] = form.watch(["date", "startTime", "endTime", "endsNextDay"]);
   // Same rule the server applies when the request is sent (calc.ts dayOffReason). If this account cannot
   // read the holiday list, only Sundays show here; the server still counts company holidays.
   const year = Number(date.slice(0, 4));
   const holidays = useHolidays(year >= 2000 && year <= 2100 ? year : new Date().getFullYear());
   const dayOffWhy = dayOffReason(date, holidays.data?.data);
   const rate = dayOffWhy ? DAY_OFF_MULTIPLIER : DEFAULT_MULTIPLIER;
-  const hours = start && end && end > start ? computeHours(start, end) : 0;
+  const hours = start && end ? computeHours(start, end, endsNextDay) : 0;
 
   async function onSubmit(values: FormSchema) {
     try {
@@ -154,6 +158,25 @@ export function OvertimeFormPage() {
                     <HourMinuteSelect className="h-8 w-full min-w-0 rounded-lg border border-[color:var(--field-border)] bg-[var(--field-bg)]  px-2 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm" minuteStep={5} value={field.value} onChange={field.onChange} onBlur={field.onBlur} />
                   </FormControl>
                   <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="endsNextDay"
+              render={({ field }) => (
+                <FormItem>
+                  <label className="flex min-h-11 items-center gap-3 text-sm md:min-h-9">
+                    <Checkbox
+                      checked={field.value === true}
+                      onCheckedChange={(c) => {
+                        field.onChange(c === true);
+                        // Re-check the end time now that its day changed, so an old error does not linger.
+                        if (form.formState.isSubmitted) void form.trigger("endTime");
+                      }}
+                    />
+                    ออกงานวันถัดไป (ทำ OT เลยเที่ยงคืน)
+                  </label>
                 </FormItem>
               )}
             />

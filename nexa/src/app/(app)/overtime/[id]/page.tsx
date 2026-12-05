@@ -12,6 +12,7 @@ import { PersonFace } from "@/components/shared/person-face";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate, displayName } from "@/lib/format";
 import { getOvertime } from "@/features/overtime/service";
+import { otTimeRangeLabel } from "@/features/overtime/calc";
 import { OvertimeDecideActions } from "@/features/overtime/decide-actions";
 import { ReasonCard, DecisionNoteCard } from "@/features/overtime/edit-note-actions";
 import { LeaveStatusBadge } from "@/features/leave/labels";
@@ -74,7 +75,7 @@ export default async function OvertimeDetailPage({ params }: { params: Promise<{
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <InfoRow icon={UserRound} label="พนักงาน" value={employeeName} />
             <InfoRow icon={Clock3} label="วันที่" value={formatDate(request.date)} />
-            <InfoRow label="ช่วงเวลา" value={`${request.startTime} - ${request.endTime}`} />
+            <InfoRow label="ช่วงเวลา" value={otTimeRangeLabel(request.startTime, request.endTime)} />
             <InfoRow label="ชั่วโมง" value={`${request.hours} ชั่วโมง`} />
             <InfoRow label="อัตรา" value={request.multiplier >= 2 ? `ทำงานวันหยุด ${request.multiplier} เท่า` : `OT วันทำงาน ${request.multiplier} เท่า`} />
             <InfoRow label="คูณ" value={`${request.multiplier}x`} />
