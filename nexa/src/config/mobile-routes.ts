@@ -32,7 +32,7 @@ const EXACT: Record<string, MobileRouteMeta> = {
   "/announcements/new": { title: "สร้างประกาศ", backHref: "/announcements" },
   "/assets": { title: "เอกสารและทรัพย์สิน", backHref: "/services" },
   "/assets/new": { title: "เพิ่มทรัพย์สิน", backHref: "/assets" },
-  "/attendance/settings": { title: "สิทธิ์นอกสถานที่", backHref: "/services" },
+  "/attendance/settings": { title: "ตั้งค่าพื้นที่ลงเวลาเข้างาน", backHref: "/services" },
   "/attendance/corrections": { title: "แก้เวลาเข้า-ออกงาน", backHref: "/attendance" },
   "/attendance/corrections/new": { title: "ขอแก้เวลา", backHref: "/attendance/corrections" },
   "/admin": { title: "ผู้ดูแลระบบ", backHref: "/services" },

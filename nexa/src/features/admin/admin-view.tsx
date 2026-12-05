@@ -9,7 +9,7 @@ import { AuditLogView } from "@/features/audit/audit-log-view";
 
 const TABS = ["roles", "users", "audit"] as const;
 
-export function AdminView() {
+export function AdminView({ canResetTwoFactor, viewerUserId }: { canResetTwoFactor: boolean; viewerUserId: string }) {
   const router = useRouter();
   // Nav links deep-link here via ?tab=<roles|users|audit> (e.g.
   // "ประวัติการนำเข้า/ส่งออก" → /admin?tab=audit). Controlled (not
@@ -36,7 +36,7 @@ export function AdminView() {
         </Suspense>
       </TabsContent>
       <TabsContent value="users">
-        <UsersRoles />
+        <UsersRoles canResetTwoFactor={canResetTwoFactor} viewerUserId={viewerUserId} />
       </TabsContent>
       <TabsContent value="audit">
         <AuditLogView />

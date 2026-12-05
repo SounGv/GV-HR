@@ -191,6 +191,15 @@ export async function disableTwoFactor(userId: string, code: string): Promise<vo
   }
   if (!valid) throw BadRequest("รหัสไม่ถูกต้อง ใส่รหัส 6 หลักล่าสุดจากแอปยืนยันตัวตน หรือรหัสสำรอง");
 
+  await clearTwoFactor(userId);
+}
+
+/**
+ * Switches 2FA off and removes everything it stored (secret, recovery codes). The one place that does this, so the
+ * user's own "ปิด 2FA" and the Super Admin reset (features/admin resetTwoFactor) cannot drift apart. Callers check
+ * who may do it first.
+ */
+export async function clearTwoFactor(userId: string): Promise<void> {
   await prisma.$transaction([
     prisma.user.update({ where: { id: userId }, data: { twoFactorEnabled: false, twoFactorSecret: null } }),
     prisma.twoFactorRecoveryCode.deleteMany({ where: { userId } }),

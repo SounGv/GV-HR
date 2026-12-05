@@ -109,7 +109,9 @@ export const MOBILE_HR_GROUPS: MobileMenuGroup[] = [
     items: [
       { id: "menusettings", label: "ตั้งค่าเมนูของฉัน", href: "/services?view=menu-settings", icon: RGrid, permission: "dashboard:read" },
       { id: "orgsettings", label: "ข้อมูลบริษัท", href: "/company", icon: RSettings, permission: "admin:read" },
-      { id: "onsite", label: "สิทธิ์นอกสถานที่", href: "/attendance/settings", icon: RMapPin, permission: "attendance:update" },
+      // Same name as the computer menu: the page sets each branch's area only. Letting one person clock in outside it is a
+      // role permission (ผู้ดูแลระบบ › บทบาทและสิทธิ์), so "สิทธิ์นอกสถานที่" promised something the page cannot do.
+      { id: "onsite", label: "ตั้งค่าพื้นที่ลงเวลาเข้างาน", href: "/attendance/settings", icon: RMapPin, permission: "attendance:update" },
     ],
   },
 ];

@@ -12,14 +12,12 @@ import type { FormFooterAction } from "@/components/shared/form-footer";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -41,7 +39,6 @@ const formSchema = z.object({
   date: z.string().min(1, "เลือกวันที่"),
   name: z.string().trim().min(1, "ใส่ชื่อวันหยุด"),
   type: z.enum(HOLIDAY_TYPES),
-  notifyEnabled: z.boolean(),
 });
 type FormSchema = z.infer<typeof formSchema>;
 
@@ -59,7 +56,6 @@ export function HolidayFormPage({ holiday }: { holiday?: Holiday }) {
       date: holiday?.date ? holiday.date.slice(0, 10) : "",
       name: holiday?.name ?? "",
       type: holiday?.type ?? "COMPANY",
-      notifyEnabled: holiday?.notifyEnabled ?? true,
     },
   });
 
@@ -73,7 +69,7 @@ export function HolidayFormPage({ holiday }: { holiday?: Holiday }) {
         await createMutation.mutateAsync(values);
         toast.success("เพิ่มวันหยุดแล้ว");
         if (againRef.current) {
-          form.reset({ date: "", name: "", type: "COMPANY", notifyEnabled: true });
+          form.reset({ date: "", name: "", type: "COMPANY" });
           if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
         } else {
           router.push(LIST);
@@ -152,21 +148,7 @@ export function HolidayFormPage({ holiday }: { holiday?: Holiday }) {
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="notifyEnabled"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-lg border border-border p-3">
-                <div className="space-y-0.5">
-                  <FormLabel>แจ้งเตือนล่วงหน้า</FormLabel>
-                  <FormDescription>ส่งการแจ้งเตือนก่อนถึงวันหยุด</FormDescription>
-                </div>
-                <FormControl>
-                  <Switch checked={field.value} onCheckedChange={field.onChange} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
+          {/* No "แจ้งเตือนล่วงหน้า" switch until something sends holiday reminders (the edit leaves notifyEnabled as stored). */}
         </form>
       </Form>
     </FormPageShell>

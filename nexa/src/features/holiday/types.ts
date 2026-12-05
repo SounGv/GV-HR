@@ -12,5 +12,6 @@ export interface HolidayFormValues {
   date: string;
   name: string;
   type: HolidayType;
-  notifyEnabled: boolean;
+  /** Not sent by the form while nothing sends holiday reminders; the server keeps (or defaults) the stored value. */
+  notifyEnabled?: boolean;
 }

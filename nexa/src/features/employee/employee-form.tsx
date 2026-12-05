@@ -126,12 +126,15 @@ export function EmployeeForm({
   // Position.departmentId) — narrow each picker by its parent instead of
   // always offering every department/position company-wide, which let HR
   // save inconsistent combinations (a department from a different branch,
-  // a position under a different department).
+  // a position under a different department). A department with no branch
+  // (the department form has no branch field, so every one HR creates is like
+  // this) belongs to every branch, and a position with no department to every
+  // department: hiding them emptied the picker as soon as a branch was chosen.
   const departmentsInBranch = (orgOptions?.departments ?? []).filter(
-    (d) => !branchId || branchId === NONE || d.branchId === branchId,
+    (d) => !branchId || branchId === NONE || !d.branchId || d.branchId === branchId,
   );
   const positionsInDepartment = (orgOptions?.positions ?? []).filter(
-    (p) => !departmentId || departmentId === NONE || p.departmentId === departmentId,
+    (p) => !departmentId || departmentId === NONE || !p.departmentId || p.departmentId === departmentId,
   );
   // If the branch changes out from under an already-picked department (or
   // the department out from under an already-picked position), that child
@@ -161,8 +164,8 @@ export function EmployeeForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [departmentId, orgOptions?.positions]);
 
-  // New employee: prefill the suggested next "EMP0001"-style code once it
-  // loads — editing an existing employee never overwrites their real code.
+  // New employee: prefill the suggested next code (in the company's own
+  // scheme, see next-code.ts) once it loads. Editing an existing employee never overwrites their real code.
   useEffect(() => {
     if (!defaultValues?.employeeCode && orgOptions?.nextEmployeeCode && !form.getValues("employeeCode")) {
       form.setValue("employeeCode", orgOptions.nextEmployeeCode);

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Bell, CalendarDays, FileText, Sparkles } from "lucide-react";
+import { CalendarDays, FileText, Sparkles } from "lucide-react";
 
 import { requirePagePermission } from "@/lib/auth/page-guard";
 import { PageHeaderBar } from "@/components/shared/page-header-bar";
@@ -22,7 +22,6 @@ export default async function HolidayDetailPage({ params }: { params: Promise<{ 
       name: true,
       date: true,
       type: true,
-      notifyEnabled: true,
       createdAt: true,
     },
   });
@@ -30,7 +29,6 @@ export default async function HolidayDetailPage({ params }: { params: Promise<{ 
   if (!holiday) notFound();
 
   const typeLabel = holiday.type === "NATIONAL" ? "วันหยุดราชการ" : "วันหยุดบริษัท";
-  const notifyLabel = holiday.notifyEnabled ? "เปิดแจ้งเตือน" : "ปิดแจ้งเตือน";
 
   return (
     <div className="space-y-6">
@@ -59,7 +57,6 @@ export default async function HolidayDetailPage({ params }: { params: Promise<{ 
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <InfoRow icon={CalendarDays} label="วันที่" value={formatDate(holiday.date)} />
-            <InfoRow icon={Bell} label="แจ้งเตือน" value={notifyLabel} />
           </div>
           <div className="rounded-lg border border-border bg-muted/40 p-3">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">

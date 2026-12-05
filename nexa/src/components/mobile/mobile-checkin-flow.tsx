@@ -540,7 +540,7 @@ function FullMapView({ geo, stepIndex, onClose, onNext }: { geo: Geo; stepIndex:
           <p className="mt-2 text-[13px] text-muted-foreground">
             {geo.gpsError
               ? "ถ่ายรูปต่อได้ ระบบจะลองหาตำแหน่งอีกครั้งตอนบันทึก"
-              : "ถ่ายรูปต่อได้ ถ้า HR ให้สิทธิ์นอกสถานที่ ระบบจะให้กรอกเหตุผลหลังถ่ายรูป"}
+              : "ถ่ายรูปต่อได้ ถ้าคุณมีสิทธิ์ลงเวลานอกพื้นที่ ระบบจะให้กรอกเหตุผลหลังถ่ายรูป"}
           </p>
         )}
         <button type="button" onClick={onNext} autoFocus className={cn(PRIMARY_BTN, "mt-3 flex h-[56px] w-full items-center justify-center gap-2.5 text-[17px]")}>

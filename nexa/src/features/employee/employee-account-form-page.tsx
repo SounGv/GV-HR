@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api, ApiError, type Envelope } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
+import { roleLabel } from "@/lib/role-label";
 import { passwordSchema, generateStrongPassword } from "@/lib/auth/password-policy";
 
 const FORM_ID = "employee-account-form";
@@ -148,7 +149,7 @@ export function EmployeeAccountFormPage({
       description={
         hasAccount
           ? `แก้อีเมล ชื่อผู้ใช้ หรือรหัสผ่านที่ ${employeeName} ใช้เข้าสู่ระบบ เมื่อบันทึก ระบบจะออกจากระบบทุกอุปกรณ์ที่ล็อกอินอยู่ทันที`
-          : `ตั้งอีเมลหรือชื่อผู้ใช้ (อย่างน้อย 1 อย่าง) และรหัสผ่านให้ ${employeeName} เข้าใช้งานแอพ (สิทธิ์เริ่มต้น: พนักงานทั่วไป)`
+          : `ตั้งอีเมลหรือชื่อผู้ใช้ (อย่างน้อย 1 อย่าง) และรหัสผ่านให้ ${employeeName} เข้าสู่ระบบ บัญชีใหม่มีบทบาท ${roleLabel("Employee")} ถ้าคนนี้เป็นหัวหน้า ให้ผู้ดูแลระบบเพิ่มบทบาท ${roleLabel("Manager")} จึงจะอนุมัติคำขอของลูกทีมได้`
       }
       formId={FORM_ID}
       pending={pending}

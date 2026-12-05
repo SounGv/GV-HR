@@ -3,10 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
 import { BadRequest, Forbidden, NotFound } from "@/lib/api/errors";
 import { revokeAllForUser } from "@/lib/auth/token-store";
-import { can } from "@/lib/auth/rbac";
+import { can, canAll } from "@/lib/auth/rbac";
+import { clearTwoFactor } from "@/lib/auth/service";
+import { createNotification } from "@/features/notification/service";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import type { RoleCreateInput, RoleUpdateInput } from "./schema";
-import { MODULES, rolePermissionKeys } from "@/config/permissions";
+import { ALL_PERMISSION_KEYS, MODULES, rolePermissionKeys } from "@/config/permissions";
 
 /** Same words as the roles screen (roles-matrix.tsx ACTION_LABEL). */
 const ACTION_WORD: Record<string, string> = {
@@ -207,6 +209,7 @@ export async function listUsers(companyId: string) {
       email: true,
       username: true,
       status: true,
+      twoFactorEnabled: true,
       roles: { select: { role: { select: { id: true, name: true } } } },
       employee: {
         select: {
@@ -227,6 +230,7 @@ export async function listUsers(companyId: string) {
     email: u.email,
     username: u.username,
     status: u.status,
+    twoFactorEnabled: u.twoFactorEnabled,
     employee: u.employee
       ? {
           id: u.employee.id,
@@ -250,6 +254,7 @@ export async function getUser(companyId: string, id: string) {
       email: true,
       username: true,
       status: true,
+      twoFactorEnabled: true,
       roles: { select: { role: { select: { id: true, name: true } } } },
       employee: {
         select: {
@@ -270,6 +275,7 @@ export async function getUser(companyId: string, id: string) {
     email: user.email,
     username: user.username,
     status: user.status,
+    twoFactorEnabled: user.twoFactorEnabled,
     employee: user.employee
       ? {
           id: user.employee.id,
@@ -438,6 +444,54 @@ export async function setUserRoles(
     entity: "User",
     entityId: userId,
     after: { roleIds },
+    ...meta,
+  });
+}
+
+/**
+ * Turns off someone else's two-step sign-in when they lost the phone with the authenticator app and have no recovery
+ * code left: until 5 Dec 2026 nobody could, and that person was locked out for good. Super Admin only, never on your
+ * own account (use the profile page with your own code), and the person is signed out everywhere so whoever holds the
+ * lost phone's session is cut off. They can turn 2FA on again from their profile.
+ */
+export async function resetTwoFactor(companyId: string, session: AccessClaims, userId: string, meta?: Meta) {
+  // Super Admin = holds the whole catalog (directly or through a custom role that has it all).
+  if (!canAll(session.perms, ALL_PERMISSION_KEYS)) throw Forbidden("ปิด 2FA ให้คนอื่นได้เฉพาะผู้ดูแลระบบสูงสุด");
+  if (userId === session.sub) throw Forbidden("ปิด 2FA ของตัวเองที่หน้าโปรไฟล์ ด้วยรหัสจากแอปหรือรหัสสำรอง");
+
+  const user = await prisma.user.findFirst({
+    where: { id: userId, companyId, deletedAt: null },
+    select: { id: true, twoFactorEnabled: true, employee: { select: { id: true } } },
+  });
+  if (!user) throw NotFound("ไม่พบผู้ใช้");
+  if (!user.twoFactorEnabled) throw BadRequest("บัญชีนี้ไม่ได้เปิด 2FA อยู่แล้ว");
+
+  await clearTwoFactor(userId);
+  await revokeAllForUser(userId);
+  // Tell the person, so a reset they did not ask for does not go unnoticed (they are only signed out otherwise).
+  if (user.employee) {
+    await createNotification(
+      companyId,
+      user.employee.id,
+      {
+        title: "ผู้ดูแลระบบปิด 2FA ของคุณแล้ว",
+        body: "ตอนนี้เข้าระบบได้ด้วยรหัสผ่านอย่างเดียว เปิด 2FA ใหม่ได้ที่ โปรไฟล์ › ความปลอดภัย ถ้าคุณไม่ได้ขอ แจ้ง HR ทันที",
+        category: "security",
+        link: "/profile",
+        line: false, // in-app only; LINE sends need the owner's OK
+      },
+      session.sub,
+    );
+  }
+
+  await writeAudit({
+    companyId,
+    actorUserId: session.sub,
+    action: "user.reset_2fa",
+    entity: "User",
+    entityId: userId,
+    before: { twoFactorEnabled: true },
+    after: { twoFactorEnabled: false },
     ...meta,
   });
 }

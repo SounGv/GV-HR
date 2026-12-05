@@ -9,6 +9,7 @@ import { revokeAllForUser } from "@/lib/auth/token-store";
 import { listAssetsHeldBy } from "@/features/asset/service";
 import { notifyPermissionHolders } from "@/features/notification/service";
 import { assertCanDisableLogin } from "./account";
+import { nextEmployeeCode } from "./next-code";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import {
   EMPLOYEE_SORTABLE,
@@ -201,23 +202,12 @@ function toUpdateData(input: EmployeeUpdateInput) {
 }
 
 /**
- * Suggests the next sequential "EMP0001"-style code for the "add employee"
- * form. Existing employees keep whatever code scheme the company already
- * uses (e.g. legacy numeric codes from a prior system, or codes brought in
- * via CSV import) — this only proposes a default for brand-new manual
- * entries, continuing the EMP-prefixed sequence if one exists, starting at
- * EMP0001 otherwise. The field stays editable, so HR can still override it.
+ * Suggests the code to prefill in the "add employee" form, following the scheme the company already uses (see
+ * nextEmployeeCode). Deleted employees are counted on purpose: their codes can never be reused.
  */
 export async function suggestNextEmployeeCode(companyId: string): Promise<string> {
-  const codes = await prisma.employee.findMany({
-    where: { companyId, employeeCode: { startsWith: "EMP" } },
-    select: { employeeCode: true },
-  });
-  const maxN = codes.reduce((max, { employeeCode }) => {
-    const m = /^EMP(\d+)$/.exec(employeeCode);
-    return m ? Math.max(max, Number(m[1])) : max;
-  }, 0);
-  return `EMP${String(maxN + 1).padStart(4, "0")}`;
+  const rows = await prisma.employee.findMany({ where: { companyId }, select: { employeeCode: true } });
+  return nextEmployeeCode(rows.map((r) => r.employeeCode));
 }
 
 type OrgRefs = {

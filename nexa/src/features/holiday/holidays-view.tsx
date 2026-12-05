@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Plus, Pencil, Trash2, Bell, BellOff, CalendarDays } from "lucide-react";
+import { Plus, Pencil, Trash2, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 
 import { Card } from "@/components/ui/card";
@@ -112,7 +112,6 @@ export function HolidaysView() {
                 <TableHead>วันที่</TableHead>
                 <TableHead className="w-full">ชื่อวันหยุด</TableHead>
                 <TableHead>ประเภท</TableHead>
-                <TableHead>การแจ้งเตือน</TableHead>
                 {(canEdit || canDelete) && <TableHead className="text-center">จัดการ</TableHead>}
               </TableRow>
             </TableHeader>
@@ -140,19 +139,6 @@ export function HolidaysView() {
                         tone={h.type === "NATIONAL" ? "info" : "warning"}
                         label={h.type === "NATIONAL" ? "วันหยุดราชการ" : "วันหยุดบริษัท"}
                       />
-                    </TableCell>
-                    <TableCell>
-                      <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                        {h.notifyEnabled ? (
-                          <>
-                            <Bell className="size-3.5" /> แจ้งเตือน
-                          </>
-                        ) : (
-                          <>
-                            <BellOff className="size-3.5" /> ปิดแจ้งเตือน
-                          </>
-                        )}
-                      </span>
                     </TableCell>
                     {(canEdit || canDelete) && (
                       <TableCell>
@@ -220,17 +206,6 @@ export function HolidaysView() {
                               )}
                             >
                               {h.type === "NATIONAL" ? "วันหยุดราชการ" : "วันหยุดบริษัท"}
-                            </span>
-                            <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                              {h.notifyEnabled ? (
-                                <>
-                                  <Bell className="size-3" /> แจ้งเตือน
-                                </>
-                              ) : (
-                                <>
-                                  <BellOff className="size-3" /> ปิดแจ้งเตือน
-                                </>
-                              )}
                             </span>
                           </div>
                         </div>

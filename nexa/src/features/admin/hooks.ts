@@ -7,6 +7,7 @@ import {
   deleteUser,
   fetchRoles,
   fetchUsers,
+  resetUserTwoFactor,
   revokeAiAccessGrant,
   setAiAccessGrant,
   setUserRoles,
@@ -71,6 +72,14 @@ export function useRevokeAiAccessGrant() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => revokeAiAccessGrant(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.users }),
+  });
+}
+
+export function useResetUserTwoFactor() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => resetUserTwoFactor(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.users }),
   });
 }
