@@ -28,8 +28,8 @@
   ],
   "shortcuts": [
     {
-      "name": "เช็คอินเข้างาน",
-      "short_name": "เช็คอิน",
+      "name": "ลงเวลาเข้างาน",
+      "short_name": "ลงเวลา",
       "url": "/attendance",
       "description": "ลงเวลาเข้า-ออกงานอย่างรวดเร็ว"
     },
@@ -40,8 +40,8 @@
       "description": "ยื่นคำขอลา"
     },
     {
-      "name": "AI Assistant",
-      "short_name": "AI",
+      "name": "น้องวีบอท",
+      "short_name": "น้องวีบอท",
       "url": "/ai",
       "description": "ถามผู้ช่วยอัจฉริยะ"
     }
