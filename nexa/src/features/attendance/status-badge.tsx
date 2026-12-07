@@ -21,12 +21,20 @@ const STYLE: Record<AttendanceStatus, string> = {
   ON_LEAVE: "bg-info/10 text-info",
 };
 
-export function AttendanceStatusBadge({ status }: { status: AttendanceStatus }) {
+/** Same four statuses on the dark blue clock card: light chips so the word stays readable (the dot and the label still say which). */
+const STYLE_ON_DARK: Record<AttendanceStatus, string> = {
+  PRESENT: "bg-white/15 text-white",
+  LATE: "bg-warning/20 text-warning",
+  ABSENT: "bg-white text-destructive",
+  ON_LEAVE: "bg-white/15 text-white",
+};
+
+export function AttendanceStatusBadge({ status, onDark = false }: { status: AttendanceStatus; onDark?: boolean }) {
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium",
-        STYLE[status],
+        onDark ? STYLE_ON_DARK[status] : STYLE[status],
       )}
     >
       <span className="size-1.5 rounded-full bg-current" />

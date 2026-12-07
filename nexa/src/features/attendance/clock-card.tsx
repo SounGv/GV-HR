@@ -397,7 +397,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
         <p className="text-sm text-slate-400">{todayLabel}</p>
         <div className="flex flex-wrap items-baseline gap-2.5">
           <span className="font-mono text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">{clockLabel}</span>
-          {record && <AttendanceStatusBadge status={record.status} />}
+          {record && <AttendanceStatusBadge status={record.status} onDark />}
           {record?.workMode === "WFH" && (
             <span className="inline-flex items-center gap-1 rounded-sm bg-white/10 px-2 py-0.5 text-xs font-medium text-white">
               <Home className="size-3" /> {WORK_MODE_LABEL.WFH}
@@ -566,7 +566,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
           >
             {hasPhoto ? (
               <>
-                <CheckCircle2 className="size-3.5 text-success" /> แนบรูปแล้ว แตะเพื่อลบ
+                <CheckCircle2 className="size-3.5 text-white" /> แนบรูปแล้ว แตะเพื่อลบ
               </>
             ) : (
               <>
@@ -814,7 +814,7 @@ function GpsStatusChip({
   if (!hasGeofence) {
     return (
       <div className="relative mt-3 flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-xs text-slate-300">
-        <MapPinned className="size-3.5 shrink-0 text-success" /> GPS พร้อม ไม่ตรวจระยะ ลงเวลาได้ทุกที่
+        <MapPinned className="size-3.5 shrink-0 text-white" /> GPS พร้อม ไม่ตรวจระยะ ลงเวลาได้ทุกที่
       </div>
     );
   }
@@ -824,7 +824,7 @@ function GpsStatusChip({
       <div
         className={cn(
           "flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs",
-          inRadius ? "bg-success/10 text-success" : "bg-warning/10 text-warning",
+          inRadius ? "bg-white/10 text-white" : "bg-warning/15 text-warning",
         )}
       >
         <span className="flex items-center gap-2">

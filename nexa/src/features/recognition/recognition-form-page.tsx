@@ -18,10 +18,10 @@ import type { RecognitionType } from "./types";
 const FORM_ID = "recognition-form";
 
 const TYPE_OPTIONS: { type: RecognitionType; label: string; icon: typeof Star }[] = [
-  { type: "STAR", label: "Star", icon: Star },
-  { type: "AWARD", label: "Award", icon: Award },
-  { type: "HEART", label: "Heart", icon: Heart },
-  { type: "POINT", label: "Point", icon: Sparkle },
+  { type: "STAR", label: "ดาว", icon: Star },
+  { type: "AWARD", label: "รางวัล", icon: Award },
+  { type: "HEART", label: "หัวใจ", icon: Heart },
+  { type: "POINT", label: "คะแนน", icon: Sparkle },
 ];
 
 export function RecognitionFormPage({

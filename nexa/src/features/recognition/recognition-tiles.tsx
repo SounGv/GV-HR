@@ -6,13 +6,13 @@ import { useRecognitionSummary } from "./hooks";
 
 // Four plain line icons in the one blue; the label says which is which.
 const TILES = [
-  { key: "star" as const, label: "Star", icon: Star },
-  { key: "award" as const, label: "Award", icon: Award },
-  { key: "heart" as const, label: "Heart", icon: Heart },
-  { key: "point" as const, label: "Point", icon: Sparkle },
+  { key: "star" as const, label: "ดาว", icon: Star },
+  { key: "award" as const, label: "รางวัล", icon: Award },
+  { key: "heart" as const, label: "หัวใจ", icon: Heart },
+  { key: "point" as const, label: "คะแนน", icon: Sparkle },
 ];
 
-/** Recognition summary tiles — shows how many Star/Award/Heart/Point the current employee has received. */
+/** Recognition summary tiles — shows how many ดาว/รางวัล/หัวใจ/คะแนน the current employee has received. */
 export function RecognitionTiles() {
   const { user, can } = useAuth();
   const employeeId = user.employee?.id;
