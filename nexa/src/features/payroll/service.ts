@@ -706,6 +706,17 @@ export async function getPayslip(companyId: string, session: AccessClaims, id: s
  * (salary + approved OT for the period + these adjustments) so gross/net
  * stay consistent. Only allowed before the payslip is marked PAID.
  */
+/**
+ * Whoever runs payroll must not change or pay what they are paid themselves: the same rule leave, OT and claims already
+ * follow (nobody approves their own). Someone else with payroll access does it instead.
+ */
+async function assertNotOwnPayslip(companyId: string, employeeId: string, session: AccessClaims): Promise<void> {
+  const owner = await prisma.employee.findFirst({ where: { id: employeeId, companyId }, select: { userId: true } });
+  if (owner?.userId && owner.userId === session.sub) {
+    throw Forbidden("แก้ไขหรือจ่ายสลิปเงินเดือนของตัวเองไม่ได้ ให้ผู้อื่นที่มีสิทธิ์เงินเดือนทำแทน");
+  }
+}
+
 export async function updatePayrollAdjustments(
   companyId: string,
   session: AccessClaims,
@@ -719,6 +730,7 @@ export async function updatePayrollAdjustments(
   });
   if (!record) throw NotFound("ไม่พบสลิปเงินเดือน");
   if (record.status === "PAID") throw BadRequest("แก้ไขไม่ได้ — รายการนี้จ่ายแล้ว");
+  await assertNotOwnPayslip(companyId, record.employeeId, session);
   await requirePeriodOpen(companyId, record.period);
 
   const employee = await prisma.employee.findFirst({
@@ -871,6 +883,7 @@ export async function markPaid(
   });
   if (!record) throw NotFound("ไม่พบสลิปเงินเดือน");
   if (record.status === "PAID") throw BadRequest("รายการนี้จ่ายแล้ว");
+  await assertNotOwnPayslip(companyId, record.employeeId, session);
 
   // Drift guard: this payslip's stored OT/loan-installment amounts were
   // computed whenever generatePayroll last ran — if OT got approved (or a
