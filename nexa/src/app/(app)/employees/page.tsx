@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import { requirePagePermission } from "@/lib/auth/page-guard";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getDashboardSummary } from "@/features/dashboard/service";
+import { teamScopeFilter } from "@/features/employee/service";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmployeeTable } from "@/features/employee/employee-table";
 
 export const metadata: Metadata = { title: "รายชื่อพนักงาน" };
 
 export default async function EmployeesPage() {
-  await requirePagePermission("employee:read");
+  const session = await requirePagePermission("employee:read");
   const user = await getCurrentUser();
-  const s = await getDashboardSummary(user!.companyId);
+  // The table below is limited to the viewer's team, so the totals above it must be too.
+  const s = await getDashboardSummary(user!.companyId, teamScopeFilter(session) ?? undefined);
 
   return (
     <div className="space-y-6">

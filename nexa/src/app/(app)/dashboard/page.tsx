@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MobileDashboardView } from "@/components/mobile/mobile-dashboard-view";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { getSession } from "@/lib/auth/session";
 import { can } from "@/lib/auth/rbac";
+import { teamScopeFilter } from "@/features/employee/service";
 import {
   getDashboardSummary,
   getActionCenter,
@@ -74,8 +76,11 @@ function CountBox({
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
+  const session = await getSession();
+  // A manager's boxes count their own team (the viewer and the people reporting to them); only HR and finance see the whole company.
+  const teamScope = session ? teamScopeFilter(session) : null;
   // Sequential, not Promise.all — connection_limit=1.
-  const s = await getDashboardSummary(user!.companyId);
+  const s = await getDashboardSummary(user!.companyId, teamScope ?? undefined);
   const actions = await getActionCenter(user!.companyId, user!.employee?.id ?? null, user!.roles, user!.permissions);
   const canSeePay = can(user!.permissions, "payroll:create") || can(user!.permissions, "payroll:approve");
   const mine = user!.employee ? await getMySnapshot(user!.companyId, user!.employee.id, canSeePay) : null;
@@ -105,7 +110,7 @@ export default async function DashboardPage() {
             <CountBox compact label="คำขอของฉันที่รออนุมัติ" value={`${actions.myPending} รายการ`} href={MY_REQUESTS_HREF} />
           </>
         )}
-        {canSeeCompany && <CountBox label="พนักงาน" value={s.headcount} unit="คน" sub={<HeadcountUsage />} href={can(user!.permissions, "employee:read") ? "/employees?status=ACTIVE" : undefined} />}
+        {canSeeCompany && <CountBox label={teamScope ? "ทีมของฉัน" : "พนักงาน"} value={s.headcount} unit="คน" sub={<HeadcountUsage />} href={can(user!.permissions, "employee:read") ? "/employees?status=ACTIVE" : undefined} />}
         {canSeeCompany && <CountBox
             label="ลงเวลาวันนี้"
             value={s.presentToday}
