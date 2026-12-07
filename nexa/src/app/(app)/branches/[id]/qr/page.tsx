@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { requirePagePermission } from "@/lib/auth/page-guard";
 import { getBranch } from "@/features/branch/service";
 import { AppError } from "@/lib/api/errors";
+import { BRANCH_QR_PREFIX, signBranchQr } from "@/lib/branch-qr";
 import { Card, CardContent } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "QR ลงเวลาเข้างานสาขา" };
@@ -18,7 +19,7 @@ export default async function BranchQrPage({ params }: { params: Promise<{ id: s
     throw e;
   });
 
-  const qr = await QRCode.toDataURL(`NEXA-CHECKIN:${branch.id}`, { margin: 1, width: 480 });
+  const qr = await QRCode.toDataURL(`${BRANCH_QR_PREFIX}${signBranchQr(branch.id)}`, { margin: 1, width: 480 });
 
   return (
     <div className="space-y-4 print:space-y-0">

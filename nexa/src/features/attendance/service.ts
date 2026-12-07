@@ -12,6 +12,7 @@ import { soleBranchId } from "@/lib/branch-mode-server";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { broadcastToLineGroups } from "@/lib/integrations/line-group-broadcast";
 import { shouldPostScansToLineGroups } from "@/features/notification/line-policy";
+import { verifyBranchQr } from "@/lib/branch-qr";
 import type { AttendanceListQuery, ClockInput } from "./schema";
 import { isEarlyLeaveElapsed, isOpenSessionCurrent, minutesSinceWorkDate } from "./overnight";
 
@@ -118,7 +119,11 @@ async function loadEmployeeWithBranch(companyId: string, employeeId: string) {
  * An employee with no branch who scans the QR of the company's only live branch is accepted as that branch
  * (people saved before single-branch mode filled the branch in). GPS rules for them are unchanged.
  */
-async function verifyQrBranch(companyId: string, employeeBranchId: string | null, qrBranchId: string): Promise<string> {
+async function verifyQrBranch(companyId: string, employeeBranchId: string | null, scannedQr: string): Promise<string> {
+  // The scan is proof of standing at the office only when the code carries the server's signature; a bare branch id
+  // (which any employee can read from their own profile) is refused.
+  const qrBranchId = verifyBranchQr(scannedQr);
+  if (!qrBranchId) throw BadRequest("QR ไม่ถูกต้องหรือเป็นรุ่นเก่า ให้ HR พิมพ์ QR ใหม่จากหน้าสำนักงาน");
   if (qrBranchId === employeeBranchId) return qrBranchId;
   if (!employeeBranchId && (await soleBranchId(companyId)) === qrBranchId) return qrBranchId;
   throw BadRequest("QR นี้เป็นของสำนักงานอื่น สแกน QR ของสำนักงานที่คุณสังกัด");
