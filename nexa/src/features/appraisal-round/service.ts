@@ -11,7 +11,7 @@ import { can } from "@/lib/auth/rbac";
 import { isLineConfigured } from "@/lib/integrations/line";
 import { createNotification } from "@/features/notification/service";
 import { loadProbationDue } from "@/features/dashboard-people/service";
-import { formsInUse, pickForm, type RoundSnapshot } from "./form-snapshot";
+import { displayFormName, formsInUse, pickForm, type RoundSnapshot } from "./form-snapshot";
 import { cleanAnswers, draftStatus, joinMissing, summarizeAnswers, unansweredRequired, visibleQuestions, type Answer, type QuestionSummary, type SnapQuestion } from "./answers";
 import {
   applyRaterOverrides,
@@ -71,6 +71,7 @@ export async function listRounds(companyId: string) {
       isTemplate: true,
       raterTypes: true,
       form: { select: { name: true, version: true } },
+      formSnapshot: true,
       _count: { select: { participants: true } },
     },
     orderBy: { createdAt: "desc" },
@@ -92,13 +93,14 @@ export async function listRounds(companyId: string) {
         if (g.status === "SUBMITTED") submitted += g._count._all;
       }
     }
+    const snap = r.formSnapshot as unknown as RoundSnapshot | null;
     out.push({
       id: r.id,
       name: r.name,
       status: r.status,
       isTemplate: r.isTemplate,
       ratingType: presetNameOf(r.raterTypes as RaterType[]),
-      formName: `${r.form.name} เวอร์ชัน ${r.form.version}`,
+      formName: displayFormName(r.form, pickForm(snap, null)),
       startIso: r.startDate ? iso(r.startDate) : null,
       endIso: r.endDate ? iso(r.endDate) : null,
       participantCount: r._count.participants,
@@ -336,6 +338,7 @@ async function loadRoundDetail(companyId: string, id: string) {
       status: true,
       formId: true,
       form: { select: { name: true, version: true, status: true } },
+      formSnapshot: true,
       raterTypes: true,
       perspectiveWeights: true,
       raterPairs: true,
@@ -355,6 +358,7 @@ async function loadRoundDetail(companyId: string, id: string) {
     where: { id: { in: usedIds }, companyId },
     select: { id: true, name: true, version: true, status: true },
   });
+  const snap = round.formSnapshot as unknown as RoundSnapshot | null;
   const allPublished = usedForms.length === usedIds.length && usedForms.every((f) => f.status === "PUBLISHED");
 
   const roster = await loadRoster(companyId);
@@ -439,9 +443,9 @@ async function loadRoundDetail(companyId: string, id: string) {
     name: round.name,
     status: round.status,
     formId: round.formId,
-    formName: `${round.form.name} เวอร์ชัน ${round.form.version}`,
+    formName: displayFormName(round.form, pickForm(snap, null)),
     participantForms: Object.fromEntries(round.participants.filter((p) => p.formId).map((p) => [p.employeeId, p.formId])),
-    formsUsed: usedForms.map((f) => ({ id: f.id, name: `${f.name} เวอร์ชัน ${f.version}` })),
+    formsUsed: usedForms.map((f) => ({ id: f.id, name: displayFormName(f, snap?.forms[f.id] ?? null) })),
     raterTypes: types,
     perspectiveWeights: weights,
     overrides,

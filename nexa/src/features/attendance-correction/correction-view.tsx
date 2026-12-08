@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus, Check, X, Clock3 } from "lucide-react";
 import { toast } from "sonner";
 
+import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -119,7 +120,7 @@ function MyRequests() {
         <EmptyState icon={Clock3} title="ยังไม่มีคำขอแก้เวลา" description="ถ้าลืมลงเวลาหรือเวลาผิด กด ขอแก้เวลา ด้านบน" />
       ) : (
         <>
-        <div className="hidden md:block">
+        <DesktopOnly>
           <Table>
             <TableHeader>
               <TableRow>
@@ -165,8 +166,8 @@ function MyRequests() {
               ))}
             </TableBody>
           </Table>
-        </div>
-        <div className="space-y-2 md:hidden">
+        </DesktopOnly>
+        <MobileOnly className="space-y-2">
           {requests.map((r) => (
             <Card key={r.id} className="flex-row items-center justify-between gap-3 p-4">
               <Link href={`/attendance/corrections/${r.id}`} className="min-w-0 flex-1">
@@ -185,7 +186,7 @@ function MyRequests() {
               )}
             </Card>
           ))}
-        </div>
+        </MobileOnly>
         </>
       )}
 
@@ -226,7 +227,7 @@ function Approvals() {
 
   return (
     <>
-    <div className="hidden md:block">
+    <DesktopOnly>
       <Table>
         <TableHeader>
           <TableRow>
@@ -272,8 +273,8 @@ function Approvals() {
           ))}
         </TableBody>
       </Table>
-    </div>
-    <div className="space-y-2 md:hidden">
+    </DesktopOnly>
+    <MobileOnly className="space-y-2">
       {requests.map((r) => (
         <Card key={r.id} className="flex-row items-center justify-between gap-3 p-4">
           <Link href={`/attendance/corrections/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3">
@@ -303,7 +304,7 @@ function Approvals() {
           </div>
         </Card>
       ))}
-    </div>
+    </MobileOnly>
     </>
   );
 }

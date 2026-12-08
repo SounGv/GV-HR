@@ -22,11 +22,26 @@ for (const [path, needles] of [
   ["src/app/(app)/dashboard/page.tsx", ["MobileOnly", "DesktopOnly"]],
   ["src/app/(app)/leave/page.tsx", ["MobileOnly", "DesktopOnly"]],
   ["src/app/(app)/ai/page.tsx", ["MobileOnly", "DesktopOnly"]],
+  ["src/app/(app)/services/page.tsx", ["MobileOnly", "DesktopOnly"]],
   ["src/features/leave/leave-form-page.tsx", ["MobileOnly", "DesktopOnly"]],
 ]) {
   const src = read(path);
   for (const n of needles) assert.match(src, new RegExp(n), `${path} missing ${n}`);
   assert.doesNotMatch(src, /hidden md:block/, `${path} still CSS-hides a desktop twin`);
+}
+
+for (const path of [
+  "src/features/overtime/overtime-view.tsx",
+  "src/features/attendance-correction/correction-view.tsx",
+  "src/features/shift/shift-view.tsx",
+  "src/features/leave/leave-view.tsx",
+  "src/features/holiday/holidays-view.tsx",
+]) {
+  const src = read(path);
+  assert.match(src, /DesktopOnly/, `${path} missing DesktopOnly`);
+  assert.match(src, /MobileOnly/, `${path} missing MobileOnly`);
+  assert.doesNotMatch(src, /hidden md:block/, `${path} still CSS-hides a desktop twin`);
+  assert.doesNotMatch(src, /className="[^"]*\bmd:hidden\b/, `${path} still CSS-hides a mobile twin`);
 }
 
 const wrapper = read("src/components/mobile/mobile-content-wrapper.tsx");

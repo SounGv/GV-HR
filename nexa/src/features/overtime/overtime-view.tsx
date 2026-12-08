@@ -23,6 +23,7 @@ import { LeaveStatusBadge } from "@/features/leave/labels";
 import { useOvertime, useCancelOvertime, useDecideOvertime } from "./hooks";
 import type { OvertimeRequest } from "./types";
 import { otTimeRangeLabel } from "./calc";
+import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
 
 function line(r: OvertimeRequest) {
   return `${formatDate(r.date)} · ${otTimeRangeLabel(r.startTime, r.endTime)} · ${r.hours} ชม.${r.multiplier >= 2 ? " · วันหยุด 2 เท่า" : ""}`;
@@ -103,7 +104,7 @@ function MyRequests() {
         <EmptyState icon={Timer} title="ยังไม่มีคำขอ OT" description="กด ขอ OT ด้านบนเพื่อเริ่ม" />
       ) : (
         <>
-        <div className="hidden md:block">
+        <DesktopOnly>
           <Table>
             <TableHeader>
               <TableRow>
@@ -151,8 +152,8 @@ function MyRequests() {
               ))}
             </TableBody>
           </Table>
-        </div>
-        <div className="space-y-2 md:hidden">
+        </DesktopOnly>
+        <MobileOnly className="space-y-2">
           {requests.map((r) => (
             <Card key={r.id} className="flex-row items-center justify-between gap-3 p-4">
               <Link href={`/overtime/${r.id}`} className="min-w-0 flex-1">
@@ -171,7 +172,7 @@ function MyRequests() {
               )}
             </Card>
           ))}
-        </div>
+        </MobileOnly>
         </>
       )}
 
@@ -212,7 +213,7 @@ function Approvals() {
 
   return (
     <>
-    <div className="hidden md:block">
+    <DesktopOnly>
       <Table>
         <TableHeader>
           <TableRow>
@@ -260,8 +261,8 @@ function Approvals() {
           ))}
         </TableBody>
       </Table>
-    </div>
-    <div className="space-y-2 md:hidden">
+    </DesktopOnly>
+    <MobileOnly className="space-y-2">
       {requests.map((r) => (
         <Card key={r.id} className="gap-3 p-4">
           <Link href={`/overtime/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3">
@@ -291,7 +292,7 @@ function Approvals() {
           </div>
         </Card>
       ))}
-    </div>
+    </MobileOnly>
     </>
   );
 }

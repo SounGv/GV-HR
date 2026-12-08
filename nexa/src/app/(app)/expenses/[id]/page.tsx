@@ -88,15 +88,8 @@ export default async function ExpenseDetailPage({ params }: { params: Promise<{ 
           </div>
           {claim.receiptUrl && (
             <div className="rounded-lg border border-border bg-muted/40 p-3">
-              <p className="mb-2 text-sm font-medium text-foreground">รูปใบเสร็จ</p>
-              <AttachmentLink url={claim.receiptUrl}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={claim.receiptUrl}
-                  alt="ใบเสร็จ"
-                  className="max-h-64 rounded-md border border-border object-contain"
-                />
-              </AttachmentLink>
+              <p className="mb-2 text-sm font-medium text-foreground">ใบเสร็จ</p>
+              <ReceiptPreview url={claim.receiptUrl} />
             </div>
           )}
           {claim.decisionNote && (
@@ -109,6 +102,28 @@ export default async function ExpenseDetailPage({ params }: { params: Promise<{ 
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function isImageReceipt(url: string): boolean {
+  if (/^data:image\//i.test(url)) return true;
+  if (/^https?:\/\//i.test(url)) return /\.(png|jpe?g|webp|gif|heic|heif)(\?|$)/i.test(url);
+  return false;
+}
+
+function ReceiptPreview({ url }: { url: string }) {
+  if (isImageReceipt(url)) {
+    return (
+      <AttachmentLink url={url}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt="ใบเสร็จ" className="max-h-64 rounded-md border border-border object-contain" />
+      </AttachmentLink>
+    );
+  }
+  return (
+    <AttachmentLink url={url} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline">
+      <FileText className="size-4" /> เปิดไฟล์ใบเสร็จ
+    </AttachmentLink>
   );
 }
 

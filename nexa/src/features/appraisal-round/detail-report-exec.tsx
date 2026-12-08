@@ -111,7 +111,9 @@ export function ExecTab({
         ) : (
           <TeamColumns teams={shown} companyAvg={head.avg} onPick={openTeam} />
         )}
-        <p className="text-sm text-muted-foreground">ดี = 90 ขึ้นไป · ปกติ = 80 ถึง 89 · ควรดู = ต่ำกว่า 80 · “ลดลงมาก” = ลดตั้งแต่ 5 ขึ้นไป · เส้นหรือขีดสีดำ = ค่าเฉลี่ยบริษัท · แผนกที่มีไม่ถึง 3 คนไม่แสดงคะแนนรวม</p>
+        <p className="text-sm text-muted-foreground">
+          ดี = 90 ขึ้นไป · ปกติ = 80 ถึง 89 · ควรดู = ต่ำกว่า 80 · “ลดลงมาก” = ลดตั้งแต่ 5 ขึ้นไป · เส้นหรือขีดสีดำ = ค่าเฉลี่ยบริษัท · แผนกที่มีไม่ถึง 3 คนไม่แสดงคะแนนรวม · ▲▼ = เปลี่ยนจากรอบก่อน
+        </p>
       </Card>
       )}
 
@@ -175,7 +177,6 @@ function TeamColumns({ teams, companyAvg, onPick }: { teams: ExecTeam[]; company
         refValue={companyAvg}
         byBand
       />
-      <p className="text-center text-xs text-muted-foreground">สีแท่ง: เขียว = ดี ส้ม = ปกติ แดง = ควรดู (มีคำกำกับใต้ชื่อทีม) ▲▼ คือเปลี่ยนจากรอบก่อน</p>
     </div>
   );
 }

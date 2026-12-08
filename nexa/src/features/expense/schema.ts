@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { calendarDate } from "@/lib/date-schema";
-import { dataUrlOrHttpUrlSchema } from "@/lib/image-schema";
+import { dataUrlFileOrHttpUrlSchema } from "@/lib/image-schema";
 
 export const EXPENSE_STATUSES = ["DRAFT", "PENDING", "APPROVED", "REJECTED", "PAID", "CANCELLED"] as const;
 export const EXPENSE_CATEGORIES = [
@@ -25,7 +25,7 @@ export const expenseCreateSchema = z
     amount: z.coerce.number().positive("จำนวนเงินต้องมากกว่า 0").max(10_000_000),
     expenseDate: calendarDate({ message: "เลือกวันที่" }),
     description: optionalText,
-    receiptUrl: z.preprocess((v) => (v === "" || v == null ? undefined : v), dataUrlOrHttpUrlSchema()),
+    receiptUrl: z.preprocess((v) => (v === "" || v == null ? undefined : v), dataUrlFileOrHttpUrlSchema()),
     // Medical-only fields (category === "medical") — see feature spec.
     hospitalName: optionalText,
     sickLeaveRequestId: optionalId,

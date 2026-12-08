@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus, Pencil, Trash2, X, Repeat, Check, Ban } from "lucide-react";
 import { toast } from "sonner";
 
+import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -113,7 +114,7 @@ function MyScheduleView({ onGoRoster }: { onGoRoster?: () => void }) {
 
   return (
     <>
-    <div className="hidden md:block">
+    <DesktopOnly>
       <Table>
         <TableHeader>
           <TableRow>
@@ -155,8 +156,8 @@ function MyScheduleView({ onGoRoster }: { onGoRoster?: () => void }) {
           })}
         </TableBody>
       </Table>
-    </div>
-    <div className="space-y-2 md:hidden">
+    </DesktopOnly>
+    <MobileOnly className="space-y-2">
       {days.map((d) => {
         const cell = byDate.get(d);
         const tpl = cell?.template;
@@ -189,7 +190,7 @@ function MyScheduleView({ onGoRoster }: { onGoRoster?: () => void }) {
           </Card>
         );
       })}
-    </div>
+    </MobileOnly>
     </>
   );
 }
@@ -327,7 +328,7 @@ const SWAP_CHIP_TONE: Record<SwapRequest["status"], StatusTone> = {
 function SwapRequestList({ rows, actions }: { rows: SwapRequest[]; actions: (req: SwapRequest) => React.ReactNode }) {
   return (
     <>
-      <div className="hidden md:block">
+      <DesktopOnly>
         <Table>
           <TableHeader>
             <TableRow>
@@ -364,14 +365,14 @@ function SwapRequestList({ rows, actions }: { rows: SwapRequest[]; actions: (req
             ))}
           </TableBody>
         </Table>
-      </div>
-      <div className="space-y-2 md:hidden">
+      </DesktopOnly>
+      <MobileOnly className="space-y-2">
         {rows.map((req) => (
           <SwapRequestRow key={req.id} req={req}>
             {actions(req)}
           </SwapRequestRow>
         ))}
-      </div>
+      </MobileOnly>
     </>
   );
 }
