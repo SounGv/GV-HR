@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { verifyLineSignature, replyLineMessage, isLinkCodeText, shouldRegisterHrGroups, isLineFriend } from "@/lib/integrations/line";
+import { alertSetupReply, replyAlert } from "@/lib/integrations/line-alert";
 
 export const runtime = "nodejs";
 
@@ -42,6 +43,14 @@ export async function POST(request: NextRequest) {
   }
 
   for (const event of events) {
+    // Outage-alert setup while staff LINE is paused: "รหัส" / "ทดสอบ" still reply
+    // (replyAlert ignores LINE_PAUSED). Other group chat stays unanswered.
+    const alertText = alertSetupReply(event, "shared");
+    if (alertText && event.replyToken) {
+      await replyAlert(event.replyToken, alertText);
+      continue;
+    }
+
     // เดิม: link-account flow (ข้อความ 6 หลัก) — ไม่แก้ logic ภายใน
     if (event.type === "message" && event.message?.type === "text") {
       // Linking happens in a one-to-one chat only: a code-shaped word typed in a group (shared with other services) is not answered.

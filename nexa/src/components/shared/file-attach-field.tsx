@@ -6,20 +6,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { failText } from "@/lib/fail-text";
-
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("อ่านไฟล์นี้ไม่ได้ เลือกไฟล์ใหม่"));
-    reader.onload = () => resolve(reader.result as string);
-    reader.readAsDataURL(file);
-  });
-}
+import { compressImageToDataUrl, readAsDataUrl, shouldCompressImage } from "@/lib/compress-image";
 
 /**
- * Controlled generic-file-attach control (résumés, documents) — unlike
- * `PhotoAttachField`, the file isn't necessarily an image so it's stored
- * as-is (no canvas resize). `value` may be a data URL or a plain https URL.
+ * Controlled generic-file-attach control (résumés, documents, medical slips).
+ * Pictures from a phone camera are shrunk in the browser so they fit the 3 MB
+ * data-URL cap; PDF and Word stay as-is.
  */
 export function FileAttachField({
   value,
@@ -46,7 +38,9 @@ export function FileAttachField({
     if (!file) return;
     setLoading(true);
     try {
-      const dataUrl = await fileToDataUrl(file);
+      const dataUrl = shouldCompressImage(file)
+        ? await compressImageToDataUrl(file, maxBytes)
+        : await readAsDataUrl(file);
       if (dataUrl.length > maxBytes) {
         toast.error("ไฟล์ใหญ่เกินไป เลือกไฟล์ที่เล็กลง");
         return;

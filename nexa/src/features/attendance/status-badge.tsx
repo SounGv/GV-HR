@@ -24,7 +24,7 @@ const STYLE: Record<AttendanceStatus, string> = {
 /** Same four statuses on the dark blue clock card: light chips so the word stays readable (the dot and the label still say which). */
 const STYLE_ON_DARK: Record<AttendanceStatus, string> = {
   PRESENT: "bg-white/15 text-white",
-  LATE: "bg-warning/20 text-warning",
+  LATE: "bg-warning text-warning-foreground",
   ABSENT: "bg-white text-destructive",
   ON_LEAVE: "bg-white/15 text-white",
 };

@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { alertRecipients, replyAlert, verifyAlertSignature } from "@/lib/integrations/line-alert";
+import { alertSetupReply, replyAlert, verifyAlertSignature } from "@/lib/integrations/line-alert";
 
 export const runtime = "nodejs";
 
@@ -12,8 +12,8 @@ interface LineEvent {
 }
 
 /**
- * Webhook of the LINE account "GV One แจ้งเตือนระบบ" (set as its webhook URL in LINE Developers).
- * LINE's servers call it directly, so it checks the x-line-signature header (LINE_ALERT_CHANNEL_SECRET)
+ * Webhook of the LINE account used for GV One outage alerts.
+ * LINE's servers call it directly, so it checks the x-line-signature header
  * instead of a session; middleware.ts lets it through for that reason.
  *
  * It only answers, with free replies:
@@ -36,36 +36,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  const recipients = alertRecipients();
   for (const event of events) {
-    if (!event.replyToken) continue;
-    const userId = event.source?.type === "user" ? event.source.userId : undefined;
-    const groupId = event.source?.type === "group" ? event.source.groupId : undefined;
-
-    const text = event.type === "message" && event.message?.type === "text" ? event.message.text?.trim() : undefined;
-    if (groupId) {
-      // In a group the account stays quiet except when invited, or asked for the group's id or a test.
-      if (text === "ทดสอบ" && recipients.includes(groupId)) {
-        await replyAlert(event.replyToken, "✅ เชื่อมแล้ว กลุ่มนี้จะได้รับแจ้งเตือนเมื่อ GV One มีปัญหา");
-      } else if (event.type === "join" || text === "รหัส" || text === "ทดสอบ") {
-        await replyAlert(event.replyToken, idMessage("กลุ่มนี้", groupId, recipients.includes(groupId)));
-      }
-      continue;
-    }
-    if (!userId) continue;
-    if (text === "ทดสอบ" && recipients.includes(userId)) {
-      await replyAlert(event.replyToken, "✅ เชื่อมแล้ว บัญชีนี้จะได้รับแจ้งเตือนเมื่อ GV One มีปัญหา");
-      continue;
-    }
-    if (event.type === "follow" || (event.type === "message" && event.message?.type === "text")) {
-      await replyAlert(event.replyToken, idMessage("คุณ", userId, recipients.includes(userId)));
-    }
+    const text = alertSetupReply(event, "dedicated");
+    if (text && event.replyToken) await replyAlert(event.replyToken, text);
   }
   return NextResponse.json({ ok: true });
-}
-
-function idMessage(who: string, id: string, listed: boolean): string {
-  return listed
-    ? `${who}รับแจ้งเตือนจาก GV One อยู่แล้ว พิมพ์ ทดสอบ เพื่อเช็กการเชื่อมต่อ`
-    : `รหัส LINE ของ${who}:\n${id}\n\nส่งรหัสนี้ให้ผู้ดูแลระบบใส่ในค่าตั้งของเว็บ ช่อง LINE_ALERT_TO แล้ว${who}จะได้รับแจ้งเตือนเมื่อ GV One มีปัญหา`;
 }

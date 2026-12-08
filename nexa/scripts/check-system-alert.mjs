@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import {
   alertKey, bangkokMonthStart, decide, formatAlert, maskMessage, MONTHLY_LINE_CAP, normaliseSource, REPEAT_WINDOW_MS, sourceFromStack,
 } from "../src/lib/system-alert/policy.ts";
-import { alertRecipients, isAlertLineReady, pushAlert, replyAlert, verifyAlertSignature } from "../src/lib/integrations/line-alert.ts";
+import { alertRecipients, alertSetupReply, isAlertLineReady, pushAlert, replyAlert, verifyAlertSignature } from "../src/lib/integrations/line-alert.ts";
 
 let n = 0;
 const check = async (name, fn) => {
@@ -84,6 +84,7 @@ process.env.LINE_ALERT_API_BASE = `http://127.0.0.1:${server.address().port}`;
 try {
   await check("nothing is sent without a token or without recipients", async () => {
     delete process.env.LINE_ALERT_CHANNEL_ACCESS_TOKEN;
+    delete process.env.LINE_CHANNEL_ACCESS_TOKEN;
     process.env.LINE_ALERT_TO = "Uaaa";
     assert.equal(isAlertLineReady(), false);
     assert.equal(await pushAlert("x"), "off");
@@ -117,6 +118,7 @@ try {
 
   await check("a webhook call is accepted only with LINE's signature made from the alert secret", () => {
     process.env.LINE_ALERT_CHANNEL_SECRET = "s3cret";
+    delete process.env.LINE_CHANNEL_SECRET;
     const raw = '{"events":[]}';
     const good = createHmac("sha256", "s3cret").update(raw).digest("base64");
     assert.equal(verifyAlertSignature(raw, good), true);
@@ -124,6 +126,34 @@ try {
     assert.equal(verifyAlertSignature(raw, null), false);
     delete process.env.LINE_ALERT_CHANNEL_SECRET;
     assert.equal(verifyAlertSignature(raw, good), false);
+  });
+
+  await check("staff LINE token is reused when the alert token is missing, and LINE_PAUSED does not stop alerts", async () => {
+    delete process.env.LINE_ALERT_CHANNEL_ACCESS_TOKEN;
+    process.env.LINE_CHANNEL_ACCESS_TOKEN = "staff-token";
+    process.env.LINE_PAUSED = "true";
+    process.env.LINE_ALERT_TO = "Cgroup1";
+    answer = { status: 200, body: "{}" };
+    const before = calls.length;
+    assert.equal(isAlertLineReady(), true);
+    assert.equal(await pushAlert("outage"), "sent");
+    assert.equal(calls.at(-1).auth, "Bearer staff-token");
+    assert.equal(calls.length, before + 1);
+    process.env.LINE_CHANNEL_SECRET = "staff-secret";
+    const raw = '{"events":[]}';
+    const sig = createHmac("sha256", "staff-secret").update(raw).digest("base64");
+    assert.equal(verifyAlertSignature(raw, sig), true);
+    delete process.env.LINE_PAUSED;
+    delete process.env.LINE_CHANNEL_ACCESS_TOKEN;
+    delete process.env.LINE_CHANNEL_SECRET;
+    process.env.LINE_ALERT_CHANNEL_ACCESS_TOKEN = "test-token";
+  });
+
+  await check("shared webhook answers รหัส in a group and ignores other chat", () => {
+    const group = { type: "message", replyToken: "r1", source: { type: "group", groupId: "Cabc" }, message: { type: "text", text: "รหัส" } };
+    const reply = alertSetupReply(group, "shared");
+    assert.ok(reply && reply.includes("Cabc"), reply);
+    assert.equal(alertSetupReply({ ...group, message: { type: "text", text: "hello" } }, "shared"), null);
   });
 } finally {
   server.close();

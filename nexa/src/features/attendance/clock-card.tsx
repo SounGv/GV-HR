@@ -394,7 +394,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
       </button>
 
       <div className="relative space-y-1.5">
-        <p className="text-sm text-slate-400">{todayLabel}</p>
+        <p className="text-sm text-slate-300">{todayLabel}</p>
         <div className="flex flex-wrap items-baseline gap-2.5">
           <span className="font-mono text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">{clockLabel}</span>
           {record && <AttendanceStatusBadge status={record.status} onDark />}
@@ -409,7 +409,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
             </span>
           )}
           {record?.earlyLeaveOut && (
-            <span className="inline-flex items-center gap-1 rounded-sm bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
+            <span className="inline-flex items-center gap-1 rounded-sm bg-warning px-2 py-0.5 text-xs font-medium text-warning-foreground">
               ออกก่อนเวลา
             </span>
           )}
@@ -457,7 +457,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
         />
       )}
       {!isLoading && !hasOut && effectiveMode === "WFH" && (
-        <p className="relative mt-3 flex items-center gap-1.5 text-xs text-slate-400">
+        <p className="relative mt-3 flex items-center gap-1.5 text-xs text-slate-300">
           <Home className="size-3.5" /> ทำงานจากที่บ้าน ไม่ต้องตรวจตำแหน่ง
         </p>
       )}
@@ -541,7 +541,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
                   )}
                 >
                   <span className="text-2xl">{m.emoji}</span>
-                  <span className="text-xs text-slate-400">{m.label}</span>
+                  <span className="text-xs text-slate-300">{m.label}</span>
                 </button>
               ))}
             </div>
@@ -603,15 +603,15 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
       {/* In / out summary */}
       <div className="relative mt-6 grid grid-cols-3 gap-3 border-t border-white/10 pt-5">
         <div>
-          <p className="text-xs text-slate-400">เวลาเข้า</p>
+          <p className="text-xs text-slate-300">เวลาเข้า</p>
           <p className="mt-0.5 font-mono text-lg font-medium tabular-nums">{fmtTime(record?.clockInAt)}</p>
         </div>
         <div>
-          <p className="text-xs text-slate-400">เวลาออก</p>
+          <p className="text-xs text-slate-300">เวลาออก</p>
           <p className="mt-0.5 font-mono text-lg font-medium tabular-nums">{fmtTime(record?.clockOutAt)}</p>
         </div>
         <div>
-          <p className="text-xs text-slate-400">เวลาพัก</p>
+          <p className="text-xs text-slate-300">เวลาพัก</p>
           <p className="mt-0.5 font-mono text-lg font-medium tabular-nums">
             {onBreak
               ? "กำลังพัก"
@@ -648,7 +648,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
             )}
             {photoCam.error && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-xs text-slate-300">
-                <AlertTriangle className="size-5 text-warning" />
+                <AlertTriangle className="size-5 text-white" />
                 {photoCam.errorMessage ?? "เปิดกล้องไม่ได้"}
               </div>
             )}
@@ -701,7 +701,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
             )}
             {qrCam.error && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-xs text-slate-300">
-                <AlertTriangle className="size-5 text-warning" />
+                <AlertTriangle className="size-5 text-white" />
                 {qrCam.errorMessage ?? "เปิดกล้องไม่ได้"}
               </div>
             )}
@@ -789,7 +789,7 @@ function GpsStatusChip({
     return (
       <div className="relative mt-3 flex items-center justify-between gap-2 rounded-lg bg-warning/10 px-3 py-2 text-xs text-white">
         <span className="flex items-center gap-2">
-          <ShieldAlert className="size-3.5 shrink-0 text-warning" /> ยังไม่อนุญาตตำแหน่ง เปิดสิทธิ์ตำแหน่งในตั้งค่าเบราว์เซอร์
+          <ShieldAlert className="size-3.5 shrink-0 text-white" /> ยังไม่อนุญาตตำแหน่ง เปิดสิทธิ์ตำแหน่งในตั้งค่าเบราว์เซอร์
         </span>
         <button type="button" onClick={onRetry} className="shrink-0 font-medium underline-offset-2 hover:underline">
           ลองใหม่
@@ -802,7 +802,7 @@ function GpsStatusChip({
     return (
       <div className="relative mt-3 flex items-center justify-between gap-2 rounded-lg bg-warning/10 px-3 py-2 text-xs text-white">
         <span className="flex items-center gap-2">
-          <AlertTriangle className="size-3.5 shrink-0 text-warning" /> หาตำแหน่งไม่เจอ เปิด GPS แล้วกด ลองใหม่
+          <AlertTriangle className="size-3.5 shrink-0 text-white" /> หาตำแหน่งไม่เจอ เปิด GPS แล้วกด ลองใหม่
         </span>
         <button type="button" onClick={onRetry} className="shrink-0 font-medium underline-offset-2 hover:underline">
           ลองใหม่
@@ -824,7 +824,7 @@ function GpsStatusChip({
       <div
         className={cn(
           "flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs",
-          inRadius ? "bg-white/10 text-white" : "bg-warning/15 text-warning",
+          inRadius ? "bg-white/10 text-white" : "bg-warning text-warning-foreground",
         )}
       >
         <span className="flex items-center gap-2">
