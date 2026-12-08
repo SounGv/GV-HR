@@ -1,6 +1,6 @@
 import { displayName } from "@/lib/format";
 import { avatarPaths } from "@/lib/avatar-server";
-import { Prisma } from "@prisma/client";
+import { Prisma, type AppraisalResultStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
 import { BadRequest, Forbidden, NotFound, NoEmployee } from "@/lib/api/errors";
@@ -24,7 +24,7 @@ async function assertNotOwnPickedResults(
   session: AccessClaims,
   roundId: string,
   participantIds: string[] | undefined,
-  resultStatus: string | string[],
+  resultStatus: AppraisalResultStatus | AppraisalResultStatus[],
 ) {
   if (!session.employeeId || !participantIds?.length) return;
   const own = await prisma.appraisalParticipant.findFirst({
