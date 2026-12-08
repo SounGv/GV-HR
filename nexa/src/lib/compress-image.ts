@@ -54,7 +54,7 @@ export function shouldCompressImage(file: File): boolean {
 
 /**
  * Returns a JPEG data URL no longer than `maxBytes`. Throws a Thai message when
- * the picture still will not fit (rare after three shrink steps).
+ * the picture still will not fit (rare after the shrink steps).
  */
 export async function compressImageToDataUrl(file: File, maxBytes: number): Promise<string> {
   const img = await loadImage(await readAsDataUrl(file));

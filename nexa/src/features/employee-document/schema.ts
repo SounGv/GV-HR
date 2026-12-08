@@ -7,7 +7,7 @@ export const employeeDocumentCreateSchema = z.object({
   fileUrl: z
     .string()
     .min(1, "แนบไฟล์ก่อน")
-    .max(5_000_000, "ไฟล์ใหญ่เกินไป เลือกไฟล์ที่เล็กกว่านี้")
+    .max(3_000_000, "ไฟล์ใหญ่เกินไป เลือกไฟล์ที่เล็กกว่านี้")
     .refine(
       (v) =>
         /^https?:\/\//.test(v) ||

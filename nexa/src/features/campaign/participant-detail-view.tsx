@@ -373,7 +373,7 @@ export function ParticipantDetailView({ participantId }: { participantId: string
                   <FileAttachField
                     key={i}
                     value={url}
-                    maxBytes={2_000_000}
+                    maxBytes={1_200_000}
                     onChange={(dataUrl) => {
                       const next = [...evidenceUrls];
                       if (dataUrl) next[i] = dataUrl;
@@ -385,7 +385,7 @@ export function ParticipantDetailView({ participantId }: { participantId: string
                 {evidenceUrls.length < 3 && (
                   <FileAttachField
                     key={evidenceUrls.length}
-                    maxBytes={2_000_000}
+                    maxBytes={1_200_000}
                     onChange={(dataUrl) => dataUrl && setEvidenceUrls([...evidenceUrls, dataUrl])}
                   />
                 )}

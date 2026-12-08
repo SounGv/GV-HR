@@ -3,7 +3,8 @@
 import { useCallback, useRef, useState } from "react";
 import { Download, FileText, Paperclip, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ACCEPT_ATTR, ATTACH_HINT, checkFiles, sizeText } from "./attachments";
+import { compressImageToDataUrl } from "@/lib/compress-image";
+import { ACCEPT_ATTR, ATTACH_HINT, checkFiles, classifyFile, MAX_TOTAL_BYTES, sizeText } from "./attachments";
 import type { AttachmentPayload, OutFile } from "./types";
 
 export interface PickedFile {
@@ -25,6 +26,21 @@ function readBase64(file: File): Promise<string> {
 }
 
 /**
+ * Phone camera JPEGs often exceed the chat total-size cap before base64.
+ * Shrink images the same way leave/expense do, then hand back a real File so
+ * the existing size checks stay accurate.
+ */
+async function shrinkChatImage(file: File): Promise<File> {
+  const kind = classifyFile(file.name);
+  if (!kind.ok || kind.kind !== "image") return file;
+  // Data-URL length is ~4/3 of the bytes; keep the decoded JPEG under the chat budget.
+  const dataUrl = await compressImageToDataUrl(file, Math.min(2_800_000, Math.floor(MAX_TOTAL_BYTES * 1.37)));
+  const blob = await (await fetch(dataUrl)).blob();
+  const name = file.name.replace(/\.[^.]+$/i, "") + ".jpg";
+  return new File([blob], name, { type: "image/jpeg" });
+}
+
+/**
  * The files picked for the next message. New files are checked together with the ones already picked (count,
  * kind, total size); if the set would not be allowed, none of the new files are added and every problem is
  * listed so they can all be fixed at once. Nothing is uploaded until the message is sent.
@@ -33,22 +49,26 @@ export function useAttachments() {
   const [files, setFiles] = useState<PickedFile[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const counter = useRef(0);
+  const filesRef = useRef(files);
+  filesRef.current = files;
 
-  const add = useCallback(
-    (list: FileList | File[]) => {
-      const incoming = Array.from(list);
-      if (incoming.length === 0) return;
-      const next = [...files.map((f) => f.file), ...incoming];
+  const add = useCallback(async (list: FileList | File[]) => {
+    const incoming = Array.from(list);
+    if (incoming.length === 0) return;
+    try {
+      const shrunk = await Promise.all(incoming.map(shrinkChatImage));
+      const next = [...filesRef.current.map((f) => f.file), ...shrunk];
       const check = checkFiles(next.map((f) => ({ name: f.name, size: f.size })));
       if (!check.ok) {
         setErrors(check.problems);
         return;
       }
       setErrors([]);
-      setFiles((prev) => [...prev, ...incoming.map((file) => ({ id: `f${++counter.current}`, file }))]);
-    },
-    [files],
-  );
+      setFiles((prev) => [...prev, ...shrunk.map((file) => ({ id: `f${++counter.current}`, file }))]);
+    } catch (e) {
+      setErrors([e instanceof Error ? e.message : "แนบไฟล์ไม่ได้"]);
+    }
+  }, []);
   const remove = useCallback((id: string) => {
     setErrors([]);
     setFiles((prev) => prev.filter((f) => f.id !== id));
@@ -67,7 +87,15 @@ export function useAttachments() {
 }
 
 /** The paperclip: opens the file picker. 44px so it is easy to hit on a phone. */
-export function AttachButton({ onPick, disabled, className }: { onPick: (files: FileList) => void; disabled?: boolean; className?: string }) {
+export function AttachButton({
+  onPick,
+  disabled,
+  className,
+}: {
+  onPick: (files: FileList) => void | Promise<void>;
+  disabled?: boolean;
+  className?: string;
+}) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -80,7 +108,7 @@ export function AttachButton({ onPick, disabled, className }: { onPick: (files: 
         tabIndex={-1}
         aria-hidden="true"
         onChange={(e) => {
-          if (e.target.files && e.target.files.length > 0) onPick(e.target.files);
+          if (e.target.files && e.target.files.length > 0) void onPick(e.target.files);
           e.target.value = "";
         }}
       />
