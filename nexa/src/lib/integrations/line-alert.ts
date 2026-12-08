@@ -121,7 +121,8 @@ function wantsUserIdReply(event: AlertChatEvent, mode: AlertWebhookMode, text: s
 
 /**
  * Text to reply for setup ("รหัส" / "ทดสอบ"), or null when this event is not for alerts.
- * `dedicated` = the alert OA webhook. `shared` = the staff LINE webhook (only those two words).
+ * `dedicated` = the alert OA webhook (the only live path). `shared` remains for tests /
+ * a possible future staff-token reply; the Attendance webhook does not call it while paused.
  */
 export function alertSetupReply(event: AlertChatEvent, mode: AlertWebhookMode): string | null {
   if (!event.replyToken) return null;

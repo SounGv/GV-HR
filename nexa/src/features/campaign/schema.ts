@@ -1,5 +1,15 @@
 import { z } from "zod";
 import { calendarDate } from "@/lib/date-schema";
+import { DATA_URL_FILE_RE } from "@/lib/image-schema";
+
+/** One evidence attach — same kinds as FileAttachField; size matches the client 1.2 MB cap. */
+const campaignEvidenceUrl = z
+  .string()
+  .max(1_200_000, "ไฟล์มีขนาดใหญ่เกินไป")
+  .refine(
+    (v) => DATA_URL_FILE_RE.test(v) || /^https?:\/\//.test(v),
+    "แนบได้เฉพาะรูปภาพ, PDF หรือ Word (หรือลิงก์ http(s))",
+  );
 
 /** Optional date field: the forms send "" for an empty box, which means "not set". */
 const optionalCalendarDate = z.preprocess((v) => (v === "" || v === null ? undefined : v), calendarDate().optional());
@@ -135,7 +145,7 @@ export const submitResponseSchema = z
     strengths: z.string().max(1000).optional(),
     improvements: z.string().max(1000).optional(),
     summary: z.string().max(1000).optional(),
-    evidenceUrls: z.array(z.string()).max(3, "แนบหลักฐานได้สูงสุด 3 ไฟล์").optional(),
+    evidenceUrls: z.array(campaignEvidenceUrl).max(3, "แนบหลักฐานได้สูงสุด 3 ไฟล์").optional(),
   })
   .refine((v) => (v.scores && v.scores.length > 0) || (v.answers && v.answers.length > 0), {
     message: "กรุณาตอบคำถามอย่างน้อย 1 ข้อ",
@@ -151,7 +161,7 @@ export const saveDraftSchema = z.object({
   strengths: z.string().max(1000).optional(),
   improvements: z.string().max(1000).optional(),
   summary: z.string().max(1000).optional(),
-  evidenceUrls: z.array(z.string()).max(3, "แนบหลักฐานได้สูงสุด 3 ไฟล์").optional(),
+  evidenceUrls: z.array(campaignEvidenceUrl).max(3, "แนบหลักฐานได้สูงสุด 3 ไฟล์").optional(),
 });
 export type SaveDraftInput = z.infer<typeof saveDraftSchema>;
 

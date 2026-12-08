@@ -32,6 +32,13 @@ check("D2 the WFH switch shows only to people with attendance:offsite", () => {
   assert.match(page, /<ClockCard canWfh=\{can\(user\.permissions, "attendance:offsite"\)\} \/>/, "the attendance page no longer passes the permission");
 });
 
+check("D2 the phone check-in card can start WFH the same way", () => {
+  const mobile = read("src/components/mobile/mobile-checkin-card.tsx");
+  assert.match(mobile, /const canWfh = can\("attendance:offsite"\)/, "phone WFH must use the same permission");
+  assert.match(mobile, /\{canWfh && !isLoading && !hasIn && !hasOut && !isError && \(/, "the phone สำนักงาน / WFH switch must stay behind the permission");
+  assert.match(mobile, /skipCapture=\{flowMode === "in" \? effectiveWfh : isWfh\}/, "phone clock-in as WFH must skip photo/GPS; clock-out follows the stored day");
+});
+
 check("A2 approverState is computed with the routing rule and sent to HR only", () => {
   const route = read("src/app/api/org/options/route.ts");
   assert.match(route, /if \(can\(session\.perms, "employee:update"\)\) \{/, "approverState must be computed only for employee:update");

@@ -172,10 +172,22 @@ export function ParticipantDetailView({ participantId }: { participantId: string
 
   async function saveDraft() {
     try {
+      const comments = {
+        strengths: strengths.trim() || undefined,
+        improvements: improvements.trim() || undefined,
+        summary: summary.trim() || undefined,
+        evidenceUrls: evidenceUrls.length > 0 ? evidenceUrls : undefined,
+      };
       await saveDraftMutation.mutateAsync(
         participant!.campaign.templateSnapshot
-          ? { answers: Object.entries(answers).map(([questionId, value]) => ({ questionId, value })) }
-          : { scores: Object.entries(scores).map(([competencyId, score]) => ({ competencyId, score })) },
+          ? {
+              answers: Object.entries(answers).map(([questionId, value]) => ({ questionId, value })),
+              ...comments,
+            }
+          : {
+              scores: Object.entries(scores).map(([competencyId, score]) => ({ competencyId, score })),
+              ...comments,
+            },
       );
       toast.success("บันทึกแบบร่างแล้ว — กลับมาทำต่อได้ทีหลัง");
     } catch (err) {

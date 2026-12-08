@@ -5,14 +5,15 @@ import { notifyPermissionHolders } from "@/features/notification/service";
 import { alertKey, bangkokMonthStart, decide, formatAlert, maskMessage, normaliseSource, REPEAT_WINDOW_MS, type AlertInput } from "./policy";
 
 /**
- * Tells the people who run GV One that something broke: on LINE through the "GV One แจ้งเตือนระบบ"
- * account, or in the admins' in-app bell when LINE cannot take it (not set up, the month's alert
- * allowance spent, or LINE refused). Rules for repeats and the monthly cap are in ./policy.ts.
+ * Tells the people who run GV One that something broke. The admins' in-app bell is the main
+ * channel. LINE through "GV One แจ้งเตือนระบบ" only runs when SYSTEM_ALERT_LINE=true (and the
+ * alert token/recipients are set); otherwise LINE is skipped on purpose. Rules for repeats and
+ * the monthly LINE cap are in ./policy.ts.
  *
  * Every report is recorded in the audit log (action system_alert.line or system_alert.app, entity
  * SystemAlert, entityId = the problem's key); that record is also how repeats are recognised.
  * When the database itself is down, the record cannot be read or written, so this instance
- * remembers the last report per problem in memory and still tries LINE.
+ * remembers the last report per problem in memory and still tries LINE only if that flag is on.
  */
 
 export const ALERT_ACTION_LINE = "system_alert.line";
@@ -20,6 +21,11 @@ export const ALERT_ACTION_APP = "system_alert.app";
 const ADMIN_PERMISSION = "admin:read";
 
 const lastInMemory = new Map<string, number>();
+
+/** Opt-in: without this, outage alerts stay in the app bell (staff LINE_PAUSED is separate). */
+function wantLineAlertPush(): boolean {
+  return process.env.SYSTEM_ALERT_LINE === "true";
+}
 
 const LINE_WORD: Record<AlertSendResult, string> = {
   sent: "ส่ง LINE แล้ว",
@@ -63,8 +69,14 @@ export async function deliverAlert(input: AlertInput, now = new Date()): Promise
     lastInMemory.set(key, now.getTime());
 
     const msg = formatAlert(input, now);
-    const line: AlertSendResult = what === "line" && isAlertLineReady() ? await pushAlert(msg.text) : what === "line" ? "off" : "quota";
-    if (!dbOk) return line;
+    const useLine = wantLineAlertPush();
+    const line: AlertSendResult =
+      what === "line" && useLine && isAlertLineReady()
+        ? await pushAlert(msg.text)
+        : what === "line"
+          ? "off"
+          : "quota";
+    if (!dbOk) return useLine ? line : "app-only";
 
     try {
       const company = await prisma.company.findFirst({ select: { id: true } });
@@ -74,14 +86,20 @@ export async function deliverAlert(input: AlertInput, now = new Date()): Promise
           action: line === "sent" ? ALERT_ACTION_LINE : ALERT_ACTION_APP,
           entity: "SystemAlert",
           entityId: key,
-          after: { source: normaliseSource(input.source), message: maskMessage(input.message), digest: input.digest ?? null, side: input.side ?? "server", line },
+          after: {
+            source: normaliseSource(input.source),
+            message: maskMessage(input.message),
+            digest: input.digest ?? null,
+            side: input.side ?? "server",
+            line: useLine ? line : "app",
+          },
         },
       });
-      // LINE is the main channel; the bell is the fallback, so a sent alert does not ring twice.
-      if (line !== "sent" && company) {
+      // App bell is the main channel. When LINE is opted in and sent, skip the bell so it does not ring twice.
+      if (company && line !== "sent") {
         await notifyPermissionHolders(company.id, ADMIN_PERMISSION, null, {
           title: msg.title,
-          body: `${msg.body}\n${LINE_WORD[line]}`,
+          body: useLine ? `${msg.body}\n${LINE_WORD[line]}` : msg.body,
           category: "system",
           link: "/admin?tab=audit",
         });
@@ -89,7 +107,7 @@ export async function deliverAlert(input: AlertInput, now = new Date()): Promise
     } catch (err) {
       console.error("[system-alert] could not record the alert:", err instanceof Error ? err.message : err);
     }
-    return what === "app-only" ? "app-only" : line;
+    return !useLine || what === "app-only" ? "app-only" : line;
   } catch (err) {
     // Nothing in here may surface to the caller, and a failure while reporting is not reported again.
     console.error("[system-alert] failed:", err instanceof Error ? err.message : err);

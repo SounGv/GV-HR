@@ -31,9 +31,9 @@ function fmtWorked(inIso: string | null | undefined, outIso: string | null | und
  * Slim mobile check-in surface — the ONLY attendance action on phones.
  * Deliberately shows a single primary button (never check-in and check-out
  * together, no QR, no break/mood controls per the mobile UX spec); tapping
- * it opens the full-screen camera+GPS wizard (MobileCheckinFlow). Reuses the
- * same `useToday`/clock-in/out data layer as the desktop ClockCard — no new
- * business logic, only a different presentation.
+ * it opens the full-screen camera+GPS wizard (MobileCheckinFlow). People with
+ * `attendance:offsite` can pick WFH before clock-in (no photo/GPS), matching
+ * the desktop ClockCard. Reuses the same `useToday`/clock-in/out data layer.
  */
 export function MobileCheckinCard() {
   const { user } = useAuth();
@@ -55,8 +55,11 @@ export function MobileCheckinCard() {
 }
 
 function MobileCheckinCardForEmployee() {
+  const { can } = useAuth();
+  const canWfh = can("attendance:offsite");
   const { data, isLoading, isError, refetch } = useToday();
   const [flowMode, setFlowMode] = useState<"in" | "out" | null>(null);
+  const [workMode, setWorkMode] = useState<"ONSITE" | "WFH">("ONSITE");
   const [now, setNow] = useState<Date | null>(null);
   const [gpsReady, setGpsReady] = useState(false);
   const [distance, setDistance] = useState<number | null>(null);
@@ -72,11 +75,13 @@ function MobileCheckinCardForEmployee() {
   const hasIn = !!record?.clockInAt;
   const hasOut = !!record?.clockOutAt;
   const isWfh = record?.workMode === "WFH";
+  // Before clock-in, the chosen switch; after clock-in as WFH, the stored mode.
+  const effectiveWfh = hasIn ? isWfh : canWfh && workMode === "WFH";
   const hasGeofence = branch?.lat != null && branch?.lng != null && branch?.radiusMeters != null;
 
   useEffect(() => {
     // This card is also drawn (and hidden by CSS) on a desktop home page: only a phone should ask for the location.
-    if (hasOut || isWfh || !isPhoneWidth()) return;
+    if (hasOut || effectiveWfh || !isPhoneWidth()) return;
     let cancelled = false;
     getCurrentPosition({ timeout: 6000 })
       .then((pos) => {
@@ -93,14 +98,14 @@ function MobileCheckinCardForEmployee() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasOut, isWfh, hasGeofence]);
+  }, [hasOut, effectiveWfh, hasGeofence]);
 
   // Unknown when today could not load: never say "ready" for someone who may already be in.
   const statusLabel = isError ? "ยังโหลดเวลาวันนี้ไม่ได้" : hasOut ? "ออกงานแล้ว" : hasIn ? "เข้างานแล้ว" : "พร้อมเข้างาน";
   const clockLabel = now
     ? new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Bangkok" }).format(now)
     : "--:--:--";
-  const showDistance = gpsReady && distance != null && !hasOut && !isWfh;
+  const showDistance = gpsReady && distance != null && !hasOut && !effectiveWfh;
 
   return (
     <>
@@ -110,7 +115,7 @@ function MobileCheckinCardForEmployee() {
             <span className="size-1.5 rounded-full bg-primary" />
             สถานะวันนี้
           </span>
-          {!hasOut && !isWfh && (
+          {!hasOut && !effectiveWfh && (
             <span
               className={cn(
                 "inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-medium",
@@ -124,9 +129,34 @@ function MobileCheckinCardForEmployee() {
 
         <p className="relative mt-1.5 text-2xl font-bold tracking-tight text-accent-foreground">{statusLabel}</p>
         <p className="relative mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-          {isWfh ? <Home className="size-3.5" /> : <Building2 className="size-3.5" />}
-          {isWfh ? WORK_MODE_LABEL.WFH : (branch?.name ?? "ไม่ระบุสำนักงาน")}
+          {effectiveWfh ? <Home className="size-3.5" /> : <Building2 className="size-3.5" />}
+          {effectiveWfh ? WORK_MODE_LABEL.WFH : (branch?.name ?? "ไม่ระบุสำนักงาน")}
         </p>
+
+        {canWfh && !isLoading && !hasIn && !hasOut && !isError && (
+          <div className="relative mt-4 flex rounded-lg bg-muted/60 p-1">
+            <button
+              type="button"
+              onClick={() => setWorkMode("ONSITE")}
+              className={cn(
+                "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-medium transition",
+                workMode === "ONSITE" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+              )}
+            >
+              <Building2 className="size-3.5" /> สำนักงาน
+            </button>
+            <button
+              type="button"
+              onClick={() => setWorkMode("WFH")}
+              className={cn(
+                "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-medium transition",
+                workMode === "WFH" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+              )}
+            >
+              <Home className="size-3.5" /> WFH
+            </button>
+          </div>
+        )}
 
         <div className="relative mt-4 border-t border-[var(--lg-edge)] pt-4">
           <div className={cn("grid gap-3", showDistance ? "grid-cols-2" : "grid-cols-1")}>
@@ -166,12 +196,13 @@ function MobileCheckinCardForEmployee() {
               onClick={() => setFlowMode(hasIn ? "out" : "in")}
               className="flex h-13 w-full items-center justify-center gap-2 rounded bg-primary text-base font-semibold text-primary-foreground hover:bg-[#1565c0] active:scale-[0.99] dark:hover:bg-primary/85"
             >
-              <Camera className="size-5" /> {hasIn ? "ลงเวลาออกงาน" : "ลงเวลาเข้างาน"}
+              {effectiveWfh && !hasIn ? <Home className="size-5" /> : <Camera className="size-5" />}
+              {hasIn ? "ลงเวลาออกงาน" : effectiveWfh ? "ลงเวลาเข้างาน (WFH)" : "ลงเวลาเข้างาน"}
             </button>
           )}
           {!hasOut && !isError && (
             <p className="mt-2 flex items-center justify-center gap-1 text-center text-sm text-muted-foreground">
-              {isWfh ? (
+              {effectiveWfh ? (
                 "ทำงานจากที่บ้าน ไม่ต้องถ่ายรูปและไม่ตรวจตำแหน่ง"
               ) : (
                 <>
@@ -203,7 +234,7 @@ function MobileCheckinCardForEmployee() {
       {flowMode && (
         <MobileCheckinFlow
           mode={flowMode}
-          skipCapture={isWfh}
+          skipCapture={flowMode === "in" ? effectiveWfh : isWfh}
           onClose={() => setFlowMode(null)}
           onDone={() => {
             setFlowMode(null);

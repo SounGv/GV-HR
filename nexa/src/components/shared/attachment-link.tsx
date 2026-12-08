@@ -43,6 +43,10 @@ export function AttachmentLink({
   const [open, setOpen] = useState(false);
 
   if (!isDataUrl(url)) {
+    // Only http(s) — a stored javascript: or other scheme must never become a clickable link.
+    if (!/^https?:\/\//i.test(url)) {
+      return <span className={className}>{children}</span>;
+    }
     return (
       <a href={url} target="_blank" rel="noreferrer" className={className}>
         {children}

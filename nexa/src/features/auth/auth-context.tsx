@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api/client";
+import { clearAppBadge } from "@/lib/app-badge";
 import { can as rbacCan } from "@/lib/auth/rbac";
 import type { CurrentUser } from "@/lib/auth/current-user";
 
@@ -40,6 +41,7 @@ export function AuthProvider({
     try {
       await api.post("/api/auth/logout");
     } finally {
+      clearAppBadge();
       router.replace("/login");
       router.refresh();
     }

@@ -2,11 +2,15 @@
 // No database, no real LINE. Run: node --experimental-strip-types scripts/check-system-alert.mjs
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { join } from "node:path";
 import {
   alertKey, bangkokMonthStart, decide, formatAlert, maskMessage, MONTHLY_LINE_CAP, normaliseSource, REPEAT_WINDOW_MS, sourceFromStack,
 } from "../src/lib/system-alert/policy.ts";
 import { alertRecipients, alertSetupReply, isAlertLineReady, pushAlert, replyAlert, verifyAlertSignature } from "../src/lib/integrations/line-alert.ts";
+
+const root = decodeURIComponent(new URL("..", import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, "$1");
 
 let n = 0;
 const check = async (name, fn) => {
@@ -156,11 +160,20 @@ try {
     process.env.LINE_ALERT_CHANNEL_ACCESS_TOKEN = "test-token";
   });
 
-  await check("shared webhook answers รหัส in a group and ignores other chat", () => {
+  await check("shared mode still answers รหัส in a group, but the staff Attendance webhook does not use it", () => {
     const group = { type: "message", replyToken: "r1", source: { type: "group", groupId: "Cabc" }, message: { type: "text", text: "รหัส" } };
     const reply = alertSetupReply(group, "shared");
     assert.ok(reply && reply.includes("Cabc"), reply);
     assert.equal(alertSetupReply({ ...group, message: { type: "text", text: "hello" } }, "shared"), null);
+    const staffWebhook = readFileSync(join(root, "src/app/api/integrations/line/webhook/route.ts"), "utf8");
+    assert.equal(staffWebhook.includes("alertSetupReply"), false, "staff webhook must not answer รหัส/ทดสอบ with the alert bot");
+    assert.equal(staffWebhook.includes("replyAlert"), false, "staff webhook must not call replyAlert");
+  });
+
+  await check("outage alerts prefer the in-app bell unless SYSTEM_ALERT_LINE is on", () => {
+    const src = readFileSync(join(root, "src/lib/system-alert/index.ts"), "utf8");
+    assert.match(src, /SYSTEM_ALERT_LINE === "true"/, "LINE outage pushes must stay opt-in");
+    assert.match(src, /notifyPermissionHolders/, "admins must get the in-app bell");
   });
 } finally {
   server.close();

@@ -4,6 +4,7 @@ import { isSingleBranchCompany } from "@/lib/branch-mode-server";
 import { AuthProvider } from "@/features/auth/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
 import { NavTrailTracker } from "@/components/mobile/nav-trail-tracker";
+import { AppBadgeSync } from "@/components/pwa/app-badge-sync";
 
 /**
  * Authenticated shell. Server-side session gate (defense in depth beyond
@@ -18,6 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AuthProvider user={user} singleBranch={singleBranch}>
       <NavTrailTracker />
+      <AppBadgeSync />
       <AppShell>{children}</AppShell>
     </AuthProvider>
   );
