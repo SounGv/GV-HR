@@ -3,7 +3,7 @@ import { avatarPaths } from "@/lib/avatar-server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
-import { BadRequest, NotFound, NoEmployee } from "@/lib/api/errors";
+import { BadRequest, Forbidden, NotFound, NoEmployee } from "@/lib/api/errors";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { participantScope, viewableEmployeeIds } from "./viewer-scope";
 import { createNotification } from "@/features/notification/service";
@@ -14,6 +14,31 @@ import { bandsProblem, computeResult, type Band, type CalcMode, type PersonResul
 import { isStale, staleMessage, type StaleAction } from "./result-freshness";
 
 type Meta = { ip?: string; userAgent?: string };
+
+/**
+ * When HR picks specific people, refuse if their own result is in the list.
+ * Approving / publishing "everyone" still runs for the others and just skips the caller.
+ */
+async function assertNotOwnPickedResults(
+  companyId: string,
+  session: AccessClaims,
+  roundId: string,
+  participantIds: string[] | undefined,
+  resultStatus: string | string[],
+) {
+  if (!session.employeeId || !participantIds?.length) return;
+  const own = await prisma.appraisalParticipant.findFirst({
+    where: {
+      roundId,
+      round: { companyId, deletedAt: null },
+      employeeId: session.employeeId,
+      id: { in: participantIds },
+      resultStatus: Array.isArray(resultStatus) ? { in: resultStatus } : resultStatus,
+    },
+    select: { id: true },
+  });
+  if (own) throw Forbidden("อนุมัติหรือประกาศผลของตัวเองไม่ได้ ต้องให้ HR คนอื่นทำ");
+}
 
 
 export interface AppraisalSettingsView {
@@ -243,9 +268,16 @@ export async function approveResults(companyId: string, session: AccessClaims, r
   const round = await prisma.appraisalRound.findFirst({ where: { id: roundId, companyId, deletedAt: null }, select: { status: true } });
   if (!round) throw NotFound("ไม่พบรอบประเมิน");
   if (round.status !== "CLOSED") throw BadRequest("อนุมัติผลได้เมื่อปิดรอบแล้ว");
+  await assertNotOwnPickedResults(companyId, session, roundId, participantIds, "CALCULATED");
   await assertResultsFresh(companyId, roundId, participantIds, ["CALCULATED"], "อนุมัติผล");
   const res = await prisma.appraisalParticipant.updateMany({
-    where: { roundId, round: { companyId, deletedAt: null }, resultStatus: "CALCULATED", ...idsOrAll(participantIds) },
+    where: {
+      roundId,
+      round: { companyId, deletedAt: null },
+      resultStatus: "CALCULATED",
+      ...idsOrAll(participantIds),
+      ...(session.employeeId ? { employeeId: { not: session.employeeId } } : {}),
+    },
     data: { resultStatus: "APPROVED", approvedAt: new Date(), approvedById: session.sub },
   });
   await writeAudit({ companyId, actorUserId: session.sub, action: "appraisal_result.approve", entity: "AppraisalRound", entityId: roundId, after: { count: res.count }, ...meta });
@@ -262,10 +294,16 @@ export async function publishResults(companyId: string, session: AccessClaims, r
   if (round.status !== "CLOSED") throw BadRequest("ประกาศผลได้เมื่อปิดรอบแล้ว");
   const settings = await getSettings(companyId);
   const from = settings.approvalLevels >= 1 ? "APPROVED" : "CALCULATED";
+  await assertNotOwnPickedResults(companyId, session, roundId, participantIds, from);
   await assertResultsFresh(companyId, roundId, participantIds, [from], from === "APPROVED" ? "อนุมัติผลและประกาศผล" : "ประกาศผล");
 
   const rows = await prisma.appraisalParticipant.findMany({
-    where: { roundId, resultStatus: from, ...idsOrAll(participantIds) },
+    where: {
+      roundId,
+      resultStatus: from,
+      ...idsOrAll(participantIds),
+      ...(session.employeeId ? { employeeId: { not: session.employeeId } } : {}),
+    },
     select: { id: true, employeeId: true },
   });
   if (rows.length === 0) throw BadRequest(from === "APPROVED" ? "ยังไม่มีผลที่อนุมัติแล้ว" : "ยังไม่มีผลที่คำนวณแล้ว");

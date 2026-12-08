@@ -38,7 +38,7 @@ export function LoanDetailView({ loanId }: { loanId: string }) {
   // nobody approves their own request. The mutations refresh this page's query when they succeed.
   const own = !!user.employee && loan.employee.id === user.employee.id;
   const canDecide = canApprove && loan.status === "PENDING" && !own;
-  const canPay = canApprove && loan.status === "APPROVED";
+  const canPay = canApprove && loan.status === "APPROVED" && !own;
 
   async function submitRepay() {
     const amount = Number(repayAmount);

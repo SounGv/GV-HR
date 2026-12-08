@@ -316,10 +316,14 @@ export async function decideLoan(
 export async function markLoanPaid(companyId: string, session: AccessClaims, id: string, meta?: Meta) {
   const loan = await prisma.companyLoanRequest.findFirst({
     where: { id, companyId, deletedAt: null },
-    select: { id: true, status: true },
+    select: { id: true, status: true, employeeId: true },
   });
   if (!loan) throw NotFound("ไม่พบคำขอกู้เงิน");
   if (loan.status !== "APPROVED") throw BadRequest("จ่ายได้เฉพาะคำขอที่อนุมัติแล้ว");
+  // Same rule as decideLoan and payroll markPaid: disbursing your own loan needs someone else.
+  if (loan.employeeId === session.employeeId) {
+    throw Forbidden("จ่ายคำขอของตัวเองไม่ได้ ต้องให้หัวหน้าหรือฝ่ายการเงินคนอื่นบันทึก");
+  }
 
   // Guard on status so a double click cannot pay twice (second one sees count 0).
   const { count } = await prisma.companyLoanRequest.updateMany({

@@ -32,7 +32,7 @@ export default async function ExpenseDetailPage({ params }: { params: Promise<{ 
   const canApprove = sessionCan(session, "expense:approve");
   const own = !!session.employeeId && claim.employee.id === session.employeeId;
   const canDecide = canApprove && claim.status === "PENDING" && !own;
-  const canPay = canApprove && claim.status === "APPROVED";
+  const canPay = canApprove && claim.status === "APPROVED" && !own;
 
   return (
     <div className="space-y-6">

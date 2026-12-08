@@ -54,7 +54,7 @@ check("D9 the expense detail page shows the actions with the API's rules", () =>
   assert.match(page, /<ExpenseDetailActions/, "the expense detail page has no actions");
   assert.match(page, /sessionCan\(session, "expense:approve"\)/, "decide and pay need expense:approve like the routes");
   assert.match(page, /canDecide = canApprove && claim\.status === "PENDING" && !own/, "approve must need PENDING and never be on your own claim");
-  assert.match(page, /canPay = canApprove && claim\.status === "APPROVED"/, "pay must need APPROVED");
+  assert.match(page, /canPay = canApprove && claim\.status === "APPROVED" && !own/, "pay must need APPROVED and never be on your own claim");
   const actions = read("src/features/expense/expense-detail-actions.tsx");
   assert.match(actions, /useDecideExpense\(\)/, "reuse the list's decide mutation");
   assert.match(actions, /usePayExpense\(\)/, "reuse the list's pay mutation");
@@ -62,7 +62,9 @@ check("D9 the expense detail page shows the actions with the API's rules", () =>
   for (const route of ["src/app/api/expenses/[id]/decide/route.ts", "src/app/api/expenses/[id]/pay/route.ts"]) {
     assert.match(read(route), /requirePermission\("expense:approve"\)/, `${route} changed its permission; update the page rule`);
   }
-  assert.match(read("src/features/expense/service.ts"), /claim\.employeeId === session\.employeeId\) throw Forbidden/, "the service no longer refuses your own claim");
+  const expenseSvc = read("src/features/expense/service.ts");
+  assert.match(expenseSvc, /claim\.employeeId === session\.employeeId\) throw Forbidden/, "the service no longer refuses your own claim");
+  assert.match(fnBody(expenseSvc, "markExpensePaid"), /employeeId === session\.employeeId/, "markExpensePaid must refuse paying your own claim");
 });
 
 check("D9 the loan detail page shows the actions with the API's rules", () => {
@@ -70,12 +72,13 @@ check("D9 the loan detail page shows the actions with the API's rules", () => {
   assert.match(src, /<DecisionActions/, "the loan detail page has no actions");
   assert.match(src, /canApprove = can\("expense:approve"\)/);
   assert.match(src, /canDecide = canApprove && loan\.status === "PENDING" && !own/, "approve must need PENDING and never be on your own request");
-  assert.match(src, /canPay = canApprove && loan\.status === "APPROVED"/, "pay must need APPROVED");
+  assert.match(src, /canPay = canApprove && loan\.status === "APPROVED" && !own/, "pay must need APPROVED and never be on your own request");
   assert.match(src, /useDecideLoan\(\)/, "reuse the list's decide mutation");
   assert.match(src, /usePayLoan\(\)/, "reuse the list's pay mutation");
   for (const route of ["src/app/api/company-loans/[id]/decide/route.ts", "src/app/api/company-loans/[id]/pay/route.ts"]) {
     assert.match(read(route), /requirePermission\("expense:approve"\)/, `${route} changed its permission; update the page rule`);
   }
+  assert.match(fnBody(read("src/features/company-loan/service.ts"), "markLoanPaid"), /employeeId === session\.employeeId/, "markLoanPaid must refuse paying your own loan");
 });
 
 check("D9 the buttons reach phones: both pages pass them to PageHeaderBar actions, which goes to the phone row", () => {

@@ -1,7 +1,7 @@
 import { displayName } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
-import { BadRequest, NotFound } from "@/lib/api/errors";
+import { BadRequest, Forbidden, NotFound } from "@/lib/api/errors";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { getSettings } from "./results-service";
 import { pickForm, type RoundSnapshot } from "./form-snapshot";
@@ -17,11 +17,12 @@ type Meta = { ip?: string; userAgent?: string };
  * "ผลประเมินของฉัน" need no change; the history is never shown to the employee.
  */
 
-async function load(companyId: string, roundId: string, participantId: string) {
+async function load(companyId: string, roundId: string, participantId: string, session: AccessClaims) {
   const row = await prisma.appraisalParticipant.findFirst({
     where: { id: participantId, roundId, round: { companyId, deletedAt: null } },
     select: {
       id: true,
+      employeeId: true,
       formId: true,
       resultStatus: true,
       scorePercent: true,
@@ -35,6 +36,10 @@ async function load(companyId: string, roundId: string, participantId: string) {
   if (!row) throw NotFound("ไม่พบผู้ถูกประเมินในรอบนี้");
   if (!canAdjustStatus(row.resultStatus) || row.scorePercent === null) {
     throw BadRequest("ปรับคะแนนได้เฉพาะผลที่คำนวณแล้วและยังไม่อนุมัติ");
+  }
+  // Same idea as payslip / claim pay: HR must not rewrite their own result.
+  if (session.employeeId && row.employeeId === session.employeeId) {
+    throw Forbidden("ปรับคะแนนของตัวเองไม่ได้ ต้องให้ HR คนอื่นทำ");
   }
   return row as typeof row & { scorePercent: number };
 }
@@ -62,7 +67,7 @@ export async function adjustScore(
   input: { scorePercent: number; reason: string },
   meta?: Meta,
 ) {
-  const row = await load(companyId, roundId, participantId);
+  const row = await load(companyId, roundId, participantId, session);
   const original = row.originalScorePercent ?? row.scorePercent;
   const originalGrade = row.originalScorePercent !== null ? row.originalGrade : row.grade;
   const problem = checkAdjustment({ original, current: row.scorePercent, next: input.scorePercent, reason: input.reason });
@@ -113,7 +118,7 @@ export async function revertAdjustment(
   input: { reason: string },
   meta?: Meta,
 ) {
-  const row = await load(companyId, roundId, participantId);
+  const row = await load(companyId, roundId, participantId, session);
   if (!row.adjustedAt || row.originalScorePercent === null) throw BadRequest("คะแนนของคนนี้ยังไม่ได้ปรับ");
   const problem = checkRevert(input.reason);
   if (problem) throw BadRequest(problem);
