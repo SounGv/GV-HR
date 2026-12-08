@@ -97,7 +97,7 @@ export function UsersRoles({ canResetTwoFactor, viewerUserId }: { canResetTwoFac
 
       {users.length === 0 ? (
         <EmptyState icon={Search} title="ไม่พบผู้ใช้ที่ตรงกับคำค้นหา" description="ลองค้นหาด้วยคำอื่น" />
-      ) : isMobile ? (
+      ) : isMobile === true ? (
         <ul className="space-y-3">
           {users.map((u) => (
             <li key={u.id} className="rounded-lg bg-card p-4  ring-1 ring-border/60">

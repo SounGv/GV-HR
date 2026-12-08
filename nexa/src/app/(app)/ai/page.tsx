@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireAiPageAccess } from "@/lib/auth/page-guard";
+import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
 import { AiChatView } from "@/features/ai/ai-chat-view";
 import { AiWorkspace } from "@/features/ai/ai-workspace";
 
@@ -16,13 +17,13 @@ export default async function AiPage({ searchParams }: Props) {
   return (
     <>
       {/* Desktop: chat on the left, the answer's tables and numbers on a wide panel on the right. */}
-      <div className="hidden md:block">
+      <DesktopOnly>
         <AiWorkspace initialQuestion={initialQuestion} />
-      </div>
+      </DesktopOnly>
       {/* Phone: one column; tables scroll inside their own box. */}
-      <div className="md:hidden">
+      <MobileOnly>
         <AiChatView initialQuestion={initialQuestion} />
-      </div>
+      </MobileOnly>
     </>
   );
 }

@@ -73,7 +73,7 @@ function useActionTarget(desktopOnly: boolean): HTMLElement | null {
   const isMobile = useIsMobile();
   const slot = useContext(Slot);
   const mobileSlot = useContext(MobileSlot);
-  if (!isMobile) return slot;
+  if (isMobile !== true) return slot;
   return desktopOnly ? null : mobileSlot;
 }
 

@@ -407,7 +407,7 @@ function ReportSection({
         <EmptyState icon={FileSpreadsheet} title="ยังไม่มีข้อมูลในช่วงนี้" description="ลองเปลี่ยนงวด ประเภทรายงาน หรือตัวกรองด้านบน" />
       ) : (
         <>
-          {!isMobile && (
+          {isMobile === false && (
           <Card id="report-table" className="scroll-mt-48 gap-0 overflow-x-auto p-0">
             <Table>
               <TableHeader>
@@ -521,7 +521,7 @@ function ReportSection({
             </Table>
           </Card>
           )}
-          {isMobile && (
+          {isMobile === true && (
             <ReportMobileCards
               result={result}
               onOpenPhoto={onOpenPhoto}

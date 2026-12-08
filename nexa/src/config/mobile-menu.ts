@@ -78,7 +78,7 @@ export const MOBILE_EMPLOYEE_GROUPS: MobileMenuGroup[] = [
  * They are looked up in the groups the account may see, so a permission or a hidden item removes its button.
  * Proposed from what staff do most (clock in, leave, OT, evaluations, calendar, meetings, benefits); the owner can swap any.
  */
-export const MOBILE_FAVORITE_IDS = ["ai", "checkin", "leave", "overtime", "leavehistory", "appraisal-tasks", "calendar", "meeting"] as const;
+export const MOBILE_FAVORITE_IDS = ["ai", "checkin", "leave", "overtime", "leavehistory", "appraisal-tasks", "calendar", "meeting", "benefits"] as const;
 
 /**
  * Manager/HR add-on modules, grouped to match the redesign's category names

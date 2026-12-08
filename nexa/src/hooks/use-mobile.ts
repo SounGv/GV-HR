@@ -2,7 +2,15 @@ import * as React from "react"
 
 const MOBILE_BREAKPOINT = 768
 
-export function useIsMobile() {
+/**
+ * Phone vs computer at the `md` line (768px). Returns `undefined` until the
+ * first matchMedia read so callers can avoid mounting the wrong tree (and
+ * flashing desktop chrome on a phone).
+ *
+ * Prefer `isMobile === true` / `isMobile === false` over truthiness — `undefined`
+ * must not be treated as desktop.
+ */
+export function useIsMobile(): boolean | undefined {
   const [isMobile, setIsMobile] = React.useState<boolean | undefined>(undefined)
 
   React.useEffect(() => {
@@ -15,5 +23,5 @@ export function useIsMobile() {
     return () => mql.removeEventListener("change", onChange)
   }, [])
 
-  return !!isMobile
+  return isMobile
 }

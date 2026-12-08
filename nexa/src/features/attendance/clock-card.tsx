@@ -32,7 +32,6 @@ import { getCurrentPosition, distanceMeters } from "@/lib/geolocation";
 import { isPhoneWidth } from "@/lib/viewport";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
-import { useCloseOnBackButton } from "@/hooks/use-close-on-back-button";
 import { useCameraStream, type CameraFacing } from "./use-camera-stream";
 import { useClockIn, useClockOut, useEndBreak, useStartBreak, useToday } from "./hooks";
 import { AttendanceStatusBadge, WORK_MODE_LABEL } from "./status-badge";
@@ -109,12 +108,6 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
   const photoRef = useRef<string | null>(null);
   const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const qrIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  // Android / browser back closes the camera overlays instead of leaving the page
-  // (Modern Web Guidance: platform-controls-dismiss-dialog — history fallback).
-  useCloseOnBackButton(photoOpen, () => setPhotoOpen(false));
-  useCloseOnBackButton(qrOpen, () => setQrOpen(false));
-  useCloseOnBackButton(!!offsite, () => setOffsite(null));
 
   // Front camera defaults for check-in (selfie-style identity confirmation),
   // rear camera defaults for check-out — either can be flipped with the

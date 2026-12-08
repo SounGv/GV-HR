@@ -2,6 +2,7 @@ import { CalendarView, HeadcountUsage, PresentOfApp } from "@/features/calendar/
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MobileDashboardView } from "@/components/mobile/mobile-dashboard-view";
+import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getSession } from "@/lib/auth/session";
 import { can } from "@/lib/auth/rbac";
@@ -97,8 +98,10 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <MobileDashboardView name={name} mine={mine} actions={actions} />
-      <div className="theme-flip7 gv-page-band hidden space-y-6 md:-mx-6 md:-mt-6 md:block md:px-6 md:pt-6">
+      <MobileOnly>
+        <MobileDashboardView name={name} mine={mine} actions={actions} />
+      </MobileOnly>
+      <DesktopOnly className="theme-flip7 gv-page-band space-y-6 md:-mx-6 md:-mt-6 md:px-6 md:pt-6">
       {/* Favpo home: the company name, count boxes, then the month calendar. What needs doing today is on its own page
           (ต้องตามวันนี้), the evaluation on the evaluation pages, attendance over time on the attendance and report pages. */}
       <p className="text-base font-medium">{user?.company?.name}</p>
@@ -135,7 +138,7 @@ export default async function DashboardPage() {
       </div>
       {can(user!.permissions, "calendar:read") && <CalendarView />}
 
-      </div>
+      </DesktopOnly>
     </>
   );
 }

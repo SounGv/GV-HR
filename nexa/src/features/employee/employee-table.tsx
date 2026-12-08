@@ -299,7 +299,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
 
   return (
     <>
-      {!isMobile && (
+      {isMobile === false && (
       <div>
       <DataTable
         columns={columns}
@@ -328,7 +328,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
 
       {/* Phones: one card per person instead of a wide table. Same query,
           filters and permissions as the table above. */}
-      {isMobile && (
+      {isMobile === true && (
       <div className="space-y-3">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

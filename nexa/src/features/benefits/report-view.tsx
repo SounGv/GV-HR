@@ -205,8 +205,8 @@ export function BenefitsReportView() {
           description="ลองเลือกปีอื่น หรือเลือกแผนกเพิ่มด้านบน"
         />
       ) : tab === "medical" ? (
-        isMobile ? <MedicalCards rows={rows as MedicalReportRow[]} /> : <MedicalTable rows={rows as MedicalReportRow[]} />
-      ) : isMobile ? (
+        isMobile === true ? <MedicalCards rows={rows as MedicalReportRow[]} /> : <MedicalTable rows={rows as MedicalReportRow[]} />
+      ) : isMobile === true ? (
         <LoanCards rows={rows as LoanReportRow[]} />
       ) : (
         <LoanTable rows={rows as LoanReportRow[]} />

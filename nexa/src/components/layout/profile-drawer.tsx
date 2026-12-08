@@ -20,7 +20,6 @@ import { useNotifications } from "@/features/notification/hooks";
 import { loginIdentifier, displayName } from "@/lib/format";
 import { STATUS_LABEL } from "@/features/employee/labels";
 import type { EmployeeStatus } from "@/features/employee/types";
-import { useCloseOnBackButton } from "@/hooks/use-close-on-back-button";
 import { useProfileDrawer } from "./profile-drawer-context";
 
 /** Swipe-right-to-dismiss on touch devices — the panel is anchored to the
@@ -103,7 +102,6 @@ export function ProfileDrawer() {
   const canSeeHelp = can("employee:update");
 
   const skipPopRef = useRef(false);
-  useCloseOnBackButton(open, closeDrawer, skipPopRef);
   const { handleRef, panelRef } = useSwipeToClose(closeDrawer);
 
   /** Every nav Link uses this instead of `closeDrawer` directly — see the
@@ -128,7 +126,7 @@ export function ProfileDrawer() {
   ];
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={setOpen} skipPopRef={skipPopRef}>
       <SheetContent
         side="right"
         className="w-[85vw] max-w-[380px] gap-0 overflow-y-auto p-0 md:w-[400px] md:max-w-[420px]"
