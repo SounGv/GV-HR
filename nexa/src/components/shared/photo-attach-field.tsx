@@ -9,10 +9,13 @@ import { failText } from "@/lib/fail-text";
 import { compressImageToDataUrl } from "@/lib/compress-image";
 
 /**
- * Controlled photo-attach control: picks/captures an image, shrinks it in
- * the browser until it fits the data-URL cap, and hands back a JPEG data URL.
- * Same compressor as leave/document attachments. `value` may also be a plain
- * https URL; either renders fine in an `<img>`.
+ * Controlled photo-attach control: picks an image from camera or gallery,
+ * shrinks it in the browser until it fits the data-URL cap, and hands back a
+ * JPEG data URL. Same compressor as leave/document attachments. `value` may
+ * also be a plain https URL; either renders fine in an `<img>`.
+ *
+ * Do not set `capture` on the file input — that forces the camera on many
+ * phones and blocks picking an existing receipt from the gallery.
  */
 export function PhotoAttachField({
   value,
@@ -63,7 +66,6 @@ export function PhotoAttachField({
           ref={inputRef}
           type="file"
           accept="image/*"
-          capture="environment"
           className="hidden"
           onChange={(e) => {
             onPick(e.target.files?.[0]);

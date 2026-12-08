@@ -1,7 +1,7 @@
 import type { ComponentType, SVGProps } from "react";
 import {
   RBuilding, RCalendarClock, RCalendarDays, RCalendarRange, RClipboardPen, RClock, RChart, RDownload, RFileCheck, RGauge, RGrid,
-  RHandHeart, RListChecks, RMapPin, RNetwork, RPalm, RReceipt, RScan, RSettings, RShield, RSprout, RTarget, RTimer, RUser, RUserPlus, RUsersRound, RVideo,
+  RHandHeart, RListChecks, RMapPin, RNetwork, RPalm, RReceipt, RScan, RSettings, RShield, RSprout, RStar, RTarget, RTimer, RUser, RUserPlus, RUsersRound, RVideo,
 } from "@/components/shared/real-icons";
 
 /** Every menu item icon is fixed, full-color illustrated artwork (name-
@@ -31,6 +31,14 @@ export interface MobileMenuGroup {
  * (เวลาทำงาน / การลาและคำขอ / ประเมินและพัฒนา) — everyone sees these.
  */
 export const MOBILE_EMPLOYEE_GROUPS: MobileMenuGroup[] = [
+  {
+    // Desktop puts น้องวีบอท first in the side menu; the phone menu had no tile, so the /ai page was only reachable by typing the URL.
+    title: "ผู้ช่วย",
+    accent: "#0D47A1",
+    items: [
+      { id: "ai", label: "น้องวีบอท", href: "/ai", icon: RStar, permission: "ai:read" },
+    ],
+  },
   {
     title: "เวลาทำงาน",
     accent: "#3B82F6",
@@ -70,7 +78,7 @@ export const MOBILE_EMPLOYEE_GROUPS: MobileMenuGroup[] = [
  * They are looked up in the groups the account may see, so a permission or a hidden item removes its button.
  * Proposed from what staff do most (clock in, leave, OT, evaluations, calendar, meetings, benefits); the owner can swap any.
  */
-export const MOBILE_FAVORITE_IDS = ["checkin", "leave", "overtime", "leavehistory", "appraisal-tasks", "calendar", "meeting", "benefits"] as const;
+export const MOBILE_FAVORITE_IDS = ["ai", "checkin", "leave", "overtime", "leavehistory", "appraisal-tasks", "calendar", "meeting"] as const;
 
 /**
  * Manager/HR add-on modules, grouped to match the redesign's category names

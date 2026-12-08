@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useCloseOnBackButton } from "@/hooks/use-close-on-back-button";
 import { AttendanceStatusBadge, WORK_MODE_LABEL } from "@/features/attendance/status-badge";
 import { attendancePhotoUrl } from "@/features/attendance/photo-url";
 import type { AttendanceRecord } from "@/features/attendance/types";
@@ -83,6 +84,9 @@ export function MobileAttendanceDetailDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  // Phone back closes the sheet instead of leaving the history page (MWG platform-controls-dismiss-dialog).
+  useCloseOnBackButton(open, () => onOpenChange(false));
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">

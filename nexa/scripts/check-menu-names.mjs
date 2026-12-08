@@ -56,5 +56,10 @@ check("the home quick menu uses the phone menu's names for the same pages", () =
 check("retired names are gone from the menus", () => {
   for (const old of ["ตารางกะ", "ตั้งค่าองค์กร", "สิทธิ์การเข้าถึง"]) assert.ok(!mobile.includes(`label: "${old}"`), `${old} in mobile-menu`);
 });
+check("น้องวีบอท is reachable from the phone menu under the same name as the side menu", () => {
+  assert.equal(labelOf(nav, "/ai"), "น้องวีบอท");
+  assert.equal(labelOf(mobile, "/ai"), "น้องวีบอท");
+  assert.match(routes, /"\/ai": \{ title: "น้องวีบอท"/);
+});
 
 console.log(`\n${n} checks passed`);

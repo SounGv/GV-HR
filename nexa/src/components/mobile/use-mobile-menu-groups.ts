@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useAuth } from "@/features/auth/auth-context";
+import { useAiAccess } from "@/features/ai/hooks";
 import {
   MOBILE_EMPLOYEE_GROUPS,
   MOBILE_HR_GROUPS,
@@ -35,10 +36,18 @@ export interface MobileMenuGroups {
 export function useMobileMenuGroups(): MobileMenuGroups {
   const { can } = useAuth();
   const { isVisible } = useMenuVisibility();
+  // Grant-only users have no ai:read claim; match the desktop sidebar check.
+  const { data: aiAccess } = useAiAccess();
+
+  const canMenu = useCallback(
+    (permission: string) =>
+      can(permission) || (permission === "ai:read" && !!aiAccess?.data.allowed),
+    [aiAccess?.data.allowed, can],
+  );
 
   return useMemo(() => {
-    const employee = filterGroups(MOBILE_EMPLOYEE_GROUPS, can, isVisible);
-    const hr = filterGroups(MOBILE_HR_GROUPS, can, isVisible);
+    const employee = filterGroups(MOBILE_EMPLOYEE_GROUPS, canMenu, isVisible);
+    const hr = filterGroups(MOBILE_HR_GROUPS, canMenu, isVisible);
     return { groups: [...employee, ...hr], hrStartIndex: employee.length };
-  }, [can, isVisible]);
+  }, [canMenu, isVisible]);
 }
