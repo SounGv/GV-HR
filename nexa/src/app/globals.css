@@ -1357,6 +1357,13 @@ body[data-vbot-busy] .ai-shortcut-spark { display: block; }
     pointer-events: none;
   }}
 
+/* GPS / camera check-in is a true full-screen flow (data-gv-fullscreen). Hide the tab bar so it cannot paint over the map, shutter, or confirm buttons. */
+@media (max-width: 767px) {
+  body:has([data-gv-fullscreen]) [data-slot="mobile-bottom-nav"] {
+    display: none;
+  }
+}
+
 /* Phone forms: plain fields (native selects, date and time boxes, text boxes) copied with `h-8` were 32px tall, too small to tap. Fields
    inside a table row stay compact. */
 @media (max-width: 767px) {

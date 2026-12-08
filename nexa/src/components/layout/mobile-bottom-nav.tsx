@@ -160,6 +160,7 @@ export function MobileBottomNav() {
   return (
     <>
       <nav
+        data-slot="mobile-bottom-nav"
         aria-label="เมนูลัด"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--lg-edge)] bg-[var(--lg-glass-strong)] pb-[env(safe-area-inset-bottom)] md:hidden"
       >

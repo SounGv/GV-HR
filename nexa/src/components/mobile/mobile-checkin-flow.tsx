@@ -243,7 +243,8 @@ export function MobileCheckinFlow({
     <div
       data-gv-fullscreen
       className={cn(
-        "fixed inset-0 z-50 flex flex-col overflow-hidden pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:hidden",
+        // Above the phone tab bar (z-40) and the iOS status strip (z-60). data-gv-fullscreen also hides the tab bar via CSS.
+        "fixed inset-0 z-[70] flex flex-col overflow-hidden pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:hidden",
         onCamera ? "bg-[#0b1414] text-white" : "gv-lg-bg gv-login-scope text-foreground",
       )}
     >
