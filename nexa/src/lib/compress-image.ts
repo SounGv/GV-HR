@@ -7,6 +7,8 @@ const STEPS: { edge: number; quality: number }[] = [
   { edge: 1600, quality: 0.82 },
   { edge: 1280, quality: 0.72 },
   { edge: 1024, quality: 0.6 },
+  { edge: 800, quality: 0.5 },
+  { edge: 640, quality: 0.42 },
 ];
 
 function isImageFile(file: File): boolean {

@@ -3,13 +3,13 @@ import { createHmac, timingSafeEqual } from "crypto";
 /**
  * LINE used only to tell the people who run GV One that something broke.
  *
- * Prefers LINE_ALERT_CHANNEL_* when set. While staff LINE (clock-in, leave, OT) is
- * paused with LINE_PAUSED, the same LINE_CHANNEL_* token is reused so alerts still
- * go out. LINE_PAUSED never applies here.
+ * Uses the dedicated alert OA (GV One แจ้งเตือนระบบ) only. Never reads
+ * LINE_CHANNEL_* — that is GV Attendance (clock-in, leave, OT) and stays paused
+ * separately via LINE_PAUSED. LINE_PAUSED never applies here.
  *
  * Env:
- * - LINE_ALERT_CHANNEL_ACCESS_TOKEN, or LINE_CHANNEL_ACCESS_TOKEN
- * - LINE_ALERT_CHANNEL_SECRET, or LINE_CHANNEL_SECRET (webhook signature)
+ * - LINE_ALERT_CHANNEL_ACCESS_TOKEN
+ * - LINE_ALERT_CHANNEL_SECRET (webhook signature)
  * - LINE_ALERT_TO: comma-separated LINE user or group ids
  *
  * No "@/" imports: scripts/check-system-alert.mjs loads this file in plain Node.
@@ -18,22 +18,14 @@ import { createHmac, timingSafeEqual } from "crypto";
 /** Overridable only so the check script can point it at a local fake LINE server. */
 const apiBase = () => process.env.LINE_ALERT_API_BASE || "https://api.line.me";
 
-function firstEnv(...keys: string[]): string | undefined {
-  for (const key of keys) {
-    const v = process.env[key]?.trim();
-    if (v) return v;
-  }
-  return undefined;
-}
-
-/** Messaging token: dedicated alert account first, else the paused staff LINE account. */
+/** Messaging token of GV One แจ้งเตือนระบบ. Not the staff Attendance bot. */
 export function alertAccessToken(): string | undefined {
-  return firstEnv("LINE_ALERT_CHANNEL_ACCESS_TOKEN", "LINE_CHANNEL_ACCESS_TOKEN");
+  return process.env.LINE_ALERT_CHANNEL_ACCESS_TOKEN?.trim() || undefined;
 }
 
-/** Channel secret for webhook signatures, same fallback as the token. */
+/** Channel secret for the alert OA webhook signature. */
 export function alertChannelSecret(): string | undefined {
-  return firstEnv("LINE_ALERT_CHANNEL_SECRET", "LINE_CHANNEL_SECRET");
+  return process.env.LINE_ALERT_CHANNEL_SECRET?.trim() || undefined;
 }
 
 /** The ids that receive alerts, from LINE_ALERT_TO (blank entries dropped). */

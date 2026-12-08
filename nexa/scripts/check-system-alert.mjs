@@ -128,24 +128,31 @@ try {
     assert.equal(verifyAlertSignature(raw, good), false);
   });
 
-  await check("staff LINE token is reused when the alert token is missing, and LINE_PAUSED does not stop alerts", async () => {
+  await check("staff LINE token is not used for alerts, and LINE_PAUSED does not stop alerts", async () => {
     delete process.env.LINE_ALERT_CHANNEL_ACCESS_TOKEN;
     process.env.LINE_CHANNEL_ACCESS_TOKEN = "staff-token";
     process.env.LINE_PAUSED = "true";
     process.env.LINE_ALERT_TO = "Cgroup1";
-    answer = { status: 200, body: "{}" };
     const before = calls.length;
+    assert.equal(isAlertLineReady(), false);
+    assert.equal(await pushAlert("outage"), "off");
+    assert.equal(calls.length, before);
+    process.env.LINE_ALERT_CHANNEL_ACCESS_TOKEN = "alert-token";
+    process.env.LINE_ALERT_CHANNEL_SECRET = "alert-secret";
+    process.env.LINE_CHANNEL_SECRET = "staff-secret";
+    answer = { status: 200, body: "{}" };
     assert.equal(isAlertLineReady(), true);
     assert.equal(await pushAlert("outage"), "sent");
-    assert.equal(calls.at(-1).auth, "Bearer staff-token");
-    assert.equal(calls.length, before + 1);
-    process.env.LINE_CHANNEL_SECRET = "staff-secret";
+    assert.equal(calls.at(-1).auth, "Bearer alert-token");
     const raw = '{"events":[]}';
-    const sig = createHmac("sha256", "staff-secret").update(raw).digest("base64");
-    assert.equal(verifyAlertSignature(raw, sig), true);
+    const staffSig = createHmac("sha256", "staff-secret").update(raw).digest("base64");
+    const alertSig = createHmac("sha256", "alert-secret").update(raw).digest("base64");
+    assert.equal(verifyAlertSignature(raw, staffSig), false);
+    assert.equal(verifyAlertSignature(raw, alertSig), true);
     delete process.env.LINE_PAUSED;
     delete process.env.LINE_CHANNEL_ACCESS_TOKEN;
     delete process.env.LINE_CHANNEL_SECRET;
+    delete process.env.LINE_ALERT_CHANNEL_SECRET;
     process.env.LINE_ALERT_CHANNEL_ACCESS_TOKEN = "test-token";
   });
 

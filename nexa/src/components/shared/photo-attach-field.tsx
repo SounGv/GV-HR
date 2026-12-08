@@ -6,44 +6,17 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { failText } from "@/lib/fail-text";
-
-/** Reads an image file, downscales it, and returns a compact data URL. */
-function fileToDataUrl(file: File, maxSize: number): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("อ่านไฟล์นี้ไม่ได้ เลือกรูปใหม่"));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("เปิดรูปนี้ไม่ได้ เลือกรูปอื่น"));
-      img.onload = () => {
-        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return reject(new Error("เครื่องนี้ย่อรูปไม่ได้ ลองแนบจากเครื่องอื่น"));
-        ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL("image/jpeg", 0.85));
-      };
-      img.src = reader.result as string;
-    };
-    reader.readAsDataURL(file);
-  });
-}
+import { compressImageToDataUrl } from "@/lib/compress-image";
 
 /**
- * Controlled photo-attach control: picks/captures an image, downsizes it in
- * the browser, and hands back a data URL — the same pattern used for
- * avatars, attendance selfies, and company branding images. `value` may
- * also be a plain https URL (e.g. an existing externally-hosted link);
- * either renders fine in an `<img>`.
+ * Controlled photo-attach control: picks/captures an image, shrinks it in
+ * the browser until it fits the data-URL cap, and hands back a JPEG data URL.
+ * Same compressor as leave/document attachments. `value` may also be a plain
+ * https URL; either renders fine in an `<img>`.
  */
 export function PhotoAttachField({
   value,
   onChange,
-  maxSize = 1280,
   maxBytes = 3_000_000,
   label = "ถ่ายรูป / แนบรูป",
   disabled,
@@ -51,7 +24,6 @@ export function PhotoAttachField({
 }: {
   value?: string | null;
   onChange: (dataUrl: string) => void;
-  maxSize?: number;
   maxBytes?: number;
   label?: string;
   disabled?: boolean;
@@ -62,20 +34,14 @@ export function PhotoAttachField({
 
   async function onPick(file: File | undefined) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
+    if (!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name)) {
       toast.error("เลือกไฟล์รูปภาพ");
       return;
     }
     setLoading(true);
     try {
-      const dataUrl = await fileToDataUrl(file, maxSize);
-      if (dataUrl.length > maxBytes) {
-        toast.error("ไฟล์ใหญ่เกินไป ใช้รูปที่เล็กลงหรือถ่ายใหม่");
-        return;
-      }
-      onChange(dataUrl);
+      onChange(await compressImageToDataUrl(file, maxBytes));
     } catch (e) {
-      // Only our own Thai reader errors reach here; anything else gets the plain fallback.
       toast.error(e instanceof Error && /[฀-๿]/.test(e.message) ? e.message : failText("แนบรูป"));
     } finally {
       setLoading(false);
