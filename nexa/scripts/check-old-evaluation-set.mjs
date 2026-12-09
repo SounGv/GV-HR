@@ -35,6 +35,7 @@ const KNOWN = {
   "app/(app)/employees/[id]/evaluation-history/page.tsx": "หน้าประวัติการประเมินพนักงาน",
   "app/(app)/employees/[id]/page.tsx": "ช่องว่างสมรรถนะในโปรไฟล์พนักงาน",
   "features/payroll/payslip-dialog.tsx": "สลิปเงินเดือน ส่วนผลประเมิน",
+  "features/help/guide-content.ts": "คู่มือ บรรทัดเมนู ประวัติและแผนพัฒนา — Claude owns guide sync",
   "app/(app)/ai-evaluation/page.tsx": "หน้า ai-evaluation พาไป /performance",
   "features/appraisal-round/detail-report-view.tsx": "ปุ่ม 9 Box Grid ในรายงานประเมิน",
   "features/report/evaluation-report-overview.tsx": "ลิงก์ 9 Box Grid ในภาพรวมรายงาน",
