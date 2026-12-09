@@ -128,17 +128,17 @@ function SettingsForm({ initial }: { initial: SettingsView }) {
 
         <div className="space-y-2">
           <h2 className="text-sm font-semibold">เกณฑ์เกรด (ไม่บังคับ)</h2>
-          <p className="text-sm text-muted-foreground">คะแนนรวมเป็นเปอร์เซ็นต์ของคะแนนเต็ม ระดับที่ได้คือระดับสูงสุดที่คะแนนถึงเกณฑ์ ไม่ใส่ = ไม่มีเกรด</p>
+          <p className="text-sm text-muted-foreground">คะแนนรวมเป็นเปอร์เซ็นต์ของคะแนนเต็ม เกรดที่ได้คือเกรดสูงสุดที่คะแนนถึงเกณฑ์ ไม่ใส่ = ไม่มีเกรด · ต่างจากแถบรายงาน ดี/ปกติ/ควรดู ที่ตัดที่ 90 และ 80</p>
           {bands.map((b, i) => (
             <div key={i} className="flex flex-wrap items-center gap-2">
-              <Input aria-label={`ชื่อระดับที่ ${i + 1}`} placeholder="ชื่อระดับ เช่น ดีเยี่ยม" className="h-11 min-w-0 flex-1 md:h-9" maxLength={60} value={b.label} disabled={!canEdit} onChange={(e) => setBands((cur) => cur.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)))} />
+              <Input aria-label={`ชื่อเกรดที่ ${i + 1}`} placeholder="ชื่อเกรด เช่น ดีเยี่ยม" className="h-11 min-w-0 flex-1 md:h-9" maxLength={60} value={b.label} disabled={!canEdit} onChange={(e) => setBands((cur) => cur.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)))} />
               <label className="flex items-center gap-1.5 text-sm">
                 ตั้งแต่
-                <Input aria-label={`เปอร์เซ็นต์ขั้นต่ำของระดับที่ ${i + 1}`} type="number" min={0} max={100} className="h-11 w-20 md:h-9" value={b.minPercent} disabled={!canEdit} onChange={(e) => setBands((cur) => cur.map((x, k) => (k === i ? { ...x, minPercent: Math.max(0, Math.min(100, Number(e.target.value) || 0)) } : x)))} />
+                <Input aria-label={`เปอร์เซ็นต์ขั้นต่ำของเกรดที่ ${i + 1}`} type="number" min={0} max={100} className="h-11 w-20 md:h-9" value={b.minPercent} disabled={!canEdit} onChange={(e) => setBands((cur) => cur.map((x, k) => (k === i ? { ...x, minPercent: Math.max(0, Math.min(100, Number(e.target.value) || 0)) } : x)))} />
                 %
               </label>
               {canEdit && (
-                <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`ลบระดับที่ ${i + 1}`} onClick={() => setBands((cur) => cur.filter((_, k) => k !== i))}>
+                <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`ลบเกรดที่ ${i + 1}`} onClick={() => setBands((cur) => cur.filter((_, k) => k !== i))}>
                   <Trash2 className="size-4" />
                 </Button>
               )}
@@ -146,7 +146,7 @@ function SettingsForm({ initial }: { initial: SettingsView }) {
           ))}
           {canEdit && bands.length < 10 && (
             <Button variant="outline" className="h-11 md:h-9" onClick={() => setBands((cur) => [...cur, { label: "", minPercent: 0 }])}>
-              <Plus className="size-4" /> เพิ่มระดับ
+              <Plus className="size-4" /> เพิ่มเกรด
             </Button>
           )}
         </div>

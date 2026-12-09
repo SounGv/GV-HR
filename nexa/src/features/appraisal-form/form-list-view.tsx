@@ -1,7 +1,7 @@
 "use client";
 
 import { PageActions } from "@/components/layout/page-chrome";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ClipboardList, Pencil, Plus, Trash2 } from "lucide-react";
@@ -20,7 +20,10 @@ import { STATUS_LABEL, type FormListItem, type FormStatus } from "./types";
 
 const TONE: Record<FormStatus, StatusTone> = { DRAFT: "warning", PUBLISHED: "success", ARCHIVED: "neutral" };
 
-/** All appraisal forms, latest version of each. A new form opens straight in the editor. */
+/**
+ * All appraisal forms, latest version of each. Creating asks first (same as rounds): a click used to write
+ * “แบบประเมินใหม่” into the DB immediately and leave orphans when HR left without editing (audit 9 Dec 2026).
+ */
 export function FormListView() {
   const router = useRouter();
   const { can } = useAuth();
@@ -30,13 +33,19 @@ export function FormListView() {
   const create = useCreateAppraisalForm();
   const remove = useDeleteAppraisalForm();
   const [target, setTarget] = useState<FormListItem | null>(null);
+  const [asking, setAsking] = useState(false);
+  const creating = useRef(false);
   const forms = data?.data ?? [];
 
-  async function startNew() {
+  async function confirmCreate() {
+    if (creating.current) return;
+    creating.current = true;
     try {
       const res = await create.mutateAsync("แบบประเมินใหม่");
       router.push(`/appraisal/forms/${res.data.id}`);
     } catch (err) {
+      creating.current = false;
+      setAsking(false);
       toast.error(err instanceof ApiError ? err.message : failText("สร้างแบบประเมิน"));
     }
   }
@@ -55,11 +64,13 @@ export function FormListView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">แบบที่ใช้งานอยู่แก้ไม่ได้ ถ้าจะเปลี่ยนคำถาม ให้สร้างเวอร์ชันใหม่</p>
+        <p className="text-sm text-muted-foreground">แบบที่ใช้งานอยู่แก้ไม่ได้ ถ้าจะเปลี่ยนหัวข้อ ให้สร้างเวอร์ชันใหม่</p>
         {canCreate && (
-          <PageActions><Button className="h-11 md:h-9" onClick={startNew} disabled={create.isPending}>
-            <Plus className="size-4" /> สร้างแบบประเมิน
-          </Button></PageActions>
+          <PageActions>
+            <Button className="h-11 md:h-9" onClick={() => setAsking(true)} disabled={create.isPending || create.isSuccess}>
+              <Plus className="size-4" /> สร้างแบบประเมิน
+            </Button>
+          </PageActions>
         )}
       </div>
 
@@ -76,7 +87,7 @@ export function FormListView() {
               <TableHead className="w-14 text-center">ลำดับ</TableHead>
               <TableHead className="w-full">ชื่อแบบประเมิน</TableHead>
               <TableHead className="text-center">เวอร์ชัน</TableHead>
-              <TableHead className="text-center">คำถาม</TableHead>
+              <TableHead className="text-center">หัวข้อ</TableHead>
               <TableHead className="text-center">สถานะ</TableHead>
               <TableHead className="text-center">จัดการ</TableHead>
             </TableRow>
@@ -112,6 +123,16 @@ export function FormListView() {
           </TableBody>
         </Table>
       )}
+
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={(open) => !creating.current && setAsking(open)}
+        title="สร้างแบบประเมินฉบับร่างใหม่"
+        description="ยังไม่ใช้งานจนกว่าจะยืนยันใช้แบบนี้ — ถ้าออกโดยไม่บันทึก สามารถลบฉบับร่างได้จากรายการ"
+        confirmLabel="สร้างแบบ"
+        loading={create.isPending || create.isSuccess}
+        onConfirm={confirmCreate}
+      />
 
       <ConfirmDialog
         open={!!target}

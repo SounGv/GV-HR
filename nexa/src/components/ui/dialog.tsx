@@ -6,9 +6,64 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import { useCloseOnBackButton } from "@/hooks/use-close-on-back-button"
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+type DialogProps = DialogPrimitive.Root.Props & {
+  /** When false, Android / browser back does not dismiss (rare). Default true. */
+  closeOnBack?: boolean
+  /** See useCloseOnBackButton — set before a close that is itself a navigation. */
+  skipPopRef?: React.RefObject<boolean>
+}
+
+function Dialog({
+  open,
+  defaultOpen = false,
+  onOpenChange,
+  closeOnBack = true,
+  skipPopRef,
+  ...props
+}: DialogProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen)
+  const isOpen = open ?? uncontrolledOpen
+
+  const handleOpenChange = React.useCallback(
+    (next: boolean, eventDetails: DialogPrimitive.Root.ChangeEventDetails) => {
+      if (open === undefined) setUncontrolledOpen(next)
+      onOpenChange?.(next, eventDetails)
+    },
+    [open, onOpenChange],
+  )
+
+  // MWG platform-controls-dismiss-dialog: history fallback (no native <dialog closedby> here).
+  useCloseOnBackButton(
+    !!closeOnBack && isOpen,
+    () => {
+      handleOpenChange(false, {
+        reason: "imperative-action",
+        event: new Event("base-ui"),
+        cancel() {},
+        allowPropagation() {},
+        get isCanceled() {
+          return false
+        },
+        get isPropagationAllowed() {
+          return false
+        },
+        trigger: undefined,
+        preventUnmountOnClose() {},
+      } as unknown as DialogPrimitive.Root.ChangeEventDetails)
+    },
+    skipPopRef,
+  )
+
+  return (
+    <DialogPrimitive.Root
+      data-slot="dialog"
+      open={isOpen}
+      onOpenChange={handleOpenChange}
+      {...props}
+    />
+  )
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {

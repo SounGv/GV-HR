@@ -11,7 +11,7 @@ import { can } from "@/lib/auth/rbac";
 import { isLineConfigured } from "@/lib/integrations/line";
 import { createNotification } from "@/features/notification/service";
 import { loadProbationDue } from "@/features/dashboard-people/service";
-import { formsInUse, pickForm, type RoundSnapshot } from "./form-snapshot";
+import { displayFormName, formsInUse, pickForm, type RoundSnapshot } from "./form-snapshot";
 import { cleanAnswers, draftStatus, joinMissing, summarizeAnswers, unansweredRequired, visibleQuestions, type Answer, type QuestionSummary, type SnapQuestion } from "./answers";
 import {
   applyRaterOverrides,
@@ -47,12 +47,21 @@ const fmtDay = (isoDay: string) =>
 const asWeights = (v: Prisma.JsonValue | null): Partial<Record<RaterType, number>> =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Partial<Record<RaterType, number>>) : {};
 
-/** "90°" … "360°" or "ประเมินขึ้น" when the round asks exactly the people of one preset, else "กำหนดเอง". */
+/** Thai label for a preset in lists (degrees alone looked cryptic next to Thai — audit 9 Dec 2026). */
+const PRESET_LIST_LABEL: Record<keyof typeof PRESETS, string> = {
+  "90": "90° หัวหน้า",
+  "180": "180° +ตนเอง",
+  "270": "270° +เพื่อน",
+  "360": "360° ครบด้าน",
+  UP: "ประเมินขึ้น",
+};
+
+/** Preset label when the round asks exactly the people of one preset, else "กำหนดเอง". */
 function presetNameOf(types: RaterType[] | null): string {
   const set = new Set(types ?? []);
   for (const k of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
     const want = PRESETS[k];
-    if (want.length === set.size && want.every((x) => set.has(x))) return k === "UP" ? "ประเมินขึ้น" : `${k}°`;
+    if (want.length === set.size && want.every((x) => set.has(x))) return PRESET_LIST_LABEL[k];
   }
   return "กำหนดเอง";
 }
@@ -71,6 +80,7 @@ export async function listRounds(companyId: string) {
       isTemplate: true,
       raterTypes: true,
       form: { select: { name: true, version: true } },
+      formSnapshot: true,
       _count: { select: { participants: true } },
     },
     orderBy: { createdAt: "desc" },
@@ -92,13 +102,14 @@ export async function listRounds(companyId: string) {
         if (g.status === "SUBMITTED") submitted += g._count._all;
       }
     }
+    const snap = r.formSnapshot as unknown as RoundSnapshot | null;
     out.push({
       id: r.id,
       name: r.name,
       status: r.status,
       isTemplate: r.isTemplate,
       ratingType: presetNameOf(r.raterTypes as RaterType[]),
-      formName: `${r.form.name} เวอร์ชัน ${r.form.version}`,
+      formName: displayFormName(r.form, pickForm(snap, null)),
       startIso: r.startDate ? iso(r.startDate) : null,
       endIso: r.endDate ? iso(r.endDate) : null,
       participantCount: r._count.participants,
@@ -144,7 +155,7 @@ export async function createRound(companyId: string, session: AccessClaims, name
     select: { id: true },
     orderBy: { publishedAt: "desc" },
   });
-  if (!published) throw BadRequest("ยังไม่มีแบบประเมินที่ใช้งานแล้ว สร้างแบบประเมินแล้วกดยืนยันใช้ก่อน");
+  if (!published) throw BadRequest("ยังไม่มีแบบประเมินที่ใช้งานอยู่ สร้างแบบประเมินแล้วกดยืนยันใช้ก่อน");
   const round = await prisma.appraisalRound.create({
     data: { companyId, name, formId: published.id, createdById: session.sub, updatedById: session.sub },
     select: { id: true },
@@ -195,7 +206,7 @@ export async function updateRound(companyId: string, session: AccessClaims, id: 
       where: { id: input.formId, companyId, deletedAt: null, status: "PUBLISHED" },
       select: { id: true },
     });
-    if (!form) throw BadRequest("เลือกได้เฉพาะแบบประเมินที่ใช้งานแล้ว");
+    if (!form) throw BadRequest("เลือกได้เฉพาะแบบประเมินที่ใช้งานอยู่");
   }
 
   await prisma.appraisalRound.update({
@@ -244,7 +255,7 @@ export async function updateRound(companyId: string, session: AccessClaims, id: 
         where: { id: { in: wanted }, companyId, deletedAt: null, status: "PUBLISHED" },
         select: { id: true },
       });
-      if (ok.length !== wanted.length) throw BadRequest("เลือกได้เฉพาะแบบประเมินที่ใช้งานแล้ว");
+      if (ok.length !== wanted.length) throw BadRequest("เลือกได้เฉพาะแบบประเมินที่ใช้งานอยู่");
     }
     // One update per form (sequential: connection_limit=1); null puts people back on the round's own form.
     for (const formId of [...wanted, null]) {
@@ -336,6 +347,7 @@ async function loadRoundDetail(companyId: string, id: string) {
       status: true,
       formId: true,
       form: { select: { name: true, version: true, status: true } },
+      formSnapshot: true,
       raterTypes: true,
       perspectiveWeights: true,
       raterPairs: true,
@@ -355,6 +367,7 @@ async function loadRoundDetail(companyId: string, id: string) {
     where: { id: { in: usedIds }, companyId },
     select: { id: true, name: true, version: true, status: true },
   });
+  const snap = round.formSnapshot as unknown as RoundSnapshot | null;
   const allPublished = usedForms.length === usedIds.length && usedForms.every((f) => f.status === "PUBLISHED");
 
   const roster = await loadRoster(companyId);
@@ -439,9 +452,9 @@ async function loadRoundDetail(companyId: string, id: string) {
     name: round.name,
     status: round.status,
     formId: round.formId,
-    formName: `${round.form.name} เวอร์ชัน ${round.form.version}`,
+    formName: displayFormName(round.form, pickForm(snap, null)),
     participantForms: Object.fromEntries(round.participants.filter((p) => p.formId).map((p) => [p.employeeId, p.formId])),
-    formsUsed: usedForms.map((f) => ({ id: f.id, name: `${f.name} เวอร์ชัน ${f.version}` })),
+    formsUsed: usedForms.map((f) => ({ id: f.id, name: displayFormName(f, snap?.forms[f.id] ?? null) })),
     raterTypes: types,
     perspectiveWeights: weights,
     overrides,
@@ -738,7 +751,7 @@ export async function cloneRound(companyId: string, session: AccessClaims, id: s
         select: { id: true, lineageId: true, status: true },
         orderBy: { version: "desc" },
       });
-  if (!published) throw BadRequest("แบบประเมินของรอบนี้ไม่ได้ใช้งานแล้ว และยังไม่มีเวอร์ชันใหม่ที่ยืนยันใช้ สร้างรอบใหม่แทน");
+  if (!published) throw BadRequest("แบบประเมินของรอบนี้ไม่ได้ใช้งานอยู่ และยังไม่มีเวอร์ชันใหม่ที่ยืนยันใช้ สร้างรอบใหม่แทน");
 
   const people = await prisma.employee.findMany({
     where: { id: { in: src.participants.map((p) => p.employeeId) }, companyId, deletedAt: null, status: "ACTIVE" },

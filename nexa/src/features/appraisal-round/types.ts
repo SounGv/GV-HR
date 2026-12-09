@@ -32,7 +32,7 @@ export interface RoundListItem {
   status: RoundStatus;
   /** A draft kept only to be copied each month; it is never opened itself. */
   isTemplate: boolean;
-  /** "90°" … "360°" or "กำหนดเอง". */
+  /** Preset label such as "90° หัวหน้า", "ประเมินขึ้น", or "กำหนดเอง". */
   ratingType: string;
   formName: string;
   startIso: string | null;
@@ -278,6 +278,7 @@ export interface SettingsView {
 
 export interface ResultRow {
   participantId: string;
+  employeeId: string;
   name: string;
   code: string;
   department: string;
@@ -346,6 +347,8 @@ export type RecurrenceBody = {
 
 export interface ReviewPerson {
   participantId: string;
+  /** Employee id of the person being reviewed (used to hide self-adjust in the UI). */
+  employeeId: string;
   name: string;
   code: string;
   department: string;

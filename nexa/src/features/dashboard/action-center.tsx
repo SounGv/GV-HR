@@ -14,9 +14,10 @@ interface ApprovalTile {
 }
 
 const TILES: ApprovalTile[] = [
-  { key: "leave", label: "การลา", href: "/leave?view=overview", icon: GvLeaveIcon },
+  // Leave/OT overview pages are team history; these links must open the approve queue.
+  { key: "leave", label: "การลา", href: "/leave?view=approvals", icon: GvLeaveIcon },
   { key: "overtime", label: "OT", href: "/overtime?view=overview", icon: GvOtIcon },
-  { key: "correction", label: "ขอแก้เวลา", href: "/attendance/corrections", icon: GvCorrectionIcon },
+  { key: "correction", label: "ขอแก้เวลา", href: "/attendance/corrections?tab=approvals", icon: GvCorrectionIcon },
   { key: "expense", label: "เบิกจ่าย", href: APPROVAL_HREF.expense, icon: GvExpenseIcon },
   { key: "loan", label: "กู้เงินบริษัท", href: APPROVAL_HREF.loan, icon: GvExpenseIcon },
   { key: "workflow", label: "คำขออนุมัติอื่นๆ", href: APPROVAL_HREF.workflow, icon: GvWorkflowIcon },

@@ -31,7 +31,7 @@ import {
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
 import { MobileLeaveForm } from "@/components/mobile/mobile-leave-form";
-import { DesktopOnly } from "@/components/mobile/mobile-screen";
+import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
 import { LEAVE_TYPES, LEAVE_UNITS, HALF_DAY_PERIODS } from "./schema";
 import { addHoursToTime, computeLeaveDays, computeLeaveHours, canTakeHourly, isSunday, needsMedicalCertificate, medicalCertMessage } from "./days";
 import { LEAVE_TYPE_LABEL, HALF_DAY_PERIOD_LABEL } from "./labels";
@@ -218,7 +218,9 @@ export function LeaveFormPage() {
 
   return (
     <>
-      <MobileLeaveForm />
+      <MobileOnly>
+        <MobileLeaveForm />
+      </MobileOnly>
       <DesktopOnly>
     <FormPageShell
       breadcrumbs={[{ label: "การลา", href: LIST }, { label: "ขอลาใหม่" }]}

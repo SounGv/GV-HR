@@ -3,7 +3,7 @@
 import { roleLabel as roleName } from "@/lib/role-label";
 import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Check, X, GitBranch, Pencil, Trash2, Send, Inbox, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -114,14 +114,22 @@ function RequestTable({
   );
 }
 
+const WORKFLOW_TABS = ["me", "inbox", "templates"] as const;
+
 export function WorkflowView() {
   const { can } = useAuth();
   const canManage = can("workflow:create");
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const defaultTab = searchParams.get("tab") === "inbox" ? "inbox" : "me";
+  const tabParam = searchParams.get("tab");
+  const tab = (WORKFLOW_TABS as readonly string[]).includes(tabParam ?? "")
+    ? tabParam === "templates" && !canManage
+      ? "me"
+      : (tabParam as (typeof WORKFLOW_TABS)[number])
+    : "me";
 
   return (
-    <Tabs defaultValue={defaultTab} className="space-y-4">
+    <Tabs value={tab} onValueChange={(v) => router.replace(`/workflows?tab=${v}`, { scroll: false })} className="space-y-4">
       <TabsList>
         <TabsTrigger value="me">คำขอของฉัน</TabsTrigger>
         <TabsTrigger value="inbox">รอฉันอนุมัติ</TabsTrigger>
@@ -148,11 +156,14 @@ function MyRequests() {
   const { data, isLoading, isError, error, refetch } = useRequests("me");
   const cancelMut = useCancelRequest();
   const requests = data?.data ?? [];
+  const [cancelTarget, setCancelTarget] = useState<ApprovalRequest | null>(null);
 
-  async function cancel(id: string) {
+  async function confirmCancel() {
+    if (!cancelTarget) return;
     try {
-      await cancelMut.mutateAsync(id);
+      await cancelMut.mutateAsync(cancelTarget.id);
       toast.success("ยกเลิกคำขอแล้ว");
+      setCancelTarget(null);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : failText("ยกเลิกคำขอ"));
     }
@@ -181,13 +192,23 @@ function MyRequests() {
           requests={requests}
           renderActions={(r) =>
             r.status === "PENDING" ? (
-              <Button variant="ghost" size="sm" className="text-destructive" onClick={() => cancel(r.id)}>
+              <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setCancelTarget(r)}>
                 ยกเลิกคำขอ
               </Button>
             ) : null
           }
         />
       )}
+      <ConfirmDialog
+        open={!!cancelTarget}
+        onOpenChange={(o) => !o && setCancelTarget(null)}
+        title="ยกเลิกคำขอนี้?"
+        description={cancelTarget ? `ต้องการยกเลิก “${cancelTarget.title}” ใช่หรือไม่? หลังยกเลิกแล้วกู้คืนไม่ได้` : ""}
+        confirmLabel="ยกเลิกคำขอ"
+        destructive
+        loading={cancelMut.isPending}
+        onConfirm={confirmCancel}
+      />
     </div>
   );
 }
@@ -346,7 +367,7 @@ function Templates() {
                   <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                     {w.steps.map((st, si) => (
                       <span key={si} className="rounded bg-muted px-1.5 py-0.5">
-                        <span className="tabular-nums">{si + 1}.</span> {st.approverRole}
+                        <span className="tabular-nums">{si + 1}.</span> {roleName(st.approverRole)}
                       </span>
                     ))}
                   </div>

@@ -361,10 +361,11 @@ export async function listExpenses(
       ...(employeeIds ? { employeeId: { in: employeeIds } } : {}),
       ...notMine,
       ...(query.status ? { status: query.status } : {}),
+      ...(query.category ? { category: query.category } : {}),
     },
     select: claimListSelect,
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take: query.status === "PENDING" ? 5000 : 200,
   });
   return rows.map(serialize);
 }
@@ -458,10 +459,14 @@ export async function markExpensePaid(
 ) {
   const claim = await prisma.expenseClaim.findFirst({
     where: { id, companyId, deletedAt: null },
-    select: { id: true, status: true },
+    select: { id: true, status: true, employeeId: true },
   });
   if (!claim) throw NotFound("ไม่พบรายการเบิกจ่าย");
   if (claim.status !== "APPROVED") throw BadRequest("จ่ายได้เฉพาะรายการที่อนุมัติแล้ว");
+  // Same rule as decideExpense and payroll markPaid: money for yourself needs someone else.
+  if (claim.employeeId === session.employeeId) {
+    throw Forbidden("จ่ายรายการของตัวเองไม่ได้ ต้องให้หัวหน้าหรือฝ่ายการเงินคนอื่นบันทึก");
+  }
 
   // Guard on status so a double click cannot pay twice (second one sees count 0).
   const { count } = await prisma.expenseClaim.updateMany({

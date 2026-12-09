@@ -22,52 +22,6 @@ import { STATUS_LABEL } from "@/features/employee/labels";
 import type { EmployeeStatus } from "@/features/employee/types";
 import { useProfileDrawer } from "./profile-drawer-context";
 
-/**
- * Closes the drawer when the browser/Android back gesture fires, instead of
- * navigating the page away. We push one harmless history entry while the
- * drawer is open so back-button/back-gesture produces a `popstate` we can
- * intercept; if the drawer closes some other way (X, outside click, ESC),
- * the effect's cleanup pops that same entry so the history stack doesn't
- * grow by one every time someone opens the drawer.
- *
- * `skipPopRef` is the fix for a real bug: tapping a nav Link both closes
- * the drawer AND pushes a new history entry (the Link's own navigation) in
- * the same click. Those two `pushState`s race — if this cleanup's
- * `history.back()` fires after the Link's navigation already landed, it
- * steps back and silently undoes it, so the tap looks like it did nothing.
- * Callers set `skipPopRef.current = true` right before triggering a close
- * that's actually a navigation, so this cleanup knows to leave history alone.
- */
-function useCloseOnBackButton(open: boolean, close: () => void, skipPopRef: React.RefObject<boolean>) {
-  const pushedRef = useRef(false);
-
-  useEffect(() => {
-    if (!open) return;
-
-    window.history.pushState({ profileDrawer: true }, "");
-    pushedRef.current = true;
-
-    function onPopState() {
-      pushedRef.current = false;
-      close();
-    }
-
-    window.addEventListener("popstate", onPopState);
-    return () => {
-      window.removeEventListener("popstate", onPopState);
-      if (pushedRef.current) {
-        pushedRef.current = false;
-        if (skipPopRef.current) {
-          skipPopRef.current = false;
-        } else {
-          window.history.back();
-        }
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-}
-
 /** Swipe-right-to-dismiss on touch devices — the panel is anchored to the
  * right edge, so dragging further right is the natural "push it away" gesture.
  *
@@ -148,7 +102,6 @@ export function ProfileDrawer() {
   const canSeeHelp = can("employee:update");
 
   const skipPopRef = useRef(false);
-  useCloseOnBackButton(open, closeDrawer, skipPopRef);
   const { handleRef, panelRef } = useSwipeToClose(closeDrawer);
 
   /** Every nav Link uses this instead of `closeDrawer` directly — see the
@@ -173,7 +126,7 @@ export function ProfileDrawer() {
   ];
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={setOpen} skipPopRef={skipPopRef}>
       <SheetContent
         side="right"
         className="w-[85vw] max-w-[380px] gap-0 overflow-y-auto p-0 md:w-[400px] md:max-w-[420px]"

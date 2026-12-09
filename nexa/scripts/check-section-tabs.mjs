@@ -1,7 +1,7 @@
 // Checks which group a page belongs to and the tabs shown for it.
 // Run: node --experimental-strip-types scripts/check-section-tabs.mjs
 import assert from "node:assert/strict";
-import { bestMatchHref, entriesOf, groupTabs, resolveSection } from "../src/config/section-tabs.ts";
+import { bestMatchHref, entriesOf, groupTabs, itemVisible, resolveSection } from "../src/config/section-tabs.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -14,7 +14,7 @@ const it = (label, href, permission = "x:read", extra = {}) => ({ label, href, p
 const GROUPS = [
   { label: "ภาพรวม", items: [it("หน้าหลัก", "/dashboard"), it("AI Assistant", "/ai", "ai:read", { opensAiPanel: true, featured: true }), it("แจ้งเตือน", "/notifications", "x:read", { badgeKey: "unreadNotifications" })] },
   { label: "เวลาทำงาน", items: [it("เข้างาน / ออกงาน", "/attendance"), it("แก้เวลาเข้า-ออกงาน", "/attendance/corrections"), it("กะการทำงาน", "/shifts"), it("มาสาย / ขาดงาน", "/reports?view=attendance_daily")] },
-  { label: "การลาและคำขอ", items: [it("รอคุณอนุมัติ", "/requests?view=approvals", "x:read", { badgeKey: "pendingApprovals" }), it("ประวัติการลา", "/leave")] },
+  { label: "การลาและคำขอ", items: [it("รอคุณอนุมัติ", "/dashboard/follow-up", "x:read", { badgeKey: "pendingApprovals" }), it("ประวัติการลา", "/leave")] },
   { label: "พนักงาน", items: [it("รายชื่อพนักงาน", "/employees", "employee:read"), it("แผนกและตำแหน่ง", "/organization?tab=departments", "employee:read"), it("ผังองค์กร", "/organization?tab=chart", "employee:read")] },
   { label: "ประเมินและพัฒนา", items: [it("งานประเมินของฉัน", "/appraisal/tasks", "n:read", { badgeKey: "pendingReviews" }), it("ผลประเมินของฉัน", "/appraisal/my-results", "n:read"), it("จัดการประเมิน", "/appraisal", "campaign:manage"), it("อบรมและพัฒนา", "/training", "training:read")] },
   { label: "รายงานและสื่อสาร", items: [it("รายงานการลา", "/reports?view=leave"), it("รายงานและวิเคราะห์ทั้งหมด", "/reports"), it("ประกาศและแจ้งเตือน", "/announcements")] },
@@ -37,7 +37,7 @@ check("a detail page keeps its list's tab active", () => {
 });
 check("the evaluation entry opens into its own pages, each with its permission", () => {
   const hr = at("/appraisal/rounds", only("campaign:manage", "campaign:update", "n:read", "training:read"));
-  assert.deepEqual(hr.tabs.map((t) => t.label), ["งานประเมินของฉัน", "ผลประเมินของฉัน", "ภาพรวม", "แบบประเมิน", "รอบประเมิน", "KPI", "รอบอัตโนมัติ", "ตั้งค่า", "อบรมและพัฒนา"]);
+  assert.deepEqual(hr.tabs.map((t) => t.label), ["งานประเมินของฉัน", "ผลประเมินของฉัน", "ภาพรวม", "แบบประเมิน", "รอบประเมิน", "KPI จากเวลาทำงาน", "รอบอัตโนมัติ", "ตั้งค่า", "อบรมและพัฒนา"]);
   const manager = at("/appraisal/tasks", only("campaign:manage", "n:read", "training:read"));
   assert.equal(manager.tabs.some((t) => t.label === "รอบอัตโนมัติ"), false, "only people who can update rounds get the automatic-round tab");
   const staff = at("/appraisal/tasks", only("n:read", "training:read"));
@@ -74,7 +74,7 @@ check("the AI entry and log out are never tabs, and a permission-less page is le
 });
 check("a badge key travels with its tab", () => {
   const s = at("/leave");
-  assert.equal(s.tabs.find((t) => t.href === "/requests?view=approvals").badgeKey, "pendingApprovals");
+  assert.equal(s.tabs.find((t) => t.href === "/dashboard/follow-up").badgeKey, "pendingApprovals");
 });
 check("best match: longer path first, a query must agree, nothing matches gives undefined", () => {
   const search = { get: () => null };
@@ -110,7 +110,7 @@ check("a long row is split into the menu's own sections, and the open section ho
 check("the evaluation group for HR is split into three sections; the active one follows the page", () => {
   const hr = at("/appraisal/forms", only("campaign:manage", "campaign:update", "n:read", "training:read"));
   assert.deepEqual(hr.sections.map((c) => [c.name, c.active]), [["ของฉัน", false], ["จัดการประเมิน", true], ["พัฒนา", false]]);
-  assert.deepEqual(hr.visibleTabs.map((t) => t.label), ["ภาพรวม", "แบบประเมิน", "รอบประเมิน", "KPI", "รอบอัตโนมัติ", "ตั้งค่า"]);
+  assert.deepEqual(hr.visibleTabs.map((t) => t.label), ["ภาพรวม", "แบบประเมิน", "รอบประเมิน", "KPI จากเวลาทำงาน", "รอบอัตโนมัติ", "ตั้งค่า"]);
   const mine = at("/appraisal/my-results", only("campaign:manage", "campaign:update", "n:read", "training:read"));
   assert.deepEqual(mine.visibleTabs.map((t) => t.label), ["งานประเมินของฉัน", "ผลประเมินของฉัน"]);
 });
@@ -129,6 +129,17 @@ check("groupTabs keeps the row flat when a tab has no section, or there is only 
   assert.deepEqual(two.sections.map((c) => c.active), [false, true]);
   assert.deepEqual(two.visibleTabs.map((x) => x.label), ["e", "f", "g"]);
   assert.equal(groupTabs(seven((i) => (i < 4 ? "x" : "y")), undefined).sections[0].active, true, "a page that is not a tab opens the first section");
+});
+check("anyPermissions shows a menu item when the user holds any listed key", () => {
+  const item = it("นำเข้าข้อมูล", "/import", "employee:create", {
+    anyPermissions: ["employee:create", "payroll:update", "attendance:update"],
+    section: "ข้อมูล",
+  });
+  assert.equal(itemVisible(item, (p) => p === "payroll:update"), true);
+  assert.equal(itemVisible(item, () => false), false);
+  const groups = [{ label: "ข้อมูลระบบ", items: [item, it("ผู้ดูแลระบบ", "/admin", "admin:read")] }];
+  assert.deepEqual(entriesOf(groups, (p) => p === "payroll:update").map((e) => e.href), ["/import"]);
+  assert.deepEqual(entriesOf(groups, (p) => p === "admin:read").map((e) => e.href), ["/admin"]);
 });
 
 console.log(`\n${n} checks passed`);

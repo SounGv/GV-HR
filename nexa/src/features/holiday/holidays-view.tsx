@@ -25,6 +25,7 @@ import { failText } from "@/lib/fail-text";
 
 import { useHolidays, useDeleteHoliday } from "./hooks";
 import type { Holiday } from "./types";
+import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: 6 }, (_, i) => CURRENT_YEAR - 2 + i);
@@ -104,7 +105,7 @@ export function HolidaysView() {
         />
       ) : (
         <>
-        <div className="hidden md:block">
+        <DesktopOnly>
           <Table>
             <TableHeader>
               <TableRow>
@@ -174,8 +175,8 @@ export function HolidaysView() {
                 ))}
             </TableBody>
           </Table>
-        </div>
-        <div className="space-y-6 md:hidden">
+        </DesktopOnly>
+        <MobileOnly className="space-y-6">
           {grouped.map(([month, items]) => (
             <div key={month} className="space-y-2">
               <h3 className="text-sm font-semibold text-muted-foreground">{MONTHS[month]}</h3>
@@ -244,7 +245,7 @@ export function HolidaysView() {
               </Card>
             </div>
           ))}
-        </div>
+        </MobileOnly>
         </>
       )}
 

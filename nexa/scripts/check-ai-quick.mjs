@@ -64,6 +64,7 @@ check("announcement and notification open their forms", () => {
 });
 check("common ways of asking map to the same action", () => {
   assert.equal(parseQuickCommand("วันนี้ใครมาสายบ้าง")?.action, "late_today");
+  assert.equal(parseQuickCommand("วันนี้มาสายกี่คน")?.action, "late_today", "typed count phrasing from the backup-mode screenshot");
   assert.equal(parseQuickCommand("ใครขาดงานวันนี้")?.action, "absent_today");
   assert.equal(parseQuickCommand("มีคำขอรออนุมัติไหม")?.action, "pending_approvals");
   assert.equal(parseQuickCommand("ดูตารางกะ")?.action, "shifts_week");

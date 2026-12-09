@@ -53,7 +53,12 @@ check("pages with their own phone copy of the buttons mark the band copy desktop
 
 check("the phone's ประวัติการลา screen has its own ขอลา button", () => {
   const src = read("src/features/leave/leave-view.tsx");
-  assert.match(src, /className="md:hidden" render=\{<Link href="\/leave\/new" \/>\}/, "ขอลา is missing on the phone");
+  // Mount-gated phone copy (MobileOnly), not a CSS-hidden twin of the band button.
+  assert.match(
+    src,
+    /<MobileOnly>\s*<Button render=\{<Link href="\/leave\/new" \/>\}/,
+    "ขอลา is missing on the phone",
+  );
   assert.match(src, /<PageActions desktopOnly>\s*<Button render=\{<Link href="\/leave\/new"/, "the band ขอลา would show twice on a phone");
 });
 

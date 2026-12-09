@@ -120,7 +120,7 @@ check("nicknames: the nickname alone, the department added when two share one, t
     { name: "มานี มีนา", nickname: "", code: "5", department: "ขนส่ง" },
   ];
   assert.deepEqual(displayNames(ppl, "nickname"), ["โจ (การตลาด)", "โจ (ฝ่ายเซอร์วิส)", "บีม (ขนส่ง) 3", "บีม (ขนส่ง) 4", "มานี มีนา"]);
-  assert.deepEqual(displayNames(ppl, "name")[0], "สมชาย ใจดี (โจ)");
+  assert.deepEqual(displayNames(ppl, "name")[0], "สมชาย ใจดี");
   assert.deepEqual(displayNames(ppl, "code")[4], "5");
 });
 check("percent and month words as HR writes them", () => {

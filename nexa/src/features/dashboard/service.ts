@@ -87,10 +87,13 @@ export async function getActionCenter(
   const isFinance = can(perms, "expense:approve");
   const expense = isFinance ? await prisma.expenseClaim.count({ where: { ...reportFilter, ...notMine } }) : 0;
   const loan = isFinance ? await prisma.companyLoanRequest.count({ where: { ...reportFilter, ...notMine } }) : 0;
+  // Same cap + order as workflow inbox (listRequests scope=inbox) so the home
+  // count does not silently drop older pending requests the inbox still shows.
   const pendingRequests = await prisma.approvalRequest.findMany({
     where: { companyId, status: "PENDING" },
     select: { steps: true, currentStep: true, requesterEmployeeId: true },
-    take: 300,
+    orderBy: { createdAt: "desc" },
+    take: 5000,
   });
   const myLeaveRows = employeeId
     ? await prisma.leaveRequest.findMany({ where: { companyId, deletedAt: null, employeeId }, select: { status: true } })

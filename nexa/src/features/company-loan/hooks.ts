@@ -21,8 +21,13 @@ export const loanKeys = {
   eligibility: ["company-loans", "eligibility"] as const,
 };
 
-export function useLoans(scope: LoanScope, status?: LoanStatus) {
-  return useQuery({ queryKey: loanKeys.list(scope, status), queryFn: () => fetchLoans(scope, status), placeholderData: (prev) => prev });
+export function useLoans(scope: LoanScope, status?: LoanStatus, options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: loanKeys.list(scope, status),
+    queryFn: () => fetchLoans(scope, status),
+    placeholderData: (prev) => prev,
+    enabled: options?.enabled ?? true,
+  });
 }
 
 export function useLoan(id: string) {

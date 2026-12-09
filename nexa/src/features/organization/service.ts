@@ -27,7 +27,7 @@ export async function listDepartments(companyId: string): Promise<DepartmentRow[
       name: true,
       code: true,
       parentId: true,
-      _count: { select: { employees: { where: { deletedAt: null } } } },
+      _count: { select: { employees: { where: { deletedAt: null, status: { in: ["ACTIVE", "ON_LEAVE"] } } } } },
     },
     orderBy: { code: "asc" },
   });
@@ -362,7 +362,7 @@ export async function listPositions(companyId: string): Promise<PositionRow[]> {
       code: true,
       level: true,
       department: { select: { id: true, name: true } },
-      _count: { select: { employees: { where: { deletedAt: null } } } },
+      _count: { select: { employees: { where: { deletedAt: null, status: { in: ["ACTIVE", "ON_LEAVE"] } } } } },
     },
     orderBy: [{ level: "desc" }, { title: "asc" }],
   });

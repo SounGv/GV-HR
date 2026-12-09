@@ -44,3 +44,20 @@ export function pickForm(snapshot: RoundSnapshot | null | undefined, participant
 export function formsInUse(defaultFormId: string, participantFormIds: readonly (string | null)[]): string[] {
   return [...new Set([defaultFormId, ...participantFormIds.filter((id): id is string => !!id)])];
 }
+
+/**
+ * HR card / list label for a round's form. Prefer the frozen snapshot (what the round
+ * actually scored with), strip a stale "(สเกล 1-N)" from the stored name, and show the
+ * live ratingMax as “ให้คะแนน 1 ถึง N” (not English “scale”).
+ */
+export function displayFormName(
+  live: { name: string; version: number } | null | undefined,
+  snap: FormSnap | null | undefined,
+): string {
+  if (snap) {
+    const base = snap.name.replace(/\s*\(สเกล\s*1-\d+\)\s*/gi, "").trim() || snap.name;
+    return `${base} เวอร์ชัน ${snap.version} (ให้คะแนน 1 ถึง ${snap.ratingMax})`;
+  }
+  if (live) return `${live.name} เวอร์ชัน ${live.version}`;
+  return "";
+}

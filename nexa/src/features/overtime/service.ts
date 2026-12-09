@@ -217,7 +217,7 @@ export async function listOvertime(
     },
     select: requestSelect,
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take: query.status === "PENDING" ? 5000 : 200,
   });
 }
 

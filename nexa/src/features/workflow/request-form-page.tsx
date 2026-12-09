@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { roleLabel } from "@/lib/role-label";
 import { toast } from "sonner";
 
 import { FormPageShell } from "@/components/shared/form-page-shell";
@@ -89,7 +90,7 @@ export function RequestFormPage() {
           </Select>
           {selected && (
             <p className="text-xs text-muted-foreground">
-              ขั้นอนุมัติตามลำดับ: {selected.steps.map((s, i) => `${i + 1}. ${s.approverRole}`).join(" ")}
+              ขั้นอนุมัติตามลำดับ: {selected.steps.map((s, i) => `${i + 1}. ${roleLabel(s.approverRole)}`).join(" ")}
             </p>
           )}
         </div>

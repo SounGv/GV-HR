@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requirePageAnyPermission } from "@/lib/auth/page-guard";
 import { PageHeader } from "@/components/shared/page-header";
+import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
 import { MobilePayrollView } from "@/components/mobile/mobile-payroll-view";
 import { PayrollView } from "@/features/payroll/payroll-view";
 
@@ -14,11 +15,13 @@ export default async function PayrollPage() {
 
   return (
     <>
-      <MobilePayrollView />
-      <div className="hidden space-y-6 md:block">
+      <MobileOnly>
+        <MobilePayrollView />
+      </MobileOnly>
+      <DesktopOnly className="space-y-6">
         <PageHeader title="เงินเดือนและสลิป" description="ดูสลิปเงินเดือนของคุณ และจัดการรอบการจ่ายเงินเดือน" />
         <PayrollView />
-      </div>
+      </DesktopOnly>
     </>
   );
 }

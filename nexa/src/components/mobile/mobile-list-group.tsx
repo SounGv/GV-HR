@@ -42,7 +42,7 @@ export function MobileListRow({
     <>
       <span
         className={cn(
-          "min-w-0 flex-1 text-[15px]",
+          "min-w-0 flex-1 text-base",
           destructive ? "font-semibold text-destructive" : "text-foreground",
         )}
       >
@@ -91,7 +91,7 @@ export function MobileListAction({
   variant?: "default" | "destructive";
 }) {
   const className = cn(
-    "flex min-h-[52px] w-full items-center justify-center border-b border-border bg-card text-[15px] font-semibold last:border-b-0 active:bg-surface-muted/80",
+    "flex min-h-[52px] w-full items-center justify-center border-b border-border bg-card text-base font-semibold last:border-b-0 active:bg-surface-muted/80",
     variant === "destructive" ? "text-destructive" : "text-primary",
   );
 

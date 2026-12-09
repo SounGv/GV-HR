@@ -37,7 +37,7 @@ const ICONS: Record<string, LucideIcon> = {
 
 const STATUS_META = {
   connected: { label: "เชื่อมต่อแล้ว", cls: "bg-success/10 text-success" },
-  available: { label: "พร้อมเชื่อมต่อ", cls: "bg-primary/10 text-primary" },
+  available: { label: "ยังไม่ได้เชื่อม", cls: "bg-muted text-muted-foreground" },
   coming_soon: { label: "เร็วๆ นี้", cls: "bg-muted text-muted-foreground" },
 } as const;
 
@@ -126,7 +126,7 @@ export function IntegrationHub() {
                           size="sm"
                           render={<Link href={`/integrations/${i.id}`} />}
                         >
-                          {i.status === "connected" ? "จัดการ" : "เชื่อมต่อ"}
+                          {i.status === "connected" ? "จัดการ" : "ดูรายละเอียด"}
                         </Button>
                       )}
                     </TableCell>

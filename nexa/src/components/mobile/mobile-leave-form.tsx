@@ -375,7 +375,7 @@ export function MobileLeaveForm() {
 
       <form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-3.5">
         <div className="rounded-lg border border-border bg-card p-4">
-          <p className="mb-2.5 text-[15px] font-semibold text-foreground">ประเภทการลา</p>
+          <p className="mb-2.5 text-base font-semibold text-foreground">ประเภทการลา</p>
           <div className="grid grid-cols-2 gap-2">
             {TYPE_ORDER.map((t) => {
               const selected = type === t;
@@ -409,14 +409,14 @@ export function MobileLeaveForm() {
                 >
                   {/* A tick as well as the colour: the selection must not depend on colour alone (hard to see in sunlight). */}
                   {selected && <Check className="absolute right-2 top-2 size-4 text-primary" aria-hidden />}
-                  <div className="text-[15px] font-semibold">{LEAVE_TYPE_LABEL[t]}</div>
-                  <div className="text-[13px] text-muted-foreground">{sub}</div>
+                  <div className="text-base font-semibold">{LEAVE_TYPE_LABEL[t]}</div>
+                  <div className="text-sm text-muted-foreground">{sub}</div>
                 </button>
               );
             })}
           </div>
 
-          <p className="mb-2 mt-4 text-[15px] font-semibold text-foreground">ระยะเวลาลา</p>
+          <p className="mb-2 mt-4 text-base font-semibold text-foreground">ระยะเวลาลา</p>
           <label className="block rounded-lg border border-[var(--field-border)] px-3 py-2.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
             <span className="block text-sm text-muted-foreground">เลือกระยะเวลา</span>
             <select
@@ -439,7 +439,7 @@ export function MobileLeaveForm() {
 
           {durationValue === "FULL_DAY" ? (
             <>
-              <p className="mb-2 mt-3 text-[15px] font-semibold text-foreground">ช่วงวันที่ลา</p>
+              <p className="mb-2 mt-3 text-base font-semibold text-foreground">ช่วงวันที่ลา</p>
               <div className="grid grid-cols-2 gap-2">
                 <label className="rounded-lg border border-[var(--field-border)] px-3 py-2.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
                   <span className="block text-sm text-muted-foreground">เริ่มลา</span>
@@ -467,7 +467,7 @@ export function MobileLeaveForm() {
             </>
           ) : (
             <>
-              <p className="mb-2 mt-3 text-[15px] font-semibold text-foreground">วันที่ลา</p>
+              <p className="mb-2 mt-3 text-base font-semibold text-foreground">วันที่ลา</p>
               <label className="block rounded-lg border border-[var(--field-border)] px-3 py-2.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
                 <span className="block text-sm text-muted-foreground">วันที่</span>
                 <DateInput
@@ -485,7 +485,7 @@ export function MobileLeaveForm() {
 
           {isHourly && (
             <>
-              <p className="mb-2 mt-3 text-[15px] font-semibold text-foreground">เวลาเริ่ม</p>
+              <p className="mb-2 mt-3 text-base font-semibold text-foreground">เวลาเริ่ม</p>
               <label className="block rounded-lg border border-[var(--field-border)] px-3 py-2.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
                 <span className="block text-sm text-muted-foreground">เวลาเริ่ม (สิ้นสุด {endTime || "-"} น.)</span>
                 <TimeSelect
@@ -503,7 +503,7 @@ export function MobileLeaveForm() {
             </>
           )}
 
-          <p className="mb-2 mt-4 text-[15px] font-semibold text-foreground">
+          <p className="mb-2 mt-4 text-base font-semibold text-foreground">
             {certNeeded ? "แนบใบรับรองแพทย์ *" : "แนบไฟล์ประกอบ (ถ้ามี)"}
           </p>
           {certNeeded && !attachment && (
@@ -517,7 +517,7 @@ export function MobileLeaveForm() {
             label="แนบใบรับรองแพทย์"
           />
 
-          <p className="mb-2 mt-4 text-[15px] font-semibold text-foreground">เหตุผล</p>
+          <p className="mb-2 mt-4 text-base font-semibold text-foreground">เหตุผล</p>
           <textarea
             rows={3}
             placeholder="ระบุเหตุผลการลา"

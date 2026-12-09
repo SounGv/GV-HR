@@ -56,7 +56,7 @@ const refused = (msg: RegExp) => (e: unknown) => msg.test(String((e as Error)?.m
           await assert.rejects(() => createRecurrence(COMPANY, claims(), { ...body, openDay: 29, closeDay: 29 }), refused(/1 ถึง 28/));
           await assert.rejects(() => createRecurrence(COMPANY, claims(), { ...body, openDay: 10, closeDay: 9 }), refused(/ไม่ก่อนวันเปิด/));
           await assert.rejects(() => createRecurrence(COMPANY, claims(), { ...body, preset: "45" }), refused(/ผู้ประเมิน/));
-          await assert.rejects(() => createRecurrence(COMPANY, claims(), { ...body, formId: randomUUID() }), refused(/แบบประเมินที่ใช้งานแล้ว/));
+          await assert.rejects(() => createRecurrence(COMPANY, claims(), { ...body, formId: randomUUID() }), refused(/แบบประเมินที่ใช้งานอยู่/));
           assert.equal(await tx.appraisalRecurrence.count({ where: { companyId: COMPANY } }), 0, "nothing saved by the refused ones");
           main = (await createRecurrence(COMPANY, claims(), body)).id;
           assert.equal(await tx.appraisalRecurrence.count({ where: { companyId: COMPANY } }), 1);

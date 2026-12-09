@@ -147,7 +147,7 @@ export function AttendanceList({ people, status }: { people: TodayPerson[]; stat
         ) : (
           <EmptyState title={EMPTY_TEXT[status]} description="รายชื่อจะแสดงที่นี่เมื่อมีข้อมูล" />
         )
-      ) : isMobile ? (
+      ) : isMobile === true ? (
         <ul className="space-y-2">
           {rows.map((p) => (
             <li key={p.employeeId}>

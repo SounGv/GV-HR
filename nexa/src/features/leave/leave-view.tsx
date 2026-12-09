@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PageActions } from "@/components/layout/page-chrome";
 import { Plus, Check, X, CalendarDays, UserRoundX } from "lucide-react";
 import { toast } from "sonner";
@@ -25,6 +26,7 @@ import { useLeave, useCancelLeave, useDecideLeave } from "./hooks";
 import { leaveCancelProblem } from "./cancel-rule";
 import { LEAVE_TYPE_LABEL, LeaveStatusBadge, HALF_DAY_PERIOD_LABEL } from "./labels";
 import type { LeaveRequest } from "./types";
+import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
 
 function fmtDate(iso: string) {
   return new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", timeZone: "UTC" }).format(
@@ -54,12 +56,35 @@ export function LeaveView({ defaultTab = "me" }: { defaultTab?: "me" | "approval
   // its own; open on the team queue instead of an empty/error "mine" tab.
   const hasEmployee = !!user.employee;
   const canApprove = canAny(["leave:approve", "leave:manage"]);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const viewParam = searchParams.get("view");
+  const urlTab =
+    viewParam === "overview"
+      ? "team"
+      : viewParam === "approvals" || viewParam === "team" || viewParam === "me"
+        ? viewParam
+        : defaultTab;
+  const tab = canApprove
+    ? hasEmployee || urlTab === "team"
+      ? urlTab
+      : "approvals"
+    : "me";
 
   return (
-    <Tabs defaultValue={canApprove ? (hasEmployee || defaultTab === "team" ? defaultTab : "approvals") : "me"} className="space-y-4">
+    <Tabs
+      value={tab}
+      onValueChange={(v) =>
+        router.replace(
+          v === "me" ? "/leave" : v === "team" ? "/leave?view=overview" : `/leave?view=${v}`,
+          { scroll: false },
+        )
+      }
+      className="space-y-4"
+    >
       <TabsList>
         <TabsTrigger value="me">คำขอของฉัน</TabsTrigger>
-        {canApprove && <TabsTrigger value="approvals">รออนุมัติ</TabsTrigger>}
+        {canApprove && <TabsTrigger value="approvals">รอคุณอนุมัติ</TabsTrigger>}
         {canApprove && <TabsTrigger value="team">ลาของทีม</TabsTrigger>}
       </TabsList>
 
@@ -111,7 +136,7 @@ function MyRequests() {
       <EmptyState
         icon={UserRoundX}
         title="บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน"
-        description="จึงไม่มีประวัติการลาของตัวเอง ดูและอนุมัติคำขอของทีมได้ที่แท็บ รออนุมัติ"
+        description="จึงไม่มีประวัติการลาของตัวเอง ดูและอนุมัติคำขอของทีมได้ที่แท็บ รอคุณอนุมัติ"
       />
     );
   }
@@ -123,9 +148,11 @@ function MyRequests() {
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-foreground">ประวัติการลา</h2>
         {/* The phone's ประวัติการลา is its own screen with no row for page buttons, so ขอลา sits here on a phone. */}
-        <Button className="md:hidden" render={<Link href="/leave/new" />}>
-          <Plus className="size-4" /> ขอลา
-        </Button>
+        <MobileOnly>
+          <Button render={<Link href="/leave/new" />}>
+            <Plus className="size-4" /> ขอลา
+          </Button>
+        </MobileOnly>
         <PageActions desktopOnly>
           <Button render={<Link href="/leave/new" />}>
             <Plus className="size-4" /> ขอลา
@@ -141,7 +168,7 @@ function MyRequests() {
         <EmptyState icon={CalendarDays} title="ยังไม่มีคำขอลา" description="กด ขอลา ด้านบนเพื่อเริ่ม" />
       ) : (
         <>
-        <div className="hidden md:block">
+        <DesktopOnly>
           <Table>
             <TableHeader>
               <TableRow>
@@ -187,8 +214,8 @@ function MyRequests() {
               ))}
             </TableBody>
           </Table>
-        </div>
-        <div className="space-y-2 md:hidden">
+        </DesktopOnly>
+        <MobileOnly className="space-y-2">
           {requests.map((r) => (
             <Card key={r.id} className="flex-row items-center justify-between gap-3 p-4">
               <Link href={`/leave/${r.id}`} className="min-w-0 flex-1">
@@ -214,7 +241,7 @@ function MyRequests() {
               )}
             </Card>
           ))}
-        </div>
+        </MobileOnly>
         </>
       )}
 
@@ -255,7 +282,7 @@ function Approvals() {
 
   return (
     <>
-    <div className="hidden md:block">
+    <DesktopOnly>
       <Table>
         <TableHeader>
           <TableRow>
@@ -301,8 +328,8 @@ function Approvals() {
           ))}
         </TableBody>
       </Table>
-    </div>
-    <div className="space-y-2 md:hidden">
+    </DesktopOnly>
+    <MobileOnly className="space-y-2">
       {requests.map((r) => (
         <Card key={r.id} className="gap-3 p-4">
           <Link href={`/leave/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3">
@@ -334,7 +361,7 @@ function Approvals() {
           </div>
         </Card>
       ))}
-    </div>
+    </MobileOnly>
     </>
   );
 }
@@ -381,7 +408,7 @@ function TeamLeaveList({ title, rows, empty }: { title: string; rows: LeaveReque
         <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (
         <>
-        <div className="hidden md:block">
+        <DesktopOnly>
           <Table>
             <TableHeader>
               <TableRow>
@@ -418,8 +445,8 @@ function TeamLeaveList({ title, rows, empty }: { title: string; rows: LeaveReque
               ))}
             </TableBody>
           </Table>
-        </div>
-        <div className="space-y-2 md:hidden">
+        </DesktopOnly>
+        <MobileOnly className="space-y-2">
         {rows.map((r) => (
           <Card key={r.id} className="p-0">
             <Link href={`/leave/${r.id}`} className="flex min-h-11 items-center gap-3 p-4">
@@ -441,7 +468,7 @@ function TeamLeaveList({ title, rows, empty }: { title: string; rows: LeaveReque
             </Link>
           </Card>
         ))}
-        </div>
+        </MobileOnly>
         </>
       )}
     </section>

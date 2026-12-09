@@ -208,9 +208,11 @@ export async function getDetailOverview(companyId: string, roundId?: string | nu
     })
     .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, "th"));
 
-  // Every rater of everyone in the round, by person and status (the question "is the picture complete"); kept per person so the page
-  // can count sheets for the departments it is filtered to.
-  const byStatus = await prisma.appraisalAssignment.groupBy({ by: ["participantId", "status"], where: { participant: { roundId: round.id, employee: { deletedAt: null } } }, _count: { _all: true } });
+  // Sheets only for people who already have a score on this report (same population as `people`), so "ค้าง N ใบ" matches who appears.
+  const scoredIds = mine.map((s) => s.participantId);
+  const byStatus = scoredIds.length === 0
+    ? []
+    : await prisma.appraisalAssignment.groupBy({ by: ["participantId", "status"], where: { participantId: { in: scoredIds } }, _count: { _all: true } });
   const progress = { submitted: 0, total: 0 };
   const sheetsOf = new Map<string, { asked: number; submitted: number }>();
   for (const x of byStatus) {

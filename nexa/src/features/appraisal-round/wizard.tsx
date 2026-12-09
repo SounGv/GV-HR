@@ -36,6 +36,7 @@ import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/features/auth/auth-context";
 import { useDepartments, useSaveOrgMoves } from "@/features/organization/hooks";
 import { buildCompanyTree } from "@/features/organization/org-tree";
+import { useUnsavedNavigationGuard } from "@/hooks/use-unsaved-navigation-guard";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
@@ -182,16 +183,8 @@ export function Wizard({ round }: { round: RoundDetail }) {
   const pending = patchOf(draft, round);
   const dirty = Object.keys(pending).length > 0;
 
-  // Edits are saved when a step button is pressed; closing or reloading the tab before that asks first.
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  // Edits are saved when a step button is pressed; closing the tab or clicking away asks first.
+  useUnsavedNavigationGuard(dirty, "มีการแก้ไขรอบประเมินที่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้หรือไม่?");
   const badDates = !!(draft.start && draft.end && draft.end < draft.start);
   const blocker = !draft.name.trim()
     ? "ตั้งชื่อรอบก่อน"
@@ -1174,7 +1167,7 @@ function StepRaters({
           >
             {k === "90" && (
               <span
-                className="absolute top-3 right-3 rounded-sm bg-primary px-2 text-xs font-bold text-primary-foreground"
+                className="absolute top-3 right-3 rounded-sm bg-primary px-2 text-sm font-bold text-primary-foreground"
               >
                 แนะนำรายเดือน
               </span>
@@ -1184,7 +1177,7 @@ function StepRaters({
               {PRESET_TEXT[k].name}
             </span>
             <span className="my-1.5 block text-sm">ผู้ประเมิน: {PRESETS[k].map((x) => RATER_LABEL[x]).join(" · ")}</span>
-            <span className="text-muted-foreground block min-h-[34px] text-xs leading-snug">
+            <span className="text-muted-foreground block min-h-[34px] text-sm leading-snug">
               {PRESET_TEXT[k].hint}
             </span>
           </button>

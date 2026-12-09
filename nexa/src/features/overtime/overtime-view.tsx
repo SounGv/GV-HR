@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PageActions } from "@/components/layout/page-chrome";
 import { Plus, Check, X, Timer, UserRoundX } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +24,7 @@ import { LeaveStatusBadge } from "@/features/leave/labels";
 import { useOvertime, useCancelOvertime, useDecideOvertime } from "./hooks";
 import type { OvertimeRequest } from "./types";
 import { otTimeRangeLabel } from "./calc";
+import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
 
 function line(r: OvertimeRequest) {
   return `${formatDate(r.date)} · ${otTimeRangeLabel(r.startTime, r.endTime)} · ${r.hours} ชม.${r.multiplier >= 2 ? " · วันหยุด 2 เท่า" : ""}`;
@@ -34,12 +36,27 @@ export function OvertimeView({ defaultTab = "me" }: { defaultTab?: "me" | "appro
   // its own; open on the team queue instead of an empty/error "mine" tab.
   const hasEmployee = !!user.employee;
   const canApprove = canAny(["overtime:approve", "overtime:manage"]);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  // ?view=overview is the older follow-up deep-link; treat it like approvals.
+  const viewParam = searchParams.get("view");
+  const urlTab =
+    viewParam === "approvals" || viewParam === "overview"
+      ? "approvals"
+      : viewParam === "me"
+        ? "me"
+        : defaultTab;
+  const tab = canApprove ? (hasEmployee ? urlTab : "approvals") : "me";
 
   return (
-    <Tabs defaultValue={canApprove ? (hasEmployee ? defaultTab : "approvals") : "me"} className="space-y-4">
+    <Tabs
+      value={tab}
+      onValueChange={(v) => router.replace(v === "me" ? "/overtime" : "/overtime?view=approvals", { scroll: false })}
+      className="space-y-4"
+    >
       <TabsList>
         <TabsTrigger value="me">คำขอของฉัน</TabsTrigger>
-        {canApprove && <TabsTrigger value="approvals">รออนุมัติ</TabsTrigger>}
+        {canApprove && <TabsTrigger value="approvals">รอคุณอนุมัติ</TabsTrigger>}
       </TabsList>
 
       <TabsContent value="me">
@@ -79,7 +96,7 @@ function MyRequests() {
       <EmptyState
         icon={UserRoundX}
         title="บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน"
-        description="จึงไม่มีประวัติคำขอ OT ของตัวเอง ดูและอนุมัติคำขอของทีมได้ที่แท็บ รออนุมัติ"
+        description="จึงไม่มีประวัติคำขอ OT ของตัวเอง ดูและอนุมัติคำขอของทีมได้ที่แท็บ รอคุณอนุมัติ"
       />
     );
   }
@@ -103,7 +120,7 @@ function MyRequests() {
         <EmptyState icon={Timer} title="ยังไม่มีคำขอ OT" description="กด ขอ OT ด้านบนเพื่อเริ่ม" />
       ) : (
         <>
-        <div className="hidden md:block">
+        <DesktopOnly>
           <Table>
             <TableHeader>
               <TableRow>
@@ -151,8 +168,8 @@ function MyRequests() {
               ))}
             </TableBody>
           </Table>
-        </div>
-        <div className="space-y-2 md:hidden">
+        </DesktopOnly>
+        <MobileOnly className="space-y-2">
           {requests.map((r) => (
             <Card key={r.id} className="flex-row items-center justify-between gap-3 p-4">
               <Link href={`/overtime/${r.id}`} className="min-w-0 flex-1">
@@ -171,7 +188,7 @@ function MyRequests() {
               )}
             </Card>
           ))}
-        </div>
+        </MobileOnly>
         </>
       )}
 
@@ -195,9 +212,11 @@ function Approvals() {
   const decideMut = useDecideOvertime();
   const requests = data?.data ?? [];
 
-  async function decide(id: string, action: "approve" | "reject") {
+  async function decide(id: string, action: "approve" | "reject", multiplier?: number) {
     try {
-      await decideMut.mutateAsync({ id, action });
+      const dayType =
+        action === "approve" ? (multiplier !== undefined && multiplier >= 2 ? "DAY_OFF" : "NORMAL") : undefined;
+      await decideMut.mutateAsync({ id, action, dayType });
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
@@ -212,7 +231,7 @@ function Approvals() {
 
   return (
     <>
-    <div className="hidden md:block">
+    <DesktopOnly>
       <Table>
         <TableHeader>
           <TableRow>
@@ -251,7 +270,7 @@ function Approvals() {
                   <Button variant="outline" size="sm" disabled={decideMut.isPending} onClick={() => decide(r.id, "reject")}>
                     <X className="size-4" /> ไม่อนุมัติ
                   </Button>
-                  <Button size="sm" disabled={decideMut.isPending} onClick={() => decide(r.id, "approve")}>
+                  <Button size="sm" disabled={decideMut.isPending} onClick={() => decide(r.id, "approve", r.multiplier)}>
                     <Check className="size-4" /> อนุมัติ
                   </Button>
                 </div>
@@ -260,8 +279,8 @@ function Approvals() {
           ))}
         </TableBody>
       </Table>
-    </div>
-    <div className="space-y-2 md:hidden">
+    </DesktopOnly>
+    <MobileOnly className="space-y-2">
       {requests.map((r) => (
         <Card key={r.id} className="gap-3 p-4">
           <Link href={`/overtime/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3">
@@ -285,13 +304,13 @@ function Approvals() {
             <Button variant="outline" className="h-11" disabled={decideMut.isPending} onClick={() => decide(r.id, "reject")}>
               <X className="size-4" /> ไม่อนุมัติ
             </Button>
-            <Button className="h-11" disabled={decideMut.isPending} onClick={() => decide(r.id, "approve")}>
+            <Button className="h-11" disabled={decideMut.isPending} onClick={() => decide(r.id, "approve", r.multiplier)}>
               <Check className="size-4" /> อนุมัติ
             </Button>
           </div>
         </Card>
       ))}
-    </div>
+    </MobileOnly>
     </>
   );
 }

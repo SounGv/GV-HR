@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
@@ -201,7 +201,7 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
         )}
       </div>
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.good }} aria-hidden="true" />ดี 90 ขึ้นไป</span>
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.good }} aria-hidden="true" />แถบดี 90 ขึ้นไป</span>
         <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.ok }} aria-hidden="true" />ปกติ 80 ถึง 89</span>
         <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.watch }} aria-hidden="true" />ควรดู ต่ำกว่า 80</span>
       </div>
@@ -222,6 +222,11 @@ export function MonthlyCharts({ data, group = "ทั้งบริษัท" }
   const big = useMemo(() => new Set(data.teams.filter((t) => t.count >= MIN_TEAM_SIZE).map((t) => t.department)), [data.teams]);
   const byEmployee = useMemo(() => new Map(h.people.map((p) => [p.employeeId, p.values])), [h.people]);
   const teamValues = (dept: string) => h.teams.find((t) => t.department === dept)?.values ?? labels.map(() => null);
+  // Dept filter can remove the picked team/person; fall back to the whole group so charts are not blank.
+  useEffect(() => {
+    if (scope.kind === "team" && !data.teams.some((t) => t.department === scope.id)) setScope({ kind: "co" });
+    if (scope.kind === "person" && !data.people.some((p) => p.employeeId === scope.id)) setScope({ kind: "co" });
+  }, [data.teams, data.people, scope]);
   if (labels.length < 2) return null;
 
   let main: TrendSeries;

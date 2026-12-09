@@ -38,7 +38,7 @@ function Tile({ href, icon, status, title, value, unit, note, action }: { href: 
 
 /** Work waiting for HR, how long since the last round ended (or rounds open), and the templates ready to copy. */
 export function HrEvalTiles({ o }: { o: EvaluationOverview }) {
-  const work = o.awaitingReview.length + (o.awaitingCalculation ? 1 : 0) + o.draftCount;
+  const work = o.awaitingReviewCount + (o.awaitingCalculation ? 1 : 0) + o.draftCount;
   const openNow = o.open.filter((r) => !r.closed);
   const nearest = openNow.map((r) => r.daysLeft).filter((d): d is number => d !== null).sort((a, b) => a - b)[0];
   return (
@@ -80,7 +80,7 @@ function SpreadBars({ b }: { b: RoundResultBoard }) {
       {b.spread.map((s) => (
         <li key={s.key}>
           <Link
-            href={`${b.href}?band=${s.key}`}
+            href={`${b.href}?band=${s.key}#results`}
             aria-label={`คะแนน ${s.label} ${s.count} คน ดูรายชื่อ`}
             className="gv-row group grid min-h-9 grid-cols-[4.2rem_1fr_3.4rem_1rem] items-center gap-2 rounded-lg px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-primary"
           >
@@ -115,7 +115,7 @@ export function ResultsBoardCard({ board }: { board: RoundResultBoard[] }) {
       <div className={cn("mt-2 grid gap-4", board.length > 1 && "sm:grid-cols-2")}>
         {board.map((b) => (
           <section key={b.roundId} aria-label={shortName(b.roundName)} className="text-center">
-            <Link href={b.href} aria-label={`ดูผลทั้งรอบ ${shortName(b.roundName)}`} className={cn("block rounded-lg p-2", LIFT, "hover:bg-primary/5")}>
+            <Link href={`${b.href}#results`} aria-label={`ดูผลทั้งรอบ ${shortName(b.roundName)}`} className={cn("block rounded-lg p-2", LIFT, "hover:bg-primary/5")}>
               <span className="block text-sm font-semibold break-words">{shortName(b.roundName)}</span>
               <span className="block text-sm text-muted-foreground tabular-nums">
                 {b.atTop} จาก {b.total} คน
@@ -129,8 +129,8 @@ export function ResultsBoardCard({ board }: { board: RoundResultBoard[] }) {
           </section>
         ))}
       </div>
-      <Link href={board[0]!.href} className="mt-3 flex min-h-10 items-center justify-between border-t border-border pt-2 text-sm font-bold text-primary">
-        ดูผลและรายงานเต็ม <ChevronRight className="size-4" aria-hidden="true" />
+      <Link href="/appraisal/report" className="mt-3 flex min-h-10 items-center justify-between border-t border-border pt-2 text-sm font-bold text-primary">
+        ดูรายงานประเมินเต็ม <ChevronRight className="size-4" aria-hidden="true" />
       </Link>
     </article>
   );

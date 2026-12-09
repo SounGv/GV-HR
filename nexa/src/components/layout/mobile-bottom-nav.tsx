@@ -47,9 +47,10 @@ export function useMobileTabs() {
     (correctionPendingQ.data?.data.length ?? 0);
 
   const pendingReviewCount = useMyPendingAppraisalTasks().items.length;
-  const canReview = can("performance:read") || pendingReviewCount > 0;
-  // With work waiting, the tab opens the to-do list directly; otherwise the results hub.
-  const reviewHref = pendingReviewCount > 0 ? "/appraisal/tasks" : "/performance";
+  // Appraisal tasks/results are the live system; permission follows the same menu tiles (notification:read).
+  const canReview = can("notification:read") || pendingReviewCount > 0;
+  // With work waiting, the tab opens the to-do list; otherwise my published appraisal results (not the legacy /performance hub).
+  const reviewHref = pendingReviewCount > 0 ? "/appraisal/tasks" : "/appraisal/my-results";
 
   // Same operational definition of "Manager" already used for the pending-
   // approval badge above (can approve leave/OT) — no separate role concept.
@@ -160,6 +161,7 @@ export function MobileBottomNav() {
   return (
     <>
       <nav
+        data-slot="mobile-bottom-nav"
         aria-label="เมนูลัด"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--lg-edge)] bg-[var(--lg-glass-strong)] pb-[env(safe-area-inset-bottom)] md:hidden"
       >

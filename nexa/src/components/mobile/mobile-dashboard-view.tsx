@@ -116,7 +116,7 @@ export function MobileDashboardView({
 
         {/* ต้องทำวันนี้ */}
         <section className="space-y-2">
-          <h2 className="px-1 text-[13px] font-bold text-foreground">ต้องทำวันนี้</h2>
+          <h2 className="px-1 text-sm font-bold text-foreground">ต้องทำวันนี้</h2>
           {evalLoading ? (
             <div className="h-20 animate-pulse gv-lg-card" />
           ) : !hasTodo ? (
@@ -187,7 +187,7 @@ export function MobileDashboardView({
             Attendance Card above; the full categorized menu lives in the
             profile drawer, unchanged. */}
         <section className="space-y-2">
-          <h2 className="px-1 text-[13px] font-bold text-foreground">เมนูด่วน</h2>
+          <h2 className="px-1 text-sm font-bold text-foreground">เมนูด่วน</h2>
           <div className="gv-lg-card grid grid-cols-4 gap-x-1.5 gap-y-3 p-3">
             {[...QUICK_MENU.filter((item) => can(item.permission) && isMenuVisible(item.id)), { id: "all", href: "/services", label: "ทั้งหมด", permission: "" }].map((item) => (
               <Link
@@ -206,7 +206,7 @@ export function MobileDashboardView({
 
         {/* สรุปของฉัน */}
         <section className="space-y-2">
-          <h2 className="px-1 text-[13px] font-bold text-foreground">สรุปของฉัน</h2>
+          <h2 className="px-1 text-sm font-bold text-foreground">สรุปของฉัน</h2>
           <Link href="/leave" className="block active:scale-[0.99]">
             <div className="gv-lg-card p-3">
               <p className="text-xs text-muted-foreground">วันลาคงเหลือ</p>

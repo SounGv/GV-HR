@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Check, X, Receipt, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
@@ -24,6 +25,8 @@ import {
   usePayExpense,
 } from "./hooks";
 import type { ExpenseClaim } from "./types";
+
+const EXPENSE_TABS = ["me", "approvals", "pay"] as const;
 
 function Requester({ r }: { r: ExpenseClaim }) {
   return (
@@ -51,12 +54,23 @@ function TitleLink({ r }: { r: ExpenseClaim }) {
 export function ExpenseView({ defaultTab = "me" }: { defaultTab?: "me" | "approvals" }) {
   const { can } = useAuth();
   const canApprove = can("expense:approve");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const viewParam = searchParams.get("view");
+  const wanted = (EXPENSE_TABS as readonly string[]).includes(viewParam ?? "")
+    ? (viewParam as (typeof EXPENSE_TABS)[number])
+    : defaultTab;
+  const tab = canApprove ? (wanted === "approvals" || wanted === "pay" ? wanted : "me") : "me";
 
   return (
-    <Tabs defaultValue={canApprove ? defaultTab : "me"} className="space-y-4">
+    <Tabs
+      value={tab}
+      onValueChange={(v) => router.replace(v === "me" ? "/expenses" : `/expenses?view=${v}`, { scroll: false })}
+      className="space-y-4"
+    >
       <TabsList>
         <TabsTrigger value="me">คำขอของฉัน</TabsTrigger>
-        {canApprove && <TabsTrigger value="approvals">รออนุมัติ</TabsTrigger>}
+        {canApprove && <TabsTrigger value="approvals">รอคุณอนุมัติ</TabsTrigger>}
         {canApprove && <TabsTrigger value="pay">รอจ่าย</TabsTrigger>}
       </TabsList>
 
@@ -236,9 +250,11 @@ function Approvals() {
 }
 
 function ToPay() {
+  const { user } = useAuth();
   const { data, isLoading, isError, refetch } = useExpenses("all", "APPROVED");
   const payMut = usePayExpense();
-  const claims = data?.data ?? [];
+  const myId = user.employee?.id;
+  const claims = (data?.data ?? []).filter((r) => r.employee.id !== myId);
 
   async function pay(id: string) {
     try {

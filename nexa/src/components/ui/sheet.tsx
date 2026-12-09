@@ -6,9 +6,61 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import { useCloseOnBackButton } from "@/hooks/use-close-on-back-button"
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+type SheetProps = SheetPrimitive.Root.Props & {
+  closeOnBack?: boolean
+  skipPopRef?: React.RefObject<boolean>
+}
+
+function Sheet({
+  open,
+  defaultOpen = false,
+  onOpenChange,
+  closeOnBack = true,
+  skipPopRef,
+  ...props
+}: SheetProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen)
+  const isOpen = open ?? uncontrolledOpen
+
+  const handleOpenChange = React.useCallback(
+    (next: boolean, eventDetails: SheetPrimitive.Root.ChangeEventDetails) => {
+      if (open === undefined) setUncontrolledOpen(next)
+      onOpenChange?.(next, eventDetails)
+    },
+    [open, onOpenChange],
+  )
+
+  useCloseOnBackButton(
+    !!closeOnBack && isOpen,
+    () => {
+      handleOpenChange(false, {
+        reason: "imperative-action",
+        event: new Event("base-ui"),
+        cancel() {},
+        allowPropagation() {},
+        get isCanceled() {
+          return false
+        },
+        get isPropagationAllowed() {
+          return false
+        },
+        trigger: undefined,
+        preventUnmountOnClose() {},
+      } as unknown as SheetPrimitive.Root.ChangeEventDetails)
+    },
+    skipPopRef,
+  )
+
+  return (
+    <SheetPrimitive.Root
+      data-slot="sheet"
+      open={isOpen}
+      onOpenChange={handleOpenChange}
+      {...props}
+    />
+  )
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {

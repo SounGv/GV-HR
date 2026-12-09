@@ -52,7 +52,7 @@ export function MobileHeader({
   return (
     <header
       className={cn(
-        "gv-lg-top sticky top-[env(safe-area-inset-top)] z-30 flex min-h-[60px] shrink-0 items-center gap-2.5 px-3.5 py-2 md:hidden",
+        "gv-lg-top sticky top-[env(safe-area-inset-top)] z-30 flex min-h-[60px] shrink-0 items-center gap-2.5 px-3.5 py-2",
         className,
       )}
     >

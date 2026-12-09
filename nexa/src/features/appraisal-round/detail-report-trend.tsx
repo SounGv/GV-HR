@@ -345,7 +345,7 @@ export function TrendCard({
                 <>
                   <span aria-hidden="true">·</span>
                   <Triangle up={d >= 0} />
-                  <span>{d === 0 ? "เท่าเดิม" : `${d > 0 ? "เพิ่มขึ้น" : "ลดลง"} ${fmt(Math.abs(d))} จากเดือนก่อน`}</span>
+                  <span>{d === 0 ? "เท่าเดิม" : `${d > 0 ? "เพิ่มขึ้น" : "ลดลง"} ${fmt(Math.abs(d))} จุดจากเดือนก่อน`}</span>
                 </>
               )}
             </p>

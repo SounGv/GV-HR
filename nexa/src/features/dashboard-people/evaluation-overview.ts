@@ -71,6 +71,8 @@ export interface EvaluationOverview {
   drafts: { id: string; name: string; startIso: string | null; href: string }[];
   /** Closed rounds with calculated results that are not all approved yet, newest first (HR and approvers only). */
   awaitingReview: { id: string; name: string; href: string }[];
+  /** Full count of rounds waiting for review (may exceed `awaitingReview.length`, which is capped for the card). */
+  awaitingReviewCount: number;
   /** Photo and gender of the people listed as waiting, so the lists can show their faces; keyed by employee id. */
   faces: Record<string, { photo: string | null; gender: string | null }>;
   /** Forms the viewer must fill in for their team, in open rounds. */
@@ -248,10 +250,43 @@ export async function loadEvaluationOverview(companyId: string, session: AccessC
   }
 
   // Calculated but not all approved: the review page is where HR adjusts and approves (HR and approvers).
+  // Skip the viewer's own CALCULATED row when another result-approver exists; sole-HR still sees their own.
+  let excludeOwnFromReview = false;
+  if (session.employeeId && (isHr || canRank)) {
+    const otherApprovers = await prisma.user.count({
+      where: {
+        companyId,
+        deletedAt: null,
+        status: "ACTIVE",
+        id: { not: session.sub },
+        roles: {
+          some: {
+            role: {
+              deletedAt: null,
+              permissions: { some: { permission: { key: "campaign:approve" } } },
+            },
+          },
+        },
+      },
+    });
+    excludeOwnFromReview = otherApprovers > 0;
+  }
+  const reviewWhere = {
+    companyId,
+    deletedAt: null,
+    status: "CLOSED" as const,
+    participants: {
+      some: {
+        resultStatus: "CALCULATED" as const,
+        ...(excludeOwnFromReview && session.employeeId ? { employeeId: { not: session.employeeId } } : {}),
+      },
+    },
+  };
+  const awaitingReviewCount = isHr || canRank ? await prisma.appraisalRound.count({ where: reviewWhere }) : 0;
   const awaitingReview: EvaluationOverview["awaitingReview"] = [];
-  if (isHr || canRank) {
+  if (awaitingReviewCount > 0) {
     const toReview = await prisma.appraisalRound.findMany({
-      where: { companyId, deletedAt: null, status: "CLOSED", participants: { some: { resultStatus: "CALCULATED" } } },
+      where: reviewWhere,
       orderBy: { closedAt: { sort: "desc", nulls: "last" } },
       select: { id: true, name: true },
       take: MAX_REVIEW,
@@ -327,5 +362,5 @@ export async function loadEvaluationOverview(companyId: string, session: AccessC
     }
   }
 
-  return { companyWide: viewable === null && !opts.limitTo, open, results, awaitingCalculation, draftCount, drafts, awaitingReview, faces, myTasks, templates, lastClosed, resultsBoard };
+  return { companyWide: viewable === null && !opts.limitTo, open, results, awaitingCalculation, draftCount, drafts, awaitingReview, awaitingReviewCount, faces, myTasks, templates, lastClosed, resultsBoard };
 }

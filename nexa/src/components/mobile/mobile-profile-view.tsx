@@ -63,7 +63,7 @@ export function MobileProfileView() {
             </AvatarFallback>
           </Avatar>
         </a>
-        <p className="text-[15px] font-bold text-foreground">{nameLabel}</p>
+        <p className="text-base font-bold text-foreground">{nameLabel}</p>
         <p className="text-xs text-muted-foreground">{subtitle}</p>
       </MobileModuleCard>
 

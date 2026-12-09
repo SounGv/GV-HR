@@ -8,7 +8,17 @@ import { can } from "@/lib/auth/rbac";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { sendEmail } from "@/lib/email";
 import { getCompanyProfile } from "@/features/company/service";
-import { computePayroll, isValidPeriod, periodLabel, systemLineAmount, type LineItem, type TaxDeductionInputs, unpaidHourRate, unpaidHoursCharged } from "./calc";
+import {
+  computePayroll,
+  hourlyBaseHours,
+  isValidPeriod,
+  periodLabel,
+  systemLineAmount,
+  type LineItem,
+  type TaxDeductionInputs,
+  unpaidHourRate,
+  unpaidHoursCharged,
+} from "./calc";
 import { leaveDaysWithin, PAID_LEAVE_TYPES } from "@/features/leave/days";
 import { renderPayslipEmailHtml } from "./payslip-email";
 import { getOutstandingLoansForPayroll, sumInstallments } from "@/features/company-loan/service";
@@ -388,9 +398,12 @@ async function getAbsenceAndLateByEmployee(
 function computeBasePay(
   emp: { compensationType: string; baseSalary: unknown; dailyRate: unknown; hourlyRate: unknown },
   worked: { days: number; hours: number } | undefined,
+  approvedOtHours = 0,
 ): number {
   if (emp.compensationType === "DAILY") return Number(emp.dailyRate ?? 0) * (worked?.days ?? 0);
-  if (emp.compensationType === "HOURLY") return Number(emp.hourlyRate ?? 0) * (worked?.hours ?? 0);
+  if (emp.compensationType === "HOURLY") {
+    return Number(emp.hourlyRate ?? 0) * hourlyBaseHours(worked?.hours ?? 0, approvedOtHours);
+  }
   return Number(emp.baseSalary ?? 0);
 }
 
@@ -514,9 +527,11 @@ export async function generatePayroll(
   const otAgg = await prisma.overtimeRequest.groupBy({
     by: ["employeeId"],
     where: { companyId, deletedAt: null, status: "APPROVED", paidAt: null, date: { gte: from, lt: to } },
-    _sum: { estimatedAmount: true },
+    _sum: { estimatedAmount: true, hours: true },
   });
   const otMap = new Map(otAgg.map((o) => [o.employeeId, o._sum.estimatedAmount ?? 0]));
+  // HOURLY base must not re-pay the same minutes that the OT line already covers at the multiplier.
+  const otHoursMap = new Map(otAgg.map((o) => [o.employeeId, o._sum.hours ?? 0]));
   const unpaidLeaveMap = await getUnpaidLeaveDaysByEmployee(companyId, from, to);
   const wagedIds = employees.filter((e) => e.compensationType !== "MONTHLY").map((e) => e.id);
   const unpaidHoursMap = await getUnpaidLeaveHours(companyId, from, to, new Map(employees.map((e) => [e.id, e.compensationType])));
@@ -562,7 +577,7 @@ export async function generatePayroll(
     const adj = readAdjustments(prior?.manualAdjustments);
     const isMonthly = emp.compensationType === "MONTHLY";
     const comp = computePayroll({
-      baseSalary: computeBasePay(emp, workedMap.get(emp.id)),
+      baseSalary: computeBasePay(emp, workedMap.get(emp.id), otHoursMap.get(emp.id) ?? 0),
       compensationType: emp.compensationType as "MONTHLY" | "DAILY" | "HOURLY",
       overtime: otMap.get(emp.id) ?? 0,
       // Unpaid leave only makes sense to deduct for MONTHLY — DAILY/HOURLY
@@ -650,8 +665,15 @@ export async function listPayroll(
     // No employee record (admin, system account): nothing is "mine", so an empty list, not an error.
     if (!hasEmployee(session)) return [];
     const employeeId = requireEmployeeId(session);
+    // Employees only see paid slips — drafts stay on the HR manage tab until finance marks them paid.
     return prisma.payrollRecord.findMany({
-      where: { companyId, deletedAt: null, employeeId, ...(query.period ? { period: query.period } : {}) },
+      where: {
+        companyId,
+        deletedAt: null,
+        employeeId,
+        status: "PAID",
+        ...(query.period ? { period: query.period } : {}),
+      },
       select: recordSelect,
       orderBy: { period: "desc" },
       take: 60,
@@ -696,6 +718,10 @@ export async function getPayslip(companyId: string, session: AccessClaims, id: s
   if (!record) throw NotFound("ไม่พบสลิปเงินเดือน");
   if (record.employee.id !== session.employeeId && !canManagePayroll(session)) {
     throw Forbidden("ไม่มีสิทธิ์ดูสลิปนี้");
+  }
+  // Employees only open paid slips (same rule as listPayroll scope=me); HR may still open drafts.
+  if (record.employee.id === session.employeeId && record.status !== "PAID" && !canManagePayroll(session)) {
+    throw Forbidden("สลิปนี้ยังไม่จ่าย จึงยังดูไม่ได้");
   }
   return record;
 }
@@ -760,7 +786,7 @@ export async function updatePayrollAdjustments(
   const to = new Date(Date.UTC(y, m, 1));
   const otAgg = await prisma.overtimeRequest.aggregate({
     where: { companyId, employeeId: record.employeeId, deletedAt: null, status: "APPROVED", date: { gte: from, lt: to } },
-    _sum: { estimatedAmount: true },
+    _sum: { estimatedAmount: true, hours: true },
   });
   const isMonthly = employee.compensationType === "MONTHLY";
   const unpaidLeaveMap = isMonthly
@@ -791,7 +817,7 @@ export async function updatePayrollAdjustments(
     deductions: input.extraDeductions ?? [],
   };
   const comp = computePayroll({
-    baseSalary: computeBasePay(employee, workedMap.get(record.employeeId)),
+    baseSalary: computeBasePay(employee, workedMap.get(record.employeeId), otAgg._sum.hours ?? 0),
     compensationType: employee.compensationType as "MONTHLY" | "DAILY" | "HOURLY",
     overtime: otAgg._sum.estimatedAmount ?? 0,
     unpaidLeaveDays: unpaidLeaveMap.get(record.employeeId) ?? 0,
@@ -938,11 +964,22 @@ export async function markPaid(
       where: { companyId, employeeId: record.employeeId, status: "APPROVED", paidAt: null, date: { gte: from, lt: to } },
       data: { paidAt },
     });
-    for (const { loanId, installment } of installments ?? []) {
-      await tx.companyLoanRequest.updateMany({
-        where: { id: loanId, companyId, deletedAt: null },
+    for (const { loanId, installment, amount } of installments ?? []) {
+      // Same ceiling as manual repay so a concurrent repayment cannot push repaidAmount past principal.
+      const ceiling = Math.round((amount + 0.01 - installment) * 100) / 100;
+      const { count: loanCount } = await tx.companyLoanRequest.updateMany({
+        where: {
+          id: loanId,
+          companyId,
+          deletedAt: null,
+          status: "PAID",
+          repaidAmount: { lte: new Prisma.Decimal(ceiling) },
+        },
         data: { repaidAmount: { increment: installment }, updatedById: session.sub },
       });
+      if (loanCount === 0) {
+        throw Conflict("ยอดผ่อนชำระเงินกู้เปลี่ยนระหว่างจ่ายเงินเดือน กรุณารีเฟรชแล้วคำนวณงวดนี้ใหม่ก่อนกดจ่าย");
+      }
     }
   });
 
@@ -1001,6 +1038,10 @@ export async function sendPayslipEmails(
 
   for (const record of records) {
     const name = displayName(record.employee);
+    if (record.status !== "PAID") {
+      skipped.push({ employeeId: record.employee.id, name, reason: "ยังไม่จ่าย — ส่งได้เฉพาะสลิปที่จ่ายแล้ว" });
+      continue;
+    }
     if (!record.employee.email) {
       skipped.push({ employeeId: record.employee.id, name, reason: "ไม่มีอีเมล" });
       continue;

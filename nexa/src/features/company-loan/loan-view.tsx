@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Check, X, Landmark, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
@@ -19,6 +20,8 @@ import { failText } from "@/lib/fail-text";
 import { LoanStatusBadge } from "./labels";
 import { useLoans, useCancelLoan, useDecideLoan, usePayLoan } from "./hooks";
 import type { CompanyLoanRequest } from "./types";
+
+const LOAN_TABS = ["me", "approvals", "pay"] as const;
 
 function Requester({ r }: { r: CompanyLoanRequest }) {
   return (
@@ -38,12 +41,25 @@ function Requester({ r }: { r: CompanyLoanRequest }) {
 export function LoanView({ defaultTab = "me" }: { defaultTab?: "me" | "approvals" }) {
   const { can } = useAuth();
   const canApprove = can("expense:approve");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const viewParam = searchParams.get("view");
+  const wanted = (LOAN_TABS as readonly string[]).includes(viewParam ?? "")
+    ? (viewParam as (typeof LOAN_TABS)[number])
+    : defaultTab;
+  const tab = canApprove ? (wanted === "approvals" || wanted === "pay" ? wanted : "me") : "me";
 
   return (
-    <Tabs defaultValue={canApprove ? defaultTab : "me"} className="space-y-4">
+    <Tabs
+      value={tab}
+      onValueChange={(v) =>
+        router.replace(v === "me" ? "/benefits/loans" : `/benefits/loans?view=${v}`, { scroll: false })
+      }
+      className="space-y-4"
+    >
       <TabsList>
         <TabsTrigger value="me">ของฉัน</TabsTrigger>
-        {canApprove && <TabsTrigger value="approvals">รออนุมัติ</TabsTrigger>}
+        {canApprove && <TabsTrigger value="approvals">รอคุณอนุมัติ</TabsTrigger>}
         {canApprove && <TabsTrigger value="pay">รอจ่าย</TabsTrigger>}
       </TabsList>
 
@@ -215,9 +231,11 @@ function Approvals() {
 }
 
 function ToPay() {
+  const { user } = useAuth();
   const { data, isLoading, isError, refetch } = useLoans("all", "APPROVED");
   const payMut = usePayLoan();
-  const loans = data?.data ?? [];
+  const myId = user.employee?.id;
+  const loans = (data?.data ?? []).filter((r) => r.employee.id !== myId);
 
   async function pay(id: string) {
     try {

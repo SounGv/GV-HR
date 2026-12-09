@@ -223,7 +223,7 @@ export async function listLoans(companyId: string, session: AccessClaims, query:
     },
     select: loanListSelect,
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take: query.status === "PENDING" ? 5000 : 200,
   });
   return rows.map(serialize);
 }
@@ -316,10 +316,14 @@ export async function decideLoan(
 export async function markLoanPaid(companyId: string, session: AccessClaims, id: string, meta?: Meta) {
   const loan = await prisma.companyLoanRequest.findFirst({
     where: { id, companyId, deletedAt: null },
-    select: { id: true, status: true },
+    select: { id: true, status: true, employeeId: true },
   });
   if (!loan) throw NotFound("ไม่พบคำขอกู้เงิน");
   if (loan.status !== "APPROVED") throw BadRequest("จ่ายได้เฉพาะคำขอที่อนุมัติแล้ว");
+  // Same rule as decideLoan and payroll markPaid: disbursing your own loan needs someone else.
+  if (loan.employeeId === session.employeeId) {
+    throw Forbidden("จ่ายคำขอของตัวเองไม่ได้ ต้องให้หัวหน้าหรือฝ่ายการเงินคนอื่นบันทึก");
+  }
 
   // Guard on status so a double click cannot pay twice (second one sees count 0).
   const { count } = await prisma.companyLoanRequest.updateMany({
@@ -342,6 +346,8 @@ export async function markLoanPaid(companyId: string, session: AccessClaims, id:
 export interface PayrollLoanInstallment {
   loanId: string;
   installment: number;
+  /** Principal — used by markPaid to ceiling the repaidAmount increment under races. */
+  amount: number;
 }
 
 /**
@@ -372,7 +378,7 @@ export async function getOutstandingLoansForPayroll(
     const installment = Math.min(perInstallment, remaining);
     if (installment <= 0) continue;
     const list = map.get(l.employeeId) ?? [];
-    list.push({ loanId: l.id, installment });
+    list.push({ loanId: l.id, installment, amount: Number(l.amount) });
     map.set(l.employeeId, list);
   }
   return map;
@@ -397,10 +403,14 @@ export async function recordLoanRepayment(
 ) {
   const loan = await prisma.companyLoanRequest.findFirst({
     where: { id, companyId, deletedAt: null },
-    select: { id: true, amount: true, repaidAmount: true, status: true },
+    select: { id: true, amount: true, repaidAmount: true, status: true, employeeId: true },
   });
   if (!loan) throw NotFound("ไม่พบคำขอกู้เงิน");
   if (loan.status !== "PAID") throw BadRequest("บันทึกการผ่อนชำระได้เฉพาะเงินกู้ที่จ่ายแล้ว");
+  // Same rule as decide/pay: clearing your own outstanding needs someone else.
+  if (loan.employeeId === session.employeeId) {
+    throw Forbidden("บันทึกการผ่อนชำระของตัวเองไม่ได้ ให้ผู้อื่นที่มีสิทธิ์ทำแทน");
+  }
 
   const newRepaid = Number(loan.repaidAmount) + input.amount;
   if (newRepaid > Number(loan.amount) + 0.01) {

@@ -28,7 +28,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { PhotoAttachField } from "@/components/shared/photo-attach-field";
+import { FileAttachField } from "@/components/shared/file-attach-field";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
 import { formatDate } from "@/lib/format";
@@ -233,9 +233,9 @@ export function MedicalClaimForm() {
             name="receiptUrl"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>แนบใบเสร็จ / ใบรับรองแพทย์</FormLabel>
+                <FormLabel>แนบใบเสร็จ / ใบรับรองแพทย์ (รูปหรือ PDF)</FormLabel>
                 <FormControl>
-                  <PhotoAttachField value={field.value} onChange={field.onChange} />
+                  <FileAttachField value={field.value} onChange={field.onChange} accept="image/*,application/pdf" label="แนบเอกสาร" />
                 </FormControl>
                 <FormDescription>เอกสารเดียวกันนี้ใช้เบิกซ้ำไม่ได้</FormDescription>
               </FormItem>

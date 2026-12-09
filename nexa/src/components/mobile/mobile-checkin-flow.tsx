@@ -243,7 +243,8 @@ export function MobileCheckinFlow({
     <div
       data-gv-fullscreen
       className={cn(
-        "fixed inset-0 z-50 flex flex-col overflow-hidden pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:hidden",
+        // Above the phone tab bar (z-40) and the iOS status strip (z-60). data-gv-fullscreen also hides the tab bar via CSS.
+        "fixed inset-0 z-[70] flex flex-col overflow-hidden pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:hidden",
         onCamera ? "bg-[#0b1414] text-white" : "gv-lg-bg gv-login-scope text-foreground",
       )}
     >
@@ -336,7 +337,7 @@ function FlowHeader({ title, stepIndex, dark, onClose }: { title: string; stepIn
         <X className="size-5" />
       </button>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[17px] leading-snug font-bold">{title}</p>
+        <p className="truncate text-lg leading-snug font-bold">{title}</p>
         <p className={cn("text-xs", dark ? "text-white/85" : "text-muted-foreground")}>
           ขั้นที่ {stepIndex + 1} จาก {STEPS.length} {STEPS[stepIndex].label}
         </p>
@@ -452,7 +453,7 @@ function CameraStep({
       </button>
 
       <div className={cn(CAM_GLASS, "absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.875rem)] z-10 rounded-lg px-4 pt-3.5 pb-4")}>
-        <p className="mb-2.5 text-center text-[13px] text-white/90">ถือให้นิ่ง แล้วกดถ่ายรูป</p>
+        <p className="mb-2.5 text-center text-sm text-white/90">ถือให้นิ่ง แล้วกดถ่ายรูป</p>
         <div className="flex items-center justify-center gap-8">
           {torchSupported ? (
             <button
@@ -537,13 +538,13 @@ function FullMapView({ geo, stepIndex, onClose, onNext, mode }: { geo: Geo; step
           </div>
         </div>
         {(inside === false || geo.gpsError) && (
-          <p className="mt-2 text-[13px] text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground">
             {geo.gpsError
               ? "ถ่ายรูปต่อได้ ระบบจะลองหาตำแหน่งอีกครั้งตอนบันทึก"
               : "ถ่ายรูปต่อได้ ถ้าคุณมีสิทธิ์ลงเวลานอกพื้นที่ ระบบจะให้กรอกเหตุผลหลังถ่ายรูป"}
           </p>
         )}
-        <button type="button" onClick={onNext} autoFocus className={cn(PRIMARY_BTN, "mt-3 flex h-[56px] w-full items-center justify-center gap-2.5 text-[17px]")}>
+        <button type="button" onClick={onNext} autoFocus className={cn(PRIMARY_BTN, "mt-3 flex h-[56px] w-full items-center justify-center gap-2.5 text-lg")}>
           <Camera className="size-6" aria-hidden="true" /> {mode === "in" ? "ถ่ายรูปลงเวลาเข้างาน" : "ถ่ายรูปลงเวลาออกงาน"}
         </button>
       </div>
@@ -564,7 +565,7 @@ function PreviewStep({ photo, onRetake, onConfirm }: { photo: string; onRetake: 
       <img src={photo} alt="รูปถ่ายยืนยันตัวตน" className="absolute inset-0 size-full object-cover" />
 
       <div className={cn(CAM_GLASS, "absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.875rem)] rounded-lg px-4 pt-3.5 pb-4")}>
-        <p className="mb-3 text-center text-[15px] font-semibold text-white">ตรวจรูปให้ชัดก่อนยืนยัน</p>
+        <p className="mb-3 text-center text-base font-semibold text-white">ตรวจรูปให้ชัดก่อนยืนยัน</p>
         <div className="flex gap-2.5">
           <button
             type="button"
@@ -591,14 +592,14 @@ function ProcessingStep({ stage, hasPhoto }: { stage: "gps" | "save"; hasPhoto: 
   return (
     <div role="status" aria-live="polite" className="flex flex-1 items-center px-[18px] pb-16">
       <div className="gv-lg w-full rounded-lg px-[18px] py-6 text-center">
-        <h2 className="text-[22px] leading-snug font-bold">{stage === "gps" ? "กำลังตรวจสอบตำแหน่ง" : "กำลังบันทึกเวลา"}</h2>
+        <h2 className="text-xl leading-snug font-bold">{stage === "gps" ? "กำลังตรวจสอบตำแหน่ง" : "กำลังบันทึกเวลา"}</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">รอสักครู่ ไม่ต้องปิดหน้านี้</p>
         <ol className="mt-4 grid gap-2.5 text-left">
           {rows.map((r, i) => (
             <li key={r.key} className="flex items-center gap-3 rounded-md border border-[var(--lg-edge)] bg-[var(--lg-glass-strong)] px-3 py-2.5 text-sm">
               <span
                 className={cn(
-                  "flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold",
+                  "flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold",
                   r.state === "done" && "bg-primary text-primary-foreground",
                   r.state === "wait" && "bg-accent text-accent-foreground",
                   r.state === "now" && "bg-accent text-accent-foreground",
@@ -683,7 +684,7 @@ function OffsiteStep({
               <button type="button" onClick={onCancel} className="h-[54px] rounded border-[1.5px] border-[var(--lg-field)] bg-[var(--lg-in)] text-base font-bold text-foreground">
                 ยกเลิก
               </button>
-              <button type="button" onClick={onConfirm} disabled={!reason.trim() || pending} className={cn(PRIMARY_BTN, "flex h-[54px] items-center justify-center gap-2 text-[15px]")}>
+              <button type="button" onClick={onConfirm} disabled={!reason.trim() || pending} className={cn(PRIMARY_BTN, "flex h-[54px] items-center justify-center gap-2 text-base")}>
                 {pending ? <Loader2 className="size-4 animate-spin motion-reduce:animate-[spin_2.5s_linear_infinite]" /> : <Check className="size-4" />} ยืนยัน{actionLabel}
               </button>
             </div>
@@ -709,7 +710,7 @@ function ErrorStep({ message, onRetry, onCancel }: { message: string | null; onR
         <span className="mx-auto flex size-[68px] items-center justify-center rounded-full bg-[#b42318] text-white ">
           <X className="size-8" aria-hidden="true" />
         </span>
-        <h2 className="mt-3 text-[22px] leading-snug font-bold">ลงเวลาไม่สำเร็จ</h2>
+        <h2 className="mt-3 text-xl leading-snug font-bold">ลงเวลาไม่สำเร็จ</h2>
         <p className="mt-1 text-sm text-muted-foreground">{message ?? "ตรวจสัญญาณอินเทอร์เน็ต แล้วกด ลองใหม่ ถ้ายังไม่ได้ แจ้ง HR"}</p>
         <div className="mt-4 grid grid-cols-2 gap-2.5">
           <button type="button" onClick={onCancel} className="h-[54px] rounded border-[1.5px] border-[var(--lg-field)] bg-[var(--lg-in)] text-base font-bold text-foreground">
@@ -795,7 +796,7 @@ function SuccessStep({
           </div>
         </div>
         <div className="mt-2 flex items-center gap-2">
-          <p className="text-[34px] leading-tight font-bold tabular-nums">
+          <p className="text-4xl leading-tight font-bold tabular-nums">
             {fmtTime(time)} <span className="text-base font-semibold">น.</span>
           </p>
           {isLate && <span className="rounded-sm bg-[#f5b700]/25 px-3 py-1 text-xs font-bold text-[#8a6100] dark:text-[#f5b700]">มาสาย</span>}
@@ -803,15 +804,15 @@ function SuccessStep({
         <dl className="mt-3 grid grid-cols-3 rounded-md border border-[var(--lg-edge)] bg-[var(--lg-glass-strong)] py-2.5 text-center">
           <div>
             <dt className="text-xs text-muted-foreground">เวลาเข้า</dt>
-            <dd className="font-mono text-[15px] font-bold tabular-nums">{fmtTime(record?.clockInAt)}</dd>
+            <dd className="font-mono text-base font-bold tabular-nums">{fmtTime(record?.clockInAt)}</dd>
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">เวลาออก</dt>
-            <dd className="font-mono text-[15px] font-bold tabular-nums">{fmtTime(record?.clockOutAt)}</dd>
+            <dd className="font-mono text-base font-bold tabular-nums">{fmtTime(record?.clockOutAt)}</dd>
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">เวลาทำงาน</dt>
-            <dd className="font-mono text-[15px] font-bold tabular-nums">{worked}</dd>
+            <dd className="font-mono text-base font-bold tabular-nums">{worked}</dd>
           </div>
         </dl>
         <div className="mt-3 flex items-center gap-3">

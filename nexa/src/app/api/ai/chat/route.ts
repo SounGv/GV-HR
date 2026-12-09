@@ -21,6 +21,10 @@ import { engineStatus, markDown, markUp, noteChatUsage, releaseChat, reserveChat
 import { bangkokToday } from "@/features/ai/read-summary";
 import { askBackup, isBackupConfigured } from "@/lib/ai/backup";
 import { backupQuestion, backupReply } from "@/features/ai/backup-ai";
+import { parseQuickCommand, quickRequestOf } from "@/features/ai/quick-actions";
+import { runQuickAction } from "@/lib/ai/quick";
+import type { AccessClaims } from "@/lib/auth/jwt";
+import type { Prisma } from "@prisma/client";
 
 export const runtime = "nodejs";
 // Up to 6 model steps plus the tools between them; the default limit is too short for a long answer.
@@ -49,6 +53,27 @@ async function backupAnswer(messages: { role: "user" | "assistant"; content: str
   const question = backupQuestion({ messages, hasAttachments });
   if (!question) return null;
   return backupReply(await askBackup(question));
+}
+
+/**
+ * When chat is about to fall back (credit / key / cap / missing key), answer a typed short command from our own
+ * data first — same path as /api/ai/quick — so "วันนี้มาสายกี่คน" never hits the external backup that cannot see HR data.
+ * Announce/notify need the on-screen form, so those stay for the client.
+ */
+async function localQuickReply(
+  session: AccessClaims,
+  scopeWhere: Prisma.EmployeeWhereInput | undefined,
+  messages: { role: "user" | "assistant"; content: string }[],
+  hasAttachments: boolean,
+): Promise<{ reply: string; proposals: ProposalCard[] } | null> {
+  if (hasAttachments) return null;
+  const last = [...messages].reverse().find((m) => m.role === "user");
+  if (!last) return null;
+  const cmd = parseQuickCommand(last.content);
+  if (!cmd || cmd.action === "announce" || cmd.action === "notify") return null;
+  const result = await runQuickAction(session, scopeWhere, quickRequestOf(cmd));
+  if (!result.ok) return { reply: result.message, proposals: [] };
+  return { reply: result.markdown, proposals: result.proposals };
 }
 
 const MAX_STEPS = 6;
@@ -97,7 +122,22 @@ export async function POST(request: NextRequest) {
     const { messages: input, attachments } = bodySchema.parse(await request.json());
     if (attachments && attachments.length > 0 && !canAttachFiles(session)) throw Forbidden("ไม่มีสิทธิ์แนบไฟล์ ขอสิทธิ์จาก HR");
 
+    const hasAttachments = !!attachments && attachments.length > 0;
+
     if (!isAiConfigured()) {
+      const local = await localQuickReply(session, scopeWhere, input, hasAttachments);
+      if (local) {
+        return ok({
+          reply: local.reply,
+          steps: [] as Step[],
+          proposals: local.proposals,
+          files: [] as OutFile[],
+          engine: "fallback",
+          fallbackReason: "key",
+          configured: false,
+          backup: false,
+        });
+      }
       return ok({
         reply:
           "น้องวีบอทยังไม่พร้อมใช้งาน แจ้ง HR ให้เปิดใช้ก่อน",
@@ -112,7 +152,20 @@ export async function POST(request: NextRequest) {
     // Who answers: the AI service, or the built-in quick actions when it is down or this month's cap is used up.
     const engine = await engineStatus(session.companyId);
     if (engine.decision.mode === "fallback") {
-      const backup = await backupAnswer(input, !!attachments && attachments.length > 0);
+      const local = await localQuickReply(session, scopeWhere, input, hasAttachments);
+      if (local) {
+        return ok({
+          reply: local.reply,
+          steps: [] as Step[],
+          proposals: local.proposals,
+          files: [] as OutFile[],
+          engine: "fallback",
+          fallbackReason: engine.decision.reason,
+          configured: true,
+          backup: false,
+        });
+      }
+      const backup = await backupAnswer(input, hasAttachments);
       return ok({
         reply: backup ?? FALLBACK_REPLY[engine.decision.reason],
         backup: backup !== null,
@@ -150,7 +203,20 @@ export async function POST(request: NextRequest) {
     // Count the question before the model is called (see reserveChat); a full month goes to the quick actions.
     const reservation = await reserveChat(session.companyId, session.sub, engine.cap);
     if (!reservation) {
-      const backup = await backupAnswer(input, !!attachments && attachments.length > 0);
+      const local = await localQuickReply(session, scopeWhere, input, hasAttachments);
+      if (local) {
+        return ok({
+          reply: local.reply,
+          steps: [] as Step[],
+          proposals: local.proposals,
+          files: [] as OutFile[],
+          engine: "fallback",
+          fallbackReason: "cap",
+          configured: true,
+          backup: false,
+        });
+      }
+      const backup = await backupAnswer(input, hasAttachments);
       return ok({ reply: backup ?? FALLBACK_REPLY.cap, backup: backup !== null, steps: [] as Step[], proposals: [] as ProposalCard[], files: [] as OutFile[], engine: "fallback", fallbackReason: "cap", configured: true });
     }
 
@@ -226,7 +292,20 @@ export async function POST(request: NextRequest) {
         await releaseChat(reservation.id);
         // Credit or key: remember it so the quick actions answer from now on, and tell the administrators once.
         await markDown(session.companyId, kind, engine.health).catch((e) => console.error("[ai/chat] down notice failed:", e));
-        const backup = await backupAnswer(input, !!attachments && attachments.length > 0);
+        const local = await localQuickReply(session, scopeWhere, input, hasAttachments);
+        if (local) {
+          return ok({
+            reply: local.reply,
+            steps,
+            proposals: local.proposals.length > 0 ? local.proposals : proposals,
+            files,
+            engine: "fallback",
+            fallbackReason: kind,
+            configured: true,
+            backup: false,
+          });
+        }
+        const backup = await backupAnswer(input, hasAttachments);
         return ok({ reply: backup ?? FALLBACK_REPLY[kind], backup: backup !== null, steps, proposals, files, engine: "fallback", fallbackReason: kind, configured: true });
       }
       return ok({ reply: describeAiFailure(status, msg), steps, proposals, files, engine: "ai", configured: true });

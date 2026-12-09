@@ -17,10 +17,12 @@ interface Flagged {
  * ("ไม่มีข้อมูลลงเวลาเลย" — could be a forgotten scan, could be a genuine
  * unexcused absence; phrased as "needs checking", never asserted as fact).
  *
- * Sunday is the only universal day off skipped here — Saturday is a real
- * work day for everyone (half-day for most, a full day for DAILY_WORKER;
- * see lib/attendance-shift.ts), so a missing Saturday record is still worth
- * flagging. Company holidays are skipped per company.
+ * Sunday is skipped for everyone. Saturday "no scan at all" only flags people
+ * who have a ShiftAssignment that day (เสาร์เว้นเสาร์ with no roster row stays
+ * quiet). Daily-wage staff (DAILY_WORKER / compensation DAILY) are never in
+ * that Saturday count — they are paid by punch, not by a Saturday roster.
+ * "No clock-out" still flags whoever did clock in. Company holidays are skipped
+ * per company.
  *
  * Notifies the employee (link to submit a correction) and their manager
  * in-app, plus one consolidated LINE group summary per company — never one
@@ -59,7 +61,15 @@ export async function checkMissedScans(): Promise<{ checked: number; flagged: nu
         status: "ACTIVE",
         OR: [{ hireDate: null }, { hireDate: { lte: yesterday } }],
       },
-      select: { id: true, firstName: true, lastName: true, nickname: true, managerId: true },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        nickname: true,
+        managerId: true,
+        employmentType: true,
+        compensationType: true,
+      },
     });
     if (employees.length === 0) continue;
     checked += employees.length;
@@ -89,6 +99,19 @@ export async function checkMissedScans(): Promise<{ checked: number; flagged: nu
     const recordByEmployee = new Map(records.map((r) => [r.employeeId, r]));
     const onLeave = new Set(approvedLeaves.map((l) => l.employeeId));
     const recentlyActive = new Set(recentActivity.map((r) => r.employeeId));
+    // เสาร์เว้นเสาร์: without a roster of who must come, only people with a
+    // Saturday assignment are expected to scan. Mon–Fri stays company-wide.
+    const isSaturday = yesterday.getUTCDay() === 6;
+    const saturdayRoster = isSaturday
+      ? new Set(
+          (
+            await prisma.shiftAssignment.findMany({
+              where: { companyId: company.id, date: yesterday },
+              select: { employeeId: true },
+            })
+          ).map((a) => a.employeeId),
+        )
+      : null;
 
     const results: Flagged[] = [];
     for (const e of employees) {
@@ -98,6 +121,9 @@ export async function checkMissedScans(): Promise<{ checked: number; flagged: nu
       if (rec?.clockInAt && !rec.clockOutAt) {
         results.push({ employeeId: e.id, name, managerId: e.managerId, issue: "no_clock_out" });
       } else if (!rec && recentlyActive.has(e.id)) {
+        const isDaily = e.employmentType === "DAILY_WORKER" || e.compensationType === "DAILY";
+        if (isSaturday && isDaily) continue;
+        if (saturdayRoster && !saturdayRoster.has(e.id)) continue;
         results.push({ employeeId: e.id, name, managerId: e.managerId, issue: "no_scan_at_all" });
       }
     }

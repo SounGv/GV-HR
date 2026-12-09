@@ -9,10 +9,10 @@ export default async function AppraisalHrFillPage({
   searchParams,
 }: {
   params: Promise<{ id: string; assignmentId: string }>;
-  searchParams: Promise<{ from?: string }>;
+  searchParams: Promise<{ from?: string; person?: string }>;
 }) {
   await requirePagePermission("campaign:update");
   const { id, assignmentId } = await params;
-  const { from } = await searchParams;
-  return <HrFillPage roundId={id} assignmentId={assignmentId} fromReport={from === "report"} />;
+  const { from, person } = await searchParams;
+  return <HrFillPage roundId={id} assignmentId={assignmentId} fromReport={from === "report"} reportPersonId={person} />;
 }

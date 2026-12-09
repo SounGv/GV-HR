@@ -123,7 +123,7 @@ export function DateInput({
         tabIndex={-1}
         aria-hidden="true"
         className={cn(
-          "absolute z-10 m-0 cursor-pointer border-0 bg-transparent p-0 text-[16px] text-transparent",
+          "absolute z-10 m-0 cursor-pointer border-0 bg-transparent p-0 text-base text-transparent",
           "max-md:inset-0 md:inset-y-0 md:right-0 md:w-9",
           "opacity-[0.01] [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0",
           locked && "pointer-events-none",

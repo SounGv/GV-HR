@@ -18,7 +18,7 @@ export async function listBranches(companyId: string): Promise<BranchRow[]> {
       lat: true,
       lng: true,
       radiusMeters: true,
-      _count: { select: { employees: { where: { deletedAt: null } } } },
+      _count: { select: { employees: { where: { deletedAt: null, status: { in: ["ACTIVE", "ON_LEAVE"] } } } } },
     },
     orderBy: { code: "asc" },
   });

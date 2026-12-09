@@ -16,7 +16,7 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppraisalForms } from "@/features/appraisal-form/hooks";
-import type { FormListItem, FormStatus } from "@/features/appraisal-form/types";
+import { STATUS_LABEL as FORM_STATUS_LABEL, type FormListItem, type FormStatus } from "@/features/appraisal-form/types";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
@@ -56,7 +56,6 @@ function openRoundsBySoonest(rounds: RoundListItem[]) {
 
 const ROUND_TONE: Record<RoundStatus, StatusTone> = { OPEN: "success", SCHEDULED: "warning", DRAFT: "warning", CLOSED: "neutral" };
 
-const FORM_LABEL: Record<FormStatus, string> = { DRAFT: "ฉบับร่าง", PUBLISHED: "ใช้งานอยู่", ARCHIVED: "เก็บแล้ว" };
 const FORM_TONE: Record<FormStatus, StatusTone> = { DRAFT: "warning", PUBLISHED: "success", ARCHIVED: "neutral" };
 
 const rise = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -250,7 +249,7 @@ function SetupHero({ rounds }: { rounds: RoundListItem[] }) {
       {newRound.dialog}
       <Eyebrow tone="waiting">ยังไม่มีรอบที่เปิดอยู่</Eyebrow>
       <h2 id="appraisal-hero-title" className="mt-2 text-lg leading-snug font-semibold">
-        เตรียมให้พร้อมใน 3 ขั้น
+        เตรียมแบบประเมินใน 3 ขั้น
       </h2>
       <p className="mt-0.5 text-sm leading-relaxed text-foreground">{sub}</p>
       <ol className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -447,13 +446,13 @@ function formChip(f: FormListItem) {
         dot={false}
         label={
           <>
-            <AlertTriangle className="size-3" aria-hidden /> ไม่มีคำถาม
+            <AlertTriangle className="size-3" aria-hidden /> ไม่มีหัวข้อ
           </>
         }
       />
     );
   }
-  return <StatusChip tone={FORM_TONE[f.status]} label={FORM_LABEL[f.status]} />;
+  return <StatusChip tone={FORM_TONE[f.status]} label={FORM_STATUS_LABEL[f.status]} />;
 }
 
 function FormsSection() {
@@ -544,7 +543,7 @@ function FavpoHub() {
       links: [
         { href: "/appraisal/forms", label: "สร้างและแก้แบบประเมิน" },
         { href: "/appraisal/settings", label: "ตั้งค่าคะแนนและการแสดงผล" },
-        { href: "/appraisal/kpi", label: "KPI" },
+        { href: "/appraisal/kpi", label: "KPI จากเวลาทำงาน" },
       ],
     },
     {

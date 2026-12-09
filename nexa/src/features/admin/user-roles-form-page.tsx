@@ -16,7 +16,7 @@ import { useRoles, useSetUserRoles } from "./hooks";
 import type { AdminUser } from "./types";
 
 const FORM_ID = "user-roles-form";
-const LIST_HREF = "/admin";
+const LIST_HREF = "/admin?tab=users";
 
 export function UserRolesFormPage({ user }: { user: AdminUser }) {
   const router = useRouter();

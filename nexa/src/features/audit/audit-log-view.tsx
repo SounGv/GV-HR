@@ -65,7 +65,7 @@ export function AuditLogView() {
               <SelectItem value="__all">ทั้งหมด</SelectItem>
               {entities.map((e) => (
                 <SelectItem key={e} value={e}>
-                  {e}
+                  {auditEntityLabel(e)}
                 </SelectItem>
               ))}
             </SelectContent>

@@ -90,10 +90,17 @@ export const percentText = (v: number | null): string => (v === null ? "-" : `${
  * The names shown for people: the nickname (the full name when there is none). Two people with the same nickname get their
  * department after it, as HR writes "โจ (การตลาด)", and the employee code too if that is still not enough.
  */
+/** Strip a trailing " (nickname)" from displayName() so ชื่อ-นามสกุล mode is legal name only. */
+function legalName(name: string, nickname?: string): string {
+  const nick = nickname?.trim();
+  if (nick && name.endsWith(` (${nick})`)) return name.slice(0, -(nick.length + 3)).trim() || name;
+  return name.replace(/\s*\([^)]*\)\s*$/, "").trim() || name;
+}
+
 export function displayNames(people: readonly { name: string; nickname?: string; code: string; department: string }[], mode: ExportNameMode): string[] {
   if (mode === "code") return people.map((p) => p.code);
-  if (mode === "name") return people.map((p) => p.name);
-  const base = people.map((p) => p.nickname?.trim() || p.name);
+  if (mode === "name") return people.map((p) => legalName(p.name, p.nickname));
+  const base = people.map((p) => p.nickname?.trim() || legalName(p.name, p.nickname));
   const count = (xs: string[]) => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
   const c1 = count(base);
   const withDept = base.map((b, i) => (c1.get(b)! > 1 ? `${b} (${people[i]!.department})` : b));
@@ -185,7 +192,7 @@ export function buildExportTable(input: ExportInput, o: ExportOptions): ExportTa
       )
       .map((x) => x.r);
     rows = ordered.map((r, i) => ({ ...r, rank: i + 1 }));
-    if (people.length > 0 && o.showAverage) {
+    if (people.length > 0 && o.showAverage && months.length > 1) {
       const avgs = months.map((m) => mean(real(people.map((p) => p.values[m] ?? null))));
       rows.push(rowOf(null, "เฉลี่ย", `${people.length} คน`, avgs.reduce<(number | null)[]>((acc, v, k) => ((acc[months[k]!] = v), acc), []), months, true));
     }

@@ -5,7 +5,7 @@ import { can } from "@/lib/auth/rbac";
 import { NoEmployeeState } from "@/components/shared/states";
 import { PageHeader } from "@/components/shared/page-header";
 import { MobileAttendanceView } from "@/components/mobile/mobile-attendance-view";
-import { MobileScreen } from "@/components/mobile/mobile-screen";
+import { DesktopOnly, MobileOnly, MobileScreen } from "@/components/mobile/mobile-screen";
 import { ClockCard } from "@/features/attendance/clock-card";
 import { AttendanceQuickActions } from "@/features/attendance/quick-actions";
 import { AttendanceHistory } from "@/features/attendance/attendance-history";
@@ -24,21 +24,25 @@ export default async function AttendancePage() {
     // This path has its own phone layout, so the phone needs its own header here too, or the message is a dead end with no way back.
     return (
       <>
-        <MobileScreen title="เข้างาน / ออกงาน" backHref="/dashboard" contentClassName="p-4">
-          {state}
-        </MobileScreen>
-        <div className="hidden space-y-6 md:block">
+        <MobileOnly>
+          <MobileScreen title="เข้างาน / ออกงาน" backHref="/dashboard" contentClassName="p-4">
+            {state}
+          </MobileScreen>
+        </MobileOnly>
+        <DesktopOnly className="space-y-6">
           <PageHeader title="เข้างาน / ออกงาน" description="ลงเวลาเข้า-ออกงาน และดูประวัติเวลาทำงานของคุณ" />
           {state}
-        </div>
+        </DesktopOnly>
       </>
     );
   }
 
   return (
     <>
-      <MobileAttendanceView />
-      <div className="hidden space-y-6 md:block">
+      <MobileOnly>
+        <MobileAttendanceView />
+      </MobileOnly>
+      <DesktopOnly className="space-y-6">
         <PageHeader
           title="เข้างาน / ออกงาน"
           description="ลงเวลาเข้า-ออกงาน และดูประวัติเวลาทำงานของคุณ"
@@ -51,7 +55,7 @@ export default async function AttendancePage() {
           <h2 className="text-sm font-semibold text-foreground">ประวัติการลงเวลา</h2>
           <AttendanceHistory />
         </div>
-      </div>
+      </DesktopOnly>
     </>
   );
 }

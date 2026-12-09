@@ -22,7 +22,8 @@ const TONE: Record<ResultStatus, StatusTone> = { NOT_CALCULATED: "neutral", CALC
 
 /** Scores of a round: calculate, approve (when the company asks for it) and publish. Everything follows the saved settings. */
 export function RoundResults({ roundId, status }: { roundId: string; status: RoundStatus }) {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const myEmployeeId = user.employee?.id ?? null;
   const results = useRoundResults(roundId, true);
   const settings = useSettings();
   const act = useResultActions(roundId);
@@ -35,9 +36,15 @@ export function RoundResults({ roundId, status }: { roundId: string; status: Rou
   const cfg = settings.data?.data;
   const needsApproval = (cfg?.approvalLevels ?? 0) >= 1;
   const counts = (s: ResultStatus) => rows.filter((r) => r.status === s).length;
+  // Publish/approve skip the caller's own row when another HR exists — dialog count matches the server.
+  const actionable = (s: ResultStatus) =>
+    rows.filter((r) => r.status === s && (!myEmployeeId || r.employeeId !== myEmployeeId)).length;
   // Every score was brought in from Favpo: there are no answers to calculate from, so the calculate button would do nothing.
   const allImported = rows.length > 0 && rows.every((r) => r.imported);
-  const canPublishNow = status === "CLOSED" && (needsApproval ? counts("APPROVED") : counts("CALCULATED")) > 0;
+  const publishable = needsApproval ? actionable("APPROVED") : actionable("CALCULATED");
+  // Sole-HR still publishes their own row; fall back to the full count when actionable is empty but status rows remain.
+  const publishCount = publishable > 0 ? publishable : needsApproval ? counts("APPROVED") : counts("CALCULATED");
+  const canPublishNow = status === "CLOSED" && publishCount > 0;
 
   async function run(kind: "calculate" | "approve" | "publish") {
     try {
@@ -151,7 +158,7 @@ export function RoundResults({ roundId, status }: { roundId: string; status: Rou
         open={confirmPublish}
         onOpenChange={setConfirmPublish}
         title="ประกาศผล?"
-        description={`จะประกาศผล ${needsApproval ? counts("APPROVED") : counts("CALCULATED")} คน${cfg?.employeeSees === "AFTER_PUBLISH" ? " และส่งข้อความแจ้งพนักงานแต่ละคน (ส่งแล้วเรียกคืนไม่ได้)" : " (พนักงานยังไม่เห็นผล ตามที่ตั้งค่า)"}`}
+        description={`จะประกาศผล ${publishCount} คน${cfg?.employeeSees === "AFTER_PUBLISH" ? " และส่งข้อความแจ้งพนักงานแต่ละคน (ส่งแล้วเรียกคืนไม่ได้)" : " (พนักงานยังไม่เห็นผล ตามที่ตั้งค่า)"}`}
         confirmLabel="ประกาศผล"
         onConfirm={() => run("publish")}
         loading={act.publish.isPending}

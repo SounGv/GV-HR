@@ -66,7 +66,8 @@ function SidebarProvider({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
-  const isMobile = useIsMobile()
+  // Unknown until matchMedia: treat as desktop so the phone sheet is not flashed.
+  const isMobile = useIsMobile() === true
   const [openMobile, setOpenMobile] = React.useState(false)
 
   // This is the internal state of the sidebar.

@@ -357,7 +357,14 @@ function ReportSection({
           {canExport && (
             <DropdownMenu>
               <DropdownMenuTrigger
-                render={<Button variant="outline" size="sm" disabled={!result || result.rows.length === 0} />}
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-11 md:h-8"
+                    disabled={!result || result.rows.length === 0}
+                  />
+                }
               >
                 <Download className="size-4" /> ส่งออก
               </DropdownMenuTrigger>
@@ -407,7 +414,7 @@ function ReportSection({
         <EmptyState icon={FileSpreadsheet} title="ยังไม่มีข้อมูลในช่วงนี้" description="ลองเปลี่ยนงวด ประเภทรายงาน หรือตัวกรองด้านบน" />
       ) : (
         <>
-          {!isMobile && (
+          {isMobile === false && (
           <Card id="report-table" className="scroll-mt-48 gap-0 overflow-x-auto p-0">
             <Table>
               <TableHeader>
@@ -521,7 +528,7 @@ function ReportSection({
             </Table>
           </Card>
           )}
-          {isMobile && (
+          {isMobile === true && (
             <ReportMobileCards
               result={result}
               onOpenPhoto={onOpenPhoto}
@@ -598,10 +605,6 @@ export function ReportView() {
   // initializer above only fires once. Re-sync on every searchParams change
   // so switching submenu items while already here actually switches the
   // report instead of being a no-op.
-  useEffect(() => {
-    setTypesState(typesFromUrl());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
   // ?from=&to= lets other pages open one exact range (the home chart opens one day).
   const [from, setFrom] = useState<string>(() => searchParams.get("from") ?? firstOfMonth());
   const [to, setTo] = useState<string>(() => searchParams.get("to") ?? searchParams.get("from") ?? todayStr());
@@ -617,11 +620,21 @@ export function ReportView() {
   const initialEmployeeId = searchParams.get("employeeId");
   const [employeeIds, setEmployeeIds] = useState<string[]>(initialEmployeeId ? [initialEmployeeId] : []);
   // useState's initializer only runs on first mount — if you're already on
-  // /reports and the palette pushes a new ?employeeId= without a full
-  // remount (same route, just a query-string change), pick that up too.
+  // /reports and AI/palette push a new query without remounting, re-sync view,
+  // dates, employment type, and employee from the URL (same pattern as admin tabs).
   useEffect(() => {
+    setTypesState(typesFromUrl());
+    const urlFrom = searchParams.get("from");
+    const urlTo = searchParams.get("to");
+    if (urlFrom) setFrom(urlFrom);
+    if (urlTo || urlFrom) setTo(urlTo ?? urlFrom!);
+    const urlEmployment = searchParams
+      .getAll("employmentType")
+      .filter((t): t is (typeof EMPLOYMENT_TYPES)[number] => (EMPLOYMENT_TYPES as readonly string[]).includes(t));
+    if (urlEmployment.length) setEmploymentTypes(urlEmployment);
     const urlEmployeeId = searchParams.get("employeeId");
     if (urlEmployeeId) setEmployeeIds([urlEmployeeId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
   const [branchIds, setBranchIds] = useState<string[]>([]);
   const [costCenterIds, setCostCenterIds] = useState<string[]>([]);
@@ -748,11 +761,11 @@ export function ReportView() {
   const reportButtons = (
     <>
       {canExport && types.length > 1 && (
-        <Button variant="outline" onClick={exportAllExcel} disabled={!anyResult}>
+        <Button variant="outline" size="sm" className="h-11 md:h-8" onClick={exportAllExcel} disabled={!anyResult}>
           <Download className="size-4" /> ส่งออกทั้งหมด (Excel)
         </Button>
       )}
-      <Button variant="outline" onClick={() => window.print()} disabled={!anyResult}>
+      <Button variant="outline" size="sm" className="h-11 md:h-8" onClick={() => window.print()} disabled={!anyResult}>
         <Printer className="size-4" /> พิมพ์
       </Button>
     </>
@@ -804,6 +817,8 @@ export function ReportView() {
         <div className="flex items-center gap-2 print:hidden">
           <Button
             variant="outline"
+            size="sm"
+            className="h-11 md:h-8"
             aria-expanded={filtersOpen}
             aria-controls="report-filters"
             onClick={() => setFiltersOpen((v) => !v)}
@@ -812,7 +827,7 @@ export function ReportView() {
             {activeFilterCount > 0 ? `ตัวกรอง (${activeFilterCount})` : "ตัวกรอง"}
           </Button>
           {activeFilterCount > 0 && (
-            <Button variant="ghost" onClick={clearFilters}>
+            <Button variant="ghost" size="sm" className="h-11 md:h-8" onClick={clearFilters}>
               ล้างตัวกรอง
             </Button>
           )}

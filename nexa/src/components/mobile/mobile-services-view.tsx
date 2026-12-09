@@ -43,7 +43,7 @@ function Group({ group, open, onToggle, forced }: { group: MobileMenuGroup; open
         aria-expanded={shown}
         aria-controls={id}
         onClick={onToggle}
-        className="flex min-h-[52px] w-full items-center gap-2.5 px-3.5 text-left text-[15px] font-medium text-foreground"
+        className="flex min-h-[52px] w-full items-center gap-2.5 px-3.5 text-left text-base font-medium text-foreground"
       >
         {group.title}
         <span className="ml-auto rounded-full bg-muted px-2 text-xs text-muted-foreground tabular-nums">{group.items.length}</span>
@@ -93,7 +93,7 @@ export function MobileServicesView({ title = "บริการ" }: { title?: s
     });
 
   return (
-    <div className="gv-m gv-lg-bg flex min-h-full flex-col md:hidden">
+    <div className="gv-m gv-lg-bg flex min-h-full flex-col">
       <MobileHeader title={title} backHref="/dashboard" />
 
       <div className="flex-1 overflow-y-auto px-4 pt-3 pb-4">
@@ -111,7 +111,7 @@ export function MobileServicesView({ title = "บริการ" }: { title?: s
 
         {!q && favorites.length > 0 && (
           <>
-            <h2 className="mt-4 mb-2 flex items-baseline justify-between text-[15px] font-semibold text-foreground">
+            <h2 className="mt-4 mb-2 flex items-baseline justify-between text-base font-semibold text-foreground">
               ใช้บ่อย
               <span className="text-xs font-normal text-muted-foreground">{favorites.length} เมนู</span>
             </h2>
@@ -128,7 +128,7 @@ export function MobileServicesView({ title = "บริการ" }: { title?: s
                 </li>
               ))}
             </ul>
-            <h2 className="mt-4 text-[15px] font-semibold text-foreground">เมนูทั้งหมด</h2>
+            <h2 className="mt-4 text-base font-semibold text-foreground">เมนูทั้งหมด</h2>
           </>
         )}
 

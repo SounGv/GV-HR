@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/s
 import { StatusChip, type StatusTone } from "@/components/shared/status-chip";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useAuth } from "@/features/auth/auth-context";
 import { cn } from "@/lib/utils";
 import type { ManagerStatus } from "./review-rules";
 import { AdjustDialog } from "./adjust-dialog";
@@ -41,9 +42,11 @@ const when = (iso: string) => new Date(iso).toLocaleString("th-TH", { timeZone: 
  * how generously each manager scored, and which people deserve a second look. It never changes a score or a grade.
  */
 export function RoundReviewPage({ roundId }: { roundId: string }) {
+  const { user } = useAuth();
   const { data, isLoading, isError, error, refetch } = useRoundReview(roundId);
   const [dept, setDept] = useState<string>("all");
   const [target, setTarget] = useState<ReviewPerson | null>(null);
+  const myEmployeeId = user.employee?.id;
 
   if (isError) return <ErrorState error={error} onRetry={() => refetch()} />;
   if (isLoading || !data) return <TableLoadingState rows={4} />;
@@ -303,7 +306,9 @@ export function RoundReviewPage({ roundId }: { roundId: string }) {
                       </td>
                       {r.canAdjust && (
                         <td className="px-3 py-2">
-                          {p.status === "CALCULATED" ? (
+                          {myEmployeeId && p.employeeId === myEmployeeId ? (
+                            <span className="text-xs text-muted-foreground">ปรับของตัวเองไม่ได้</span>
+                          ) : p.status === "CALCULATED" ? (
                             <Button variant="outline" className="h-11 md:h-8" onClick={() => setTarget(p)}>
                               ปรับคะแนน
                             </Button>

@@ -53,6 +53,7 @@ export async function getRoundReview(companyId: string, session: AccessClaims, r
       scoreBreakdown: true,
       adjustedAt: true,
       originalScorePercent: true,
+      employeeId: true,
       employee: { select: { firstName: true, lastName: true, nickname: true, employeeCode: true } },
       assignments: {
         where: { status: "SUBMITTED", raterType: "MANAGER" },
@@ -85,6 +86,7 @@ export async function getRoundReview(companyId: string, session: AccessClaims, r
     const manager = percentOf("MANAGER");
     people.push({
       participantId: p.id,
+      employeeId: p.employeeId,
       name: displayName(p.employee),
       code: p.employee.employeeCode,
       department: p.departmentName ?? "ไม่ระบุแผนก",

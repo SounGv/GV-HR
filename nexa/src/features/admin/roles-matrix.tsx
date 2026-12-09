@@ -51,12 +51,14 @@ export function RolesMatrix() {
     if (fromQuery && roles.some((r) => r.id === fromQuery)) setSelectedId(fromQuery);
     else setSelectedId(roles[0].id);
   }, [roles, selectedId, searchParams]);
-  // Re-sync the editable permission set only when the selected role or the
-  // underlying data changes — never on every render (which would discard edits).
+  // Re-sync only when the chosen role changes — not when `roles` refetches (that would wipe unsaved toggles).
   useEffect(() => {
-    const role = roles.find((r) => r.id === selectedId) ?? roles[0] ?? null;
+    if (!selectedId) return;
+    const role = roles.find((r) => r.id === selectedId);
     if (role) setPerms(new Set(role.permissionKeys));
-  }, [selectedId, roles]);
+    // roles omitted on purpose: refetch must not discard in-progress edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedId only
+  }, [selectedId]);
 
   const isAll = selected?.permissionKeys.includes("*");
   const locked = !selected || selected.isSystem;

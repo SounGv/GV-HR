@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { PhotoAttachField } from "@/components/shared/photo-attach-field";
+import { FileAttachField } from "@/components/shared/file-attach-field";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
 import { useCreateExpense } from "./hooks";
@@ -188,9 +188,9 @@ export function ExpenseFormPage() {
             name="receiptUrl"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>รูปใบเสร็จ (ไม่บังคับ)</FormLabel>
+                <FormLabel>ใบเสร็จ (รูปหรือ PDF ไม่บังคับ)</FormLabel>
                 <FormControl>
-                  <PhotoAttachField value={field.value} onChange={field.onChange} />
+                  <FileAttachField value={field.value} onChange={field.onChange} accept="image/*,application/pdf" label="แนบใบเสร็จ" />
                 </FormControl>
                 <FormMessage />
               </FormItem>

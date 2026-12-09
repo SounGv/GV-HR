@@ -126,7 +126,7 @@ export function AssetsView() {
         <TableLoadingState rows={6} />
       ) : assets.length === 0 ? (
         <EmptyState icon={Boxes} title="ยังไม่มีทรัพย์สิน" description={search || statusFilter !== ALL ? "ไม่พบรายการที่ตรงกับคำค้นหรือสถานะที่เลือก ลองล้างตัวกรอง" : canManage ? "กด เพิ่มทรัพย์สิน ด้านบนเพื่อเริ่ม" : "เมื่อ HR เพิ่มทรัพย์สิน รายการจะแสดงที่นี่"} />
-      ) : isMobile ? (
+      ) : isMobile === true ? (
         <ul className="space-y-3">
           {assets.map((a) => (
             <li key={a.id} className="rounded-lg bg-card p-4  ring-1 ring-border/60">

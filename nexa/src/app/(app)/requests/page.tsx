@@ -4,6 +4,7 @@ import { CalendarDays, PencilLine, Timer } from "lucide-react";
 import { requirePagePermission } from "@/lib/auth/page-guard";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card } from "@/components/ui/card";
+import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
 import { MobileRequestsView } from "@/components/mobile/mobile-requests-view";
 import { ApprovalsDesk } from "@/features/requests/approvals-desk";
 
@@ -19,8 +20,10 @@ export default async function RequestsPage({
 
   return (
     <>
-      <MobileRequestsView defaultTab={view === "approvals" ? "approvals" : "me"} />
-      <div className="hidden space-y-6 md:block">
+      <MobileOnly>
+        <MobileRequestsView defaultTab={view === "approvals" ? "approvals" : "me"} />
+      </MobileOnly>
+      <DesktopOnly className="space-y-6">
         <PageHeader title="คำขอ" description="อนุมัติคำขอของทีมได้จากหน้านี้ ส่วนรายละเอียดและประวัติอยู่ที่หน้าของแต่ละประเภท" />
         <ApprovalsDesk />
         <div className="grid gap-3 sm:grid-cols-3">
@@ -58,7 +61,7 @@ export default async function RequestsPage({
             </Card>
           </Link>
         </div>
-      </div>
+      </DesktopOnly>
     </>
   );
 }

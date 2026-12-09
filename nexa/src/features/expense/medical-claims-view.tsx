@@ -66,7 +66,7 @@ export function MedicalClaimsView() {
       <Tabs defaultValue="me" className="space-y-4">
         <TabsList>
           <TabsTrigger value="me">ของฉัน</TabsTrigger>
-          {canApprove && <TabsTrigger value="approvals">รออนุมัติ</TabsTrigger>}
+          {canApprove && <TabsTrigger value="approvals">รอคุณอนุมัติ</TabsTrigger>}
           {canApprove && <TabsTrigger value="pay">รอจ่าย</TabsTrigger>}
         </TabsList>
 
@@ -90,11 +90,11 @@ export function MedicalClaimsView() {
 
 function MyClaims() {
   const hasEmployee = !!useAuth().user.employee;
-  const { data, isLoading, isError, error, refetch } = useExpenses("me");
+  const { data, isLoading, isError, error, refetch } = useExpenses("me", undefined, "medical");
   const cancelMut = useCancelExpense();
   const submitMut = useSubmitExpense();
   const [cancelTarget, setCancelTarget] = useState<ExpenseClaim | null>(null);
-  const claims = (data?.data ?? []).filter((c) => c.category === "medical");
+  const claims = data?.data ?? [];
 
   async function confirmCancel() {
     if (!cancelTarget) return;
@@ -195,9 +195,9 @@ function MyClaims() {
 }
 
 function Approvals() {
-  const { data, isLoading, isError, refetch } = useExpenses("team", "PENDING");
+  const { data, isLoading, isError, refetch } = useExpenses("team", "PENDING", "medical");
   const decideMut = useDecideExpense();
-  const claims = (data?.data ?? []).filter((c) => c.category === "medical");
+  const claims = data?.data ?? [];
 
   async function decide(id: string, action: "approve" | "reject") {
     try {
@@ -257,9 +257,11 @@ function Approvals() {
 }
 
 function ToPay() {
-  const { data, isLoading, isError, refetch } = useExpenses("all", "APPROVED");
+  const { user } = useAuth();
+  const { data, isLoading, isError, refetch } = useExpenses("all", "APPROVED", "medical");
   const payMut = usePayExpense();
-  const claims = (data?.data ?? []).filter((c) => c.category === "medical");
+  const myId = user.employee?.id;
+  const claims = (data?.data ?? []).filter((c) => c.employee.id !== myId);
 
   async function pay(id: string) {
     try {

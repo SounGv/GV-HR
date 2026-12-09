@@ -121,7 +121,7 @@ export async function updateForm(companyId: string, session: AccessClaims, id: s
   });
   if (!existing) throw NotFound("ไม่พบแบบประเมิน");
   if (!isEditable(existing.status)) {
-    throw BadRequest("แบบนี้ใช้งานแล้ว แก้ไขไม่ได้ ถ้าต้องการเปลี่ยน ให้สร้างเวอร์ชันใหม่");
+    throw BadRequest("แบบนี้ใช้งานอยู่ แก้ไขไม่ได้ ถ้าต้องการเปลี่ยน ให้สร้างเวอร์ชันใหม่");
   }
 
   // A draft may change its number of scores; names and descriptions are then read against the new scale.

@@ -14,7 +14,7 @@ export const fmt = (n: number | null | undefined) => (n === null || n === undefi
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const mean = (v: number[]) => (v.length ? r1(v.reduce((s, x) => s + x, 0) / v.length) : null);
 
-/** Up or down arrow with the size of the change; the word "เท่าเดิม" when nothing moved, "-" when there is nothing to compare. */
+/** Up or down arrow with the size of the change in percentage points; "เท่าเดิม" when nothing moved, "-" when there is nothing to compare. */
 export function Delta({ value, className }: { value: number | null; className?: string }) {
   if (value === null) return <span className={cn("text-muted-foreground", className)}>-</span>;
   if (value === 0)
@@ -28,7 +28,7 @@ export function Delta({ value, className }: { value: number | null; className?: 
   return (
     <span className={cn("inline-flex items-center gap-1 tabular-nums", up ? "text-success" : "text-destructive", className)}>
       {up ? <ArrowUp className="size-3.5" aria-hidden="true" /> : <ArrowDown className="size-3.5" aria-hidden="true" />}
-      {up ? "ขึ้น" : "ลง"} {fmt(Math.abs(value))}
+      {up ? "ขึ้น" : "ลง"} {fmt(Math.abs(value))} จุด
     </span>
   );
 }
@@ -50,7 +50,7 @@ function ScoreCell({ value, suffix = "%", only }: { value: number | null; suffix
 export function ToneLegend({ values }: { values?: number[] }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs print:hidden" aria-label="สีของช่องคะแนน">
-      <span className="text-muted-foreground">ช่วงคะแนน</span>
+      <span className="text-muted-foreground">แถบคะแนนรวม (%)</span>
       {SCORE_TONES.map((t) => (
         <span key={t.tone} className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-card px-2 py-0.5">
           <i className={cn("inline-block size-3 rounded-[2px] border border-black/15", TONE_CLASS[t.tone].split(" ")[0])} aria-hidden="true" />
@@ -112,7 +112,7 @@ export function PeopleTab({ data, people, onOpen }: { data: DetailOverview; peop
             )
           }
         >
-          <Download className="size-4" /> Export
+          <Download className="size-4" /> ส่งออก
         </Button>
       </div>
       <div className="hidden md:block">
@@ -218,7 +218,7 @@ export function MonthsTab({ data, people, onOpen, top, children }: { data: Detai
           disabled={people.length === 0}
           onClick={() => downloadCsv(`เทียบรายเดือน ${data.roundName}.csv`, ["No.", "ชื่อ (ชื่อเล่น)", "แผนก", ...heads], people.map((p, i) => [i + 1, p.name, p.department, ...(byEmployee.get(p.employeeId) ?? heads.map(() => null)).map((v) => fmt(v))]))}
         >
-          <Download className="size-4" /> Export
+          <Download className="size-4" /> ส่งออก
         </Button>
       </div>
       <div className="hidden md:block">
@@ -304,7 +304,7 @@ export function SectionsTab({ data, people, onOpen }: { data: DetailOverview; pe
           disabled={people.length === 0}
           onClick={() => downloadCsv(`คะแนนรายหมวด ${data.roundName}.csv`, ["No.", "ชื่อ (ชื่อเล่น)", "แผนก", ...names, "คะแนนรวม (%)", "ความเห็น"], people.map((p, i) => [i + 1, p.name, p.department, ...idx.map((k) => fmt(p.sections[k])), fmt(p.total), p.comment]))}
         >
-          <Download className="size-4" /> Export
+          <Download className="size-4" /> ส่งออก
         </Button>
       </div>
       {names.length === 0 && <p className="rounded-sm border border-border bg-card px-3 py-2 text-sm text-muted-foreground">แบบประเมินของรอบนี้ไม่ได้แบ่งหมวด จึงมีเฉพาะคะแนนรวมกับความเห็น</p>}
@@ -357,7 +357,7 @@ export function SectionsTab({ data, people, onOpen }: { data: DetailOverview; pe
         {people.length > 0 && (
           <TableFooter>
             <TableRow>
-              <TableCell colSpan={2}>เฉลี่ยทั้งรอบ</TableCell>
+              <TableCell colSpan={2}>เฉลี่ยที่แสดง</TableCell>
               {idx.map((k) => (
                 <TableCell key={k} className="text-center tabular-nums">
                   {fmt(avgOf(k))}
@@ -405,7 +405,7 @@ export function SectionsTab({ data, people, onOpen }: { data: DetailOverview; pe
 
 /* ─────────────────────────────── รายทีม ─────────────────────────────── */
 
-export function TeamTab({ data }: { data: DetailOverview }) {
+export function TeamTab({ data, group = "ทั้งบริษัท", onOpen }: { data: DetailOverview; group?: string; onOpen?: (id: string) => void }) {
   const [team, setTeam] = useState<string | null>(null);
   const members = team ? data.people.filter((p) => p.department === team) : [];
   const company = data.companyAvg;
@@ -417,9 +417,9 @@ export function TeamTab({ data }: { data: DetailOverview }) {
           variant="outline"
           className="ml-auto h-11 md:h-9 print:hidden"
           disabled={data.teams.length === 0}
-          onClick={() => downloadCsv(`รายทีม ${data.roundName}.csv`, ["No.", "ทีม", "คน", "เฉลี่ย (%)", "ต่ำสุด", "สูงสุด", "เทียบรอบก่อน", "เทียบบริษัท"], data.teams.map((t, i) => (t.count < MIN_TEAM_SIZE ? [i + 1, t.department, t.count, "ทีมเล็ก", "-", "-", "-", "-"] : [i + 1, t.department, t.count, fmt(t.avg), fmt(t.min), fmt(t.max), fmt(t.delta), company === null ? "-" : fmt(r1(t.avg - company))])))}
+          onClick={() => downloadCsv(`รายทีม ${data.roundName}.csv`, ["No.", "ทีม", "คน", "เฉลี่ย (%)", "ต่ำสุด", "สูงสุด", "เทียบรอบก่อน", `เทียบ${group}`], data.teams.map((t, i) => (t.count < MIN_TEAM_SIZE ? [i + 1, t.department, t.count, "ทีมเล็ก", "-", "-", "-", "-"] : [i + 1, t.department, t.count, fmt(t.avg), fmt(t.min), fmt(t.max), fmt(t.delta), company === null ? "-" : fmt(r1(t.avg - company))])))}
         >
-          <Download className="size-4" /> Export
+          <Download className="size-4" /> ส่งออก
         </Button>
       </div>
       <div className="hidden md:block">
@@ -433,7 +433,7 @@ export function TeamTab({ data }: { data: DetailOverview }) {
             <TableHead className="text-center">ต่ำสุด</TableHead>
             <TableHead className="text-center">สูงสุด</TableHead>
             <TableHead className="text-center">เทียบรอบก่อน</TableHead>
-            <TableHead className="text-center">เทียบบริษัท</TableHead>
+            <TableHead className="text-center">เทียบ{group}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -468,7 +468,7 @@ export function TeamTab({ data }: { data: DetailOverview }) {
         </TableBody>
         <TableFooter>
           <TableRow>
-            <TableCell colSpan={2}>ทั้งบริษัท</TableCell>
+            <TableCell colSpan={2}>{group}</TableCell>
             <TableCell className="text-center tabular-nums">{data.people.length}</TableCell>
             <TableCell className="text-center tabular-nums">{fmt(company)}%</TableCell>
             <TableCell colSpan={4} />
@@ -493,14 +493,14 @@ export function TeamTab({ data }: { data: DetailOverview }) {
                 <ScorePill value={tm.avg} />
                 <div className="mt-0.5 flex items-center justify-end gap-1 text-xs">
                   <Delta value={company === null ? null : r1(tm.avg - company)} />
-                  <span className="text-muted-foreground">จากบริษัท</span>
+                  <span className="text-muted-foreground">จาก{group}</span>
                 </div>
               </div>
             )}
           </li>
         ))}
         <li className="flex justify-between bg-muted/50 px-3 py-2 text-sm font-medium">
-          <span>ทั้งบริษัท {data.people.length} คน</span>
+          <span>{group} {data.people.length} คน</span>
           <span className="tabular-nums">{fmt(company)}%</span>
         </li>
       </ul>
@@ -525,7 +525,7 @@ export function TeamTab({ data }: { data: DetailOverview }) {
               {members.map((m, i) => (
                 <TableRow key={m.participantId}>
                   <TableCell className="text-center tabular-nums">{i + 1}</TableCell>
-                  <TableCell>{m.name}</TableCell>
+                  <TableCell>{onOpen ? <NameButton p={m} onOpen={onOpen} wrap /> : m.name}</TableCell>
                   <TableCell className="text-center tabular-nums">{m.raters || "-"}</TableCell>
                   <ScoreCell value={m.total} />
                   <TableCell className="text-center">
@@ -541,7 +541,7 @@ export function TeamTab({ data }: { data: DetailOverview }) {
               <li key={m.participantId} className="flex items-center gap-3 px-3 py-2">
                 <Rank n={i + 1} />
                 <div className="min-w-0 flex-1 text-sm font-medium">
-                  {m.name}
+                  {onOpen ? <NameButton p={m} onOpen={onOpen} wrap /> : m.name}
                   <p className="text-xs font-normal text-muted-foreground">ผู้ประเมิน {m.raters || "-"} คน</p>
                 </div>
                 <div className="shrink-0 text-right">

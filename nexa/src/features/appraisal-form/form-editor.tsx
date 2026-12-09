@@ -1,7 +1,7 @@
 "use client";
 
 import { PageActions, PageChromePublisher } from "@/components/layout/page-chrome";
-import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
+import { useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -38,6 +38,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/features/auth/auth-context";
 import { QuestionStep, scoreTone } from "@/features/appraisal-round/task-form";
+import { useUnsavedNavigationGuard } from "@/hooks/use-unsaved-navigation-guard";
 import type { AnswerValue, SnapQuestion } from "@/features/appraisal-round/answers";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
@@ -186,13 +187,8 @@ function FormEditor({ form }: { form: FormDetail }) {
     ...flat.flatMap((x, i) => (looksCombined(x.q.text) ? [`ข้อ ${i + 1} อาจรวมหลายเรื่อง`] : [])),
   ];
 
-  // Leaving with unsaved changes asks first.
-  useEffect(() => {
-    if (!dirty) return;
-    const h = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
-  }, [dirty]);
+  // Leaving with unsaved changes asks first (tab close and in-app link clicks).
+  useUnsavedNavigationGuard(dirty, "มีการแก้ไขแบบประเมินที่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้หรือไม่?");
 
   /** Every edit goes through here so the page knows it has unsaved changes. */
   function edit(fn: (s: Section[]) => Section[]) {
@@ -443,9 +439,18 @@ function FormEditor({ form }: { form: FormDetail }) {
   const ratingWeight =
     flat.filter((x) => x.q.answerType === "RATING").reduce((n, x) => n + x.q.weight, 0) || 1;
 
+  const showCategoryTable = flat.length > 0 || sections.some((s) => s.name.trim()) || sections.length > 1;
+
   return (
     <div className="gv-thai-lh space-y-4 pb-10">
-      <PageChromePublisher title={name.trim() || "แบบประเมิน"} />
+      {/* Crumbs stop at the list so the form name is not repeated under the h1 (audit 9 Dec 2026). */}
+      <PageChromePublisher
+        title={name.trim() || "แบบประเมิน"}
+        crumbs={[
+          { label: "ประเมินและพัฒนา", href: "/appraisal" },
+          { label: "แบบประเมิน", href: "/appraisal/forms" },
+        ]}
+      />
       {/* Favpo's form page head: the form's name and state on one line, its buttons in the title row at the right. */}
       <div className="flex flex-wrap items-center gap-3">
         <Input
@@ -457,17 +462,29 @@ function FormEditor({ form }: { form: FormDetail }) {
             setName(e.target.value);
             setDirty(true);
           }}
-          className="h-10 w-full md:max-w-xl"
+          className="h-10 w-full text-sm md:max-w-xl"
+          placeholder="ชื่อแบบประเมิน"
         />
-        <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-muted px-2 py-0.5 text-xs font-semibold">
+        <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-muted px-2 py-0.5 text-sm font-semibold">
           {locked && <Lock className="size-3" aria-hidden="true" />}
           {STATUS_LABEL[form.status]} · เวอร์ชัน {form.version}
         </span>
         <span className="text-sm text-muted-foreground tabular-nums">
-          หัวข้อ {flat.length} · ระดับคะแนน {ratingMax} · {problems.length ? `ยังขาด ${problems.length} อย่าง` : "พร้อมใช้งาน"}
+          หัวข้อ {flat.length} · ระดับคะแนน {ratingMax}
+          {form.status === "DRAFT"
+            ? problems.length
+              ? ` · ${problems[0]}${problems.length > 1 ? ` และอีก ${problems.length - 1}` : ""}`
+              : " · พร้อมยืนยันใช้"
+            : ""}
         </span>
       </div>
-      {locked && <p className="text-sm text-muted-foreground">แบบนี้ใช้งานแล้ว แก้ไขไม่ได้ ถ้าต้องการเปลี่ยน ให้สร้างเวอร์ชันใหม่</p>}
+      {locked && (
+        <p className="text-sm text-muted-foreground">
+          {form.status === "ARCHIVED"
+            ? "แบบนี้เก็บแล้ว แก้ไขไม่ได้ ถ้าต้องการใช้ต่อ ให้สร้างเวอร์ชันใหม่จากแบบที่ใช้งานอยู่"
+            : "แบบนี้ใช้งานอยู่ แก้ไขไม่ได้ ถ้าต้องการเปลี่ยน ให้สร้างเวอร์ชันใหม่"}
+        </p>
+      )}
 
       <PageActions>
         {canEdit && (
@@ -494,22 +511,23 @@ function FormEditor({ form }: { form: FormDetail }) {
         )}
       </PageActions>
 
-      <TopicsTable
-        sections={sections}
-        ratingWeight={ratingWeight}
-        canEdit={canEdit}
-        onSelect={setSel}
-        onAddSection={addSection}
-        onRenameSection={(k, v) => edit((ss) => ss.map((s) => (s.key === k ? { ...s, name: v } : s)))}
-        onMoveUp={(k) =>
-          edit((ss) => {
-            const i = ss.findIndex((s) => s.key === k);
-            if (i > 0) [ss[i - 1], ss[i]] = [ss[i], ss[i - 1]];
-            return ss;
-          })
-        }
-        onDeleteSection={deleteSection}
-      />
+      {showCategoryTable && (
+        <TopicsTable
+          sections={sections}
+          ratingWeight={ratingWeight}
+          canEdit={canEdit}
+          onSelect={setSel}
+          onRenameSection={(k, v) => edit((ss) => ss.map((s) => (s.key === k ? { ...s, name: v } : s)))}
+          onMoveUp={(k) =>
+            edit((ss) => {
+              const i = ss.findIndex((s) => s.key === k);
+              if (i > 0) [ss[i - 1], ss[i]] = [ss[i], ss[i - 1]];
+              return ss;
+            })
+          }
+          onDeleteSection={deleteSection}
+        />
+      )}
 
       <div className="grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)] 2xl:grid-cols-[290px_minmax(0,1fr)_340px]">
         <Outline
@@ -603,14 +621,20 @@ function FormEditor({ form }: { form: FormDetail }) {
                 />
                 <span>
                   ให้ “{labels[0]?.label}” ต้องเขียนตัวอย่างเหตุการณ์
-                  <span className="text-muted-foreground block text-xs">
+                  <span className="text-muted-foreground block text-sm">
                     พนักงานรู้ว่าต้องแก้อะไร และ HR ใช้ประกอบตอนตรวจผล
                   </span>
                 </span>
               </label>
               <div className="border-border border-t pt-3">
-                <h3 className="mb-1.5 text-sm font-semibold">ความพร้อมก่อนยืนยันใช้</h3>
-                {problems.length === 0 ? (
+                <h3 className="mb-1.5 text-sm font-semibold">{form.status === "DRAFT" ? "ความพร้อมก่อนยืนยันใช้" : "สถานะแบบนี้"}</h3>
+                {form.status !== "DRAFT" ? (
+                  <p className="text-sm text-muted-foreground">
+                    {form.status === "PUBLISHED"
+                      ? `ใช้งานอยู่แล้ว (${flat.length} หัวข้อ) — กดสร้างเวอร์ชันใหม่ถ้าจะแก้`
+                      : `เก็บแล้ว (${flat.length} หัวข้อ) — แก้หรือยืนยันใช้ไม่ได้`}
+                  </p>
+                ) : problems.length === 0 ? (
                   <p className="flex items-center gap-2 text-sm text-success">
                     <CircleCheck className="size-4" aria-hidden="true" /> พร้อมยืนยันใช้ (
                     {flat.length} หัวข้อ)
@@ -625,8 +649,8 @@ function FormEditor({ form }: { form: FormDetail }) {
                     ))}
                   </ul>
                 )}
-                {advice.length > 0 && (
-                  <ul className="text-muted-foreground mt-2 space-y-0.5 text-xs">
+                {form.status === "DRAFT" && advice.length > 0 && (
+                  <ul className="text-muted-foreground mt-2 space-y-0.5 text-sm">
                     {advice.slice(0, 5).map((a) => (
                       <li key={a}>แนะนำ: {a}</li>
                     ))}
@@ -690,13 +714,12 @@ function FormEditor({ form }: { form: FormDetail }) {
 
 /* ───────────────────────── outline ───────────────────────── */
 
-/** Favpo's form page: the topics as a plain table (weight, type, name, question count, order, edit and delete), with Add New in its title row. Works on the same sections as the outline below. */
+/** Favpo's form page: the topics as a plain table (weight, type, name, question count, order, edit and delete). Add section lives on the outline so the empty draft is not duplicated. */
 function TopicsTable({
   sections,
   ratingWeight,
   canEdit,
   onSelect,
-  onAddSection,
   onRenameSection,
   onMoveUp,
   onDeleteSection,
@@ -705,7 +728,6 @@ function TopicsTable({
   ratingWeight: number;
   canEdit: boolean;
   onSelect: (uiKey: string) => void;
-  onAddSection: () => void;
   onRenameSection: (k: string, v: string) => void;
   onMoveUp: (k: string) => void;
   onDeleteSection: (k: string) => void;
@@ -714,20 +736,16 @@ function TopicsTable({
     <section aria-label="หมวดของแบบประเมิน" className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-base font-medium">หมวดของแบบประเมิน</h2>
-        {canEdit && (
-          <Button variant="outline" size="sm" className="ml-auto h-10" onClick={onAddSection}>
-            <Plus className="size-4" aria-hidden="true" /> เพิ่มหมวด
-          </Button>
-        )}
+        <p className="text-sm text-muted-foreground">เพิ่มหรือจัดหมวดได้ที่โครงแบบด้านล่าง</p>
       </div>
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead className="w-14 text-center">ลำดับ</TableHead>
-            <TableHead className="text-right">ค่าน้ำหนัก</TableHead>
-            <TableHead>ประเภทข้อมูล</TableHead>
+            <TableHead className="text-right">น้ำหนัก</TableHead>
+            <TableHead>ประเภท</TableHead>
             <TableHead className="w-full">ชื่อหมวด</TableHead>
-            <TableHead className="text-center">คำถาม</TableHead>
+            <TableHead className="text-center">หัวข้อ</TableHead>
             {canEdit && <TableHead className="text-center">เรียง</TableHead>}
             <TableHead className="text-center">จัดการ</TableHead>
           </TableRow>
@@ -770,7 +788,7 @@ function TopicsTable({
                 )}
                 <TableCell className="text-center">
                   <div className="flex items-center justify-center gap-1">
-                    <Button variant="ghost" size="icon" className="size-10" aria-label={`เปิดคำถามในหมวดที่ ${i + 1}`} disabled={s.qs.length === 0} onClick={() => s.qs[0] && onSelect(s.qs[0].uiKey)}>
+                    <Button variant="ghost" size="icon" className="size-10" aria-label={`เปิดหัวข้อในหมวดที่ ${i + 1}`} disabled={s.qs.length === 0} onClick={() => s.qs[0] && onSelect(s.qs[0].uiKey)}>
                       <Pencil className="size-4" aria-hidden="true" />
                     </Button>
                     {canEdit && (
@@ -840,7 +858,8 @@ function Outline({
       : {};
 
   return (
-    <Card className="gap-0 rounded-lg p-0 lg:sticky lg:top-[calc(var(--gv-band-h,5.75rem)+1rem)]" aria-label="โครงแบบประเมิน">
+    // Not sticky: on lg the scale card sits under this column, and sticky here covered the score names (audit 9 Dec 2026).
+    <Card className="gap-0 rounded-lg p-0" aria-label="โครงแบบประเมิน">
       <div className="flex items-center gap-2 px-4 pt-4 pb-2">
         <h2 className="gv-bar-heading flex items-center gap-2 text-sm font-semibold">
           โครงแบบประเมิน
@@ -851,7 +870,7 @@ function Outline({
             className="ml-auto h-10 px-2.5 text-sm"
             onClick={onAddSection}
           >
-            <Plus className="size-4" aria-hidden="true" /> หมวด
+            <Plus className="size-4" aria-hidden="true" /> เพิ่มหมวด
           </Button>
         )}
       </div>
@@ -931,7 +950,7 @@ function Outline({
                 </div>
               )}
               {s.qs.length === 0 && (
-                <p className="text-muted-foreground px-3 py-1 text-xs">ระบบไม่บันทึกหมวดที่ว่าง</p>
+                <p className="text-muted-foreground px-3 py-1 text-sm">ระบบไม่บันทึกหมวดที่ว่าง — เพิ่มหัวข้อก่อน หรือลบหมวดนี้</p>
               )}
               {s.qs.map((q) => {
                 n++;
@@ -1196,17 +1215,17 @@ function TopicEditor({
                   aria-label="ลดน้ำหนัก"
                   disabled={!canEdit || q.weight <= 1}
                   onClick={() => onPatch({ weight: q.weight - 1 })}
-                  className="bg-muted/60 h-full w-11 text-lg font-bold disabled:opacity-40"
+                  className="bg-muted/60 h-full w-11 text-base font-bold disabled:opacity-40"
                 >
                   −
                 </button>
-                <b className="min-w-10 text-center tabular-nums">{q.weight}</b>
+                <b className="min-w-10 text-center text-base font-bold tabular-nums">{q.weight}</b>
                 <button
                   type="button"
                   aria-label="เพิ่มน้ำหนัก"
                   disabled={!canEdit || q.weight >= 10}
                   onClick={() => onPatch({ weight: q.weight + 1 })}
-                  className="bg-muted/60 h-full w-11 text-lg font-bold disabled:opacity-40"
+                  className="bg-muted/60 h-full w-11 text-base font-bold disabled:opacity-40"
                 >
                   +
                 </button>
@@ -1295,7 +1314,7 @@ function TopicEditor({
                 </li>
               ))}
             </ul>
-            <p className="text-muted-foreground mt-1.5 text-xs">
+            <p className="text-muted-foreground mt-1.5 text-sm">
               ผู้ประเมินเห็นใต้ปุ่มคะแนน ช่วยให้หัวหน้าทุกคนให้คะแนนด้วยมาตรฐานเดียวกัน
             </p>
           </div>
@@ -1374,11 +1393,14 @@ function ScaleCard({
   return (
     <Card className="gap-3 rounded-lg p-4" aria-label="ระดับคะแนน">
       <div className="flex items-center gap-2">
-        <h2 className="gv-bar-heading flex items-center gap-2 text-sm font-semibold">ระดับคะแนน</h2>
-        <span className="text-muted-foreground ml-auto text-xs tabular-nums">
+        <h2 className="gv-bar-heading flex items-center gap-2 text-sm font-semibold">ระดับคะแนนในใบ</h2>
+        <span className="text-muted-foreground ml-auto text-sm tabular-nums">
           1 ถึง {labels.length}
         </span>
       </div>
+      <p className="text-sm text-muted-foreground">
+        ชื่อระดับในใบ (เช่น ดี) คนละอย่างกับแถบรายงาน ดี/ปกติ/ควรดู ที่ตัดจากเปอร์เซ็นต์รวม
+      </p>
       {canEdit && (
         <div className="flex flex-wrap gap-1.5">
           {[3, 4, 5].map((n) => (
@@ -1386,7 +1408,7 @@ function ScaleCard({
               key={n}
               type="button"
               onClick={() => onPreset(n)}
-              className="border-border min-h-10 rounded-sm border-[1.5px] px-3 text-xs font-semibold hover:border-ring"
+              className="border-border min-h-10 rounded-sm border-[1.5px] px-3 text-sm font-semibold hover:border-ring"
             >
               ชุด {n} ระดับ
             </button>
@@ -1396,7 +1418,7 @@ function ScaleCard({
             aria-pressed={usingSystem}
             onClick={onSystem}
             className={cn(
-              "min-h-10 rounded-sm border-[1.5px] px-3 text-xs font-semibold hover:border-ring",
+              "min-h-10 rounded-sm border-[1.5px] px-3 text-sm font-semibold hover:border-ring",
               usingSystem ? "border-primary bg-accent text-accent-foreground" : "border-border",
             )}
           >
@@ -1405,7 +1427,7 @@ function ScaleCard({
         </div>
       )}
       {usingSystem && (
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-sm">
           ใช้ชื่อเดิมของระบบ ผู้ประเมินเห็นคำอธิบายสั้นๆ ใต้แต่ละระดับด้วย
         </p>
       )}
@@ -1414,7 +1436,7 @@ function ScaleCard({
           <li key={l.score} className="flex items-center gap-2">
             <span
               className={cn(
-                "flex size-9 shrink-0 items-center justify-center rounded-lg font-bold",
+                "flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold",
                 scoreTone(l.score, labels.length),
               )}
             >
@@ -1425,7 +1447,7 @@ function ScaleCard({
               value={l.label}
               maxLength={40}
               disabled={!canEdit}
-              className="h-10"
+              className="h-10 text-sm"
               onChange={(e) => onRename(l.score, e.target.value)}
             />
             {canEdit && (
@@ -1444,7 +1466,7 @@ function ScaleCard({
       {canEdit && (
         <Button
           variant="outline"
-          className="h-10 border-dashed text-primary"
+          className="h-10 border-dashed text-sm text-primary"
           disabled={labels.length >= MAX_LEVELS}
           onClick={onAdd}
         >
@@ -1452,7 +1474,7 @@ function ScaleCard({
           {labels.length >= MAX_LEVELS ? " (ได้สูงสุด 5)" : ""}
         </Button>
       )}
-      <p className="text-muted-foreground text-xs leading-relaxed">
+      <p className="text-muted-foreground text-sm leading-relaxed">
         ใช้กับทุกหัวข้อในแบบนี้ คะแนนคิดเป็น % จึงเทียบข้ามสเกลได้
         แบบที่ยืนยันใช้แล้วเปลี่ยนไม่ได้ ต้องสร้างเวอร์ชันใหม่
       </p>
@@ -1531,7 +1553,7 @@ function PhonePreview({
                 setManual(null);
               }}
               className={cn(
-                "min-h-10 rounded-sm px-2.5 text-xs font-semibold whitespace-nowrap",
+                "min-h-10 rounded-sm px-2.5 text-sm font-semibold whitespace-nowrap",
                 as === r && "bg-card ",
               )}
             >
@@ -1544,7 +1566,7 @@ function PhonePreview({
         <div className="bg-background h-[520px] [scrollbar-width:none] overflow-y-auto rounded-lg">
           <div className="sticky top-0 z-[1] bg-primary px-3.5 pt-3 pb-2.5 text-white">
             <b className="block text-sm">ประเมิน วันชัย (ตัวอย่าง)</b>
-            <span className="block truncate text-xs text-white">
+            <span className="block truncate text-sm text-white/90">
               {formName} · ในฐานะ{RATER_LABEL[as]}
             </span>
             <div className="mt-2 flex gap-[3px]" aria-hidden="true">
@@ -1576,7 +1598,7 @@ function PhonePreview({
                 onNote={(t) => setNotes((n) => ({ ...n, [snap.id]: t }))}
               />
             ) : (
-              <p className="text-muted-foreground p-6 text-center text-xs">
+              <p className="text-muted-foreground p-6 text-center text-sm">
                 ไม่มีหัวข้อสำหรับ{RATER_LABEL[as]}
               </p>
             )}

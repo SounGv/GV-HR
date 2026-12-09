@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import { requirePagePermission } from "@/lib/auth/page-guard";
+import { requirePageAnyPermission } from "@/lib/auth/page-guard";
 import { PageHeader } from "@/components/shared/page-header";
 import { ImportHub } from "@/features/import-center/import-hub";
 
 export const metadata: Metadata = { title: "นำเข้าข้อมูล" };
 
+const IMPORT_PERMS = ["employee:create", "payroll:update", "attendance:update", "kpi:create", "performance:approve"];
+
 export default async function ImportCenterPage() {
-  await requirePagePermission("employee:create");
+  await requirePageAnyPermission(IMPORT_PERMS);
 
   return (
     <div className="space-y-6">

@@ -13,7 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { PhotoAttachField } from "@/components/shared/photo-attach-field";
+import { FileAttachField } from "@/components/shared/file-attach-field";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
 import { useCreateLoan, useLoanEligibility } from "./hooks";
@@ -170,7 +170,7 @@ export function LoanForm() {
               <FormItem>
                 <FormLabel>เอกสารประกอบ (ถ้ามี)</FormLabel>
                 <FormControl>
-                  <PhotoAttachField value={field.value} onChange={field.onChange} />
+                  <FileAttachField value={field.value} onChange={field.onChange} accept="image/*,application/pdf" label="แนบเอกสารหรือรูป" />
                 </FormControl>
               </FormItem>
             )}

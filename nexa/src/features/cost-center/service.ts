@@ -14,7 +14,7 @@ export async function listCostCenters(companyId: string): Promise<CostCenterRow[
       code: true,
       name: true,
       description: true,
-      _count: { select: { employees: { where: { deletedAt: null } } } },
+      _count: { select: { employees: { where: { deletedAt: null, status: { in: ["ACTIVE", "ON_LEAVE"] } } } } },
     },
     orderBy: { code: "asc" },
   });

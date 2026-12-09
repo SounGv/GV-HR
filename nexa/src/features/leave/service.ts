@@ -361,7 +361,8 @@ export async function listLeave(
     },
     select: requestListSelect,
     orderBy: { createdAt: "desc" },
-    take: 200,
+    // Pending queues must match dashboard counts; history stays capped.
+    take: query.status === "PENDING" ? 5000 : 200,
   });
 }
 

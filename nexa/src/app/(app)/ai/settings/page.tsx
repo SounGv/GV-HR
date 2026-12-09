@@ -30,7 +30,13 @@ export default async function AiSettingsPage() {
   const configured = isAiConfigured();
   const backupLabel = backupProviderLabel();
   const backupOn = backupLabel !== null;
-  const fallback = status.decision.mode === "fallback";
+  // Missing API key is the same user-facing state as fallback: quick actions only.
+  const fallback = !configured || status.decision.mode === "fallback";
+  const fallbackReason = !configured
+    ? ("key" as const)
+    : status.decision.mode === "fallback"
+      ? status.decision.reason
+      : ("credit" as const);
   const percent = usagePercent(status.used, status.cap);
 
   return (
@@ -44,14 +50,18 @@ export default async function AiSettingsPage() {
             <span className="inline-flex items-center gap-1 rounded-sm border border-status-late-border bg-status-late-bg px-2.5 py-1 font-medium text-status-late-fg">
               <TriangleAlert className="size-4" aria-hidden="true" /> โหมดสำรอง
             </span>
-            <span>{REASON_TEXT[status.decision.mode === "fallback" ? status.decision.reason : "credit"]} ผู้ใช้ยังใช้ปุ่มลัดได้ตามปกติ</span>
+            <span>
+              {!configured
+                ? "ยังไม่ได้ตั้งค่าการเชื่อมต่อ AI ผู้ใช้จึงเห็นโหมดสำรอง"
+                : `${REASON_TEXT[fallbackReason]} ผู้ใช้ยังใช้ปุ่มลัดได้ตามปกติ`}
+            </span>
           </p>
         ) : (
           <p className="flex flex-wrap items-center gap-2 text-sm">
             <span className="inline-flex items-center gap-1 rounded-sm bg-accent px-2.5 py-1 font-medium text-accent-foreground">
               <CheckCircle2 className="size-4" aria-hidden="true" /> AI พร้อมใช้
             </span>
-            <span>{configured ? "น้องวีบอทตอบด้วย AI ตามปกติ" : "ยังไม่ได้ตั้งค่าการเชื่อมต่อ AI ผู้ใช้จึงเห็นโหมดสำรอง"}</span>
+            <span>น้องวีบอทตอบด้วย AI ตามปกติ</span>
           </p>
         )}
         <p className="text-sm leading-relaxed text-muted-foreground">
