@@ -1,6 +1,7 @@
 // Checks what the free backup AI is sent and how its answer is shown.
 // Run: node --experimental-strip-types scripts/check-backup-ai.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { BACKUP_MAX_QUESTION, BACKUP_NOTE, BACKUP_SYSTEM_PROMPT, backupQuestion, backupReply } from "../src/features/ai/backup-ai.ts";
 
 let n = 0;
@@ -52,6 +53,23 @@ check("the instructions say the backup sees no company data and cannot act, and 
 
 check("the instructions forbid inventing menu or button names, because the backup cannot see the screen", () => {
   assert.ok(BACKUP_SYSTEM_PROMPT.includes("ห้ามระบุชื่อเมนู"));
+});
+
+check("chat fallback tries a local quick command before the external backup", () => {
+  const chat = readFileSync(new URL("../src/app/api/ai/chat/route.ts", import.meta.url), "utf8");
+  assert.match(chat, /async function localQuickReply/);
+  assert.match(chat, /parseQuickCommand/);
+  const fallbackBlock = chat.slice(chat.indexOf('engine.decision.mode === "fallback"'));
+  assert.ok(
+    fallbackBlock.indexOf("localQuickReply") >= 0 &&
+      fallbackBlock.indexOf("localQuickReply") < fallbackBlock.indexOf("backupAnswer"),
+    "fallback mode must try local quick before backup",
+  );
+  const chatView = readFileSync(new URL("../src/features/ai/ai-chat-view.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(chatView, /if \(fallback && !hasFiles\)/);
+  assert.match(chatView, /if \(!hasFiles\) [\s\S]*parseQuickCommand/);
+  const workspace = readFileSync(new URL("../src/features/ai/ai-workspace.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(workspace, /if \(fallback && !hasFiles\)/);
 });
 
 console.log(`\n${n} checks passed`);

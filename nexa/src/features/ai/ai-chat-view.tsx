@@ -156,9 +156,10 @@ export function AiChatView({
     if (!trimmed || chat.isPending || quick.isPending) return;
     unlockReplyChime();
 
-    // In the fallback, a short command we understand is answered here with no AI; anything else still goes to the chat,
-    // which also lets the AI answer as soon as it is back.
-    if (fallback && !hasFiles) {
+    // Short commands that match a quick action always answer from our data (no AI / no backup).
+    // Do this even when the client still thinks the AI is up: the server may already be on credit fallback,
+    // and routing to /api/ai/chat would burn a backup answer that cannot see company data.
+    if (!hasFiles) {
       const cmd = parseQuickCommand(trimmed);
       if (cmd) {
         if (cmd.action === "announce" || cmd.action === "notify") {
