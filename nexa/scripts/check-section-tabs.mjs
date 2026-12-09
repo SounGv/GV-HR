@@ -14,7 +14,7 @@ const it = (label, href, permission = "x:read", extra = {}) => ({ label, href, p
 const GROUPS = [
   { label: "ภาพรวม", items: [it("หน้าหลัก", "/dashboard"), it("AI Assistant", "/ai", "ai:read", { opensAiPanel: true, featured: true }), it("แจ้งเตือน", "/notifications", "x:read", { badgeKey: "unreadNotifications" })] },
   { label: "เวลาทำงาน", items: [it("เข้างาน / ออกงาน", "/attendance"), it("แก้เวลาเข้า-ออกงาน", "/attendance/corrections"), it("กะการทำงาน", "/shifts"), it("มาสาย / ขาดงาน", "/reports?view=attendance_daily")] },
-  { label: "การลาและคำขอ", items: [it("รอคุณอนุมัติ", "/requests?view=approvals", "x:read", { badgeKey: "pendingApprovals" }), it("ประวัติการลา", "/leave")] },
+  { label: "การลาและคำขอ", items: [it("รอคุณอนุมัติ", "/dashboard/follow-up", "x:read", { badgeKey: "pendingApprovals" }), it("ประวัติการลา", "/leave")] },
   { label: "พนักงาน", items: [it("รายชื่อพนักงาน", "/employees", "employee:read"), it("แผนกและตำแหน่ง", "/organization?tab=departments", "employee:read"), it("ผังองค์กร", "/organization?tab=chart", "employee:read")] },
   { label: "ประเมินและพัฒนา", items: [it("งานประเมินของฉัน", "/appraisal/tasks", "n:read", { badgeKey: "pendingReviews" }), it("ผลประเมินของฉัน", "/appraisal/my-results", "n:read"), it("จัดการประเมิน", "/appraisal", "campaign:manage"), it("อบรมและพัฒนา", "/training", "training:read")] },
   { label: "รายงานและสื่อสาร", items: [it("รายงานการลา", "/reports?view=leave"), it("รายงานและวิเคราะห์ทั้งหมด", "/reports"), it("ประกาศและแจ้งเตือน", "/announcements")] },
@@ -74,7 +74,7 @@ check("the AI entry and log out are never tabs, and a permission-less page is le
 });
 check("a badge key travels with its tab", () => {
   const s = at("/leave");
-  assert.equal(s.tabs.find((t) => t.href === "/requests?view=approvals").badgeKey, "pendingApprovals");
+  assert.equal(s.tabs.find((t) => t.href === "/dashboard/follow-up").badgeKey, "pendingApprovals");
 });
 check("best match: longer path first, a query must agree, nothing matches gives undefined", () => {
   const search = { get: () => null };

@@ -22,11 +22,12 @@ export const expenseKeys = {
   sickLeaves: ["expenses", "sick-leaves"] as const,
 };
 
-export function useExpenses(scope: ExpenseScope, status?: ExpenseStatus, category?: ExpenseCategory) {
+export function useExpenses(scope: ExpenseScope, status?: ExpenseStatus, category?: ExpenseCategory, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: expenseKeys.list(scope, status, category),
     queryFn: () => fetchExpenses(scope, status, category),
     placeholderData: (prev) => prev,
+    enabled: options?.enabled ?? true,
   });
 }
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Check, X, Clock3 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -47,13 +48,25 @@ export function CorrectionView({ tab, missed, lateHours }: { tab?: string; misse
   const { user, canAny } = useAuth();
   const canApprove = canAny(["attendance:approve", "attendance:manage"]);
   const hasEmployee = !!user.employee;
-  const wanted = tab === "missed" || tab === "approvals" || tab === "me" ? tab : undefined;
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  // Prefer the live URL so soft-nav from the home board actually switches tabs.
+  const urlTab = searchParams.get("tab") ?? tab;
+  const wanted = urlTab === "missed" || urlTab === "approvals" || urlTab === "me" ? urlTab : undefined;
   const available = (t: string) => (t === "me" ? hasEmployee : canApprove);
   // An account with no employee record (admin) has nothing under "my requests", so it opens on the approvals instead.
-  const first = wanted && available(wanted) ? wanted : hasEmployee ? "me" : "approvals";
+  const active = wanted && available(wanted) ? wanted : hasEmployee ? "me" : "approvals";
 
   return (
-    <Tabs defaultValue={first} className="space-y-4">
+    <Tabs
+      value={active}
+      onValueChange={(v) =>
+        router.replace(v === "me" ? "/attendance/corrections" : `/attendance/corrections?tab=${v}`, {
+          scroll: false,
+        })
+      }
+      className="space-y-4"
+    >
       <TabsList>
         {hasEmployee && <TabsTrigger value="me">คำขอของฉัน</TabsTrigger>}
         {canApprove && <TabsTrigger value="approvals">รอคุณอนุมัติ</TabsTrigger>}

@@ -121,7 +121,7 @@ export const NAV_ICON_BY_HREF: Record<string, NavIconKey> = {
   "/leave/new": "leave",
   "/leave": "leaveHistory",
   "/overtime": "ot",
-  "/requests?view=approvals": "approvals",
+  "/dashboard/follow-up": "approvals",
   "/employees": "people",
   "/employees/supervisors": "supervisors",
   "/organization?tab=departments": "departments",

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PageActions } from "@/components/layout/page-chrome";
 import { Plus, Check, X, CalendarDays, UserRoundX } from "lucide-react";
 import { toast } from "sonner";
@@ -55,9 +56,32 @@ export function LeaveView({ defaultTab = "me" }: { defaultTab?: "me" | "approval
   // its own; open on the team queue instead of an empty/error "mine" tab.
   const hasEmployee = !!user.employee;
   const canApprove = canAny(["leave:approve", "leave:manage"]);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const viewParam = searchParams.get("view");
+  const urlTab =
+    viewParam === "overview"
+      ? "team"
+      : viewParam === "approvals" || viewParam === "team" || viewParam === "me"
+        ? viewParam
+        : defaultTab;
+  const tab = canApprove
+    ? hasEmployee || urlTab === "team"
+      ? urlTab
+      : "approvals"
+    : "me";
 
   return (
-    <Tabs defaultValue={canApprove ? (hasEmployee || defaultTab === "team" ? defaultTab : "approvals") : "me"} className="space-y-4">
+    <Tabs
+      value={tab}
+      onValueChange={(v) =>
+        router.replace(
+          v === "me" ? "/leave" : v === "team" ? "/leave?view=overview" : `/leave?view=${v}`,
+          { scroll: false },
+        )
+      }
+      className="space-y-4"
+    >
       <TabsList>
         <TabsTrigger value="me">คำขอของฉัน</TabsTrigger>
         {canApprove && <TabsTrigger value="approvals">รอคุณอนุมัติ</TabsTrigger>}

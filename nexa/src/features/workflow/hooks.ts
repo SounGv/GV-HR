@@ -28,11 +28,12 @@ export function useApproverRoles() {
   return useQuery({ queryKey: [...workflowKeys.all, "roles"], queryFn: fetchApproverRoles });
 }
 
-export function useRequests(scope: RequestScope) {
+export function useRequests(scope: RequestScope, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: workflowKeys.requests(scope),
     queryFn: () => fetchRequests(scope),
     placeholderData: (prev) => prev,
+    enabled: options?.enabled ?? true,
   });
 }
 

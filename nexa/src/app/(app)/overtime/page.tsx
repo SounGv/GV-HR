@@ -16,7 +16,7 @@ export default async function OvertimePage({
   return (
     <div className="space-y-6">
       <PageHeader title="OT" description="ขอ OT และอนุมัติคำขอของทีม" />
-      <OvertimeView defaultTab={view === "overview" ? "approvals" : "me"} />
+      <OvertimeView defaultTab={view === "overview" || view === "approvals" ? "approvals" : "me"} />
     </div>
   );
 }

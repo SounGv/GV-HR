@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Check, X, CalendarDays, Loader2, UserRoundX } from "lucide-react";
 import { toast } from "sonner";
 
@@ -57,12 +58,19 @@ function RequestsBody({ defaultTab }: { defaultTab: "me" | "approvals" }) {
   const correctionPendingQ = useAttendanceCorrections("team", "PENDING", { enabled: canApproveCorrection });
   const pendingCount =
     (leavePendingQ.data?.data.length ?? 0) + (otPendingQ.data?.data.length ?? 0) + (correctionPendingQ.data?.data.length ?? 0);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const viewParam = searchParams.get("view");
+  const urlTab = viewParam === "approvals" || viewParam === "me" ? viewParam : defaultTab;
+  const tab = canApprove ? (hasEmployee ? urlTab : "approvals") : "me";
 
   return (
     <Tabs
-      defaultValue={canApprove ? (hasEmployee ? defaultTab : "approvals") : "me"}
-      // The address follows the tab (no server round trip), so the bottom bar lights "อนุมัติ" only on the queue and a refresh stays where the person was.
-      onValueChange={(v) => canApprove && window.history.replaceState(null, "", v === "approvals" ? "/requests?view=approvals" : "/requests")}
+      value={tab}
+      // The address follows the tab so the bottom bar lights "อนุมัติ" only on the queue and a refresh stays where the person was.
+      onValueChange={(v) =>
+        canApprove && router.replace(v === "approvals" ? "/requests?view=approvals" : "/requests", { scroll: false })
+      }
       className="space-y-4"
     >
       <TabsList className="w-full group-data-horizontal/tabs:h-[54px]">

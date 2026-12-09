@@ -186,7 +186,7 @@ export function OvertimeTodayCard({ rows }: { rows: OvertimeToday[] }) {
       tag={waiting ? `รออนุมัติ ${waiting}` : "อนุมัติครบแล้ว"}
       unit="คน"
       order={5}
-      link={{ href: "/overtime", label: "ดูคำขอ OT ทั้งหมด" }}
+      link={{ href: "/overtime?view=overview", label: "ดูคำขอ OT ทั้งหมด" }}
     >
       {rows.length === 0 ? (
         <Empty>วันนี้ยังไม่มีใครขอ OT</Empty>

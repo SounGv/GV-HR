@@ -9,7 +9,8 @@ export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await requirePermission("shift:read");
+    // Company-wide roster is for people who edit shifts; everyone else uses /mine.
+    const session = await requirePermission("shift:create");
     const { from, to } = rangeQuerySchema.parse(
       Object.fromEntries(req.nextUrl.searchParams.entries()),
     );

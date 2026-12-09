@@ -598,10 +598,6 @@ export function ReportView() {
   // initializer above only fires once. Re-sync on every searchParams change
   // so switching submenu items while already here actually switches the
   // report instead of being a no-op.
-  useEffect(() => {
-    setTypesState(typesFromUrl());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
   // ?from=&to= lets other pages open one exact range (the home chart opens one day).
   const [from, setFrom] = useState<string>(() => searchParams.get("from") ?? firstOfMonth());
   const [to, setTo] = useState<string>(() => searchParams.get("to") ?? searchParams.get("from") ?? todayStr());
@@ -617,11 +613,21 @@ export function ReportView() {
   const initialEmployeeId = searchParams.get("employeeId");
   const [employeeIds, setEmployeeIds] = useState<string[]>(initialEmployeeId ? [initialEmployeeId] : []);
   // useState's initializer only runs on first mount — if you're already on
-  // /reports and the palette pushes a new ?employeeId= without a full
-  // remount (same route, just a query-string change), pick that up too.
+  // /reports and AI/palette push a new query without remounting, re-sync view,
+  // dates, employment type, and employee from the URL (same pattern as admin tabs).
   useEffect(() => {
+    setTypesState(typesFromUrl());
+    const urlFrom = searchParams.get("from");
+    const urlTo = searchParams.get("to");
+    if (urlFrom) setFrom(urlFrom);
+    if (urlTo || urlFrom) setTo(urlTo ?? urlFrom!);
+    const urlEmployment = searchParams
+      .getAll("employmentType")
+      .filter((t): t is (typeof EMPLOYMENT_TYPES)[number] => (EMPLOYMENT_TYPES as readonly string[]).includes(t));
+    if (urlEmployment.length) setEmploymentTypes(urlEmployment);
     const urlEmployeeId = searchParams.get("employeeId");
     if (urlEmployeeId) setEmployeeIds([urlEmployeeId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
   const [branchIds, setBranchIds] = useState<string[]>([]);
   const [costCenterIds, setCostCenterIds] = useState<string[]>([]);
