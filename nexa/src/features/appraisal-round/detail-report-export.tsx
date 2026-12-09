@@ -367,7 +367,9 @@ export function ExportDialog({
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-3xl">
         <SheetHeader>
           <SheetTitle>ส่งออกรายงานประเมิน</SheetTitle>
-          <SheetDescription>เลือกแบบ เดือน และแผนก แผ่นด้านล่างจะเปลี่ยนตามทันที แล้วเลือกว่าจะเอาเป็นรูป Excel หรือพิมพ์</SheetDescription>
+          <SheetDescription>
+            เลือกแบบ เดือน และแผนก แผ่นด้านล่างจะเปลี่ยนตามทันที แล้วเลือกว่าจะเอาเป็นรูป Excel หรือพิมพ์ · รูปส่งกลุ่มไลน์ใช้คำว่า “ช่วยพัฒนา” สำหรับแถบต่ำกว่า 80 (หน้าจอรายงานใช้ “ควรดู”)
+          </SheetDescription>
         </SheetHeader>
         <div className="space-y-4 px-4 pb-24">
           <Section no={1} title="แบบรายงาน">

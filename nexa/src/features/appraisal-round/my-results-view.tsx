@@ -58,7 +58,7 @@ export function MyResultsView() {
             </div>
             {r.grade && (
               <div>
-                <p className="text-sm text-muted-foreground">ระดับ</p>
+                <p className="text-sm text-muted-foreground">เกรด</p>
                 <p className="text-xl font-semibold">{r.grade}</p>
               </div>
             )}

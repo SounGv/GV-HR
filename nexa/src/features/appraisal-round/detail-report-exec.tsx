@@ -31,7 +31,8 @@ const TONE_CHIP: Record<BandTone, string> = {
 
 function ToneChip({ tone, drop }: { tone: BandTone; drop?: boolean }) {
   const text = drop ? (tone === "watch" ? "ลดลงมาก" : `${TONE_TEXT[tone]} แต่ลดลงมาก`) : TONE_TEXT[tone];
-  const mark = tone === "good" ? "✓" : tone === "watch" || drop ? "✗" : "";
+  // Same marks as the overview zone words (✓ ดี · ! ควรดู); drop-only rows keep !.
+  const mark = tone === "good" ? "✓" : tone === "watch" || drop ? "!" : "";
   return <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", TONE_CHIP[drop && tone !== "watch" ? "ok" : tone])}>{mark && <span aria-hidden="true">{mark}</span>}{text}</span>;
 }
 

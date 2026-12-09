@@ -250,7 +250,7 @@ function SetupHero({ rounds }: { rounds: RoundListItem[] }) {
       {newRound.dialog}
       <Eyebrow tone="waiting">ยังไม่มีรอบที่เปิดอยู่</Eyebrow>
       <h2 id="appraisal-hero-title" className="mt-2 text-lg leading-snug font-semibold">
-        เตรียมให้พร้อมใน 3 ขั้น
+        เตรียมแบบประเมินใน 3 ขั้น
       </h2>
       <p className="mt-0.5 text-sm leading-relaxed text-foreground">{sub}</p>
       <ol className="mt-4 grid gap-3 sm:grid-cols-3">

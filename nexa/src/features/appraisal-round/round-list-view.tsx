@@ -81,7 +81,7 @@ export function RoundListView() {
         <PageActions>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" className="h-11 md:h-9" disabled={rounds.length === 0} onClick={() => exportRounds(rounds)}>
-            <Download className="size-4" /> Export
+            <Download className="size-4" /> ส่งออก
           </Button>
           {can("campaign:update") && (
             <Link href="/appraisal/recurring" className={buttonVariants({ variant: "outline", className: "h-11 md:h-9" })}>

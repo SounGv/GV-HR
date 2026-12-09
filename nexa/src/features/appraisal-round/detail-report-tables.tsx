@@ -112,7 +112,7 @@ export function PeopleTab({ data, people, onOpen }: { data: DetailOverview; peop
             )
           }
         >
-          <Download className="size-4" /> Export
+          <Download className="size-4" /> ส่งออก
         </Button>
       </div>
       <div className="hidden md:block">
@@ -218,7 +218,7 @@ export function MonthsTab({ data, people, onOpen, top, children }: { data: Detai
           disabled={people.length === 0}
           onClick={() => downloadCsv(`เทียบรายเดือน ${data.roundName}.csv`, ["No.", "ชื่อ (ชื่อเล่น)", "แผนก", ...heads], people.map((p, i) => [i + 1, p.name, p.department, ...(byEmployee.get(p.employeeId) ?? heads.map(() => null)).map((v) => fmt(v))]))}
         >
-          <Download className="size-4" /> Export
+          <Download className="size-4" /> ส่งออก
         </Button>
       </div>
       <div className="hidden md:block">
@@ -304,7 +304,7 @@ export function SectionsTab({ data, people, onOpen }: { data: DetailOverview; pe
           disabled={people.length === 0}
           onClick={() => downloadCsv(`คะแนนรายหมวด ${data.roundName}.csv`, ["No.", "ชื่อ (ชื่อเล่น)", "แผนก", ...names, "คะแนนรวม (%)", "ความเห็น"], people.map((p, i) => [i + 1, p.name, p.department, ...idx.map((k) => fmt(p.sections[k])), fmt(p.total), p.comment]))}
         >
-          <Download className="size-4" /> Export
+          <Download className="size-4" /> ส่งออก
         </Button>
       </div>
       {names.length === 0 && <p className="rounded-sm border border-border bg-card px-3 py-2 text-sm text-muted-foreground">แบบประเมินของรอบนี้ไม่ได้แบ่งหมวด จึงมีเฉพาะคะแนนรวมกับความเห็น</p>}
@@ -419,7 +419,7 @@ export function TeamTab({ data }: { data: DetailOverview }) {
           disabled={data.teams.length === 0}
           onClick={() => downloadCsv(`รายทีม ${data.roundName}.csv`, ["No.", "ทีม", "คน", "เฉลี่ย (%)", "ต่ำสุด", "สูงสุด", "เทียบรอบก่อน", "เทียบบริษัท"], data.teams.map((t, i) => (t.count < MIN_TEAM_SIZE ? [i + 1, t.department, t.count, "ทีมเล็ก", "-", "-", "-", "-"] : [i + 1, t.department, t.count, fmt(t.avg), fmt(t.min), fmt(t.max), fmt(t.delta), company === null ? "-" : fmt(r1(t.avg - company))])))}
         >
-          <Download className="size-4" /> Export
+          <Download className="size-4" /> ส่งออก
         </Button>
       </div>
       <div className="hidden md:block">

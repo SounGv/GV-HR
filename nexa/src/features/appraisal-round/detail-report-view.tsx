@@ -233,7 +233,7 @@ export function DetailReportView() {
           onExport={() => setExporting(true)}
           extra={
             <Link href="/performance" className="inline-flex min-h-11 items-center rounded-md px-2.5 text-sm text-muted-foreground hover:text-primary md:min-h-9">
-              9 Box Grid ›
+              ตาราง 9 ช่อง ›
             </Link>
           }
         />
@@ -502,7 +502,9 @@ function PersonBody({ roundId, d }: { roundId: string; d: DetailPersonView }) {
       <Card className="gap-3 p-4">
         <div>
           <h3 className="text-sm font-semibold">ใครประเมินใคร ให้คะแนนเท่าไร</h3>
-          <p className="text-xs text-muted-foreground">ทุกใบประเมินของคนนี้ในรอบนี้ คะแนนคือค่าเฉลี่ยของใบนั้นเทียบเต็มสเกล กดชื่อของใบที่ส่งแล้วเพื่อดูคำตอบทั้งใบ</p>
+          <p className="text-xs text-muted-foreground">
+            คะแนนในตารางนี้เป็นค่าเฉลี่ยธรรมดาของแต่ละใบ (ยังไม่ถ่วงน้ำหนัก) — คนละตัวกับคะแนนรวมด้านบนที่อาจถ่วงน้ำหนักตามสูตรรอบ กดชื่อของใบที่ส่งแล้วเพื่อดูคำตอบทั้งใบ
+          </p>
         </div>
         <div className="relative overflow-x-auto rounded-lg border border-border">
           <Table className="min-w-[560px]">
