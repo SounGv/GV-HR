@@ -1318,7 +1318,7 @@ function TopicEditor({
                 </li>
               ))}
             </ul>
-            <p className="text-muted-foreground mt-1.5 text-xs">
+            <p className="text-muted-foreground mt-1.5 text-sm">
               ผู้ประเมินเห็นใต้ปุ่มคะแนน ช่วยให้หัวหน้าทุกคนให้คะแนนด้วยมาตรฐานเดียวกัน
             </p>
           </div>
@@ -1557,7 +1557,7 @@ function PhonePreview({
                 setManual(null);
               }}
               className={cn(
-                "min-h-10 rounded-sm px-2.5 text-xs font-semibold whitespace-nowrap",
+                "min-h-10 rounded-sm px-2.5 text-sm font-semibold whitespace-nowrap",
                 as === r && "bg-card ",
               )}
             >
@@ -1570,7 +1570,7 @@ function PhonePreview({
         <div className="bg-background h-[520px] [scrollbar-width:none] overflow-y-auto rounded-lg">
           <div className="sticky top-0 z-[1] bg-primary px-3.5 pt-3 pb-2.5 text-white">
             <b className="block text-sm">ประเมิน วันชัย (ตัวอย่าง)</b>
-            <span className="block truncate text-xs text-white">
+            <span className="block truncate text-sm text-white/90">
               {formName} · ในฐานะ{RATER_LABEL[as]}
             </span>
             <div className="mt-2 flex gap-[3px]" aria-hidden="true">
@@ -1602,7 +1602,7 @@ function PhonePreview({
                 onNote={(t) => setNotes((n) => ({ ...n, [snap.id]: t }))}
               />
             ) : (
-              <p className="text-muted-foreground p-6 text-center text-xs">
+              <p className="text-muted-foreground p-6 text-center text-sm">
                 ไม่มีหัวข้อสำหรับ{RATER_LABEL[as]}
               </p>
             )}

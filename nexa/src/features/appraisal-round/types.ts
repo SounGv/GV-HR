@@ -32,7 +32,7 @@ export interface RoundListItem {
   status: RoundStatus;
   /** A draft kept only to be copied each month; it is never opened itself. */
   isTemplate: boolean;
-  /** "90°" … "360°" or "กำหนดเอง". */
+  /** Preset label such as "90° หัวหน้า", "ประเมินขึ้น", or "กำหนดเอง". */
   ratingType: string;
   formName: string;
   startIso: string | null;

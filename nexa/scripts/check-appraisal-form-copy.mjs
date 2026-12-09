@@ -46,4 +46,12 @@ check("locked forms do not claim พร้อมยืนยันใช้", ()
   assert.match(ed, /เก็บแล้ว \(\$\{flat\.length\} หัวข้อ\)/);
 });
 
+check("round list uses Thai quarter and preset labels", () => {
+  assert.match(read("src/features/appraisal-round/recurrence-rules.ts"), /return `ไตรมาส \$\{/);
+  const svc = read("src/features/appraisal-round/service.ts");
+  assert.match(svc, /"90": "90° หัวหน้า"/);
+  assert.match(svc, /"360": "360° ครบด้าน"/);
+  assert.match(read("src/features/appraisal-round/form-snapshot.ts"), /ให้คะแนน 1 ถึง \$\{snap\.ratingMax\}/);
+});
+
 console.log(`\n${n} checks passed`);

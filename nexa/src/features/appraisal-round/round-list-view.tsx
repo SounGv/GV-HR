@@ -103,7 +103,7 @@ export function RoundListView() {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : rounds.length === 0 ? (
-        <EmptyState icon={ClipboardList} title="ยังไม่มีรอบประเมิน" description="กด “สร้างรอบประเมิน” เพื่อเริ่ม (ต้องมีแบบประเมินที่ยืนยันใช้แล้วก่อน)" />
+        <EmptyState icon={ClipboardList} title="ยังไม่มีรอบประเมิน" description="กด “สร้างรอบประเมิน” เพื่อเริ่ม (ต้องมีแบบประเมินที่ใช้งานอยู่ก่อน)" />
       ) : (
         <Table>
           <TableHeader>

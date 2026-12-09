@@ -12,8 +12,9 @@ const snap = {
   questions: [],
 };
 
-assert.match(displayFormName(live, snap), /สเกล 1-5/);
+assert.match(displayFormName(live, snap), /ให้คะแนน 1 ถึง 5/);
 assert.doesNotMatch(displayFormName(live, snap), /สเกล 1-3/);
+assert.doesNotMatch(displayFormName(live, snap), /สเกล 1-5/);
 assert.equal(displayFormName(live, null), "แบบประเมิน 2026 New (สเกล 1-3) เวอร์ชัน 2");
 
 console.log("form-display-name check ok");

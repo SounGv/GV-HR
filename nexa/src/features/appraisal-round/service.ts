@@ -47,12 +47,21 @@ const fmtDay = (isoDay: string) =>
 const asWeights = (v: Prisma.JsonValue | null): Partial<Record<RaterType, number>> =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Partial<Record<RaterType, number>>) : {};
 
-/** "90°" … "360°" or "ประเมินขึ้น" when the round asks exactly the people of one preset, else "กำหนดเอง". */
+/** Thai label for a preset in lists (degrees alone looked cryptic next to Thai — audit 9 Dec 2026). */
+const PRESET_LIST_LABEL: Record<keyof typeof PRESETS, string> = {
+  "90": "90° หัวหน้า",
+  "180": "180° +ตนเอง",
+  "270": "270° +เพื่อน",
+  "360": "360° ครบด้าน",
+  UP: "ประเมินขึ้น",
+};
+
+/** Preset label when the round asks exactly the people of one preset, else "กำหนดเอง". */
 function presetNameOf(types: RaterType[] | null): string {
   const set = new Set(types ?? []);
   for (const k of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
     const want = PRESETS[k];
-    if (want.length === set.size && want.every((x) => set.has(x))) return k === "UP" ? "ประเมินขึ้น" : `${k}°`;
+    if (want.length === set.size && want.every((x) => set.has(x))) return PRESET_LIST_LABEL[k];
   }
   return "กำหนดเอง";
 }

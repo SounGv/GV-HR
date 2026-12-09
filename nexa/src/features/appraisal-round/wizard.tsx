@@ -1174,7 +1174,7 @@ function StepRaters({
           >
             {k === "90" && (
               <span
-                className="absolute top-3 right-3 rounded-sm bg-primary px-2 text-xs font-bold text-primary-foreground"
+                className="absolute top-3 right-3 rounded-sm bg-primary px-2 text-sm font-bold text-primary-foreground"
               >
                 แนะนำรายเดือน
               </span>
@@ -1184,7 +1184,7 @@ function StepRaters({
               {PRESET_TEXT[k].name}
             </span>
             <span className="my-1.5 block text-sm">ผู้ประเมิน: {PRESETS[k].map((x) => RATER_LABEL[x]).join(" · ")}</span>
-            <span className="text-muted-foreground block min-h-[34px] text-xs leading-snug">
+            <span className="text-muted-foreground block min-h-[34px] text-sm leading-snug">
               {PRESET_TEXT[k].hint}
             </span>
           </button>
