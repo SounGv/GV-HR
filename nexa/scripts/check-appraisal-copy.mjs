@@ -73,4 +73,22 @@ check("9-box link is Thai", () => {
   assert.doesNotMatch(read("src/features/appraisal-round/detail-report-view.tsx"), /9 Box Grid/);
 });
 
+check("delta copy uses จุด (percentage points)", () => {
+  assert.match(read("src/features/appraisal-round/detail-report-tables.tsx"), /\{fmt\(Math\.abs\(value\)\)\} จุด/);
+  assert.match(read("src/features/appraisal-round/detail-report-export-image.ts"), /showNum\(Math\.abs\(d\)\)\} จุด/);
+  assert.match(read("src/features/appraisal-round/detail-report-svg.tsx"), /\{num\(Math\.abs\(d\)\)\} จุด/);
+});
+
+check("rater sheet distinguishes scale labels from report bands", () => {
+  const form = read("src/features/appraisal-round/task-form.tsx");
+  assert.match(form, /คะแนนในใบ \(สเกล 1–\{task\.ratingMax\}\) หมายถึง/);
+  assert.match(form, /คนละอย่างกับแถบรายงาน ดี\/ปกติ\/ควรดู/);
+  assert.doesNotMatch(form, /text-\[13px\]/);
+});
+
+check("report legends say แถบคะแนนรวม for ดี/ปกติ/ควรดู", () => {
+  assert.match(read("src/features/appraisal-round/detail-report-exec.tsx"), /แถบคะแนนรวม:/);
+  assert.match(read("src/features/appraisal-round/detail-report-overview.tsx"), /คนละอย่างกับชื่อระดับในใบให้คะแนน/);
+});
+
 console.log(`\n${n} checks passed`);

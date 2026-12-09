@@ -381,8 +381,11 @@ export function TaskForm({
           </div>
           <div>
             <h2 className="text-foreground mb-2 px-0.5 text-sm font-bold text-balance">
-              คะแนนแต่ละระดับหมายถึง
+              คะแนนในใบ (สเกล 1–{task.ratingMax}) หมายถึง
             </h2>
+            <p className="text-muted-foreground mb-2 px-0.5 text-sm">
+              ชื่อระดับในใบนี้คนละอย่างกับแถบรายงาน ดี/ปกติ/ควรดู ที่ตัดจากเปอร์เซ็นต์รวม ≥90 / 80
+            </p>
             <ul className="border-border bg-card overflow-hidden rounded-lg border">
               {rubric.map((r) => {
                 const words = startDesc.get(r.score) ?? r.desc;
@@ -807,7 +810,7 @@ export function QuestionStep({
                   )}
                   {/* On the chosen card itself, where the finger is: the tap counted, and the same tap takes it back. */}
                   {on && onClear && !disabled && (
-                    <span className="text-foreground mt-1 block text-[13px] font-medium">แตะอีกครั้งเพื่อยกเลิก</span>
+                    <span className="text-foreground mt-1 block text-sm font-medium">แตะอีกครั้งเพื่อยกเลิก</span>
                   )}
                 </span>
                 <span

@@ -14,7 +14,7 @@ export const fmt = (n: number | null | undefined) => (n === null || n === undefi
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const mean = (v: number[]) => (v.length ? r1(v.reduce((s, x) => s + x, 0) / v.length) : null);
 
-/** Up or down arrow with the size of the change; the word "เท่าเดิม" when nothing moved, "-" when there is nothing to compare. */
+/** Up or down arrow with the size of the change in percentage points; "เท่าเดิม" when nothing moved, "-" when there is nothing to compare. */
 export function Delta({ value, className }: { value: number | null; className?: string }) {
   if (value === null) return <span className={cn("text-muted-foreground", className)}>-</span>;
   if (value === 0)
@@ -28,7 +28,7 @@ export function Delta({ value, className }: { value: number | null; className?: 
   return (
     <span className={cn("inline-flex items-center gap-1 tabular-nums", up ? "text-success" : "text-destructive", className)}>
       {up ? <ArrowUp className="size-3.5" aria-hidden="true" /> : <ArrowDown className="size-3.5" aria-hidden="true" />}
-      {up ? "ขึ้น" : "ลง"} {fmt(Math.abs(value))}
+      {up ? "ขึ้น" : "ลง"} {fmt(Math.abs(value))} จุด
     </span>
   );
 }
@@ -50,7 +50,7 @@ function ScoreCell({ value, suffix = "%", only }: { value: number | null; suffix
 export function ToneLegend({ values }: { values?: number[] }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs print:hidden" aria-label="สีของช่องคะแนน">
-      <span className="text-muted-foreground">ช่วงคะแนน</span>
+      <span className="text-muted-foreground">แถบคะแนนรวม (%)</span>
       {SCORE_TONES.map((t) => (
         <span key={t.tone} className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-card px-2 py-0.5">
           <i className={cn("inline-block size-3 rounded-[2px] border border-black/15", TONE_CLASS[t.tone].split(" ")[0])} aria-hidden="true" />

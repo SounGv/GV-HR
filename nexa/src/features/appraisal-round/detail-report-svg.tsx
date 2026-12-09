@@ -70,14 +70,14 @@ function Zones({ y, L, W, R, bands = true }: { y: (v: number) => number; L: numb
   );
 }
 
-/** ▲/▼ coloured, the words in ink; on a narrow slot only the arrow and the number. */
+/** ▲/▼ coloured, the words in ink; on a narrow slot only the arrow and the number (always “จุด”). */
 function DeltaText({ x, y, d, short }: { x: number; y: number; d: number | null; short: boolean }) {
   if (d === null || d === 0) return null;
   const up = d > 0;
   return (
     <text x={x} y={y} textAnchor="middle" fontSize={12} fill={MUTED}>
       <tspan fill={up ? "var(--success)" : "var(--destructive)"}>{up ? "▲" : "▼"}</tspan> {short ? "" : up ? "ขึ้น " : "ลง "}
-      {num(Math.abs(d))}
+      {num(Math.abs(d))} จุด
     </text>
   );
 }

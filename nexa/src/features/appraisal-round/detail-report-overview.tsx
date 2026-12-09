@@ -18,6 +18,7 @@ import type { DetailOverview } from "./detail-report-types";
  * Display only: every number is read from the report data, nothing is recalculated.
  */
 
+/** Report bands from the % total — not the 1–5 rating-scale labels on a sheet (those can also say “ดี”). */
 const ZONE_WORD: Record<BandTone, string> = { good: "✓ ดี", ok: "ปกติ", watch: "! ควรดู" };
 const ZONE_CHIP: Record<BandTone, string> = {
   good: "border-band-good-border bg-band-good-bg text-band-good-fg",
@@ -182,7 +183,7 @@ export function DistributionGrouped({ data }: { data: DetailOverview }) {
     <Card className="gap-3 p-4 md:p-5 print:break-inside-avoid">
       <div>
         <h3 className={CARD_TITLE}>คะแนนกระจายอย่างไร</h3>
-        <p className={CARD_NOTE}>จำนวนคนในแต่ละช่วงคะแนน {data.roundName}</p>
+        <p className={CARD_NOTE}>จำนวนคนตามแถบคะแนนรวม (%) ของ {data.roundName} — คนละอย่างกับชื่อระดับในใบให้คะแนน</p>
       </div>
       <div className="max-w-3xl space-y-3">
         {groups

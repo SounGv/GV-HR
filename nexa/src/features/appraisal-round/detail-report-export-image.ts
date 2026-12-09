@@ -18,7 +18,8 @@ export const LOW_NOTE = "หัวหน้าช่วยดูแลและ�
 export const hasLow = (t: ExportTable): boolean => t.rows.some((r) => !r.total && r.band === "watch");
 export const bandOfScore = (v: number): ExportBand => (v >= 90 ? "good" : v >= 80 ? "ok" : "watch");
 export const showNum = (v: number | null) => (v === null ? "-" : Number.isInteger(v) ? String(v) : v.toFixed(1));
-export const changeText = (d: number | null) => (d === null ? "-" : d === 0 ? "เท่าเดิม" : `${d > 0 ? "▲ เพิ่ม" : "▼ ลด"} ${showNum(Math.abs(d))}`);
+export const changeText = (d: number | null) =>
+  d === null ? "-" : d === 0 ? "เท่าเดิม" : `${d > 0 ? "▲ เพิ่ม" : "▼ ลด"} ${showNum(Math.abs(d))} จุด`;
 
 const FONT = '"Leelawadee UI","Noto Sans Thai",Roboto,sans-serif';
 const INK = "#212529";

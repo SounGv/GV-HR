@@ -201,7 +201,7 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
         )}
       </div>
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.good }} aria-hidden="true" />ดี 90 ขึ้นไป</span>
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.good }} aria-hidden="true" />แถบดี 90 ขึ้นไป</span>
         <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.ok }} aria-hidden="true" />ปกติ 80 ถึง 89</span>
         <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.watch }} aria-hidden="true" />ควรดู ต่ำกว่า 80</span>
       </div>
