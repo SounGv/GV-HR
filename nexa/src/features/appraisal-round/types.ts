@@ -278,6 +278,7 @@ export interface SettingsView {
 
 export interface ResultRow {
   participantId: string;
+  employeeId: string;
   name: string;
   code: string;
   department: string;

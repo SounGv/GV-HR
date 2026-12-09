@@ -16,7 +16,32 @@ import { isStale, staleMessage, type StaleAction } from "./result-freshness";
 type Meta = { ip?: string; userAgent?: string };
 
 /**
- * When HR picks specific people, refuse if their own result is in the list.
+ * True when this account is the only active user who can approve results — a sole-HR
+ * company would otherwise leave their own CALCULATED row stuck forever.
+ */
+async function isSoleResultApprover(companyId: string, session: AccessClaims): Promise<boolean> {
+  const others = await prisma.user.count({
+    where: {
+      companyId,
+      deletedAt: null,
+      status: "ACTIVE",
+      id: { not: session.sub },
+      roles: {
+        some: {
+          role: {
+            deletedAt: null,
+            permissions: { some: { permission: { key: "campaign:approve" } } },
+          },
+        },
+      },
+    },
+  });
+  return others === 0;
+}
+
+/**
+ * When HR picks specific people, refuse if their own result is in the list — unless they
+ * are the only result-approver in the company (sole-HR escape hatch).
  * Approving / publishing "everyone" still runs for the others and just skips the caller.
  */
 async function assertNotOwnPickedResults(
@@ -27,6 +52,7 @@ async function assertNotOwnPickedResults(
   resultStatus: AppraisalResultStatus | AppraisalResultStatus[],
 ) {
   if (!session.employeeId || !participantIds?.length) return;
+  if (await isSoleResultApprover(companyId, session)) return;
   const own = await prisma.appraisalParticipant.findFirst({
     where: {
       roundId,
@@ -38,6 +64,12 @@ async function assertNotOwnPickedResults(
     select: { id: true },
   });
   if (own) throw Forbidden("อนุมัติหรือประกาศผลของตัวเองไม่ได้ ต้องให้ HR คนอื่นทำ");
+}
+
+async function skipOwnEmployeeFilter(companyId: string, session: AccessClaims): Promise<{ employeeId: { not: string } } | Record<string, never>> {
+  if (!session.employeeId) return {};
+  if (await isSoleResultApprover(companyId, session)) return {};
+  return { employeeId: { not: session.employeeId } };
 }
 
 
@@ -270,13 +302,14 @@ export async function approveResults(companyId: string, session: AccessClaims, r
   if (round.status !== "CLOSED") throw BadRequest("อนุมัติผลได้เมื่อปิดรอบแล้ว");
   await assertNotOwnPickedResults(companyId, session, roundId, participantIds, "CALCULATED");
   await assertResultsFresh(companyId, roundId, participantIds, ["CALCULATED"], "อนุมัติผล");
+  const skipOwn = await skipOwnEmployeeFilter(companyId, session);
   const res = await prisma.appraisalParticipant.updateMany({
     where: {
       roundId,
       round: { companyId, deletedAt: null },
       resultStatus: "CALCULATED",
       ...idsOrAll(participantIds),
-      ...(session.employeeId ? { employeeId: { not: session.employeeId } } : {}),
+      ...skipOwn,
     },
     data: { resultStatus: "APPROVED", approvedAt: new Date(), approvedById: session.sub },
   });
@@ -297,12 +330,13 @@ export async function publishResults(companyId: string, session: AccessClaims, r
   await assertNotOwnPickedResults(companyId, session, roundId, participantIds, from);
   await assertResultsFresh(companyId, roundId, participantIds, [from], from === "APPROVED" ? "อนุมัติผลและประกาศผล" : "ประกาศผล");
 
+  const skipOwn = await skipOwnEmployeeFilter(companyId, session);
   const rows = await prisma.appraisalParticipant.findMany({
     where: {
       roundId,
       resultStatus: from,
       ...idsOrAll(participantIds),
-      ...(session.employeeId ? { employeeId: { not: session.employeeId } } : {}),
+      ...skipOwn,
     },
     select: { id: true, employeeId: true },
   });
@@ -340,6 +374,7 @@ export async function getRoundResults(companyId: string, roundId: string, sessio
     where: { roundId, ...scope },
     select: {
       id: true,
+      employeeId: true,
       departmentName: true,
       resultStatus: true,
       scorePercent: true,
@@ -360,6 +395,7 @@ export async function getRoundResults(companyId: string, roundId: string, sessio
     const missingTypes = !imported && Array.isArray(breakdown?.types) ? roundTypes.filter((t) => !counted.has(t)) : [];
     return {
       participantId: r.id,
+      employeeId: r.employeeId,
       name: displayName(r.employee),
       code: r.employee.employeeCode,
       department: r.departmentName ?? "ไม่ระบุแผนก",

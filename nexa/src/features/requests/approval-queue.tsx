@@ -142,8 +142,16 @@ export function useApprovalQueue() {
     try {
       const input = { id: item.request.id, action, note: note?.trim() || undefined };
       if (item.kind === "leave") await decideLeave.mutateAsync(input);
-      else if (item.kind === "ot") await decideOt.mutateAsync(input);
-      else await decideCorrection.mutateAsync(input);
+      else if (item.kind === "ot") {
+        // Keep the request's workday/day-off rate explicit on approve (detail page can still flip it).
+        const dayType =
+          action === "approve" && "multiplier" in item.request && item.request.multiplier >= 2
+            ? ("DAY_OFF" as const)
+            : action === "approve"
+              ? ("NORMAL" as const)
+              : undefined;
+        await decideOt.mutateAsync({ ...input, dayType });
+      } else await decideCorrection.mutateAsync(input);
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
       return true;
     } catch (err) {

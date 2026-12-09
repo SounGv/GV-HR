@@ -212,9 +212,11 @@ function Approvals() {
   const decideMut = useDecideOvertime();
   const requests = data?.data ?? [];
 
-  async function decide(id: string, action: "approve" | "reject") {
+  async function decide(id: string, action: "approve" | "reject", multiplier?: number) {
     try {
-      await decideMut.mutateAsync({ id, action });
+      const dayType =
+        action === "approve" ? (multiplier !== undefined && multiplier >= 2 ? "DAY_OFF" : "NORMAL") : undefined;
+      await decideMut.mutateAsync({ id, action, dayType });
       toast.success(action === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติคำขอแล้ว");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : failText("บันทึกผล"));
@@ -268,7 +270,7 @@ function Approvals() {
                   <Button variant="outline" size="sm" disabled={decideMut.isPending} onClick={() => decide(r.id, "reject")}>
                     <X className="size-4" /> ไม่อนุมัติ
                   </Button>
-                  <Button size="sm" disabled={decideMut.isPending} onClick={() => decide(r.id, "approve")}>
+                  <Button size="sm" disabled={decideMut.isPending} onClick={() => decide(r.id, "approve", r.multiplier)}>
                     <Check className="size-4" /> อนุมัติ
                   </Button>
                 </div>
@@ -302,7 +304,7 @@ function Approvals() {
             <Button variant="outline" className="h-11" disabled={decideMut.isPending} onClick={() => decide(r.id, "reject")}>
               <X className="size-4" /> ไม่อนุมัติ
             </Button>
-            <Button className="h-11" disabled={decideMut.isPending} onClick={() => decide(r.id, "approve")}>
+            <Button className="h-11" disabled={decideMut.isPending} onClick={() => decide(r.id, "approve", r.multiplier)}>
               <Check className="size-4" /> อนุมัติ
             </Button>
           </div>

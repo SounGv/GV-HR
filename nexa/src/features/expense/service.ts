@@ -365,7 +365,7 @@ export async function listExpenses(
     },
     select: claimListSelect,
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take: query.status === "PENDING" ? 5000 : 200,
   });
   return rows.map(serialize);
 }

@@ -964,11 +964,22 @@ export async function markPaid(
       where: { companyId, employeeId: record.employeeId, status: "APPROVED", paidAt: null, date: { gte: from, lt: to } },
       data: { paidAt },
     });
-    for (const { loanId, installment } of installments ?? []) {
-      await tx.companyLoanRequest.updateMany({
-        where: { id: loanId, companyId, deletedAt: null },
+    for (const { loanId, installment, amount } of installments ?? []) {
+      // Same ceiling as manual repay so a concurrent repayment cannot push repaidAmount past principal.
+      const ceiling = Math.round((amount + 0.01 - installment) * 100) / 100;
+      const { count: loanCount } = await tx.companyLoanRequest.updateMany({
+        where: {
+          id: loanId,
+          companyId,
+          deletedAt: null,
+          status: "PAID",
+          repaidAmount: { lte: new Prisma.Decimal(ceiling) },
+        },
         data: { repaidAmount: { increment: installment }, updatedById: session.sub },
       });
+      if (loanCount === 0) {
+        throw Conflict("ยอดผ่อนชำระเงินกู้เปลี่ยนระหว่างจ่ายเงินเดือน กรุณารีเฟรชแล้วคำนวณงวดนี้ใหม่ก่อนกดจ่าย");
+      }
     }
   });
 

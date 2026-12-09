@@ -250,7 +250,38 @@ export async function loadEvaluationOverview(companyId: string, session: AccessC
   }
 
   // Calculated but not all approved: the review page is where HR adjusts and approves (HR and approvers).
-  const reviewWhere = { companyId, deletedAt: null, status: "CLOSED" as const, participants: { some: { resultStatus: "CALCULATED" as const } } };
+  // Skip the viewer's own CALCULATED row when another result-approver exists; sole-HR still sees their own.
+  let excludeOwnFromReview = false;
+  if (session.employeeId && (isHr || canRank)) {
+    const otherApprovers = await prisma.user.count({
+      where: {
+        companyId,
+        deletedAt: null,
+        status: "ACTIVE",
+        id: { not: session.sub },
+        roles: {
+          some: {
+            role: {
+              deletedAt: null,
+              permissions: { some: { permission: { key: "campaign:approve" } } },
+            },
+          },
+        },
+      },
+    });
+    excludeOwnFromReview = otherApprovers > 0;
+  }
+  const reviewWhere = {
+    companyId,
+    deletedAt: null,
+    status: "CLOSED" as const,
+    participants: {
+      some: {
+        resultStatus: "CALCULATED" as const,
+        ...(excludeOwnFromReview && session.employeeId ? { employeeId: { not: session.employeeId } } : {}),
+      },
+    },
+  };
   const awaitingReviewCount = isHr || canRank ? await prisma.appraisalRound.count({ where: reviewWhere }) : 0;
   const awaitingReview: EvaluationOverview["awaitingReview"] = [];
   if (awaitingReviewCount > 0) {

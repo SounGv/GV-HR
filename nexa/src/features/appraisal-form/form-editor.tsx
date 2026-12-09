@@ -1,7 +1,7 @@
 "use client";
 
 import { PageActions, PageChromePublisher } from "@/components/layout/page-chrome";
-import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
+import { useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -38,6 +38,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/features/auth/auth-context";
 import { QuestionStep, scoreTone } from "@/features/appraisal-round/task-form";
+import { useUnsavedNavigationGuard } from "@/hooks/use-unsaved-navigation-guard";
 import type { AnswerValue, SnapQuestion } from "@/features/appraisal-round/answers";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
@@ -186,13 +187,8 @@ function FormEditor({ form }: { form: FormDetail }) {
     ...flat.flatMap((x, i) => (looksCombined(x.q.text) ? [`ข้อ ${i + 1} อาจรวมหลายเรื่อง`] : [])),
   ];
 
-  // Leaving with unsaved changes asks first.
-  useEffect(() => {
-    if (!dirty) return;
-    const h = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
-  }, [dirty]);
+  // Leaving with unsaved changes asks first (tab close and in-app link clicks).
+  useUnsavedNavigationGuard(dirty, "มีการแก้ไขแบบประเมินที่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้หรือไม่?");
 
   /** Every edit goes through here so the page knows it has unsaved changes. */
   function edit(fn: (s: Section[]) => Section[]) {

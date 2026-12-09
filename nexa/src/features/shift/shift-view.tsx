@@ -41,15 +41,25 @@ import type { ShiftTemplate, ShiftAssignment, SwapRequest } from "./types";
 
 const WEEKDAYS = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 
-function pad(n: number) {
-  return String(n).padStart(2, "0");
-}
-function toIsoLocal(d: Date) {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/** Bangkok calendar date — same zone the shift APIs use, not the browser's local TZ. */
+function toIsoBangkok(d: Date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(d);
+  const y = parts.find((p) => p.type === "year")?.value;
+  const m = parts.find((p) => p.type === "month")?.value;
+  const day = parts.find((p) => p.type === "day")?.value;
+  return `${y}-${m}-${day}`;
 }
 function thisWeekStart() {
-  const now = new Date();
-  return toIsoLocal(new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay()));
+  const today = toIsoBangkok();
+  const [y, m, d] = today.split("-").map(Number);
+  // Sunday-start week in Bangkok: en-CA weekday via UTC noon of that calendar day.
+  const dow = new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay();
+  return shiftWeek(today, -dow);
 }
 function shiftWeek(weekStart: string, deltaDays: number) {
   const [y, m, d] = weekStart.split("-").map(Number);
@@ -85,7 +95,7 @@ export function ShiftView() {
 
 function MyScheduleView({ onGoRoster }: { onGoRoster?: () => void }) {
   const hasEmployee = !!useAuth().user.employee;
-  const today = toIsoLocal(new Date());
+  const today = toIsoBangkok();
   const to = shiftWeek(today, 6);
   const { data, isLoading, isError, error, refetch } = useMyAssignments(today, to);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => shiftWeek(today, i)), [today]);

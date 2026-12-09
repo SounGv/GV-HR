@@ -223,7 +223,7 @@ export async function listLoans(companyId: string, session: AccessClaims, query:
     },
     select: loanListSelect,
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take: query.status === "PENDING" ? 5000 : 200,
   });
   return rows.map(serialize);
 }
@@ -346,6 +346,8 @@ export async function markLoanPaid(companyId: string, session: AccessClaims, id:
 export interface PayrollLoanInstallment {
   loanId: string;
   installment: number;
+  /** Principal — used by markPaid to ceiling the repaidAmount increment under races. */
+  amount: number;
 }
 
 /**
@@ -376,7 +378,7 @@ export async function getOutstandingLoansForPayroll(
     const installment = Math.min(perInstallment, remaining);
     if (installment <= 0) continue;
     const list = map.get(l.employeeId) ?? [];
-    list.push({ loanId: l.id, installment });
+    list.push({ loanId: l.id, installment, amount: Number(l.amount) });
     map.set(l.employeeId, list);
   }
   return map;

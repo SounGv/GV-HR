@@ -30,8 +30,12 @@ assert.match(fnBody(adjust, "revertAdjustment"), /load\(companyId, roundId, part
 
 const results = read("src/features/appraisal-round/results-service.ts");
 assert.match(results, /assertNotOwnPickedResults/, "approve/publish must refuse a picked list that includes the caller");
-assert.match(fnBody(results, "approveResults"), /employeeId: \{ not: session\.employeeId \}/, "approve everyone must skip the caller");
-assert.match(fnBody(results, "publishResults"), /employeeId: \{ not: session\.employeeId \}/, "publish everyone must skip the caller");
+assert.match(results, /skipOwnEmployeeFilter/, "approve/publish must skip the caller unless they are the sole result-approver");
+assert.match(fnBody(results, "approveResults"), /skipOwn/, "approve everyone must apply the skip-own filter");
+assert.match(fnBody(results, "publishResults"), /skipOwn/, "publish everyone must apply the skip-own filter");
+assert.match(results, /employeeId: \{ not: session\.employeeId \}/, "skip-own filter must exclude the caller when another approver exists");
+assert.match(results, /campaign:approve/, "sole-HR escape hatch must key off campaign:approve");
+assert.match(results, /isSoleResultApprover/, "sole-HR detection helper must exist");
 
 const page = read("src/app/(app)/expenses/[id]/page.tsx");
 assert.match(page, /canPay = canApprove && claim\.status === "APPROVED" && !own/);
