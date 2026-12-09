@@ -20,8 +20,8 @@ export const RATER_LABEL: Record<RaterType, string> = {
 
 export const STATUS_LABEL: Record<FormStatus, string> = {
   DRAFT: "ฉบับร่าง",
-  PUBLISHED: "ใช้งานแล้ว",
-  ARCHIVED: "เลิกใช้",
+  PUBLISHED: "ใช้งานอยู่",
+  ARCHIVED: "เก็บแล้ว",
 };
 
 export interface FormListItem {

@@ -13,7 +13,7 @@ const rating = (text = "คำถาม", weight = 1) => ({ text, answerType: "R
 const choice = (options, type = "CHOICE") => ({ text: "เลือก", answerType: type, options, weight: 0 });
 
 check("a form with no questions cannot be published", () => {
-  assert.deepEqual(formProblems([]), ["ยังไม่มีคำถาม"]);
+  assert.deepEqual(formProblems([]), ["ยังไม่มีหัวข้อ"]);
 });
 check("a complete form has no problems", () => {
   assert.deepEqual(
@@ -22,7 +22,7 @@ check("a complete form has no problems", () => {
   );
 });
 check("an empty question text is reported with its number", () => {
-  assert.deepEqual(formProblems([rating("ข้อแรก"), rating("  ")]), ["ข้อ 2 ยังไม่ได้พิมพ์คำถาม"]);
+  assert.deepEqual(formProblems([rating("ข้อแรก"), rating("  ")]), ["ข้อ 2 ยังไม่ได้พิมพ์หัวข้อ"]);
 });
 check("a choice question needs at least 2 options", () => {
   assert.deepEqual(formProblems([choice([{ value: "a", label: "ดี" }])]), ["ข้อ 1 ต้องมีตัวเลือกอย่างน้อย 2 ข้อ"]);

@@ -16,7 +16,7 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppraisalForms } from "@/features/appraisal-form/hooks";
-import type { FormListItem, FormStatus } from "@/features/appraisal-form/types";
+import { STATUS_LABEL as FORM_STATUS_LABEL, type FormListItem, type FormStatus } from "@/features/appraisal-form/types";
 import { useAuth } from "@/features/auth/auth-context";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
@@ -56,7 +56,6 @@ function openRoundsBySoonest(rounds: RoundListItem[]) {
 
 const ROUND_TONE: Record<RoundStatus, StatusTone> = { OPEN: "success", SCHEDULED: "warning", DRAFT: "warning", CLOSED: "neutral" };
 
-const FORM_LABEL: Record<FormStatus, string> = { DRAFT: "ฉบับร่าง", PUBLISHED: "ใช้งานอยู่", ARCHIVED: "เก็บแล้ว" };
 const FORM_TONE: Record<FormStatus, StatusTone> = { DRAFT: "warning", PUBLISHED: "success", ARCHIVED: "neutral" };
 
 const rise = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -447,13 +446,13 @@ function formChip(f: FormListItem) {
         dot={false}
         label={
           <>
-            <AlertTriangle className="size-3" aria-hidden /> ไม่มีคำถาม
+            <AlertTriangle className="size-3" aria-hidden /> ไม่มีหัวข้อ
           </>
         }
       />
     );
   }
-  return <StatusChip tone={FORM_TONE[f.status]} label={FORM_LABEL[f.status]} />;
+  return <StatusChip tone={FORM_TONE[f.status]} label={FORM_STATUS_LABEL[f.status]} />;
 }
 
 function FormsSection() {

@@ -23,11 +23,11 @@ export const nextVersion = (existing: readonly number[]): number => (existing.le
 
 /** Everything that stops a form from being published, in words HR can act on (empty = ready). */
 export function formProblems(questions: readonly QuestionDraft[]): string[] {
-  if (questions.length === 0) return ["ยังไม่มีคำถาม"];
+  if (questions.length === 0) return ["ยังไม่มีหัวข้อ"];
   const problems: string[] = [];
   questions.forEach((q, i) => {
     const n = i + 1;
-    if (!q.text.trim()) problems.push(`ข้อ ${n} ยังไม่ได้พิมพ์คำถาม`);
+    if (!q.text.trim()) problems.push(`ข้อ ${n} ยังไม่ได้พิมพ์หัวข้อ`);
     if (CHOICE_TYPES.has(q.answerType)) {
       const opts = q.options ?? [];
       if (opts.length < 2) problems.push(`ข้อ ${n} ต้องมีตัวเลือกอย่างน้อย 2 ข้อ`);
