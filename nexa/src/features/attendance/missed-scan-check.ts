@@ -17,12 +17,12 @@ interface Flagged {
  * ("ไม่มีข้อมูลลงเวลาเลย" — could be a forgotten scan, could be a genuine
  * unexcused absence; phrased as "needs checking", never asserted as fact).
  *
- * Sunday is skipped for everyone. Saturday is a real work day for people who
- * have a shift that day (office half-day / warehouse full day by default when
- * assigned — see lib/attendance-shift.ts), but many people work every-other
- * Saturday with no roster row: on Saturday, "no scan at all" only flags people
- * who have a ShiftAssignment that day. "No clock-out" still flags whoever did
- * clock in. Company holidays are skipped per company.
+ * Sunday is skipped for everyone. Saturday "no scan at all" only flags people
+ * who have a ShiftAssignment that day (เสาร์เว้นเสาร์ with no roster row stays
+ * quiet). Daily-wage staff (DAILY_WORKER / compensation DAILY) are never in
+ * that Saturday count — they are paid by punch, not by a Saturday roster.
+ * "No clock-out" still flags whoever did clock in. Company holidays are skipped
+ * per company.
  *
  * Notifies the employee (link to submit a correction) and their manager
  * in-app, plus one consolidated LINE group summary per company — never one
@@ -61,7 +61,15 @@ export async function checkMissedScans(): Promise<{ checked: number; flagged: nu
         status: "ACTIVE",
         OR: [{ hireDate: null }, { hireDate: { lte: yesterday } }],
       },
-      select: { id: true, firstName: true, lastName: true, nickname: true, managerId: true },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        nickname: true,
+        managerId: true,
+        employmentType: true,
+        compensationType: true,
+      },
     });
     if (employees.length === 0) continue;
     checked += employees.length;
@@ -113,6 +121,8 @@ export async function checkMissedScans(): Promise<{ checked: number; flagged: nu
       if (rec?.clockInAt && !rec.clockOutAt) {
         results.push({ employeeId: e.id, name, managerId: e.managerId, issue: "no_clock_out" });
       } else if (!rec && recentlyActive.has(e.id)) {
+        const isDaily = e.employmentType === "DAILY_WORKER" || e.compensationType === "DAILY";
+        if (isSaturday && isDaily) continue;
         if (saturdayRoster && !saturdayRoster.has(e.id)) continue;
         results.push({ employeeId: e.id, name, managerId: e.managerId, issue: "no_scan_at_all" });
       }

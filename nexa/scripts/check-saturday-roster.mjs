@@ -11,6 +11,9 @@ const missed = read("src/features/attendance/missed-scan-check.ts");
 assert.match(missed, /saturdayRoster|ShiftAssignment/);
 assert.match(missed, /isSaturday/);
 assert.match(missed, /saturdayRoster\.has/);
+assert.match(missed, /DAILY_WORKER/);
+assert.match(missed, /compensationType === "DAILY"/);
+assert.match(missed, /isSaturday && isDaily/);
 
 const imp = read("src/features/attendance-import/service.ts");
 assert.doesNotMatch(imp, /getUTCDay\(\)\s*!==\s*6/);
