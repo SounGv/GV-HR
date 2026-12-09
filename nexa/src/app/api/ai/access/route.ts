@@ -4,6 +4,7 @@ import { canAttachFiles, resolveAiAccess } from "@/lib/ai/scope";
 import { can } from "@/lib/auth/rbac";
 import { engineStatus } from "@/lib/ai/engine";
 import { isBackupConfigured } from "@/lib/ai/backup";
+import { isAiConfigured } from "@/lib/ai/client";
 
 export const runtime = "nodejs";
 
@@ -20,18 +21,28 @@ export async function GET() {
     const session = await requireSession();
     const access = await resolveAiAccess(session);
     const e = access.allowed ? await engineStatus(session.companyId) : null;
+    const configured = isAiConfigured();
+    // No API key → same badge as engine fallback (quick actions only).
+    const mode = !configured ? ("fallback" as const) : e?.decision.mode;
+    const reason = !configured
+      ? ("key" as const)
+      : e?.decision.mode === "fallback"
+        ? e.decision.reason
+        : undefined;
     return ok({
       ...access,
       canAttach: access.allowed && canAttachFiles(session),
       canManage: can(session.perms, "employee:update"),
-      engine: e && {
-        mode: e.decision.mode,
-        reason: e.decision.mode === "fallback" ? e.decision.reason : undefined,
-        used: e.used,
-        cap: e.cap,
-        // True when a typed question in the fallback goes to the outside backup provider (the banner says so).
-        backup: isBackupConfigured(),
-      },
+      engine: e && mode
+        ? {
+            mode,
+            reason,
+            used: e.used,
+            cap: e.cap,
+            // True when a typed question in the fallback goes to the outside backup provider (the banner says so).
+            backup: isBackupConfigured(),
+          }
+        : null,
     });
   } catch (err) {
     return handleApiError(err);

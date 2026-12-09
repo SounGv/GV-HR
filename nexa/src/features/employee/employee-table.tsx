@@ -275,7 +275,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
           {[
             ["ทั้งหมด", summary.headcount],
             ["ปฏิบัติงาน", summary.active],
-            ["ลางาน", summary.onLeave],
+            ["สถานะลางาน", summary.onLeave],
             ["เข้าใหม่เดือนนี้", summary.newThisMonth],
           ].map(([label, value]) => (
             <div key={label} className="flex items-baseline gap-1">

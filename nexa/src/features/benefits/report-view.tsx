@@ -184,10 +184,10 @@ export function BenefitsReportView() {
         </div>
         <div className="flex w-full gap-2 print:hidden max-sm:[&>button]:h-11 max-sm:[&>button]:flex-1 sm:w-auto">
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={rows.length === 0}>
-            <Download className="size-4" /> CSV
+            <Download className="size-4" /> ส่งออก CSV
           </Button>
           <Button variant="outline" size="sm" onClick={exportExcel} disabled={rows.length === 0}>
-            <FileSpreadsheet className="size-4" /> Excel
+            <FileSpreadsheet className="size-4" /> ส่งออก Excel
           </Button>
           <Button variant="outline" size="sm" onClick={() => window.print()} disabled={rows.length === 0}>
             <Printer className="size-4" /> พิมพ์

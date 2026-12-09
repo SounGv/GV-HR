@@ -87,7 +87,7 @@ async function validate(companyId: string, body: RecurrenceBody, checkForm = tru
   if (problem) throw BadRequest(problem);
   if (!checkForm) return;
   const form = await prisma.appraisalForm.findFirst({ where: { id: body.formId, companyId, deletedAt: null, status: "PUBLISHED" }, select: { id: true } });
-  if (!form) throw BadRequest("เลือกได้เฉพาะแบบประเมินที่ใช้งานแล้ว");
+  if (!form) throw BadRequest("เลือกได้เฉพาะแบบประเมินที่ใช้งานอยู่");
 }
 
 const clean = (b: RecurrenceBody) => ({
@@ -167,7 +167,7 @@ export async function makeDueRecurringRounds(today: string = todayIso()) {
         if (!form) {
           summary.skipped++;
           if (today === occ.draftFromIso || today === occ.startIso) {
-            await tellHr(r.companyId, null, "สร้างรอบอัตโนมัติไม่ได้", `${name} สร้างไม่ได้ เพราะแบบประเมินที่เลือกไว้ไม่ได้ใช้งานแล้วและยังไม่มีเวอร์ชันใหม่ที่ยืนยันใช้ ตั้งแบบประเมินใหม่ที่หน้ารอบอัตโนมัติ`);
+            await tellHr(r.companyId, null, "สร้างรอบอัตโนมัติไม่ได้", `${name} สร้างไม่ได้ เพราะแบบประเมินที่เลือกไว้ไม่ได้ใช้งานอยู่และยังไม่มีเวอร์ชันใหม่ที่ยืนยันใช้ ตั้งแบบประเมินใหม่ที่หน้ารอบอัตโนมัติ`);
           }
           continue;
         }

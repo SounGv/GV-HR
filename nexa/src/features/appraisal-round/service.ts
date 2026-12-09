@@ -155,7 +155,7 @@ export async function createRound(companyId: string, session: AccessClaims, name
     select: { id: true },
     orderBy: { publishedAt: "desc" },
   });
-  if (!published) throw BadRequest("ยังไม่มีแบบประเมินที่ใช้งานแล้ว สร้างแบบประเมินแล้วกดยืนยันใช้ก่อน");
+  if (!published) throw BadRequest("ยังไม่มีแบบประเมินที่ใช้งานอยู่ สร้างแบบประเมินแล้วกดยืนยันใช้ก่อน");
   const round = await prisma.appraisalRound.create({
     data: { companyId, name, formId: published.id, createdById: session.sub, updatedById: session.sub },
     select: { id: true },
@@ -206,7 +206,7 @@ export async function updateRound(companyId: string, session: AccessClaims, id: 
       where: { id: input.formId, companyId, deletedAt: null, status: "PUBLISHED" },
       select: { id: true },
     });
-    if (!form) throw BadRequest("เลือกได้เฉพาะแบบประเมินที่ใช้งานแล้ว");
+    if (!form) throw BadRequest("เลือกได้เฉพาะแบบประเมินที่ใช้งานอยู่");
   }
 
   await prisma.appraisalRound.update({
@@ -255,7 +255,7 @@ export async function updateRound(companyId: string, session: AccessClaims, id: 
         where: { id: { in: wanted }, companyId, deletedAt: null, status: "PUBLISHED" },
         select: { id: true },
       });
-      if (ok.length !== wanted.length) throw BadRequest("เลือกได้เฉพาะแบบประเมินที่ใช้งานแล้ว");
+      if (ok.length !== wanted.length) throw BadRequest("เลือกได้เฉพาะแบบประเมินที่ใช้งานอยู่");
     }
     // One update per form (sequential: connection_limit=1); null puts people back on the round's own form.
     for (const formId of [...wanted, null]) {
@@ -751,7 +751,7 @@ export async function cloneRound(companyId: string, session: AccessClaims, id: s
         select: { id: true, lineageId: true, status: true },
         orderBy: { version: "desc" },
       });
-  if (!published) throw BadRequest("แบบประเมินของรอบนี้ไม่ได้ใช้งานแล้ว และยังไม่มีเวอร์ชันใหม่ที่ยืนยันใช้ สร้างรอบใหม่แทน");
+  if (!published) throw BadRequest("แบบประเมินของรอบนี้ไม่ได้ใช้งานอยู่ และยังไม่มีเวอร์ชันใหม่ที่ยืนยันใช้ สร้างรอบใหม่แทน");
 
   const people = await prisma.employee.findMany({
     where: { id: { in: src.participants.map((p) => p.employeeId) }, companyId, deletedAt: null, status: "ACTIVE" },

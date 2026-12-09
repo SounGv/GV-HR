@@ -121,7 +121,7 @@ export default async function DashboardPage() {
             sub={
               <>
                 <span className="font-semibold text-status-late-fg">มาสาย {s.lateToday}</span> ·{" "}
-                <span className="font-semibold text-status-leave-fg">ลา {s.onLeaveToday}</span>
+                <span className="font-semibold text-status-leave-fg">ลาวันนี้ {s.onLeaveToday}</span>
               </>
             }
             // Only when /dashboard/attendance lets this person in (attendance:approve or attendance:manage);

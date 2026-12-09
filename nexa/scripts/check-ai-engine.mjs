@@ -1,6 +1,7 @@
 // Checks when น้องวีบอท uses the AI and when it switches to the quick actions, and the failure kinds behind it.
 // Run: node --experimental-strip-types scripts/check-ai-engine.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   DOWN_RETRY_MS,
   FALLBACK_NOT_UNDERSTOOD,
@@ -85,6 +86,15 @@ check("every fallback message names the buttons and has no English words for sta
     assert.doesNotMatch(t.replace(/AI|PDF/g, ""), /[A-Za-z]{3,}/, reason);
   }
   assert.match(FALLBACK_NOT_UNDERSTOOD, /ปุ่มลัด/);
+});
+
+check("settings and access treat a missing API key as fallback, not พร้อมใช้", () => {
+  const settings = readFileSync(new URL("../src/app/(app)/ai/settings/page.tsx", import.meta.url), "utf8");
+  assert.match(settings, /!configured \|\| status\.decision\.mode === "fallback"/);
+  assert.match(settings, /ยังไม่ได้ตั้งค่าการเชื่อมต่อ AI ผู้ใช้จึงเห็นโหมดสำรอง/);
+  const access = readFileSync(new URL("../src/app/api/ai/access/route.ts", import.meta.url), "utf8");
+  assert.match(access, /isAiConfigured/);
+  assert.match(access, /!configured \? \("fallback" as const\)/);
 });
 
 console.log(`\n${n} checks passed`);

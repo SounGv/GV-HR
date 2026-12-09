@@ -23,6 +23,9 @@ for (const [path, needles] of [
   ["src/app/(app)/leave/page.tsx", ["MobileOnly", "DesktopOnly"]],
   ["src/app/(app)/ai/page.tsx", ["MobileOnly", "DesktopOnly"]],
   ["src/app/(app)/services/page.tsx", ["MobileOnly", "DesktopOnly"]],
+  ["src/app/(app)/requests/page.tsx", ["MobileOnly", "DesktopOnly"]],
+  ["src/app/(app)/payroll/page.tsx", ["MobileOnly", "DesktopOnly"]],
+  ["src/app/(app)/performance/page.tsx", ["MobileOnly", "DesktopOnly"]],
   ["src/features/leave/leave-form-page.tsx", ["MobileOnly", "DesktopOnly"]],
 ]) {
   const src = read(path);

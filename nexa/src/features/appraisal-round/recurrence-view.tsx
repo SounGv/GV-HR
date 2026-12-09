@@ -310,7 +310,7 @@ function Form({ id, initial, onClose }: { id: string | null; initial: Recurrence
           </label>
           <select id="rc-form" value={body.formId} onChange={(e) => set({ formId: e.target.value })} className={field}>
             <option value="">เลือกแบบประเมิน</option>
-            {formMissing && <option value={body.formId}>แบบประเมินเดิม (ไม่ได้ใช้งานแล้ว)</option>}
+            {formMissing && <option value={body.formId}>แบบประเมินเดิม (ไม่ได้ใช้งานอยู่)</option>}
             {publishedForms.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
@@ -318,7 +318,7 @@ function Form({ id, initial, onClose }: { id: string | null; initial: Recurrence
             ))}
           </select>
           <p className="text-xs text-muted-foreground">
-            {formMissing ? "แบบประเมินนี้เลิกใช้แล้ว ระบบจะใช้เวอร์ชันใหม่ของแบบเดียวกันถ้ามี หรือเลือกแบบอื่นตรงนี้" : "ใช้ได้เฉพาะแบบที่ยืนยันใช้แล้ว และถ้ามีเวอร์ชันใหม่ ระบบใช้เวอร์ชันล่าสุดให้เอง"}
+            {formMissing ? "แบบประเมินนี้ไม่ได้ใช้งานอยู่แล้ว ระบบจะใช้เวอร์ชันใหม่ของแบบเดียวกันถ้ามี หรือเลือกแบบอื่นตรงนี้" : "ใช้ได้เฉพาะแบบที่ยืนยันใช้แล้ว และถ้ามีเวอร์ชันใหม่ ระบบใช้เวอร์ชันล่าสุดให้เอง"}
           </p>
         </div>
 

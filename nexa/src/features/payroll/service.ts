@@ -665,8 +665,15 @@ export async function listPayroll(
     // No employee record (admin, system account): nothing is "mine", so an empty list, not an error.
     if (!hasEmployee(session)) return [];
     const employeeId = requireEmployeeId(session);
+    // Employees only see paid slips — drafts stay on the HR manage tab until finance marks them paid.
     return prisma.payrollRecord.findMany({
-      where: { companyId, deletedAt: null, employeeId, ...(query.period ? { period: query.period } : {}) },
+      where: {
+        companyId,
+        deletedAt: null,
+        employeeId,
+        status: "PAID",
+        ...(query.period ? { period: query.period } : {}),
+      },
       select: recordSelect,
       orderBy: { period: "desc" },
       take: 60,
