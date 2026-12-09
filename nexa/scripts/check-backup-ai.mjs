@@ -70,6 +70,9 @@ check("chat fallback tries a local quick command before the external backup", ()
   assert.match(chatView, /if \(!hasFiles\) [\s\S]*parseQuickCommand/);
   const workspace = readFileSync(new URL("../src/features/ai/ai-workspace.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(workspace, /if \(fallback && !hasFiles\)/);
+  const banner = readFileSync(new URL("../src/features/ai/fallback-ui.tsx", import.meta.url), "utf8");
+  assert.match(banner, /คำสั่งสั้นที่ตรงปุ่มลัด/);
+  assert.doesNotMatch(banner, /ถ้าพิมพ์คำถามเอง คำถามที่พิมพ์จะถูกส่งไปให้ผู้ให้บริการ AI สำรองภายนอกตอบ/);
 });
 
 console.log(`\n${n} checks passed`);

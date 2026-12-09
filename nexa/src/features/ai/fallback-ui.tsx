@@ -27,7 +27,7 @@ export function useEngineMode() {
   return {
     mode,
     reason,
-    /** A typed question in the fallback is sent to the outside backup provider. */
+    /** Outside backup is available for typed questions that are not a local quick command. */
     backup: base?.backup === true,
     /** Call with every chat answer. */
     observe(res: Pick<ChatResponse, "engine" | "fallbackReason">) {
@@ -70,7 +70,7 @@ export function FallbackBanner({ reason, backup }: { reason?: Reason; backup?: b
       </p>
       {backup && (
         <p className="mt-1 leading-relaxed">
-          ถ้าพิมพ์คำถามเอง คำถามที่พิมพ์จะถูกส่งไปให้ผู้ให้บริการ AI สำรองภายนอกตอบ อย่าใส่ชื่อ เงินเดือน หรือข้อมูลส่วนตัวของพนักงานในคำถาม
+          คำสั่งสั้นที่ตรงปุ่มลัด (เช่น ใครมาสายวันนี้) ตอบจากข้อมูลในระบบให้ ส่วนคำถามอื่นที่พิมพ์เองจะส่งไปให้ AI สำรองภายนอก อย่าใส่ชื่อ เงินเดือน หรือข้อมูลส่วนตัวของพนักงานในคำถามนั้น
         </p>
       )}
     </div>
