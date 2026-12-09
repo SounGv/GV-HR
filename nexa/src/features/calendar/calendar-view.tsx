@@ -53,7 +53,7 @@ const SOURCE_LABEL: Record<CalendarSource, string> = {
 };
 
 /**
- * Month-cell label: drop redundant type prefixes (the bar colour + legend already say the kind).
+ * Drop redundant type prefixes (the bar colour + legend already say the kind).
  * Older rows may still carry "ลา:", "ประเมินผล:", or "อบรม:" in the stored title.
  */
 function shortCalendarTitle(it: CalendarItem): string {
@@ -73,6 +73,14 @@ function shortCalendarTitle(it: CalendarItem): string {
       return _exhaustive;
     }
   }
+}
+
+/** Month cells are ~1/7 of the grid — drop a leading "เดือน YYYY " so the unique end of the name shows. */
+const THAI_MONTH_YEAR_PREFIX =
+  /^(มกราคม|กุมภาพันธ์|มีนาคม|เมษายน|พฤษภาคม|มิถุนายน|กรกฎาคม|สิงหาคม|กันยายน|ตุลาคม|พฤศจิกายน|ธันวาคม)\s+\d{4}\s+/;
+
+function monthCellTitle(it: CalendarItem): string {
+  return shortCalendarTitle(it).replace(THAI_MONTH_YEAR_PREFIX, "");
 }
 
 /** Small corner badge on each day cell — the viewer's own attendance status. */
@@ -373,11 +381,11 @@ export function CalendarView() {
                               key={it.id}
                               title={it.title}
                               className={cn(
-                                "line-clamp-2 rounded px-1 text-[12.5px] leading-snug sm:text-xs",
+                                "line-clamp-2 rounded px-1 py-px text-[12.5px] leading-[1.35] sm:text-xs",
                                 SOURCE_STYLE[it.source],
                               )}
                             >
-                              {shortCalendarTitle(it)}
+                              {monthCellTitle(it)}
                             </span>
                           ))}
                           {dayItems.length > 2 && (
