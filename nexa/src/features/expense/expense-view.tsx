@@ -56,7 +56,7 @@ export function ExpenseView({ defaultTab = "me" }: { defaultTab?: "me" | "approv
     <Tabs defaultValue={canApprove ? defaultTab : "me"} className="space-y-4">
       <TabsList>
         <TabsTrigger value="me">คำขอของฉัน</TabsTrigger>
-        {canApprove && <TabsTrigger value="approvals">รออนุมัติ</TabsTrigger>}
+        {canApprove && <TabsTrigger value="approvals">รอคุณอนุมัติ</TabsTrigger>}
         {canApprove && <TabsTrigger value="pay">รอจ่าย</TabsTrigger>}
       </TabsList>
 

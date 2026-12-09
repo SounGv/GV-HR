@@ -143,7 +143,7 @@ function PanelWidthSwitch({ value, onChange }: { value: PanelWidth; onChange: (w
           title={w.hint}
           onClick={() => onChange(w.id)}
           className={cn(
-            "h-7 rounded-lg px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors",
+            "h-7 rounded-lg px-2.5 text-sm font-medium whitespace-nowrap transition-colors",
             focusOutline,
             value === w.id ? "bg-[var(--flip7-teal-dark)] text-white" : "text-muted-foreground hover:text-foreground",
           )}
@@ -454,7 +454,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
             type="button"
             onClick={newChat}
             disabled={chat.isPending || turns.length === 0}
-            className="ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors hover:border-muted-foreground/40 disabled:opacity-50"
+            className="ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-sm font-medium whitespace-nowrap transition-colors hover:border-muted-foreground/40 disabled:opacity-50"
           >
             <Plus className="size-3.5" aria-hidden="true" /> แชทใหม่
           </button>
@@ -490,7 +490,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
             ) : t.failed ? (
               <div key={i} className="flex items-start gap-2" role="alert">
                 <AiMark className="h-7 w-8" />
-                <div className="rounded-[4px_14px_14px_14px] border border-status-absent-border bg-status-absent-bg px-3 py-2 text-[13px] text-status-absent-fg">
+                <div className="rounded-[4px_14px_14px_14px] border border-status-absent-border bg-status-absent-bg px-3 py-2 text-sm text-status-absent-fg">
                   <p className="font-semibold">ตอบไม่สำเร็จ การเชื่อมต่อหลุดระหว่างดึงข้อมูล</p>
                   <p>คำถามยังอยู่ กดลองใหม่ได้เลย</p>
                   <button
@@ -511,14 +511,14 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
           {quick.isPending && (
             <div className="flex items-start gap-2" role="status">
               <AiMark className="h-7 w-8" />
-              <p className="rounded-[4px_14px_14px_14px] border border-border bg-card px-3 py-2 text-[13px] text-muted-foreground ">กำลังดึงข้อมูลจากระบบ…</p>
+              <p className="rounded-[4px_14px_14px_14px] border border-border bg-card px-3 py-2 text-sm text-muted-foreground ">กำลังดึงข้อมูลจากระบบ…</p>
             </div>
           )}
 
           {chat.isPending && (
             <div className="flex items-start gap-2" role="status">
               <AiMark className="h-7 w-8" />
-              <div className="rounded-[4px_14px_14px_14px] border border-border bg-card px-3 py-2 text-[13px] ">
+              <div className="rounded-[4px_14px_14px_14px] border border-border bg-card px-3 py-2 text-sm ">
                 <p className="flex items-center gap-2 font-medium">
                   <ThinkingDots />
                   {thinkingStep(elapsed)}
@@ -590,7 +590,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl leading-snug font-bold">{panelTitle}</h2>
-                <p className="text-[12.5px] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   คำถาม: {answer.question}
                   {answer.seconds !== undefined && <> · ตอบใน {answer.seconds} วินาที</>}
                 </p>
@@ -598,7 +598,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
               <button
                 type="button"
                 onClick={copyAnswer}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cfd6dc] bg-card px-3 text-[13px] font-medium transition-colors hover:border-muted-foreground/40 dark:border-border"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cfd6dc] bg-card px-3 text-sm font-medium transition-colors hover:border-muted-foreground/40 dark:border-border"
               >
                 {copied ? <Check className="size-4 text-success" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
                 {copied ? "คัดลอกแล้ว" : "คัดลอก"}
@@ -607,15 +607,15 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
                 type="button"
                 onClick={downloadExcel}
                 disabled={exporting}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cfd6dc] bg-card px-3 text-[13px] font-medium transition-colors hover:border-muted-foreground/40 disabled:opacity-60 dark:border-border"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cfd6dc] bg-card px-3 text-sm font-medium transition-colors hover:border-muted-foreground/40 disabled:opacity-60 dark:border-border"
               >
                 {exporting ? <Loader2 className="size-4 animate-spin motion-reduce:animate-[spin_2.5s_linear_infinite]" aria-hidden="true" /> : <FileSpreadsheet className="size-4 text-[#15803d]" aria-hidden="true" />}
-                {exporting ? "กำลังสร้างไฟล์…" : "ดาวน์โหลด Excel"}
+                {exporting ? "กำลังสร้างไฟล์…" : "ส่งออก Excel"}
               </button>
               {reportStep?.report && (
                 <Link
                   href={`/reports?view=${encodeURIComponent(reportStep.report.type)}`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--flip7-teal-dark)] px-3.5 text-[13px] font-semibold text-white  transition-colors hover:bg-[#0d47a1]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--flip7-teal-dark)] px-3.5 text-sm font-semibold text-white  transition-colors hover:bg-[#0d47a1]"
                 >
                   เปิดรายงานเต็ม <ExternalLink className="size-3.5" aria-hidden="true" />
                 </Link>
@@ -662,7 +662,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
               <span aria-hidden="true" className="vbot-floor mx-auto -mt-1 block h-2 w-[72px] rounded-[50%] bg-black/15 dark:bg-black/40" />
               <p className="mt-3 text-base font-semibold">น้องวีบอทกำลังหาคำตอบ</p>
               <p className="text-sm text-muted-foreground tabular-nums">ผ่านไป {elapsed} วินาที</p>
-              <p className="mt-1.5 text-[13px] text-muted-foreground">{thinkingStep(elapsed)}</p>
+              <p className="mt-1.5 text-sm text-muted-foreground">{thinkingStep(elapsed)}</p>
             </div>
           </div>
         ) : (
@@ -727,7 +727,7 @@ function AnswerBubble({ turn, active, onShow }: { turn: Turn; active: boolean; o
             onClick={onShow}
             aria-pressed={active}
             className={cn(
-              "mt-1.5 flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[12.5px] font-semibold transition-colors",
+              "mt-1.5 flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-sm font-semibold transition-colors",
               active
                 ? "border-blue-200 bg-blue-50 text-primary dark:border-border dark:bg-muted"
                 : "border-border text-muted-foreground hover:text-foreground",

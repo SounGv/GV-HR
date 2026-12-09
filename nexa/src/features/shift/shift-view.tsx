@@ -437,7 +437,7 @@ function SwapRequestsView() {
       </div>
 
       <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-foreground">รออนุมัติ</h3>
+        <h3 className="text-sm font-semibold text-foreground">รอคุณอนุมัติ</h3>
         {inboxQuery.isError ? (
           <ErrorState error={inboxQuery.error} onRetry={() => inboxQuery.refetch()} />
         ) : inboxQuery.isLoading ? (

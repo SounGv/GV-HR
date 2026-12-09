@@ -107,7 +107,7 @@ export function QuickChips({
                 else if (a.needs === "form") onOpenForm(a.id as "announce" | "notify");
                 else onRun({ action: a.id }, a.label);
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border bg-card px-3.5 text-sm text-foreground transition hover:border-[var(--chat-teal)] hover:bg-accent hover:text-accent-foreground disabled:opacity-60 md:min-h-9 md:px-3 md:text-[13px]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border bg-card px-3.5 text-sm text-foreground transition hover:border-[var(--chat-teal)] hover:bg-accent hover:text-accent-foreground disabled:opacity-60 md:min-h-9 md:px-3"
             >
               <Icon className="size-4 shrink-0" aria-hidden="true" />
               {a.label}

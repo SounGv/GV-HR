@@ -56,7 +56,7 @@ export function CorrectionView({ tab, missed, lateHours }: { tab?: string; misse
     <Tabs defaultValue={first} className="space-y-4">
       <TabsList>
         {hasEmployee && <TabsTrigger value="me">คำขอของฉัน</TabsTrigger>}
-        {canApprove && <TabsTrigger value="approvals">รออนุมัติ</TabsTrigger>}
+        {canApprove && <TabsTrigger value="approvals">รอคุณอนุมัติ</TabsTrigger>}
         {canApprove && <TabsTrigger value="missed">ลืมลงเวลา</TabsTrigger>}
       </TabsList>
 

@@ -106,7 +106,7 @@ export function MarkdownLite({ text, className }: { text: string; className?: st
                 )}
                 <span className="min-w-0">{inline(r[titleCol] ?? "", `${key}t${ri}`)}</span>
               </p>
-              <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12.5px]">
+              <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
                 {head.map((h, ci) =>
                   ci === rankCol || ci === titleCol || !(r[ci] ?? "").trim() ? null : (
                     <Fragment key={ci}>
@@ -125,7 +125,7 @@ export function MarkdownLite({ text, className }: { text: string; className?: st
         <div key={key} className="@container my-1">
         {compactable && cardList}
         <div className={cn("overflow-x-auto rounded-lg border border-border", compactable && "hidden @lg:block")}>
-          <table className="w-full border-collapse text-[13px]">
+          <table className="w-full border-collapse text-sm">
             <thead>
               <tr>
                 {head.map((c, ci) => (

@@ -66,7 +66,7 @@ export function MedicalClaimsView() {
       <Tabs defaultValue="me" className="space-y-4">
         <TabsList>
           <TabsTrigger value="me">ของฉัน</TabsTrigger>
-          {canApprove && <TabsTrigger value="approvals">รออนุมัติ</TabsTrigger>}
+          {canApprove && <TabsTrigger value="approvals">รอคุณอนุมัติ</TabsTrigger>}
           {canApprove && <TabsTrigger value="pay">รอจ่าย</TabsTrigger>}
         </TabsList>
 

@@ -40,7 +40,7 @@ export function OvertimeView({ defaultTab = "me" }: { defaultTab?: "me" | "appro
     <Tabs defaultValue={canApprove ? (hasEmployee ? defaultTab : "approvals") : "me"} className="space-y-4">
       <TabsList>
         <TabsTrigger value="me">คำขอของฉัน</TabsTrigger>
-        {canApprove && <TabsTrigger value="approvals">รออนุมัติ</TabsTrigger>}
+        {canApprove && <TabsTrigger value="approvals">รอคุณอนุมัติ</TabsTrigger>}
       </TabsList>
 
       <TabsContent value="me">
@@ -80,7 +80,7 @@ function MyRequests() {
       <EmptyState
         icon={UserRoundX}
         title="บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน"
-        description="จึงไม่มีประวัติคำขอ OT ของตัวเอง ดูและอนุมัติคำขอของทีมได้ที่แท็บ รออนุมัติ"
+        description="จึงไม่มีประวัติคำขอ OT ของตัวเอง ดูและอนุมัติคำขอของทีมได้ที่แท็บ รอคุณอนุมัติ"
       />
     );
   }

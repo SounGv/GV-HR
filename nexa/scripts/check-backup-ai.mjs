@@ -68,8 +68,12 @@ check("chat fallback tries a local quick command before the external backup", ()
   const chatView = readFileSync(new URL("../src/features/ai/ai-chat-view.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(chatView, /if \(fallback && !hasFiles\)/);
   assert.match(chatView, /if \(!hasFiles\) [\s\S]*parseQuickCommand/);
+  assert.match(chatView, /ส่งออก Excel/);
+  assert.doesNotMatch(chatView, /ดาวน์โหลดสรุปเป็น Excel/);
   const workspace = readFileSync(new URL("../src/features/ai/ai-workspace.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(workspace, /if \(fallback && !hasFiles\)/);
+  assert.match(workspace, /ส่งออก Excel/);
+  assert.doesNotMatch(workspace, /ดาวน์โหลด Excel/);
   const banner = readFileSync(new URL("../src/features/ai/fallback-ui.tsx", import.meta.url), "utf8");
   assert.match(banner, /คำสั่งสั้นที่ตรงปุ่มลัด/);
   assert.doesNotMatch(banner, /ถ้าพิมพ์คำถามเอง คำถามที่พิมพ์จะถูกส่งไปให้ผู้ให้บริการ AI สำรองภายนอกตอบ/);

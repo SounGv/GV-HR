@@ -68,7 +68,7 @@ function RequestsBody({ defaultTab }: { defaultTab: "me" | "approvals" }) {
       <TabsList className="w-full group-data-horizontal/tabs:h-[54px]">
         {canApprove && (
           <TabsTrigger value="approvals" className="gap-1.5">
-            รออนุมัติ
+            รอคุณอนุมัติ
             {pendingCount > 0 && (
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-badge px-1 text-xs font-semibold text-badge-foreground">
                 {pendingCount > 9 ? "9+" : pendingCount}
@@ -139,7 +139,7 @@ function MyRequests() {
       <EmptyState
         icon={UserRoundX}
         title="บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน"
-        description="จึงไม่มีคำขอของตัวเอง ดูและอนุมัติคำขอของทีมได้ที่แท็บ รออนุมัติ"
+        description="จึงไม่มีคำขอของตัวเอง ดูและอนุมัติคำขอของทีมได้ที่แท็บ รอคุณอนุมัติ"
       />
     );
   }

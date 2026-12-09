@@ -63,7 +63,7 @@ function DownloadAnswer({ turn }: { turn: Turn }) {
       className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:border-muted-foreground/40 disabled:opacity-60"
     >
       {busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <FileSpreadsheet className="size-3.5 text-[#15803d]" aria-hidden="true" />}
-      {busy ? "กำลังสร้างไฟล์…" : "ดาวน์โหลดสรุปเป็น Excel"}
+      {busy ? "กำลังสร้างไฟล์…" : "ส่งออก Excel"}
     </button>
   );
 }
