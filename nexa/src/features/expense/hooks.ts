@@ -12,20 +12,20 @@ import {
   fetchMedicalSummary,
   fetchSickLeaves,
 } from "./api";
-import type { ExpenseFormValues, ExpenseScope, ExpenseStatus } from "./types";
+import type { ExpenseCategory, ExpenseFormValues, ExpenseScope, ExpenseStatus } from "./types";
 
 export const expenseKeys = {
   all: ["expenses"] as const,
-  list: (scope: ExpenseScope, status?: ExpenseStatus) =>
-    ["expenses", "list", scope, status] as const,
+  list: (scope: ExpenseScope, status?: ExpenseStatus, category?: string) =>
+    ["expenses", "list", scope, status, category] as const,
   medicalSummary: (year?: number) => ["expenses", "medical-summary", year] as const,
   sickLeaves: ["expenses", "sick-leaves"] as const,
 };
 
-export function useExpenses(scope: ExpenseScope, status?: ExpenseStatus) {
+export function useExpenses(scope: ExpenseScope, status?: ExpenseStatus, category?: ExpenseCategory) {
   return useQuery({
-    queryKey: expenseKeys.list(scope, status),
-    queryFn: () => fetchExpenses(scope, status),
+    queryKey: expenseKeys.list(scope, status, category),
+    queryFn: () => fetchExpenses(scope, status, category),
     placeholderData: (prev) => prev,
   });
 }

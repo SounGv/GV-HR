@@ -16,10 +16,10 @@ import { LoanStatusBadge } from "@/features/company-loan/labels";
  * employee has ever submitted, combined in one read-only view. */
 export function BenefitsHistoryView() {
   const hasEmployee = !!useAuth().user.employee;
-  const { data: expenseData, isLoading: expenseLoading, isError: expenseError, error: expenseErr, refetch: refetchExpense } = useExpenses("me");
+  const { data: expenseData, isLoading: expenseLoading, isError: expenseError, error: expenseErr, refetch: refetchExpense } = useExpenses("me", undefined, "medical");
   const { data: loanData, isLoading: loanLoading, isError: loanError, error: loanErr, refetch: refetchLoan } = useLoans("me");
 
-  const medicalClaims = (expenseData?.data ?? []).filter((c) => c.category === "medical");
+  const medicalClaims = expenseData?.data ?? [];
   const loans = loanData?.data ?? [];
   const isLoading = expenseLoading || loanLoading;
   const isError = expenseError || loanError;

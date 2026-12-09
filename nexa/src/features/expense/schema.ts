@@ -48,5 +48,7 @@ export type ExpenseDecideInput = z.infer<typeof expenseDecideSchema>;
 export const expenseListQuerySchema = z.object({
   scope: z.enum(["me", "team", "all"]).default("me"),
   status: z.enum(EXPENSE_STATUSES).optional(),
+  /** Narrow the list (medical UI) so the 200-row cap is not eaten by other categories. */
+  category: z.enum(EXPENSE_CATEGORIES).optional(),
 });
 export type ExpenseListQuery = z.infer<typeof expenseListQuerySchema>;

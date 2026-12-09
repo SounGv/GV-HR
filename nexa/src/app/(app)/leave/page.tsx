@@ -21,6 +21,7 @@ export default async function LeavePage({
   const { view } = await searchParams;
 
   const isOverview = view === "overview";
+  const isApprovals = view === "approvals";
 
   // Overview is one LeaveView for both form factors (MobileContentWrapper shells the phone).
   if (isOverview) {
@@ -28,6 +29,16 @@ export default async function LeavePage({
       <div className="space-y-6 p-4 md:p-0">
         <PageHeader title="วันลาพนักงาน" description="ขอลา ดูวันลาคงเหลือ และอนุมัติคำขอของทีม" />
         <LeaveView defaultTab="team" />
+      </div>
+    );
+  }
+
+  // Home "รอคุณอนุมัติ" deep-links here so managers land on the decide queue, not "ของฉัน".
+  if (isApprovals) {
+    return (
+      <div className="space-y-6 p-4 md:p-0">
+        <PageHeader title="ประวัติการลา" description="ขอลา ดูวันลาคงเหลือ และอนุมัติคำขอของทีม" />
+        <LeaveView defaultTab="approvals" />
       </div>
     );
   }

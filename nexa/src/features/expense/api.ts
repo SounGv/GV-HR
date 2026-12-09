@@ -1,9 +1,10 @@
 import { api, type Envelope } from "@/lib/api/client";
 import type { ExpenseClaim, ExpenseFormValues, ExpenseScope, ExpenseStatus, MedicalBenefitSummary } from "./types";
 
-export function fetchExpenses(scope: ExpenseScope, status?: ExpenseStatus) {
+export function fetchExpenses(scope: ExpenseScope, status?: ExpenseStatus, category?: ExpenseClaim["category"]) {
   const params = new URLSearchParams({ scope });
   if (status) params.set("status", status);
+  if (category) params.set("category", category);
   return api.get<Envelope<ExpenseClaim[]>>(`/api/expenses?${params.toString()}`);
 }
 

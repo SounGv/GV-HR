@@ -401,10 +401,14 @@ export async function recordLoanRepayment(
 ) {
   const loan = await prisma.companyLoanRequest.findFirst({
     where: { id, companyId, deletedAt: null },
-    select: { id: true, amount: true, repaidAmount: true, status: true },
+    select: { id: true, amount: true, repaidAmount: true, status: true, employeeId: true },
   });
   if (!loan) throw NotFound("ไม่พบคำขอกู้เงิน");
   if (loan.status !== "PAID") throw BadRequest("บันทึกการผ่อนชำระได้เฉพาะเงินกู้ที่จ่ายแล้ว");
+  // Same rule as decide/pay: clearing your own outstanding needs someone else.
+  if (loan.employeeId === session.employeeId) {
+    throw Forbidden("บันทึกการผ่อนชำระของตัวเองไม่ได้ ให้ผู้อื่นที่มีสิทธิ์ทำแทน");
+  }
 
   const newRepaid = Number(loan.repaidAmount) + input.amount;
   if (newRepaid > Number(loan.amount) + 0.01) {

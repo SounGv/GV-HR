@@ -346,6 +346,8 @@ export type RecurrenceBody = {
 
 export interface ReviewPerson {
   participantId: string;
+  /** Employee id of the person being reviewed (used to hide self-adjust in the UI). */
+  employeeId: string;
   name: string;
   code: string;
   department: string;

@@ -215,9 +215,11 @@ function Approvals() {
 }
 
 function ToPay() {
+  const { user } = useAuth();
   const { data, isLoading, isError, refetch } = useLoans("all", "APPROVED");
   const payMut = usePayLoan();
-  const loans = data?.data ?? [];
+  const myId = user.employee?.id;
+  const loans = (data?.data ?? []).filter((r) => r.employee.id !== myId);
 
   async function pay(id: string) {
     try {

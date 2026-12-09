@@ -39,6 +39,7 @@ export function LoanDetailView({ loanId }: { loanId: string }) {
   const own = !!user.employee && loan.employee.id === user.employee.id;
   const canDecide = canApprove && loan.status === "PENDING" && !own;
   const canPay = canApprove && loan.status === "APPROVED" && !own;
+  const canRepay = canApprove && loan.status === "PAID" && !own;
 
   async function submitRepay() {
     const amount = Number(repayAmount);
@@ -99,7 +100,7 @@ export function LoanDetailView({ loanId }: { loanId: string }) {
             <div className="rounded-lg border border-border bg-muted/40 p-3">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-foreground">ยอดผ่อนชำระ</p>
-                {canApprove && (
+                {canRepay && (
                   <Button size="sm" variant="outline" onClick={() => setRepayOpen(true)}>
                     บันทึกการผ่อนชำระ
                   </Button>

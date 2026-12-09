@@ -47,6 +47,16 @@ check("5 คำขอของฉันที่รออนุมัติ open
   assert.equal((center.match(/href=\{MY_REQUESTS_HREF\}/g) ?? []).length, 2);
 });
 
+check("5b home approval tiles open the decide queue, not team history", () => {
+  const center = read("src/features/dashboard/action-center.tsx");
+  assert.match(center, /key: "leave"[^\n]*href: "\/leave\?view=approvals"/);
+  assert.match(center, /key: "correction"[^\n]*href: "\/attendance\/corrections\?tab=approvals"/);
+  assert.match(center, /key: "overtime"[^\n]*href: "\/overtime\?view=overview"/);
+  const leavePage = read("src/app/(app)/leave/page.tsx");
+  assert.match(leavePage, /view === "approvals"/);
+  assert.match(leavePage, /defaultTab="approvals"/);
+});
+
 check("6 editing a calendar event can clear the end date and the description", () => {
   const src = read("src/features/calendar/schema.ts");
   const upd = /export const eventUpdateSchema[\s\S]*?\n}\);/.exec(src)?.[0] ?? "";

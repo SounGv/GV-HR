@@ -236,9 +236,11 @@ function Approvals() {
 }
 
 function ToPay() {
+  const { user } = useAuth();
   const { data, isLoading, isError, refetch } = useExpenses("all", "APPROVED");
   const payMut = usePayExpense();
-  const claims = data?.data ?? [];
+  const myId = user.employee?.id;
+  const claims = (data?.data ?? []).filter((r) => r.employee.id !== myId);
 
   async function pay(id: string) {
     try {

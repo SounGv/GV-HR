@@ -719,6 +719,10 @@ export async function getPayslip(companyId: string, session: AccessClaims, id: s
   if (record.employee.id !== session.employeeId && !canManagePayroll(session)) {
     throw Forbidden("ไม่มีสิทธิ์ดูสลิปนี้");
   }
+  // Employees only open paid slips (same rule as listPayroll scope=me); HR may still open drafts.
+  if (record.employee.id === session.employeeId && record.status !== "PAID" && !canManagePayroll(session)) {
+    throw Forbidden("สลิปนี้ยังไม่จ่าย จึงยังดูไม่ได้");
+  }
   return record;
 }
 
@@ -1023,6 +1027,10 @@ export async function sendPayslipEmails(
 
   for (const record of records) {
     const name = displayName(record.employee);
+    if (record.status !== "PAID") {
+      skipped.push({ employeeId: record.employee.id, name, reason: "ยังไม่จ่าย — ส่งได้เฉพาะสลิปที่จ่ายแล้ว" });
+      continue;
+    }
     if (!record.employee.email) {
       skipped.push({ employeeId: record.employee.id, name, reason: "ไม่มีอีเมล" });
       continue;

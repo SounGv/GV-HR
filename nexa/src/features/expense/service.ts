@@ -361,6 +361,7 @@ export async function listExpenses(
       ...(employeeIds ? { employeeId: { in: employeeIds } } : {}),
       ...notMine,
       ...(query.status ? { status: query.status } : {}),
+      ...(query.category ? { category: query.category } : {}),
     },
     select: claimListSelect,
     orderBy: { createdAt: "desc" },

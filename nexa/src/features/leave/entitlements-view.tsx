@@ -21,18 +21,35 @@ const TYPES: { key: PaidType; label: string }[] = [
 ];
 const THIS_YEAR = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric" }).format(new Date()));
 
+/** Accept Excel-style `10,5` as well as `10.5`; reject blank/garbage so we never save NaN as 0. */
+function parseDays(raw: string): number | null {
+  const t = raw.trim().replace(",", ".");
+  if (!t) return null;
+  const n = Number(t);
+  if (!Number.isFinite(n) || n < 0 || n > 365) return null;
+  return Math.round(n * 10) / 10;
+}
+
 function Cell({ row, type, year, onSaved }: { row: EntitlementRow; type: PaidType; year: number; onSaved: () => void }) {
   const cur = row.types[type];
   const [value, setValue] = useState(cur ? String(cur.total) : "");
   useEffect(() => setValue(cur ? String(cur.total) : ""), [cur]);
   const used = cur?.used ?? 0;
-  const left = value === "" ? null : Math.max(0, Math.round((Number(value) - used) * 10) / 10);
+  const parsed = value === "" ? null : parseDays(value);
+  const left = parsed === null ? null : Math.max(0, Math.round((parsed - used) * 10) / 10);
 
   async function commit() {
-    if (value === "" || Number(value) === cur?.total) return;
+    if (value === "") return;
+    const next = parseDays(value);
+    if (next === null) {
+      toast.error("ใส่จำนวนวันเป็นตัวเลข เช่น 10 หรือ 10.5");
+      setValue(cur ? String(cur.total) : "");
+      return;
+    }
+    if (next === cur?.total) return;
     try {
-      await api.put<Envelope<unknown>>("/api/leave/entitlements", { employeeId: row.employeeId, year, type, totalDays: Number(value) });
-      toast.success(`บันทึก ${row.name}: ${TYPES.find((t) => t.key === type)!.label} ${value} วัน`);
+      await api.put<Envelope<unknown>>("/api/leave/entitlements", { employeeId: row.employeeId, year, type, totalDays: next });
+      toast.success(`บันทึก ${row.name}: ${TYPES.find((t) => t.key === type)!.label} ${next} วัน`);
       onSaved();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
