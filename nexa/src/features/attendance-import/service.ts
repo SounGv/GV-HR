@@ -132,10 +132,10 @@ export async function importAttendance(
     // way: staff record OT, a manager approves). So the import only raises a
     // PENDING request from the excess minutes; an approver decides, and only an
     // approved one reaches payroll.
-    // Saturday is a company-wide half day — time worked past the (already
-    // shortened) shift end doesn't count as OT, per company policy.
+    // Saturday uses the same resolved end as Mon–Fri (noon half-day, or 18:00
+    // for DAILY_WORKER / an assigned full-day shift) — no blanket Saturday skip.
     let otData: Prisma.OvertimeRequestUncheckedCreateInput | null = null;
-    if (r.clockOut && workDate.getUTCDay() !== 6) {
+    if (r.clockOut) {
       const [outH, outM] = r.clockOut.split(":").map(Number);
       const excessMinutes = outH * 60 + outM - shift.endMin;
       // Skip when that day already has a request in any status: one the person asked for would be paid twice,

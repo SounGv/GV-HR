@@ -8,7 +8,17 @@ import { can } from "@/lib/auth/rbac";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { sendEmail } from "@/lib/email";
 import { getCompanyProfile } from "@/features/company/service";
-import { computePayroll, isValidPeriod, periodLabel, systemLineAmount, type LineItem, type TaxDeductionInputs, unpaidHourRate, unpaidHoursCharged } from "./calc";
+import {
+  computePayroll,
+  hourlyBaseHours,
+  isValidPeriod,
+  periodLabel,
+  systemLineAmount,
+  type LineItem,
+  type TaxDeductionInputs,
+  unpaidHourRate,
+  unpaidHoursCharged,
+} from "./calc";
 import { leaveDaysWithin, PAID_LEAVE_TYPES } from "@/features/leave/days";
 import { renderPayslipEmailHtml } from "./payslip-email";
 import { getOutstandingLoansForPayroll, sumInstallments } from "@/features/company-loan/service";
@@ -388,9 +398,12 @@ async function getAbsenceAndLateByEmployee(
 function computeBasePay(
   emp: { compensationType: string; baseSalary: unknown; dailyRate: unknown; hourlyRate: unknown },
   worked: { days: number; hours: number } | undefined,
+  approvedOtHours = 0,
 ): number {
   if (emp.compensationType === "DAILY") return Number(emp.dailyRate ?? 0) * (worked?.days ?? 0);
-  if (emp.compensationType === "HOURLY") return Number(emp.hourlyRate ?? 0) * (worked?.hours ?? 0);
+  if (emp.compensationType === "HOURLY") {
+    return Number(emp.hourlyRate ?? 0) * hourlyBaseHours(worked?.hours ?? 0, approvedOtHours);
+  }
   return Number(emp.baseSalary ?? 0);
 }
 
@@ -514,9 +527,11 @@ export async function generatePayroll(
   const otAgg = await prisma.overtimeRequest.groupBy({
     by: ["employeeId"],
     where: { companyId, deletedAt: null, status: "APPROVED", paidAt: null, date: { gte: from, lt: to } },
-    _sum: { estimatedAmount: true },
+    _sum: { estimatedAmount: true, hours: true },
   });
   const otMap = new Map(otAgg.map((o) => [o.employeeId, o._sum.estimatedAmount ?? 0]));
+  // HOURLY base must not re-pay the same minutes that the OT line already covers at the multiplier.
+  const otHoursMap = new Map(otAgg.map((o) => [o.employeeId, o._sum.hours ?? 0]));
   const unpaidLeaveMap = await getUnpaidLeaveDaysByEmployee(companyId, from, to);
   const wagedIds = employees.filter((e) => e.compensationType !== "MONTHLY").map((e) => e.id);
   const unpaidHoursMap = await getUnpaidLeaveHours(companyId, from, to, new Map(employees.map((e) => [e.id, e.compensationType])));
@@ -562,7 +577,7 @@ export async function generatePayroll(
     const adj = readAdjustments(prior?.manualAdjustments);
     const isMonthly = emp.compensationType === "MONTHLY";
     const comp = computePayroll({
-      baseSalary: computeBasePay(emp, workedMap.get(emp.id)),
+      baseSalary: computeBasePay(emp, workedMap.get(emp.id), otHoursMap.get(emp.id) ?? 0),
       compensationType: emp.compensationType as "MONTHLY" | "DAILY" | "HOURLY",
       overtime: otMap.get(emp.id) ?? 0,
       // Unpaid leave only makes sense to deduct for MONTHLY — DAILY/HOURLY
@@ -760,7 +775,7 @@ export async function updatePayrollAdjustments(
   const to = new Date(Date.UTC(y, m, 1));
   const otAgg = await prisma.overtimeRequest.aggregate({
     where: { companyId, employeeId: record.employeeId, deletedAt: null, status: "APPROVED", date: { gte: from, lt: to } },
-    _sum: { estimatedAmount: true },
+    _sum: { estimatedAmount: true, hours: true },
   });
   const isMonthly = employee.compensationType === "MONTHLY";
   const unpaidLeaveMap = isMonthly
@@ -791,7 +806,7 @@ export async function updatePayrollAdjustments(
     deductions: input.extraDeductions ?? [],
   };
   const comp = computePayroll({
-    baseSalary: computeBasePay(employee, workedMap.get(record.employeeId)),
+    baseSalary: computeBasePay(employee, workedMap.get(record.employeeId), otAgg._sum.hours ?? 0),
     compensationType: employee.compensationType as "MONTHLY" | "DAILY" | "HOURLY",
     overtime: otAgg._sum.estimatedAmount ?? 0,
     unpaidLeaveDays: unpaidLeaveMap.get(record.employeeId) ?? 0,

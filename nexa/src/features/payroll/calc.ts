@@ -1,4 +1,15 @@
 /**
+ * HOURLY base hours for a period: clocked (+ paid-leave credit) minus approved
+ * OT hours. Without this, OT hours inside the same clock span are paid once in
+ * base at 1× and again on the OT line at the full multiplier (~2.5× total).
+ */
+export function hourlyBaseHours(clockedHours: number, approvedOtHours: number): number {
+  const clocked = Number.isFinite(clockedHours) ? Math.max(0, clockedHours) : 0;
+  const ot = Number.isFinite(approvedOtHours) ? Math.max(0, approvedOtHours) : 0;
+  return Math.max(0, clocked - ot);
+}
+
+/**
  * Marks the lines computePayroll() builds itself, so they are told apart from
  * HR-typed or imported extra lines that may carry the same label.
  */
