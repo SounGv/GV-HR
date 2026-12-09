@@ -3,7 +3,7 @@
 import { roleLabel as roleName } from "@/lib/role-label";
 import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Check, X, GitBranch, Pencil, Trash2, Send, Inbox, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -114,14 +114,22 @@ function RequestTable({
   );
 }
 
+const WORKFLOW_TABS = ["me", "inbox", "templates"] as const;
+
 export function WorkflowView() {
   const { can } = useAuth();
   const canManage = can("workflow:create");
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const defaultTab = searchParams.get("tab") === "inbox" ? "inbox" : "me";
+  const tabParam = searchParams.get("tab");
+  const tab = (WORKFLOW_TABS as readonly string[]).includes(tabParam ?? "")
+    ? tabParam === "templates" && !canManage
+      ? "me"
+      : (tabParam as (typeof WORKFLOW_TABS)[number])
+    : "me";
 
   return (
-    <Tabs defaultValue={defaultTab} className="space-y-4">
+    <Tabs value={tab} onValueChange={(v) => router.replace(`/workflows?tab=${v}`, { scroll: false })} className="space-y-4">
       <TabsList>
         <TabsTrigger value="me">คำขอของฉัน</TabsTrigger>
         <TabsTrigger value="inbox">รอฉันอนุมัติ</TabsTrigger>

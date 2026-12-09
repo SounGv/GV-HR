@@ -8,7 +8,7 @@ export const APPROVAL_HREF = {
   requests: "/requests?view=approvals",
   expense: "/expenses?view=approvals",
   loan: "/benefits/loans?view=approvals",
-  workflow: "/workflows",
+  workflow: "/workflows?tab=inbox",
 } as const;
 
 /** The page that lists the viewer's own leave, OT and time-correction requests (what `myPending` counts). */

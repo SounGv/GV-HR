@@ -271,11 +271,13 @@ export function HrWorkCard({ o }: { o: EvaluationOverview }) {
       status: "info",
     });
   }
-  const more = Math.max(0, o.draftCount - o.drafts.length);
+  const moreDrafts = Math.max(0, o.draftCount - o.drafts.length);
+  const moreReviews = Math.max(0, o.awaitingReviewCount - o.awaitingReview.length);
+  const totalWork = o.awaitingReviewCount + (o.awaitingCalculation ? 1 : 0) + o.draftCount;
   return (
     <article className={CARD} aria-label="งานประเมินที่รอ HR">
       <h3 className="text-base leading-snug font-semibold">
-        รอคุณทำ {rows.length > 0 && <span className="font-medium text-muted-foreground tabular-nums">({rows.length} เรื่อง)</span>}
+        รอคุณทำ {totalWork > 0 && <span className="font-medium text-muted-foreground tabular-nums">({totalWork} เรื่อง)</span>}
       </h3>
       {rows.length === 0 ? (
         <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground">
@@ -303,7 +305,11 @@ export function HrWorkCard({ o }: { o: EvaluationOverview }) {
           ))}
         </ul>
       )}
-      {more > 0 && <p className="mt-1 text-xs text-muted-foreground">และฉบับร่างอีก {more} รอบ ดูที่หน้าประเมินผล</p>}
+      {(moreReviews > 0 || moreDrafts > 0) && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          {[moreReviews > 0 ? `รอทบทวนอีก ${moreReviews} รอบ` : null, moreDrafts > 0 ? `ฉบับร่างอีก ${moreDrafts} รอบ` : null].filter(Boolean).join(" · ")} ดูที่หน้าประเมินผล
+        </p>
+      )}
     </article>
   );
 }
@@ -411,13 +417,16 @@ export function HrResultsLine({ r }: { r: ResultsCard }) {
 function MyTasks({ o }: { o: EvaluationOverview }) {
   if (o.myTasks.length === 0) return null;
   const waiting = o.myTasks.filter((t) => t.status !== "SUBMITTED");
+  const done = o.myTasks.filter((t) => t.status === "SUBMITTED");
+  // Prefer people still waiting so a long submitted list cannot push “ประเมิน/ทำต่อ” off the card.
+  const shown = [...waiting, ...done].slice(0, 8);
   return (
     <article className={CARD} aria-label="ประเมินลูกทีม">
       <h3 className="text-base leading-snug font-semibold">
         ลูกทีมที่รอคุณประเมิน <span className="tabular-nums">({waiting.length} จาก {o.myTasks.length} คน)</span>
       </h3>
       <ul className="mt-2 divide-y divide-border">
-        {o.myTasks.slice(0, 8).map((t) => (
+        {shown.map((t) => (
           <li key={t.assignmentId} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span className="text-sm font-semibold break-words">{t.person}</span>
             {t.status === "SUBMITTED" ? (
@@ -464,7 +473,7 @@ export async function EvaluationOverviewSection({ companyId, session }: { compan
         <SectionHeading title="การประเมินผล" hint="เห็นเฉพาะ HR" />
         <div className="space-y-3 rounded-lg border border-border bg-card p-3  sm:p-5">
           <HrEvalTiles o={o} />
-          {o.awaitingReview.length + (o.awaitingCalculation ? 1 : 0) + o.drafts.length > 0 && <HrWorkCard o={o} />}
+          {o.awaitingReviewCount + (o.awaitingCalculation ? 1 : 0) + o.draftCount > 0 && <HrWorkCard o={o} />}
           {o.open.map((r) => (
             <HrOpenRound key={r.id} round={r} faces={o.faces} />
           ))}

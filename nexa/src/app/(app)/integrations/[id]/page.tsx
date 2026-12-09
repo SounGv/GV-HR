@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "รายละเอียดกา
 
 const STATUS: Record<string, { tone: StatusTone; label: string }> = {
   connected: { tone: "success", label: "เชื่อมต่อแล้ว" },
-  available: { tone: "primary", label: "พร้อมเชื่อมต่อ" },
+  available: { tone: "neutral", label: "ยังไม่ได้เชื่อม" },
   coming_soon: { tone: "neutral", label: "เร็วๆ นี้" },
 };
 
@@ -33,7 +33,7 @@ export default async function IntegrationDetailPage({
         backHref="/integrations"
         title={it.name}
         description={it.description}
-        status={<StatusChip tone={st.tone} label={it.status === "available" ? "ยังไม่ได้เชื่อม" : st.label} />}
+        status={<StatusChip tone={st.tone} label={st.label} />}
       />
 
       <Card>

@@ -38,7 +38,7 @@ function Tile({ href, icon, status, title, value, unit, note, action }: { href: 
 
 /** Work waiting for HR, how long since the last round ended (or rounds open), and the templates ready to copy. */
 export function HrEvalTiles({ o }: { o: EvaluationOverview }) {
-  const work = o.awaitingReview.length + (o.awaitingCalculation ? 1 : 0) + o.draftCount;
+  const work = o.awaitingReviewCount + (o.awaitingCalculation ? 1 : 0) + o.draftCount;
   const openNow = o.open.filter((r) => !r.closed);
   const nearest = openNow.map((r) => r.daysLeft).filter((d): d is number => d !== null).sort((a, b) => a - b)[0];
   return (
