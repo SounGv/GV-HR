@@ -37,7 +37,7 @@ check("a detail page keeps its list's tab active", () => {
 });
 check("the evaluation entry opens into its own pages, each with its permission", () => {
   const hr = at("/appraisal/rounds", only("campaign:manage", "campaign:update", "n:read", "training:read"));
-  assert.deepEqual(hr.tabs.map((t) => t.label), ["งานประเมินของฉัน", "ผลประเมินของฉัน", "ภาพรวม", "แบบประเมิน", "รอบประเมิน", "KPI", "รอบอัตโนมัติ", "ตั้งค่า", "อบรมและพัฒนา"]);
+  assert.deepEqual(hr.tabs.map((t) => t.label), ["งานประเมินของฉัน", "ผลประเมินของฉัน", "ภาพรวม", "แบบประเมิน", "รอบประเมิน", "KPI จากเวลาทำงาน", "รอบอัตโนมัติ", "ตั้งค่า", "อบรมและพัฒนา"]);
   const manager = at("/appraisal/tasks", only("campaign:manage", "n:read", "training:read"));
   assert.equal(manager.tabs.some((t) => t.label === "รอบอัตโนมัติ"), false, "only people who can update rounds get the automatic-round tab");
   const staff = at("/appraisal/tasks", only("n:read", "training:read"));
@@ -110,7 +110,7 @@ check("a long row is split into the menu's own sections, and the open section ho
 check("the evaluation group for HR is split into three sections; the active one follows the page", () => {
   const hr = at("/appraisal/forms", only("campaign:manage", "campaign:update", "n:read", "training:read"));
   assert.deepEqual(hr.sections.map((c) => [c.name, c.active]), [["ของฉัน", false], ["จัดการประเมิน", true], ["พัฒนา", false]]);
-  assert.deepEqual(hr.visibleTabs.map((t) => t.label), ["ภาพรวม", "แบบประเมิน", "รอบประเมิน", "KPI", "รอบอัตโนมัติ", "ตั้งค่า"]);
+  assert.deepEqual(hr.visibleTabs.map((t) => t.label), ["ภาพรวม", "แบบประเมิน", "รอบประเมิน", "KPI จากเวลาทำงาน", "รอบอัตโนมัติ", "ตั้งค่า"]);
   const mine = at("/appraisal/my-results", only("campaign:manage", "campaign:update", "n:read", "training:read"));
   assert.deepEqual(mine.visibleTabs.map((t) => t.label), ["งานประเมินของฉัน", "ผลประเมินของฉัน"]);
 });

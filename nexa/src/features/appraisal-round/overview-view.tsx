@@ -543,7 +543,7 @@ function FavpoHub() {
       links: [
         { href: "/appraisal/forms", label: "สร้างและแก้แบบประเมิน" },
         { href: "/appraisal/settings", label: "ตั้งค่าคะแนนและการแสดงผล" },
-        { href: "/appraisal/kpi", label: "KPI" },
+        { href: "/appraisal/kpi", label: "KPI จากเวลาทำงาน" },
       ],
     },
     {

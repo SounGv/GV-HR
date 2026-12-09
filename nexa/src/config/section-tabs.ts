@@ -48,7 +48,7 @@ const EXPAND: Record<string, { label: string; href: string; permission: string; 
     { label: "ภาพรวม", href: "/appraisal", permission: "campaign:manage", section: "จัดการประเมิน" },
     { label: "แบบประเมิน", href: "/appraisal/forms", permission: "campaign:manage", section: "จัดการประเมิน" },
     { label: "รอบประเมิน", href: "/appraisal/rounds", permission: "campaign:manage", section: "จัดการประเมิน" },
-    { label: "KPI", href: "/appraisal/kpi", permission: "campaign:manage", section: "จัดการประเมิน" },
+    { label: "KPI จากเวลาทำงาน", href: "/appraisal/kpi", permission: "campaign:manage", section: "จัดการประเมิน" },
     { label: "รอบอัตโนมัติ", href: "/appraisal/recurring", permission: "campaign:update", section: "จัดการประเมิน" },
     { label: "ตั้งค่า", href: "/appraisal/settings", permission: "campaign:manage", section: "จัดการประเมิน" },
   ],

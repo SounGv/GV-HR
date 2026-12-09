@@ -87,7 +87,7 @@ const EXACT: Record<string, MobileRouteMeta> = {
   "/leave/entitlements": { title: "สิทธิ์ลารายคน", backHref: "/leave" },
   "/appraisal/forms": { title: "แบบประเมิน", backHref: "/services" },
   "/appraisal/settings": { title: "ตั้งค่าการประเมิน", backHref: "/services" },
-  "/appraisal/kpi": { title: "ตัวชี้วัด (KPI)", backHref: "/services" },
+  "/appraisal/kpi": { title: "KPI จากเวลาทำงาน", backHref: "/services" },
   "/appraisal/my-results": { title: "ผลประเมินของฉัน", backHref: "/services", preferHistory: true },
   "/appraisal/rounds": { title: "รอบประเมิน", backHref: "/services" },
   "/appraisal/recurring": { title: "รอบอัตโนมัติ", backHref: "/appraisal/rounds" },

@@ -49,7 +49,7 @@ check("the art is plain SVG shapes with the known class names only (it is writte
 check("every phone-menu link has an icon of its own, and every phone-only icon is used", () => {
   const mobile = readFileSync(new URL("../src/config/mobile-menu.ts", import.meta.url), "utf8");
   const hrefs = [...mobile.matchAll(/href: "([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(hrefs.length >= 28, "the phone menu has 28 links");
+  assert.ok(hrefs.length >= 26, "the phone menu has 26 links");
   const seen = new Map();
   for (const h of hrefs) {
     const art = navIconArt(h);

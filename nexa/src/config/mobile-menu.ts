@@ -1,7 +1,7 @@
 import type { ComponentType, SVGProps } from "react";
 import {
-  RBuilding, RCalendarClock, RCalendarDays, RCalendarRange, RClipboardPen, RClock, RChart, RDownload, RFileCheck, RGauge, RGrid,
-  RHandHeart, RListChecks, RMapPin, RNetwork, RPalm, RReceipt, RScan, RSettings, RShield, RSprout, RStar, RTarget, RTimer, RUser, RUserPlus, RUsersRound, RVideo,
+  RBuilding, RCalendarClock, RCalendarDays, RCalendarRange, RClipboardPen, RClock, RChart, RDownload, RFileCheck, RGrid,
+  RHandHeart, RListChecks, RMapPin, RNetwork, RPalm, RReceipt, RScan, RSettings, RShield, RStar, RTimer, RUser, RUserPlus, RUsersRound, RVideo,
 } from "@/components/shared/real-icons";
 
 /** Every menu item icon is fixed, full-color illustrated artwork (name-
@@ -61,13 +61,13 @@ export const MOBILE_EMPLOYEE_GROUPS: MobileMenuGroup[] = [
     ],
   },
   {
+    // Match the desktop side menu: appraisal rounds are the live Favpo-shaped system.
+    // Legacy /kpi goals and /performance (IDP / old reviews) stay reachable by URL, not as primary tiles.
     title: "ประเมินและพัฒนา",
     accent: "#F5A524",
     items: [
-      { id: "kpi", label: "KPI ส่วนตัว", href: "/kpi", icon: RTarget, permission: "kpi:read" },
       { id: "appraisal-tasks", label: "งานประเมินของฉัน", href: "/appraisal/tasks", icon: RClipboardPen, permission: "notification:read" },
       { id: "appraisal-results", label: "ผลประเมินของฉัน", href: "/appraisal/my-results", icon: RChart, permission: "notification:read" },
-      { id: "review", label: "ประวัติและแผนพัฒนา", href: "/performance", icon: RSprout, permission: "performance:read" },
       { id: "meeting", label: "นัดประชุม", href: "/meetings", icon: RVideo, permission: "meeting:read" },
     ],
   },
@@ -106,7 +106,6 @@ export const MOBILE_HR_GROUPS: MobileMenuGroup[] = [
       { id: "approvals", label: "เวิร์กโฟลว์อนุมัติ", href: "/workflows?tab=inbox", icon: RFileCheck, permission: "workflow:read" },
       { id: "attendanceall", label: "เข้างานทั้งบริษัท", href: "/reports?view=attendance", icon: RBuilding, permission: "report:read" },
       { id: "leaveall", label: "วันลาพนักงาน", href: "/leave?view=overview", icon: RCalendarRange, permission: "leave:approve" },
-      { id: "kpiorg", label: "KPI องค์กร", href: "/kpi?view=org", icon: RGauge, permission: "kpi:read" },
       { id: "export", label: "ส่งออกรายงาน", href: "/reports", icon: RDownload, permission: "report:read" },
     ],
   },
