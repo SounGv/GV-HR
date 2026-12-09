@@ -129,8 +129,8 @@ export function ResultsBoardCard({ board }: { board: RoundResultBoard[] }) {
           </section>
         ))}
       </div>
-      <Link href={board[0]!.href} className="mt-3 flex min-h-10 items-center justify-between border-t border-border pt-2 text-sm font-bold text-primary">
-        ดูผลและรายงานเต็ม <ChevronRight className="size-4" aria-hidden="true" />
+      <Link href="/appraisal/report" className="mt-3 flex min-h-10 items-center justify-between border-t border-border pt-2 text-sm font-bold text-primary">
+        ดูรายงานประเมินเต็ม <ChevronRight className="size-4" aria-hidden="true" />
       </Link>
     </article>
   );

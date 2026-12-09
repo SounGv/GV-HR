@@ -165,13 +165,18 @@ export function DetailReportView() {
   // The history reaches back a fixed number of rounds; a range starting before it is cut, and the page says so.
   const firstHistoryKey = historyKeys.find((k): k is number => k !== null) ?? null;
   const clipped = rangeStart !== null && firstHistoryKey !== null && rangeStart < firstHistoryKey;
+  /** Switch the scored round; clear dept filter so a missing department cannot blank the whole report. */
+  const changeRound = (id: string, opts?: { clearRange?: boolean }) => {
+    setRoundId(id);
+    setPick(null);
+    setDepts([]);
+    if (opts?.clearRange !== false) setRangeStart(null);
+  };
   const switchKind = (next: "down" | "up") => {
     if (next === kind) return;
     const latest = data.rounds.find((r) => kindOf(r) === next);
     if (!latest) return;
-    setRoundId(latest.id);
-    setRangeStart(null);
-    setPick(null);
+    changeRound(latest.id);
   };
   const startKey = historyKeys[fromIndex] ?? endKey;
   const scoped: DetailOverview = fromIndex > 0 ? { ...data, history: sliceHistory(data.history, fromIndex) } : data;
@@ -215,10 +220,7 @@ export function DetailReportView() {
             value: { start: Math.min(startKey, endKey), end: endKey },
             onApply: ({ start, end }) => {
               const id = pickRoundForRange(roundKeys, start, end);
-              if (id && id !== data.roundId) {
-                setRoundId(id);
-                setPick(null);
-              }
+              if (id && id !== data.roundId) changeRound(id, { clearRange: false });
               setRangeStart(start);
             },
           }}
@@ -253,7 +255,7 @@ export function DetailReportView() {
             <details className="rounded-sm border border-border bg-card p-3">
               <summary className="min-h-11 cursor-pointer text-sm font-medium md:min-h-0">ดูเป็นตาราง (เฉลี่ย ต่ำสุด สูงสุด เทียบบริษัท) และส่งออก</summary>
               <div className="mt-3">
-                <TeamTab data={byDept} />
+                <TeamTab data={byDept} group={group} onOpen={open} />
               </div>
             </details>
           </div>

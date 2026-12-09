@@ -425,7 +425,7 @@ function MyTasks({ o }: { o: EvaluationOverview }) {
                 <CheckCircle2 className="size-3.5" aria-hidden="true" /> ประเมินแล้ว
               </span>
             ) : (
-              <Link href="/appraisal/tasks" className={BTN}>
+              <Link href={`/appraisal/tasks/${t.assignmentId}`} className={BTN}>
                 <PenLine className="mr-1.5 size-4" aria-hidden="true" />
                 {t.status === "IN_PROGRESS" ? "ทำต่อ" : "ประเมิน"}
               </Link>

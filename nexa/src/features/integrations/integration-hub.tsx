@@ -126,7 +126,7 @@ export function IntegrationHub() {
                           size="sm"
                           render={<Link href={`/integrations/${i.id}`} />}
                         >
-                          {i.status === "connected" ? "จัดการ" : "เชื่อมต่อ"}
+                          {i.status === "connected" ? "จัดการ" : "ดูรายละเอียด"}
                         </Button>
                       )}
                     </TableCell>

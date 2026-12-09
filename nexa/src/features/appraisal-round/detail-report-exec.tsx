@@ -38,6 +38,7 @@ function ToneChip({ tone, drop }: { tone: BandTone; drop?: boolean }) {
 
 type Sheeted =
   | { kind: "low" }
+  | { kind: "watch" }
   | { kind: "full" }
   | { kind: "small" }
   | { kind: "attn" }
@@ -113,7 +114,7 @@ export function ExecTab({
           <TeamColumns teams={shown} companyAvg={head.avg} onPick={openTeam} />
         )}
         <p className="text-sm text-muted-foreground">
-          แถบคะแนนรวม: ดี = ≥90 · ปกติ = 80–89 · ควรดู = ต่ำกว่า 80 (คนละอย่างกับชื่อระดับในใบให้คะแนน) · “ลดลงมาก” = ลดตั้งแต่ 5 จุด · เส้นหรือขีดสีดำ = ค่าเฉลี่ยบริษัท · แผนกที่มีไม่ถึง 3 คนไม่แสดงคะแนนรวม · ▲▼ = เปลี่ยนจากรอบก่อน (หน่วยเป็นจุดเปอร์เซ็นต์)
+          แถบคะแนนรวม: ดี = ≥90 · ปกติ = 80–89 · ควรดู = ต่ำกว่า 80 (คนละอย่างกับชื่อระดับในใบให้คะแนน) · “ลดลงมาก” = ลดตั้งแต่ 5 จุด · เส้นหรือขีดสีดำ = ค่าเฉลี่ย{group} · แผนกที่มีไม่ถึง 3 คนไม่แสดงคะแนนรวม · ▲▼ = เปลี่ยนจากรอบก่อน (หน่วยเป็นจุดเปอร์เซ็นต์)
         </p>
       </Card>
       )}
@@ -124,7 +125,7 @@ export function ExecTab({
           <h3 className={CARD_TITLE}>ควรคุยก่อน <span className="ml-1 rounded-full border border-destructive/30 bg-destructive-muted px-2 align-middle text-sm text-destructive">{watch.length} คน</span></h3>
           <PeopleTable people={watch.slice(0, 5)} onOpen={onOpenPerson} showTeam />
           {watch.length > 5 && (
-            <button type="button" className="min-h-11 text-left text-sm font-medium text-primary" onClick={() => setView({ kind: "low" })}>
+            <button type="button" className="min-h-11 text-left text-sm font-medium text-primary" onClick={() => setView({ kind: "watch" })}>
               ดูทั้งหมด {watch.length} คน
             </button>
           )}
@@ -139,7 +140,7 @@ export function ExecTab({
       </div>
       )}
 
-      <ExecSheet view={view} onClose={() => setView(null)} data={data} onOpenPerson={(id) => { setView(null); onOpenPerson(id); }} onTeam={openTeam} lists={{ low, full, smallPeople, attn }} />
+      <ExecSheet view={view} onClose={() => setView(null)} data={data} onOpenPerson={(id) => { setView(null); onOpenPerson(id); }} onTeam={openTeam} lists={{ low, watch, full, smallPeople, attn }} />
     </div>
   );
 }
@@ -205,6 +206,7 @@ function PeopleTable({ people, onOpen, showTeam }: { people: DetailPerson[]; onO
 
 interface Lists {
   low: DetailPerson[];
+  watch: DetailPerson[];
   full: DetailPerson[];
   smallPeople: DetailPerson[];
   attn: ExecTeam[];
@@ -222,6 +224,14 @@ function ExecSheet({ view, onClose, data, onOpenPerson, onTeam, lists }: { view:
   if (view?.kind === "low") {
     title = `คนที่คะแนนต่ำกว่า 80 (${lists.low.length} คน)`;
     body = <PersonList people={lists.low} onOpen={onOpenPerson} />;
+  } else if (view?.kind === "watch") {
+    title = `ควรคุยก่อน (${lists.watch.length} คน)`;
+    body = (
+      <>
+        <p className="mb-2 text-sm text-muted-foreground">คะแนนต่ำกว่า 80 หรือลดลงตั้งแต่ 10 จุดขึ้นไป</p>
+        <PersonList people={lists.watch} onOpen={onOpenPerson} />
+      </>
+    );
   } else if (view?.kind === "full") {
     title = `ได้คะแนนเต็ม 100 (${lists.full.length} คน)`;
     body = <PersonList people={lists.full} onOpen={onOpenPerson} />;

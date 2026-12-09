@@ -357,7 +357,7 @@ export function SectionsTab({ data, people, onOpen }: { data: DetailOverview; pe
         {people.length > 0 && (
           <TableFooter>
             <TableRow>
-              <TableCell colSpan={2}>เฉลี่ยทั้งรอบ</TableCell>
+              <TableCell colSpan={2}>เฉลี่ยที่แสดง</TableCell>
               {idx.map((k) => (
                 <TableCell key={k} className="text-center tabular-nums">
                   {fmt(avgOf(k))}
@@ -405,7 +405,7 @@ export function SectionsTab({ data, people, onOpen }: { data: DetailOverview; pe
 
 /* ─────────────────────────────── รายทีม ─────────────────────────────── */
 
-export function TeamTab({ data }: { data: DetailOverview }) {
+export function TeamTab({ data, group = "ทั้งบริษัท", onOpen }: { data: DetailOverview; group?: string; onOpen?: (id: string) => void }) {
   const [team, setTeam] = useState<string | null>(null);
   const members = team ? data.people.filter((p) => p.department === team) : [];
   const company = data.companyAvg;
@@ -417,7 +417,7 @@ export function TeamTab({ data }: { data: DetailOverview }) {
           variant="outline"
           className="ml-auto h-11 md:h-9 print:hidden"
           disabled={data.teams.length === 0}
-          onClick={() => downloadCsv(`รายทีม ${data.roundName}.csv`, ["No.", "ทีม", "คน", "เฉลี่ย (%)", "ต่ำสุด", "สูงสุด", "เทียบรอบก่อน", "เทียบบริษัท"], data.teams.map((t, i) => (t.count < MIN_TEAM_SIZE ? [i + 1, t.department, t.count, "ทีมเล็ก", "-", "-", "-", "-"] : [i + 1, t.department, t.count, fmt(t.avg), fmt(t.min), fmt(t.max), fmt(t.delta), company === null ? "-" : fmt(r1(t.avg - company))])))}
+          onClick={() => downloadCsv(`รายทีม ${data.roundName}.csv`, ["No.", "ทีม", "คน", "เฉลี่ย (%)", "ต่ำสุด", "สูงสุด", "เทียบรอบก่อน", `เทียบ${group}`], data.teams.map((t, i) => (t.count < MIN_TEAM_SIZE ? [i + 1, t.department, t.count, "ทีมเล็ก", "-", "-", "-", "-"] : [i + 1, t.department, t.count, fmt(t.avg), fmt(t.min), fmt(t.max), fmt(t.delta), company === null ? "-" : fmt(r1(t.avg - company))])))}
         >
           <Download className="size-4" /> ส่งออก
         </Button>
@@ -433,7 +433,7 @@ export function TeamTab({ data }: { data: DetailOverview }) {
             <TableHead className="text-center">ต่ำสุด</TableHead>
             <TableHead className="text-center">สูงสุด</TableHead>
             <TableHead className="text-center">เทียบรอบก่อน</TableHead>
-            <TableHead className="text-center">เทียบบริษัท</TableHead>
+            <TableHead className="text-center">เทียบ{group}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -468,7 +468,7 @@ export function TeamTab({ data }: { data: DetailOverview }) {
         </TableBody>
         <TableFooter>
           <TableRow>
-            <TableCell colSpan={2}>ทั้งบริษัท</TableCell>
+            <TableCell colSpan={2}>{group}</TableCell>
             <TableCell className="text-center tabular-nums">{data.people.length}</TableCell>
             <TableCell className="text-center tabular-nums">{fmt(company)}%</TableCell>
             <TableCell colSpan={4} />
@@ -493,14 +493,14 @@ export function TeamTab({ data }: { data: DetailOverview }) {
                 <ScorePill value={tm.avg} />
                 <div className="mt-0.5 flex items-center justify-end gap-1 text-xs">
                   <Delta value={company === null ? null : r1(tm.avg - company)} />
-                  <span className="text-muted-foreground">จากบริษัท</span>
+                  <span className="text-muted-foreground">จาก{group}</span>
                 </div>
               </div>
             )}
           </li>
         ))}
         <li className="flex justify-between bg-muted/50 px-3 py-2 text-sm font-medium">
-          <span>ทั้งบริษัท {data.people.length} คน</span>
+          <span>{group} {data.people.length} คน</span>
           <span className="tabular-nums">{fmt(company)}%</span>
         </li>
       </ul>
@@ -525,7 +525,7 @@ export function TeamTab({ data }: { data: DetailOverview }) {
               {members.map((m, i) => (
                 <TableRow key={m.participantId}>
                   <TableCell className="text-center tabular-nums">{i + 1}</TableCell>
-                  <TableCell>{m.name}</TableCell>
+                  <TableCell>{onOpen ? <NameButton p={m} onOpen={onOpen} wrap /> : m.name}</TableCell>
                   <TableCell className="text-center tabular-nums">{m.raters || "-"}</TableCell>
                   <ScoreCell value={m.total} />
                   <TableCell className="text-center">
@@ -541,7 +541,7 @@ export function TeamTab({ data }: { data: DetailOverview }) {
               <li key={m.participantId} className="flex items-center gap-3 px-3 py-2">
                 <Rank n={i + 1} />
                 <div className="min-w-0 flex-1 text-sm font-medium">
-                  {m.name}
+                  {onOpen ? <NameButton p={m} onOpen={onOpen} wrap /> : m.name}
                   <p className="text-xs font-normal text-muted-foreground">ผู้ประเมิน {m.raters || "-"} คน</p>
                 </div>
                 <div className="shrink-0 text-right">
