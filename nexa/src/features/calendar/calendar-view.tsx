@@ -52,6 +52,29 @@ const SOURCE_LABEL: Record<CalendarSource, string> = {
   meeting: "นัดประชุม",
 };
 
+/**
+ * Month-cell label: drop redundant type prefixes (the bar colour + legend already say the kind).
+ * Older rows may still carry "ลา:", "ประเมินผล:", or "อบรม:" in the stored title.
+ */
+function shortCalendarTitle(it: CalendarItem): string {
+  switch (it.source) {
+    case "leave":
+      return it.title.replace(/^ลา\s*[:—]\s*/, "");
+    case "evaluation":
+      return it.title.replace(/^ประเมินผล\s*[:—]\s*/, "");
+    case "training":
+      return it.title.replace(/^อบรม\s*[:—]\s*/, "");
+    case "holiday":
+    case "event":
+    case "meeting":
+      return it.title;
+    default: {
+      const _exhaustive: never = it.source;
+      return _exhaustive;
+    }
+  }
+}
+
 /** Small corner badge on each day cell — the viewer's own attendance status. */
 const MY_STATUS_BADGE: Record<MyDayStatus, { label: string; className: string }> = {
   PRESENT: { label: "✓", className: "bg-primary text-primary-foreground" },
@@ -349,9 +372,12 @@ export function CalendarView() {
                             <span
                               key={it.id}
                               title={it.title}
-                              className={cn("truncate rounded px-1 text-xs leading-snug", SOURCE_STYLE[it.source])}
+                              className={cn(
+                                "line-clamp-2 rounded px-1 text-[12.5px] leading-snug sm:text-xs",
+                                SOURCE_STYLE[it.source],
+                              )}
                             >
-                              {it.title}
+                              {shortCalendarTitle(it)}
                             </span>
                           ))}
                           {dayItems.length > 2 && (
@@ -395,11 +421,14 @@ export function CalendarView() {
                           <Link
                             href={it.href}
                             className="text-sm font-medium leading-snug text-primary hover:underline"
+                            title={it.title}
                           >
-                            {it.title}
+                            {shortCalendarTitle(it)}
                           </Link>
                         ) : (
-                          <p className="text-sm font-medium leading-snug">{it.title}</p>
+                          <p className="text-sm font-medium leading-snug" title={it.title}>
+                            {shortCalendarTitle(it)}
+                          </p>
                         )}
                         <p className="text-xs text-muted-foreground">{SOURCE_LABEL[it.source]}</p>
                       </div>

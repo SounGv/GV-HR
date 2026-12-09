@@ -357,7 +357,14 @@ function ReportSection({
           {canExport && (
             <DropdownMenu>
               <DropdownMenuTrigger
-                render={<Button variant="outline" size="sm" disabled={!result || result.rows.length === 0} />}
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-11 md:h-8"
+                    disabled={!result || result.rows.length === 0}
+                  />
+                }
               >
                 <Download className="size-4" /> ส่งออก
               </DropdownMenuTrigger>
@@ -754,11 +761,11 @@ export function ReportView() {
   const reportButtons = (
     <>
       {canExport && types.length > 1 && (
-        <Button variant="outline" onClick={exportAllExcel} disabled={!anyResult}>
+        <Button variant="outline" size="sm" className="h-11 md:h-8" onClick={exportAllExcel} disabled={!anyResult}>
           <Download className="size-4" /> ส่งออกทั้งหมด (Excel)
         </Button>
       )}
-      <Button variant="outline" onClick={() => window.print()} disabled={!anyResult}>
+      <Button variant="outline" size="sm" className="h-11 md:h-8" onClick={() => window.print()} disabled={!anyResult}>
         <Printer className="size-4" /> พิมพ์
       </Button>
     </>
@@ -810,6 +817,8 @@ export function ReportView() {
         <div className="flex items-center gap-2 print:hidden">
           <Button
             variant="outline"
+            size="sm"
+            className="h-11 md:h-8"
             aria-expanded={filtersOpen}
             aria-controls="report-filters"
             onClick={() => setFiltersOpen((v) => !v)}
@@ -818,7 +827,7 @@ export function ReportView() {
             {activeFilterCount > 0 ? `ตัวกรอง (${activeFilterCount})` : "ตัวกรอง"}
           </Button>
           {activeFilterCount > 0 && (
-            <Button variant="ghost" onClick={clearFilters}>
+            <Button variant="ghost" size="sm" className="h-11 md:h-8" onClick={clearFilters}>
               ล้างตัวกรอง
             </Button>
           )}

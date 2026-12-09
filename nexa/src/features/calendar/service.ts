@@ -166,20 +166,21 @@ export async function getMonth(
     );
   }
   for (const c of evaluations) {
-    pushRange(`ev-${c.id}`, `ประเมินผล: ${c.name}`, "evaluation", "campaign", c.startDate, c.endDate, {
+    // Bare name: the calendar paints SOURCE_LABEL ("ประเมินผล") next to the title.
+    pushRange(`ev-${c.id}`, c.name, "evaluation", "campaign", c.startDate, c.endDate, {
       href: `/performance/campaigns/${c.id}`,
     });
   }
   for (const r of rounds) {
     if (!r.startDate || !r.endDate) continue;
     // Everyone can open their own evaluation to-do list; HR reaches the round itself from there or from จัดการประเมิน.
-    pushRange(`ar-${r.id}`, `ประเมินผล: ${r.name}`, "evaluation", "appraisal", r.startDate, r.endDate, { href: "/appraisal/tasks" });
+    pushRange(`ar-${r.id}`, r.name, "evaluation", "appraisal", r.startDate, r.endDate, { href: "/appraisal/tasks" });
   }
   for (const c of courses) {
     if (!c.scheduledDate) continue;
     items.push({
       id: `t-${c.id}`,
-      title: `อบรม: ${c.title}`,
+      title: c.title,
       date: iso(c.scheduledDate),
       source: "training",
       type: "training",
