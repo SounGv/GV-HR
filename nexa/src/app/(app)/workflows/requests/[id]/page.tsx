@@ -90,7 +90,12 @@ export default async function WorkflowRequestDetailPage({ params }: { params: Pr
                     <span className="font-medium text-foreground">{step.name || `ขั้นตอนที่ ${index + 1}`}</span>
                     <span className="text-muted-foreground">{STEP_STATUS_LABEL[(step.status || "PENDING") as StepStatus] ?? step.status}</span>
                   </div>
-                  {step.decidedByName && <p className="mt-1 text-xs text-muted-foreground">อนุมัติโดย {step.decidedByName}</p>}
+                  {step.decidedByName && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {step.status === "APPROVED" ? "อนุมัติโดย" : step.status === "REJECTED" ? "ไม่อนุมัติโดย" : "ตัดสินโดย"} {step.decidedByName}
+                    </p>
+                  )}
+                  {step.note?.trim() && <p className="mt-1 text-xs text-muted-foreground">หมายเหตุ: {step.note.trim()}</p>}
                 </div>
               ))
             )}

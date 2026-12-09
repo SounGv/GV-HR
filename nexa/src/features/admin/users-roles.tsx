@@ -38,6 +38,7 @@ const nameOf = (u: AdminUser) => (u.employee ? displayName(u.employee) : loginId
 export function UsersRoles({ canResetTwoFactor, viewerUserId }: { canResetTwoFactor: boolean; viewerUserId: string }) {
   /** Super Admin may turn someone else's 2FA off (lost phone); their own goes through the profile page. Same rule on cards and rows. */
   const showReset = (u: AdminUser) => canResetTwoFactor && u.twoFactorEnabled && u.id !== viewerUserId;
+  const showDelete = (u: AdminUser) => u.id !== viewerUserId;
   const isMobile = useIsMobile();
   const { data, isLoading, isError, refetch } = useUsers();
   const allUsers = data?.data ?? [];
@@ -129,15 +130,17 @@ export function UsersRoles({ canResetTwoFactor, viewerUserId }: { canResetTwoFac
                 <Button variant="outline" className="h-11" render={<Link href={`/admin/users/${u.id}/ai-access`} />}>
                   น้องวีบอท
                 </Button>
-                <Button
-                  variant="outline"
-                  className="size-11 text-destructive hover:text-destructive"
-                  size="icon"
-                  aria-label="ลบบัญชีผู้ใช้"
-                  onClick={() => setDeleteTarget(u)}
-                >
-                  <Trash2 className="size-4" />
-                </Button>
+                {showDelete(u) && (
+                  <Button
+                    variant="outline"
+                    className="size-11 text-destructive hover:text-destructive"
+                    size="icon"
+                    aria-label="ลบบัญชีผู้ใช้"
+                    onClick={() => setDeleteTarget(u)}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                )}
                 {showReset(u) && (
                   <Button variant="outline" className="col-span-3 h-11" onClick={() => setResetTarget(u)}>
                     ปิด 2FA
@@ -199,15 +202,17 @@ export function UsersRoles({ canResetTwoFactor, viewerUserId }: { canResetTwoFac
                       ปิด 2FA
                     </Button>
                   )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-destructive hover:text-destructive"
-                    aria-label="ลบบัญชีผู้ใช้"
-                    onClick={() => setDeleteTarget(u)}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
+                  {showDelete(u) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      aria-label="ลบบัญชีผู้ใช้"
+                      onClick={() => setDeleteTarget(u)}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  )}
                 </div>
               </TableCell>
             </TableRow>

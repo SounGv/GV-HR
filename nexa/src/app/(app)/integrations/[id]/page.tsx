@@ -31,9 +31,9 @@ export default async function IntegrationDetailPage({
       <PageHeaderBar
         breadcrumbs={[{ label: "การเชื่อมต่อระบบ", href: "/integrations" }, { label: it.name }]}
         backHref="/integrations"
-        title={`เชื่อมต่อ ${it.name}`}
+        title={it.name}
         description={it.description}
-        status={<StatusChip tone={st.tone} label={st.label} />}
+        status={<StatusChip tone={st.tone} label={it.status === "available" ? "ยังไม่ได้เชื่อม" : st.label} />}
       />
 
       <Card>
@@ -52,7 +52,7 @@ export default async function IntegrationDetailPage({
           )}
 
           <div className="space-y-2">
-            <p className="text-sm font-medium">ข้อมูลที่ต้องใช้เชื่อมต่อ</p>
+            <p className="text-sm font-medium">ข้อมูลที่ต้องใช้เมื่อเชื่อมต่อ</p>
             {it.configFields.length ? (
               <ul className="space-y-1.5">
                 {it.configFields.map((f) => (
@@ -70,11 +70,10 @@ export default async function IntegrationDetailPage({
             )}
           </div>
 
-          <div className="flex items-start gap-2 rounded-lg bg-info/10 p-3 text-xs text-info">
+          <div className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
             <span>
-              Adapter พร้อมใช้งานผ่าน Interface มาตรฐาน — ตั้งค่า credential
-              โดยผู้ดูแลระบบเพื่อเปิดการเชื่อมต่อจริง (ปลอดภัย ไม่กระทบ Business Logic)
+              หน้านี้แสดงรายละเอียดเท่านั้น ยังไม่มีฟอร์มเชื่อมต่อในระบบ — ตั้งค่า credential นอกระบบโดยผู้ดูแลเมื่อพร้อมเปิดใช้จริง
             </span>
           </div>
         </CardContent>

@@ -43,6 +43,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Permission key required to see this item (RBAC). */
   permission: string;
+  /** If set, the item is visible when the user holds ANY of these (overrides checking only `permission`). */
+  anyPermissions?: string[];
   /** false → module not built yet; links to the coming-soon placeholder. */
   ready?: boolean;
   /** Live numeric badge instead of the static "coming soon" text badge —
@@ -200,7 +202,15 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "ตั้งสิทธิ์ลาปีใหม่", href: "/leave/year-setup", icon: CalendarCheck, permission: "employee:update", ready: true, section: "เวลาและการลา" },
       { label: "สิทธิ์ลารายคน", href: "/leave/entitlements", icon: ClipboardList, permission: "employee:update", ready: true, section: "เวลาและการลา" },
       { label: "เวิร์กโฟลว์อนุมัติ", href: "/workflows", icon: GitBranch, permission: "workflow:read", ready: true, section: "เวลาและการลา" },
-      { label: "นำเข้าข้อมูล", href: "/import", icon: Upload, permission: "employee:create", ready: true, section: "ข้อมูล" },
+      {
+        label: "นำเข้าข้อมูล",
+        href: "/import",
+        icon: Upload,
+        permission: "employee:create",
+        anyPermissions: ["employee:create", "payroll:update", "attendance:update", "kpi:create", "performance:approve"],
+        ready: true,
+        section: "ข้อมูล",
+      },
       { label: "บันทึกการใช้งานและการนำเข้า", href: "/admin?tab=audit", icon: ClipboardList, permission: "admin:read", ready: true, section: "ข้อมูล" },
       { label: "ผู้ดูแลระบบ", href: "/admin", icon: Settings2, permission: "admin:read", ready: true, section: "ผู้ดูแล" },
       { label: "การเชื่อมต่อระบบ", href: "/integrations", icon: Plug, permission: "admin:read", ready: true, section: "ผู้ดูแล" },

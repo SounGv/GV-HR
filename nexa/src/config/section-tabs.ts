@@ -12,6 +12,8 @@ export interface SourceItem {
   label: string;
   href: string;
   permission: string;
+  /** When set, the item is visible if the user holds ANY of these (same rule as the side menu). */
+  anyPermissions?: string[];
   badgeKey?: BadgeKey;
   featured?: boolean;
   opensAiPanel?: boolean;
@@ -94,13 +96,19 @@ export function bestMatchHref(pathname: string, search: SearchLike, hrefs: reado
 
 const pathOf = (href: string) => new URL(href, "http://x").pathname;
 
+/** True when `canSee` allows this menu item (single permission, or any of `anyPermissions`). */
+export function itemVisible(item: Pick<SourceItem, "permission" | "anyPermissions">, canSee: (permission: string) => boolean): boolean {
+  if (item.anyPermissions?.length) return item.anyPermissions.some((p) => canSee(p));
+  return canSee(item.permission);
+}
+
 /** Every page the menu knows, with the group it sits in. `canSee` filters by permission. */
 export function entriesOf(groups: readonly SourceGroup[], canSee: (permission: string) => boolean): Entry[] {
   const out: Entry[] = [];
   for (const g of groups) {
     const merged = new Set<string>();
     for (const item of g.items) {
-      if (!canSee(item.permission)) continue;
+      if (!itemVisible(item, canSee)) continue;
       const expanded = EXPAND[item.href];
       if (expanded) {
         for (const e of expanded) if (canSee(e.permission)) out.push({ group: g.label, label: e.label, href: e.href, tab: true, ...(e.section ? { section: e.section } : {}) });

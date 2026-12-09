@@ -1,7 +1,7 @@
 // Checks which group a page belongs to and the tabs shown for it.
 // Run: node --experimental-strip-types scripts/check-section-tabs.mjs
 import assert from "node:assert/strict";
-import { bestMatchHref, entriesOf, groupTabs, resolveSection } from "../src/config/section-tabs.ts";
+import { bestMatchHref, entriesOf, groupTabs, itemVisible, resolveSection } from "../src/config/section-tabs.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -129,6 +129,17 @@ check("groupTabs keeps the row flat when a tab has no section, or there is only 
   assert.deepEqual(two.sections.map((c) => c.active), [false, true]);
   assert.deepEqual(two.visibleTabs.map((x) => x.label), ["e", "f", "g"]);
   assert.equal(groupTabs(seven((i) => (i < 4 ? "x" : "y")), undefined).sections[0].active, true, "a page that is not a tab opens the first section");
+});
+check("anyPermissions shows a menu item when the user holds any listed key", () => {
+  const item = it("นำเข้าข้อมูล", "/import", "employee:create", {
+    anyPermissions: ["employee:create", "payroll:update", "attendance:update"],
+    section: "ข้อมูล",
+  });
+  assert.equal(itemVisible(item, (p) => p === "payroll:update"), true);
+  assert.equal(itemVisible(item, () => false), false);
+  const groups = [{ label: "ข้อมูลระบบ", items: [item, it("ผู้ดูแลระบบ", "/admin", "admin:read")] }];
+  assert.deepEqual(entriesOf(groups, (p) => p === "payroll:update").map((e) => e.href), ["/import"]);
+  assert.deepEqual(entriesOf(groups, (p) => p === "admin:read").map((e) => e.href), ["/admin"]);
 });
 
 console.log(`\n${n} checks passed`);

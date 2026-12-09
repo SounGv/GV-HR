@@ -47,8 +47,10 @@ export function AppSidebar() {
   // A grant-only user (see src/lib/ai/scope.ts) has no ai:* key in their JWT
   // claims, so the plain permission filter below would hide "AI Assistant"
   // for them even though the API would let them through.
-  const canSee = (permission: string) =>
-    can(permission) || (permission === "ai:read" && !!aiAccess?.data.allowed);
+  const canSee = (permission: string, anyPermissions?: string[]) => {
+    if (anyPermissions?.length) return anyPermissions.some((p) => can(p) || (p === "ai:read" && !!aiAccess?.data.allowed));
+    return can(permission) || (permission === "ai:read" && !!aiAccess?.data.allowed);
+  };
 
   // Live counts beside menu entries (shared with the tab row on every page).
   const badgeValue = useNavBadges();
@@ -99,8 +101,8 @@ export function AppSidebar() {
   const [draft, setDraft] = useState<MenuPrefs>(EMPTY_MENU_PREFS);
 
   // Featured items (AI Assistant) sit on their own above the groups, so they never appear inside one.
-  const showAi = navGroups.some((g) => g.items.some((i) => i.featured && i.opensAiPanel && canSee(i.permission)));
-  const visibleGroups = navGroups.map((g) => ({ ...g, items: g.items.filter((i) => !i.featured && canSee(i.permission)) })).filter(
+  const showAi = navGroups.some((g) => g.items.some((i) => i.featured && i.opensAiPanel && canSee(i.permission, i.anyPermissions)));
+  const visibleGroups = navGroups.map((g) => ({ ...g, items: g.items.filter((i) => !i.featured && canSee(i.permission, i.anyPermissions)) })).filter(
     (g) => g.items.length > 0,
   );
   const ordered = orderMenu(visibleGroups, editing ? draft : prefs);

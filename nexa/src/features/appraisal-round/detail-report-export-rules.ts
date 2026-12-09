@@ -192,7 +192,7 @@ export function buildExportTable(input: ExportInput, o: ExportOptions): ExportTa
       )
       .map((x) => x.r);
     rows = ordered.map((r, i) => ({ ...r, rank: i + 1 }));
-    if (people.length > 0 && o.showAverage) {
+    if (people.length > 0 && o.showAverage && months.length > 1) {
       const avgs = months.map((m) => mean(real(people.map((p) => p.values[m] ?? null))));
       rows.push(rowOf(null, "เฉลี่ย", `${people.length} คน`, avgs.reduce<(number | null)[]>((acc, v, k) => ((acc[months[k]!] = v), acc), []), months, true));
     }

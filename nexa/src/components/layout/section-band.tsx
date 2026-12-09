@@ -55,7 +55,9 @@ export function SectionBand() {
   // Same rule as the side menu: only an account that may use the assistant (managers, HR, or a person HR granted) sees the button.
   // Same menu as the side menu: no สาขา tab while the company has one branch (lib/branch-mode.ts).
   const navGroups = useMemo(() => navGroupsFor(singleBranch), [singleBranch]);
-  const showAi = navGroups.some((g) => g.items.some((i) => i.featured && i.opensAiPanel && canSee(i.permission)));
+  const showAi = navGroups.some((g) =>
+    g.items.some((i) => i.featured && i.opensAiPanel && (i.anyPermissions?.length ? i.anyPermissions.some((p) => canSee(p)) : canSee(i.permission))),
+  );
   const section = useMemo(() => resolveSection(navGroups, canSee, pathname, search), [navGroups, canSee, pathname, search]);
 
   const isHome = pathname === HOME_PATH;

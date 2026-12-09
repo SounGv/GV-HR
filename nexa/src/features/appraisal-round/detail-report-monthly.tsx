@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
@@ -222,6 +222,11 @@ export function MonthlyCharts({ data, group = "ทั้งบริษัท" }
   const big = useMemo(() => new Set(data.teams.filter((t) => t.count >= MIN_TEAM_SIZE).map((t) => t.department)), [data.teams]);
   const byEmployee = useMemo(() => new Map(h.people.map((p) => [p.employeeId, p.values])), [h.people]);
   const teamValues = (dept: string) => h.teams.find((t) => t.department === dept)?.values ?? labels.map(() => null);
+  // Dept filter can remove the picked team/person; fall back to the whole group so charts are not blank.
+  useEffect(() => {
+    if (scope.kind === "team" && !data.teams.some((t) => t.department === scope.id)) setScope({ kind: "co" });
+    if (scope.kind === "person" && !data.people.some((p) => p.employeeId === scope.id)) setScope({ kind: "co" });
+  }, [data.teams, data.people, scope]);
   if (labels.length < 2) return null;
 
   let main: TrendSeries;

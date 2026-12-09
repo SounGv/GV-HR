@@ -111,7 +111,7 @@ export function ExecTab({
             )}
           </ul>
         ) : (
-          <TeamColumns teams={shown} companyAvg={head.avg} onPick={openTeam} />
+          <TeamColumns teams={shown} companyAvg={head.avg} onPick={openTeam} refLabel={`เฉลี่ย${group}`} />
         )}
         <p className="text-sm text-muted-foreground">
           แถบคะแนนรวม: ดี = ≥90 · ปกติ = 80–89 · ควรดู = ต่ำกว่า 80 (คนละอย่างกับชื่อระดับในใบให้คะแนน) · “ลดลงมาก” = ลดตั้งแต่ 5 จุด · เส้นหรือขีดสีดำ = ค่าเฉลี่ย{group} · แผนกที่มีไม่ถึง 3 คนไม่แสดงคะแนนรวม · ▲▼ = เปลี่ยนจากรอบก่อน (หน่วยเป็นจุดเปอร์เซ็นต์)
@@ -166,7 +166,7 @@ function TeamRow({ t, companyAvg, onClick }: { t: ExecTeam; companyAvg: number |
   );
 }
 
-function TeamColumns({ teams, companyAvg, onPick }: { teams: ExecTeam[]; companyAvg: number | null; onPick: (department: string) => void }) {
+function TeamColumns({ teams, companyAvg, onPick, refLabel = "เฉลี่ยบริษัท" }: { teams: ExecTeam[]; companyAvg: number | null; onPick: (department: string) => void; refLabel?: string }) {
   return (
     <div>
       <ColumnChart
@@ -177,6 +177,7 @@ function TeamColumns({ teams, companyAvg, onPick }: { teams: ExecTeam[]; company
         height={300}
         deltas={teams.map((t) => t.delta)}
         refValue={companyAvg}
+        refLabel={refLabel}
         byBand
       />
     </div>

@@ -89,7 +89,15 @@ export function DetailReportView() {
       setFull(true);
     }
     const onPop = () => {
-      if (!pushed.current && !new URLSearchParams(window.location.search).get("person")) return;
+      // Deep links open full page with pushed=false; Back to bare /appraisal/report must still leave PersonPage.
+      if (!new URLSearchParams(window.location.search).get("person")) {
+        pushed.current = false;
+        setFull(false);
+        setPick(null);
+        requestAnimationFrame(() => window.scrollTo(0, scrollBack.current));
+        return;
+      }
+      if (!pushed.current) return;
       pushed.current = false;
       setFull(false);
       setPick(null);
@@ -253,7 +261,7 @@ export function DetailReportView() {
           <div className="space-y-4">
             <ExecTab key={data.roundId} data={byDept} trendData={byDeptScoped} section="teams" onOpenPerson={open} group={group} />
             <details className="rounded-sm border border-border bg-card p-3">
-              <summary className="min-h-11 cursor-pointer text-sm font-medium md:min-h-0">ดูเป็นตาราง (เฉลี่ย ต่ำสุด สูงสุด เทียบบริษัท) และส่งออก</summary>
+              <summary className="min-h-11 cursor-pointer text-sm font-medium md:min-h-0">ดูเป็นตาราง (เฉลี่ย ต่ำสุด สูงสุด เทียบ{group}) และส่งออก</summary>
               <div className="mt-3">
                 <TeamTab data={byDept} group={group} onOpen={open} />
               </div>
@@ -360,7 +368,7 @@ function PersonDetail({ data, picked }: { data: DetailOverview; picked: DetailPe
       <PersonHeader p={picked} d={detail.data?.data} />
       {detail.isLoading && <TableLoadingState rows={5} />}
       {detail.isError && <ErrorState error={detail.error} onRetry={() => detail.refetch()} title="โหลดรายละเอียดไม่สำเร็จ" />}
-      {detail.data && <PersonBody roundId={data.roundId as string} d={detail.data.data} />}
+      {detail.data && <PersonBody roundId={data.roundId as string} participantId={picked.participantId} d={detail.data.data} />}
     </div>
   );
 }
@@ -476,7 +484,7 @@ function Stat({ label, value, small }: { label: string; value: React.ReactNode; 
   );
 }
 
-function PersonBody({ roundId, d }: { roundId: string; d: DetailPersonView }) {
+function PersonBody({ roundId, participantId, d }: { roundId: string; participantId: string; d: DetailPersonView }) {
   // A missing average is left out, never drawn as 0: the department line shows only when every section has one, and a perspective
   // with no company mean has no grey bar.
   const deptComplete = d.sections.every((s) => s.dept !== null);
@@ -526,7 +534,7 @@ function PersonBody({ roundId, d }: { roundId: string; d: DetailPersonView }) {
                   <TableCell>
                     {/* Only a sent sheet links out: it opens read only. An unsent one would open HR's fill-in-for-them form. */}
                     {r.status === "SUBMITTED" ? (
-                      <Link href={`/appraisal/rounds/${roundId}/fill/${r.assignmentId}?from=report`} className="font-medium text-primary hover:underline">
+                      <Link href={`/appraisal/rounds/${roundId}/fill/${r.assignmentId}?from=report&person=${encodeURIComponent(participantId)}`} className="font-medium text-primary hover:underline">
                         {r.name}
                       </Link>
                     ) : (

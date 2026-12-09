@@ -97,6 +97,7 @@ export function ColumnChart({
   height = 250,
   deltas,
   refValue,
+  refLabel = "เฉลี่ยบริษัท",
   byBand = false,
 }: {
   values: (number | null)[];
@@ -108,6 +109,8 @@ export function ColumnChart({
   deltas?: (number | null)[];
   /** A line across the columns (for example the company average). */
   refValue?: number | null;
+  /** Caption for the reference line (e.g. เฉลี่ยทั้งบริษัท or the filtered group). */
+  refLabel?: string;
   /**
    * Teams side by side (owner, 4 Dec 2026): every column takes its band colour (ดี / ปกติ / ควรดู, the same tokens as the band chips)
    * with its value on top and the band word under its name, instead of grey columns with only the last one coloured.
@@ -150,12 +153,12 @@ export function ColumnChart({
                   <g>
                     <line x1={L} x2={L + 18} y1={T - 26} y2={T - 26} stroke={TEXT} strokeOpacity={0.7} strokeWidth={1.5} />
                     <text x={L + 24} y={T - 22} fontSize={12} fontWeight={600} fill={TEXT}>
-                      เฉลี่ยบริษัท {num(refValue)}
+                      {refLabel} {num(refValue)}
                     </text>
                   </g>
                 ) : (
                   <text x={L + 4} y={y(refValue) - 6} fontSize={12} fontWeight={600} fill={TEXT} stroke="var(--card)" strokeWidth={4} paintOrder="stroke">
-                    เฉลี่ยบริษัท {num(refValue)}
+                    {refLabel} {num(refValue)}
                   </text>
                 )}
               </g>
