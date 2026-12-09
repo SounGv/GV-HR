@@ -1,4 +1,4 @@
-import { CalendarView, HeadcountUsage, PresentOfApp } from "@/features/calendar/calendar-view";
+import { CalendarView, HeadcountUsage, PresentOfApp, TodayLateLeaveSub } from "@/features/calendar/calendar-view";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MobileDashboardView } from "@/components/mobile/mobile-dashboard-view";
@@ -118,12 +118,7 @@ export default async function DashboardPage() {
             label="ลงเวลาวันนี้"
             value={s.presentToday}
             unit={<PresentOfApp />}
-            sub={
-              <>
-                <span className="font-semibold text-status-late-fg">มาสาย {s.lateToday}</span> ·{" "}
-                <span className="font-semibold text-status-leave-fg">ลาวันนี้ {s.onLeaveToday}</span>
-              </>
-            }
+            sub={<TodayLateLeaveSub lateFallback={s.lateToday} leaveFallback={s.onLeaveToday} />}
             // Only when /dashboard/attendance lets this person in (attendance:approve or attendance:manage);
             // report:read alone (Finance) was sent there and bounced back home.
             href={canSeeAttendance ? "/dashboard/attendance" : undefined} />}

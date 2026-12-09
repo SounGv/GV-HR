@@ -119,9 +119,10 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "ประวัติการลา", href: "/leave", icon: ClipboardList, permission: "leave:read", ready: true },
       { label: "OT", href: "/overtime", icon: Timer, permission: "overtime:read", ready: true },
       {
-        // Same multi-kind board as the home "รอคุณอนุมัติ" total — leave/OT/correction
-        // share /requests, but expense/loan/workflow live on their own pages.
-        label: "รอคุณอนุมัติ",
+        // Multi-kind board (leave/OT/correction/expense/loan/workflow). Named apart from
+        // each module's own "รอคุณอนุมัติ" tab so a leave-only empty queue is not confused
+        // with the badge total that still includes OT and the rest.
+        label: "รวมรออนุมัติ",
         href: "/dashboard/follow-up",
         icon: ClipboardCheck,
         permission: "leave:read",

@@ -144,6 +144,28 @@ export function PresentOfApp() {
   return <>{d ? `จาก ${d.total} คนที่ใช้แอพ` : "คน"}</>;
 }
 
+/**
+ * Late / on-leave under "ลงเวลาวันนี้": same day-attendance numbers as the calendar panel
+ * (app users only, shift-classified). Falls back to the dashboard stats when that query is empty.
+ */
+export function TodayLateLeaveSub({
+  lateFallback,
+  leaveFallback,
+}: {
+  lateFallback: number;
+  leaveFallback: number;
+}) {
+  const d = useTodayUsage();
+  const late = d ? d.counts.LATE : lateFallback;
+  const leave = d ? d.counts.ON_LEAVE : leaveFallback;
+  return (
+    <>
+      <span className="font-semibold text-status-late-fg">มาสาย {late}</span> ·{" "}
+      <span className="font-semibold text-status-leave-fg">ลาวันนี้ {leave}</span>
+    </>
+  );
+}
+
 /** The month calendar (home page and the calendar page): head-count chips in each cell and a sticky panel for the chosen day. */
 export function CalendarView() {
   const { can } = useAuth();
