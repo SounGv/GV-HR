@@ -8,6 +8,7 @@ import { createNotification, notifyPermissionHolders } from "@/features/notifica
 import type { AccessClaims } from "@/lib/auth/jwt";
 import type { ShiftAssignment } from "./types";
 import { shiftTemplateProblem } from "./template-rules";
+import { countPeopleOnDefaultShift } from "./default-service";
 import type {
   TemplateCreateInput,
   TemplateUpdateInput,
@@ -134,6 +135,10 @@ export async function deleteTemplate(
     select: { id: true },
   });
   if (!tpl) throw NotFound("ไม่พบกะการทำงาน");
+  const onDefault = await countPeopleOnDefaultShift(companyId, tpl.id);
+  if (onDefault > 0) {
+    throw Conflict(`กะนี้ยังเป็นกะประจำของ ${onDefault} คน เปลี่ยนกะประจำของคนเหล่านั้นที่แท็บ กะประจำ ก่อน แล้วลบอีกครั้ง`);
+  }
   // Remove today's and future assignments and soft-delete the template in one transaction. Past
   // assignments stay: they are the record of what shift each person worked (reports read them), and
   // a soft-deleted template still resolves for them.

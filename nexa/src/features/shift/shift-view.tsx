@@ -37,6 +37,7 @@ import {
   useCancelSwapRequest,
   useSwapColleagues,
 } from "./hooks";
+import { DefaultShiftView } from "./default-shift-view";
 import type { ShiftTemplate, ShiftAssignment, SwapRequest } from "./types";
 
 const WEEKDAYS = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
@@ -77,6 +78,7 @@ export function ShiftView() {
         <TabsTrigger value="mine">ตารางของฉัน</TabsTrigger>
         <TabsTrigger value="swap">คำขอสลับกะ</TabsTrigger>
         {canAssign && <TabsTrigger value="roster">จัดตาราง</TabsTrigger>}
+        {canAssign && <TabsTrigger value="defaults">กะประจำ</TabsTrigger>}
       </TabsList>
       <TabsContent value="mine">
         <MyScheduleView onGoRoster={canAssign ? () => setTab("roster") : undefined} />
@@ -87,6 +89,11 @@ export function ShiftView() {
       {canAssign && (
         <TabsContent value="roster">
           <RosterGrid />
+        </TabsContent>
+      )}
+      {canAssign && (
+        <TabsContent value="defaults">
+          <DefaultShiftView />
         </TabsContent>
       )}
     </Tabs>

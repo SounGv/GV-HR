@@ -29,6 +29,20 @@ export const assignmentUpsertSchema = z.object({
 });
 export type AssignmentUpsertInput = z.infer<typeof assignmentUpsertSchema>;
 
+// Same change for up to 100 people. templateId: uuid = set, null = back to the company default, left out =
+// only the Saturday switch. effectiveFrom (YYYY-MM-DD, default today) is the first day the change applies.
+export const defaultShiftSetSchema = z.object({
+  employeeIds: z.array(z.string().uuid()).min(1, "เลือกพนักงานอย่างน้อย 1 คน").max(100, "ตั้งได้ครั้งละไม่เกิน 100 คน"),
+  templateId: z.string().uuid().nullable().optional(),
+  saturdayFull: z.boolean().optional(),
+  effectiveFrom: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "วันที่ไม่ถูกต้อง")
+    .refine((s) => new Date(s).toISOString().slice(0, 10) === s, "วันที่ไม่ถูกต้อง")
+    .optional(),
+});
+export type DefaultShiftSetInput = z.infer<typeof defaultShiftSetSchema>;
+
 export const rangeQuerySchema = z.object({
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "วันที่ไม่ถูกต้อง"),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "วันที่ไม่ถูกต้อง"),

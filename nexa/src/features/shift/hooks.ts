@@ -10,13 +10,15 @@ import {
   fetchMyAssignments,
   upsertAssignment,
   deleteAssignment,
+  fetchDefaultShifts,
+  setDefaultShifts,
   fetchSwapColleagues,
   fetchSwapRequests,
   createSwapRequest,
   decideSwapRequest,
   cancelSwapRequest,
 } from "./api";
-import type { TemplateFormValues } from "./types";
+import type { DefaultShiftSet, TemplateFormValues } from "./types";
 
 export const shiftKeys = {
   all: ["shifts"] as const,
@@ -25,6 +27,7 @@ export const shiftKeys = {
   myAssignments: (from: string, to: string) => ["shifts", "assignments", "mine", from, to] as const,
   swapRequests: (scope: "mine" | "inbox") => ["shifts", "swap-requests", scope] as const,
   colleagues: ["shifts", "colleagues"] as const,
+  defaults: ["shifts", "defaults"] as const,
 };
 
 export function useTemplates() {
@@ -82,6 +85,18 @@ export function useUpsertAssignment() {
 export function useDeleteAssignment() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: (id: string) => deleteAssignment(id), onSuccess: invalidate });
+}
+
+export function useDefaultShifts() {
+  return useQuery({ queryKey: shiftKeys.defaults, queryFn: fetchDefaultShifts });
+}
+
+export function useSetDefaultShifts() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (i: DefaultShiftSet) => setDefaultShifts(i),
+    onSuccess: invalidate,
+  });
 }
 
 /** Colleagues for the swap picker; loaded only while the dialog is open. */

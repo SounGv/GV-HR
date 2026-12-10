@@ -413,6 +413,7 @@ model Company {
   calendarEvents              CalendarEvent[]
   shiftTemplates              ShiftTemplate[]
   shiftAssignments            ShiftAssignment[]
+  employeeDefaultShifts       EmployeeDefaultShift[]
   shiftSwapRequests           ShiftSwapRequest[]
   approvalWorkflows           ApprovalWorkflow[]
   recognitions                Recognition[]
@@ -847,6 +848,7 @@ model Employee {
   expenses                   ExpenseClaim[]
   companyLoanRequests        CompanyLoanRequest[]
   shiftAssignments           ShiftAssignment[]
+  defaultShifts              EmployeeDefaultShift[]
   shiftSwapRequestsMade      ShiftSwapRequest[]            @relation("ShiftSwapRequester")
   shiftSwapRequestsReceived  ShiftSwapRequest[]            @relation("ShiftSwapTarget")
   recognitions               Recognition[]
@@ -2319,7 +2321,8 @@ model ShiftTemplate {
   color        String @default("#2563EB")
   breakMinutes Int    @default(0)
 
-  assignments ShiftAssignment[]
+  assignments    ShiftAssignment[]
+  defaultShifts  EmployeeDefaultShift[]
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -2353,6 +2356,38 @@ model ShiftAssignment {
   @@unique([employeeId, date])
   @@index([companyId, date])
   @@map("shift_assignments")
+}
+
+// A person's standing shift, kept as history: one row per (person, effectiveFrom). For a given day the
+// row with the latest effectiveFrom on or before that day applies, so changing someone's shift today
+// never rewrites past days (late and OT reports and pay already computed stay as they were).
+// Lookup order for one day (lib/attendance-shift.ts): ShiftAssignment, then this table, then the
+// company default (09:00-18:00, Saturday half day). No row = today's behaviour, so adding this table
+// changes nothing until HR sets a shift for someone.
+// templateId null = "back to the company default from this date" (how a standing shift is cleared).
+// saturdayFull: false keeps the company Saturday rule; true uses the full template times on Saturday.
+// Pay-related (late, OT): HR must confirm the values before they are loaded.
+model EmployeeDefaultShift {
+  id         String         @id @default(uuid())
+  companyId  String
+  company    Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId String
+  employee   Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  templateId String?
+  template   ShiftTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  effectiveFrom DateTime @db.Date
+  saturdayFull  Boolean  @default(false)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById String?
+  updatedById String?
+
+  @@unique([employeeId, effectiveFrom])
+  @@index([companyId])
+  @@index([templateId])
+  @@map("employee_default_shifts")
 }
 
 // One-directional shift coverage request: "give my assigned shift to a
