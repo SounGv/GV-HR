@@ -292,6 +292,34 @@ export async function runQuickAction(session: AccessClaims, scopeWhere: Prisma.E
       );
     }
 
+    case "headcount": {
+      // The same people the dashboard counts as headcount (still working: active or on leave), inside the asker's scope.
+      if (!canAny(session.perms, ["dashboard:read", "report:read"])) return refused("ไม่ได้รับอนุญาต: ต้องมีสิทธิ์ดูภาพรวมพนักงาน");
+      const groups = await prisma.employee.groupBy({
+        by: ["departmentId"],
+        where: { companyId: session.companyId, deletedAt: null, status: { in: ["ACTIVE", "ON_LEAVE"] }, ...(scopeWhere ?? {}) },
+        _count: { _all: true },
+      });
+      const depts = await prisma.department.findMany({ where: { companyId: session.companyId, deletedAt: null }, select: { id: true, name: true } });
+      const nameOf = new Map(depts.map((d) => [d.id, d.name]));
+      // Departments that share a name are shown as one line.
+      const byName = new Map<string, number>();
+      let total = 0;
+      for (const g of groups) {
+        const name = (g.departmentId ? nameOf.get(g.departmentId) : undefined) ?? "ไม่ระบุแผนก";
+        byName.set(name, (byName.get(name) ?? 0) + g._count._all);
+        total += g._count._all;
+      }
+      if (total === 0) return text("ไม่พบพนักงานในขอบเขตของคุณ");
+      const rows = [...byName.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "th"));
+      return text(
+        quickToMarkdown({
+          text: `พนักงานที่ยังทำงานอยู่ทั้งหมด ${total} คน (รวมคนที่ลาอยู่) แยกตามแผนก`,
+          table: { head: ["แผนก", "จำนวน (คน)"], rows: rows.map(([name, n]) => [name, String(n)]) },
+        }),
+      );
+    }
+
     case "announce":
     case "notify": {
       const announce = input.action === "announce";

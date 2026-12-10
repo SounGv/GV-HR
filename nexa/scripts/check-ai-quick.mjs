@@ -69,6 +69,8 @@ check("common ways of asking map to the same action", () => {
   assert.equal(parseQuickCommand("มีคำขอรออนุมัติไหม")?.action, "pending_approvals");
   assert.equal(parseQuickCommand("ดูตารางกะ")?.action, "shifts_week");
   assert.equal(parseQuickCommand("รอบประเมินถึงไหนแล้ว")?.action, "eval_progress");
+  assert.equal(parseQuickCommand("มีพนักงานทั้งหมดกี่คน แยกตามแผนก")?.action, "headcount", "the question that failed in backup mode");
+  assert.equal(parseQuickCommand("จำนวนพนักงานแยกแผนก")?.action, "headcount");
 });
 check("typed text after the word is kept as the title of the form", () => {
   assert.deepEqual(parseQuickCommand("ประกาศ หยุดวันที่ 5 ธ.ค."), { action: "announce", title: "หยุดวันที่ 5 ธ.ค." });

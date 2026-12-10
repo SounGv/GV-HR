@@ -14,6 +14,7 @@ export type QuickAction =
   | "shifts_week"
   | "eval_progress"
   | "leave_ranking"
+  | "headcount"
   | "announce"
   | "notify";
 
@@ -28,6 +29,7 @@ export const QUICK_ACTIONS: { id: QuickAction; label: string; icon: "clock" | "u
   { id: "shifts_week", label: "ตารางกะสัปดาห์นี้", icon: "cal", needs: "none" },
   { id: "eval_progress", label: "ความคืบหน้ารอบประเมิน", icon: "chart", needs: "none" },
   { id: "leave_ranking", label: "ใครลาเยอะสุดปีนี้", icon: "cal", needs: "none" },
+  { id: "headcount", label: "จำนวนพนักงานแยกแผนก", icon: "users", needs: "none" },
   { id: "announce", label: "ส่งประกาศ", icon: "mega", needs: "form" },
   { id: "notify", label: "ส่งแจ้งเตือน", icon: "bell", needs: "form" },
 ];
@@ -125,6 +127,13 @@ const CORES: Record<string, QuickAction> = {
   ความคืบหน้าประเมิน: "eval_progress",
   รอบประเมิน: "eval_progress",
   ประเมิน: "eval_progress",
+  พนักงานแยกแผนก: "headcount",
+  พนักงานแยกตามแผนก: "headcount",
+  พนักงานตามแผนก: "headcount",
+  จำนวนพนักงาน: "headcount",
+  จำนวนพนักงานแยกแผนก: "headcount",
+  จำนวนพนักงานแยกตามแผนก: "headcount",
+  จำนวนพนักงานตามแผนก: "headcount",
 };
 
 /**
