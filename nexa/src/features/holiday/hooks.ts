@@ -14,11 +14,12 @@ export const holidayKeys = {
   list: (year: number) => ["holidays", "list", year] as const,
 };
 
-export function useHolidays(year: number) {
+export function useHolidays(year: number, opts?: { enabled?: boolean }) {
   return useQuery({
     queryKey: holidayKeys.list(year),
     queryFn: () => fetchHolidays(year),
     placeholderData: (prev) => prev,
+    enabled: opts?.enabled ?? true,
   });
 }
 
