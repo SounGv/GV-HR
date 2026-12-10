@@ -94,7 +94,7 @@ export default async function AttendanceTodayPage({
         <Card>
           <CardContent className="py-6 text-base">
             {data.weekendActivity && data.weekendActivity.late + data.weekendActivity.onLeave > 0
-              ? `วันนี้ไม่ใช่วันทำงาน (${data.nonWorkingReason}) — ไม่นับขาดงาน แต่ยังนับสายและลา`
+              ? `วันนี้ไม่ใช่วันทำงาน (${data.nonWorkingReason}) ไม่นับขาดงาน แต่ยังนับสายและลา`
               : `วันนี้ไม่ใช่วันทำงาน (${data.nonWorkingReason}) จึงไม่นับขาดงาน`}
           </CardContent>
         </Card>

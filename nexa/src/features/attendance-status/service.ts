@@ -11,6 +11,7 @@ import { getReport } from "@/features/report/service";
 import { WORK_MODE_LABEL } from "@/features/attendance/status-badge";
 import { LEAVE_TYPE_LABEL } from "@/features/leave/labels";
 import { avatarPaths } from "@/lib/avatar-server";
+import { leaveCountsOnSoftDay } from "@/features/calendar/attendance-activity";
 import {
   WATCH_WINDOW_DAYS,
   classifyToday,
@@ -134,7 +135,7 @@ export async function loadTodayAttendance(
     select: { employeeId: true, clockInAt: true, workMode: true },
   });
   const recordByEmployee = new Map(records.map((r) => [r.employeeId, r]));
-  const leaves = await prisma.leaveRequest.findMany({
+  const leavesCoveringToday = await prisma.leaveRequest.findMany({
     where: {
       companyId,
       deletedAt: null,
@@ -144,8 +145,12 @@ export async function loadTodayAttendance(
       endDate: { gte: today },
       employee: scope,
     },
-    select: { employeeId: true, type: true, halfDay: true, halfDayPeriod: true },
+    select: { employeeId: true, type: true, halfDay: true, halfDayPeriod: true, startDate: true, endDate: true },
   });
+  // On a Saturday or a listed holiday a long leave that only runs across the day is not a leave day (see leaveCountsOnSoftDay).
+  const leaves = softNonWorking
+    ? leavesCoveringToday.filter((l) => leaveCountsOnSoftDay(l.startDate.getTime(), l.endDate.getTime(), today.getTime()))
+    : leavesCoveringToday;
   // A whole-day leave excuses the day. A half day only covers its half: a morning half day moves the start to the
   // middle of the shift, an afternoon half day leaves the normal start (the person is still expected in the morning).
   // A half-day row with no period recorded cannot be split, so it stays a whole day as before.

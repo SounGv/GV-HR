@@ -11,7 +11,7 @@ import {
   type HourRange,
   type TodayStatus,
 } from "@/features/attendance-status/status-rules";
-import { ACTIVITY_LOOKBACK_DAYS, usedClockInBy } from "./attendance-activity";
+import { ACTIVITY_LOOKBACK_DAYS, leaveCountsOnSoftDay, usedClockInBy } from "./attendance-activity";
 import type { CalendarDayAttendance, CalendarDayCounts } from "./types";
 
 export { ACTIVITY_LOOKBACK_DAYS };
@@ -70,9 +70,9 @@ function emptyCounts(): Record<TodayStatus, number> {
  *
  * Same rules and people as the day panel and the attendance dashboard (classifyToday, the same team scope, only people who had
  * used the clock-in app by that day (usedClockInBy), whole-day leave excuses the day, an hour or morning half day moves the
- * start), read once for the month instead of once per day. Sundays and Saturdays get no entry. Listed holidays still count
- * late and leave (not absent) so a mis-entered holiday cannot hide มาสาย / ลางาน. Days still to come get no entry. Today is
- * read as of now.
+ * start), read once for the month instead of once per day. Sundays get no entry. Saturdays and listed holidays still count
+ * late and leave (not absent), so a mis-entered holiday cannot hide มาสายและลางาน; there only a leave that starts or ends that
+ * day counts (leaveCountsOnSoftDay). Days still to come get no entry. Today is read as of now.
  */
 export async function getMonthAttendanceCounts(
   companyId: string,
@@ -132,11 +132,17 @@ export async function getMonthAttendanceCounts(
   for (let cur = new Date(start); cur.getTime() < rangeEnd.getTime(); cur = new Date(cur.getTime() + DAY_MS)) {
     const day = cur.toISOString().slice(0, 10);
     const dow = cur.getUTCDay();
-    if (dow === 0 || dow === 6) continue;
-    const softHoliday = holidaySet.has(day);
+    if (dow === 0) continue;
+    // Saturday and a listed holiday: nobody is absent for staying home, but late and leave still show (the day panel agrees).
+    const softHoliday = dow === 6 || holidaySet.has(day);
     const nowMin = cur.getTime() === today.getTime() ? bkk.minutesOfDay : 24 * 60;
 
-    const dayLeaves = leaves.filter((l) => l.startDate.getTime() <= cur.getTime() && cur.getTime() <= l.endDate.getTime());
+    const dayLeaves = leaves.filter(
+      (l) =>
+        l.startDate.getTime() <= cur.getTime() &&
+        cur.getTime() <= l.endDate.getTime() &&
+        (!softHoliday || leaveCountsOnSoftDay(l.startDate.getTime(), l.endDate.getTime(), cur.getTime())),
+    );
     const wholeDay = new Set(dayLeaves.filter((l) => l.unit === "DAY" && (!l.halfDay || !l.halfDayPeriod)).map((l) => l.employeeId));
     const morningHalf = new Set(dayLeaves.filter((l) => l.unit === "DAY" && l.halfDay && l.halfDayPeriod === "MORNING").map((l) => l.employeeId));
     const hours = new Map<string, HourRange[]>();

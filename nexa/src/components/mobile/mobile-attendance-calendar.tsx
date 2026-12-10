@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock, Plane, Star, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,6 +34,8 @@ const THAI_MONTHS = [
 ];
 
 const DAY_MS = 86_400_000;
+/** How many records the attendance list returns at most (features/attendance/service.ts, `take`). */
+const LOADED_LIMIT = 200;
 
 function isoOfUtcDate(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -68,15 +70,24 @@ function mondayIndex(dow: number): number {
 
 type DayKind = AttendanceStatus | "HOLIDAY" | "WEEKEND" | "EMPTY";
 
+// Colour never says it alone: every kind that is not a blank day also carries an icon (and the legend a word).
 const CELL: Record<DayKind, string> = {
   PRESENT: "bg-primary text-primary-foreground",
-  LATE: "bg-status-late-dot text-[#3a2a00]",
+  LATE: "border border-status-late-border bg-status-late-bg text-status-late-fg",
   ABSENT: "bg-destructive text-destructive-foreground",
-  ON_LEAVE: "bg-primary/80 text-primary-foreground",
-  // Distinct from LATE (bright amber fill): holidays use a pale wash + border.
-  HOLIDAY: "border border-status-late-border bg-status-late-bg text-status-late-fg",
-  WEEKEND: "bg-muted text-muted-foreground",
+  ON_LEAVE: "border-2 border-primary bg-card text-primary",
+  // A listed holiday is not a status: neutral, dashed.
+  HOLIDAY: "border border-dashed border-border bg-muted text-foreground",
+  WEEKEND: "bg-transparent text-muted-foreground",
   EMPTY: "bg-transparent text-foreground",
+};
+
+const KIND_ICON: Partial<Record<DayKind, LucideIcon>> = {
+  PRESENT: Check,
+  LATE: Clock,
+  ABSENT: X,
+  ON_LEAVE: Plane,
+  HOLIDAY: Star,
 };
 
 /**
@@ -98,10 +109,10 @@ export function MobileAttendanceCalendar({
   const [selectedIso, setSelectedIso] = useState<string | null>(() =>
     isoOfUtcDate(today.dateUTC),
   );
-  const [holidayNote, setHolidayNote] = useState<string | null>(null);
+  const [note, setNote] = useState<{ title: string; body: string } | null>(null);
 
   const year = Number(month.slice(0, 4));
-  // Holiday colouring is optional — the calendar still works without holiday:read.
+  // Holiday colouring is optional: the calendar still works without holiday:read.
   const holidaysQ = useHolidays(year, { enabled: canReadHolidays });
   const holidayByIso = useMemo(() => {
     const map = new Map<string, string>();
@@ -139,13 +150,22 @@ export function MobileAttendanceCalendar({
     }
     const holiday = holidayByIso.get(iso);
     if (holiday) {
-      setHolidayNote(holiday);
+      setNote({ title: "วันหยุดประจำปี", body: holiday });
       return;
     }
     if (dow === 0 || dow === 6) {
-      setHolidayNote("วันหยุดสุดสัปดาห์");
+      setNote({ title: "วันหยุดสุดสัปดาห์", body: "วันนี้ไม่มีบันทึกการลงเวลา" });
     }
   }
+
+  // The list behind this calendar holds only the latest LOADED_LIMIT records, so an older month can look empty
+  // when the data was simply not loaded.
+  const oldestLoaded = records.reduce<string | null>((min, r) => {
+    const d = r.workDate.slice(0, 10);
+    return min === null || d < min ? d : min;
+  }, null);
+  const monthEnd = cells.length ? cells[cells.length - 1].iso : month;
+  const beyondLoaded = records.length >= LOADED_LIMIT && oldestLoaded !== null && monthEnd < oldestLoaded;
 
   return (
     <div className="space-y-3">
@@ -191,61 +211,73 @@ export function MobileAttendanceCalendar({
           const kind = kindFor(iso, dow);
           const selected = selectedIso === iso;
           const isToday = iso === todayIso;
+          const Icon = KIND_ICON[kind];
+          const word =
+            kind === "HOLIDAY"
+              ? `วันหยุด ${holidayByIso.get(iso) ?? ""}`.trim()
+              : kind === "WEEKEND"
+                ? "วันหยุดสุดสัปดาห์"
+                : kind === "EMPTY"
+                  ? ""
+                  : ATTENDANCE_STATUS_LABEL[kind];
           return (
             <button
               key={iso}
               type="button"
               onClick={() => onDay(iso, dow)}
-              aria-label={`${day} ${THAI_MONTHS[m - 1]} ${y + 543}${
-                kind !== "EMPTY" && kind !== "WEEKEND" && kind !== "HOLIDAY"
-                  ? ` · ${ATTENDANCE_STATUS_LABEL[kind]}`
-                  : kind === "HOLIDAY"
-                    ? ` · วันหยุด${holidayByIso.get(iso) ? ` ${holidayByIso.get(iso)}` : ""}`
-                    : kind === "WEEKEND"
-                      ? " · วันหยุดสุดสัปดาห์"
-                      : ""
-              }`}
+              aria-label={`${day} ${THAI_MONTHS[m - 1]} ${y + 543}${word ? ` ${word}` : ""}`}
               aria-pressed={selected}
               className={cn(
-                "flex aspect-square items-center justify-center rounded-md text-sm font-semibold tabular-nums transition-colors",
+                "relative flex aspect-square items-center justify-center rounded-md text-sm font-semibold tabular-nums transition-colors",
                 CELL[kind],
-                selected && "ring-2 ring-destructive ring-offset-1 ring-offset-background",
+                selected && "ring-2 ring-foreground ring-offset-1 ring-offset-background",
                 isToday && !selected && kind === "EMPTY" && "ring-1 ring-primary/40",
               )}
             >
               {day}
+              {Icon && <Icon className="absolute right-0.5 top-0.5 size-3" aria-hidden />}
             </button>
           );
         })}
       </div>
 
+      {beyondLoaded && (
+        <p className="rounded-lg border border-border bg-muted/40 p-2.5 text-sm text-muted-foreground">
+          เดือนนี้เก่ากว่าข้อมูลที่โหลดมา ({LOADED_LIMIT} รายการล่าสุด) จึงยังไม่แสดงผลลงเวลา
+        </p>
+      )}
+
       <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-        <li className="flex items-center gap-1.5">
-          <span className={cn("size-2.5 rounded-sm", CELL.PRESENT)} aria-hidden /> มาทำงาน
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className={cn("size-2.5 rounded-sm", CELL.LATE)} aria-hidden /> มาสาย
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className={cn("size-2.5 rounded-sm", CELL.ABSENT)} aria-hidden /> ขาดงาน
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className={cn("size-2.5 rounded-sm", CELL.ON_LEAVE)} aria-hidden /> ลางาน
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className={cn("size-2.5 rounded-sm", CELL.HOLIDAY)} aria-hidden /> วันหยุด
-        </li>
+        {(
+          [
+            ["PRESENT", "มาทำงาน"],
+            ["LATE", "มาสาย"],
+            ["ABSENT", "ขาดงาน"],
+            ["ON_LEAVE", "ลางาน"],
+            ["HOLIDAY", "วันหยุดประจำปี"],
+          ] as const
+        ).map(([k, label]) => {
+          const Icon = KIND_ICON[k];
+          return (
+            <li key={k} className="flex items-center gap-1.5">
+              <span className={cn("flex size-4 items-center justify-center rounded-sm", CELL[k])} aria-hidden>
+                {Icon && <Icon className="size-3" />}
+              </span>
+              {label}
+            </li>
+          );
+        })}
       </ul>
 
-      <Dialog open={!!holidayNote} onOpenChange={(o) => !o && setHolidayNote(null)}>
+      <Dialog open={!!note} onOpenChange={(o) => !o && setNote(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>วันหยุด</DialogTitle>
+            <DialogTitle>{note?.title}</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-foreground">{holidayNote}</p>
+          <p className="text-sm text-foreground">{note?.body}</p>
           <DialogFooter>
-            <Button type="button" onClick={() => setHolidayNote(null)}>
-              ตกลง
+            <Button type="button" onClick={() => setNote(null)}>
+              ปิด
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,7 +1,7 @@
 // Checks who counts as using the clock-in app on a given day (calendar head-counts and the personal calendar).
 // Run: node --experimental-strip-types scripts/check-calendar-activity.mjs
 import assert from "node:assert/strict";
-import { ACTIVITY_LOOKBACK_DAYS, showsLeaveCount, usedClockInBy } from "../src/features/calendar/attendance-activity.ts";
+import { ACTIVITY_LOOKBACK_DAYS, leaveCountsOnSoftDay, showsLeaveCount, usedClockInBy } from "../src/features/calendar/attendance-activity.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -32,11 +32,19 @@ check("someone who scanned in August, stopped, and resumed later is not counted 
 check("no records at all means not using the app", () => {
   assert.equal(usedClockInBy(day("2026-11-10"), []), false);
 });
-check("a weekend shows no leave number; a holiday or working day may", () => {
+check("a weekend or a holiday shows no leave number, a working day does", () => {
   assert.equal(showsLeaveCount(true, false), false);
-  assert.equal(showsLeaveCount(false, true), true);
+  assert.equal(showsLeaveCount(false, true), false);
   assert.equal(showsLeaveCount(true, true), false);
   assert.equal(showsLeaveCount(false, false), true);
+});
+check("on a Saturday or holiday only a leave that starts or ends that day counts", () => {
+  const sat = day("2026-12-05");
+  assert.equal(leaveCountsOnSoftDay(day("2026-12-04"), day("2026-12-07"), sat), false); // Fri to Mon runs across it
+  assert.equal(leaveCountsOnSoftDay(sat, sat, sat), true); // filed for exactly that day
+  assert.equal(leaveCountsOnSoftDay(day("2026-12-01"), sat, sat), true);
+  assert.equal(leaveCountsOnSoftDay(sat, day("2026-12-08"), sat), true);
+  assert.equal(leaveCountsOnSoftDay(day("2026-12-07"), day("2026-12-09"), sat), false);
 });
 
 console.log(`\n${n} checks passed`);

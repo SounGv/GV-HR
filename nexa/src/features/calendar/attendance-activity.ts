@@ -19,10 +19,20 @@ export function usedClockInBy(dayMs: number, recordDays: readonly number[]): boo
 }
 
 /**
- * Whether a cell of the month calendar may show the "ลา" number taken from the approved leave list.
- * Weekends stay blank (the day panel has no leave roster there). Listed holidays may show leave —
- * the day panel still lists who is on leave that day, and a wrong holiday must not hide ลา.
+ * Whether a cell of the month calendar may show the "ลา" number taken from the approved leave list. A weekend or a company holiday
+ * counts no absence, leave or lateness (the day panel says so), but a leave that runs over it is still a row of the leave list, so
+ * drawing that row as "ลา 1" on a Saturday sent people into a panel with no leave in it.
  */
-export function showsLeaveCount(isWeekend: boolean, _isHoliday: boolean): boolean {
-  return !isWeekend;
+export function showsLeaveCount(isWeekend: boolean, isHoliday: boolean): boolean {
+  return !isWeekend && !isHoliday;
+}
+
+/**
+ * On a Saturday or a listed holiday, whether an approved whole-day leave counts as "on leave" that day. Only a leave that starts or
+ * ends on the day does: a long leave that merely runs across it is not a leave day (none is charged), so counting it would show
+ * "ลา" for everyone who is away that week. A leave filed for exactly that day still shows, so a wrongly listed holiday cannot hide it.
+ * Dates are UTC-midnight milliseconds.
+ */
+export function leaveCountsOnSoftDay(startMs: number, endMs: number, dayMs: number): boolean {
+  return startMs === dayMs || endMs === dayMs;
 }

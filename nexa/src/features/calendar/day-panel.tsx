@@ -157,7 +157,7 @@ function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boo
     return (
       <div className="space-y-3">
         <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-          {day.nonWorkingReason ?? "วันหยุด"} — ไม่นับขาดงาน แต่มีคนลงเวลาหรือลา จึงยังแสดงสาย / ลา
+          {day.nonWorkingReason ?? "วันหยุด"} ไม่นับขาดงาน แต่มีคนลงเวลาหรือลา จึงยังแสดงสายและลา
         </p>
         <div className="grid grid-cols-2 gap-2">
           <CountTile status="ON_LEAVE" count={day.counts.ON_LEAVE} solid={solid} />

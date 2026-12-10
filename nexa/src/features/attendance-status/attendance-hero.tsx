@@ -126,7 +126,7 @@ export function AttendanceHero({ data, departmentIds, ticker, trend }: HeroProps
           <span className="block text-sm leading-snug text-foreground">
             {data.weekendActivity && data.weekendActivity.scanned + data.weekendActivity.onLeave > 0 ? (
               <>
-                {data.nonWorkingReason ?? "วันหยุด"} — ไม่นับขาดงาน แต่มีคนลงเวลาเข้างานแล้ว{" "}
+                {data.nonWorkingReason ?? "วันหยุด"} ไม่นับขาดงาน แต่มีคนลงเวลาเข้างานแล้ว{" "}
                 <b className="tabular-nums">{data.weekendActivity.scanned}</b> คน สาย{" "}
                 <b className="tabular-nums">{data.weekendActivity.late}</b> คน ลา{" "}
                 <b className="tabular-nums">{data.weekendActivity.onLeave}</b> คน

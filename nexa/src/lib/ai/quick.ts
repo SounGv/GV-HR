@@ -76,7 +76,7 @@ export async function runQuickAction(session: AccessClaims, scopeWhere: Prisma.E
       const shown = sorted.slice(0, QUICK_MAX_ROWS);
       return text(
         quickToMarkdown({
-          text: `ข้อมูล ณ ${data.asOf} น.${!data.isWorkingDay && late ? ` (${data.nonWorkingReason ?? "วันหยุด"} — ไม่นับขาด แต่นับสาย)` : ""} วันนี้${late ? "มาสาย" : "ยังไม่ลงเวลาเข้างานและไม่มีใบลา"} ${all.length} คน`,
+          text: `ข้อมูล ณ ${data.asOf} น.${!data.isWorkingDay && late ? ` (${data.nonWorkingReason ?? "วันหยุด"} ไม่นับขาด แต่นับสาย)` : ""} วันนี้${late ? "มาสาย" : "ยังไม่ลงเวลาเข้างานและไม่มีใบลา"} ${all.length} คน`,
           table: late
             ? { head: ["ชื่อ", "แผนก", "สาย (นาที)"], rows: shown.map((p) => [p.name, p.department, String(p.lateMinutes ?? 0)]) }
             : { head: ["ชื่อ", "แผนก", "เริ่มงาน"], rows: shown.map((p) => [p.name, p.department, p.shiftStart]) },
