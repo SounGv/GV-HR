@@ -123,30 +123,11 @@ export async function loadTodayAttendance(
   const users = new Set(usage.map((u) => u.employeeId));
   const checked = roster.filter((e) => users.has(e.id));
   const notChecked = roster.length - checked.length;
-  // A Saturday is not counted as a working day (no schedule says who must come), but people do work it: say what happened.
-  if (nonWorkingReason === "วันหยุดสุดสัปดาห์" && dow === 6 && checked.length > 0) {
-    const satRecords = await prisma.attendanceRecord.findMany({
-      where: { companyId, deletedAt: null, workDate: today, employeeId: { in: checked.map((e) => e.id) } },
-      select: { employeeId: true, clockInAt: true },
-    });
-    const satLeaves = await prisma.leaveRequest.findMany({
-      where: { companyId, deletedAt: null, status: "APPROVED", unit: "DAY", startDate: { lte: today }, endDate: { gte: today }, employeeId: { in: checked.map((e) => e.id) } },
-      select: { employeeId: true },
-    });
-    const leaveIds = new Set(satLeaves.map((l) => l.employeeId));
-    const satShifts = await resolveShiftMinutesBatch(companyId, today, tomorrow);
-    let satLate = 0;
-    for (const r of satRecords) {
-      if (!r.clockInAt || leaveIds.has(r.employeeId)) continue;
-      const e = checked.find((x) => x.id === r.employeeId);
-      if (!e) continue;
-      const shift = shiftMinutesFromBatch(satShifts, e.id, today, e.employmentType);
-      if (classifyToday({ nowMin: 24 * 60, shiftStartMin: shift.startMin, clockInMin: bangkokParts(r.clockInAt).minutesOfDay, onApprovedLeave: false, lateGraceMin: LATE_GRACE_MIN }) === "LATE") satLate++;
-    }
-    const scannedCount = satRecords.filter((r) => r.clockInAt).length;
-    return { ...empty, notChecked, total: checked.length, weekendActivity: { scanned: scannedCount, late: satLate, onLeave: leaveIds.size } };
-  }
-  if (nonWorkingReason || checked.length === 0) return { ...empty, notChecked, total: checked.length };
+  // Sunday: nobody works. Saturday / a listed holiday are "soft" non-working days — nobody is
+  // marked absent for staying home, but late and leave still count so a mis-entered holiday
+  // (or a Saturday some people do work) cannot hide มาสาย / ลางาน.
+  if (dow === 0 || checked.length === 0) return { ...empty, notChecked, total: checked.length };
+  const softNonWorking = nonWorkingReason !== null;
 
   const records = await prisma.attendanceRecord.findMany({
     where: { companyId, deletedAt: null, workDate: today, employee: scope },
@@ -255,6 +236,23 @@ export async function loadTodayAttendance(
       leaveNote: status === "ON_LEAVE" ? null : (leaveNoteByEmployee.get(e.id)?.join(" · ") ?? null),
     };
   });
+
+  if (softNonWorking) {
+    // Clear absence: staying home on a holiday/Saturday is not ขาดงาน.
+    counts.ABSENT = 0;
+    counts.NOT_YET = 0;
+    const active = people.filter((p) => p.status !== "ABSENT" && p.status !== "NOT_YET");
+    const scanned = active.filter((p) => p.clockIn !== null).length;
+    return {
+      ...empty,
+      counts,
+      total: checked.length,
+      scanned,
+      notChecked,
+      people: active,
+      weekendActivity: { scanned, late: counts.LATE, onLeave: counts.ON_LEAVE },
+    };
+  }
 
   return {
     ...empty,

@@ -32,9 +32,9 @@ check("someone who scanned in August, stopped, and resumed later is not counted 
 check("no records at all means not using the app", () => {
   assert.equal(usedClockInBy(day("2026-11-10"), []), false);
 });
-check("a weekend or a holiday shows no leave number, a working day does", () => {
+check("a weekend shows no leave number; a holiday or working day may", () => {
   assert.equal(showsLeaveCount(true, false), false);
-  assert.equal(showsLeaveCount(false, true), false);
+  assert.equal(showsLeaveCount(false, true), true);
   assert.equal(showsLeaveCount(true, true), false);
   assert.equal(showsLeaveCount(false, false), true);
 });
