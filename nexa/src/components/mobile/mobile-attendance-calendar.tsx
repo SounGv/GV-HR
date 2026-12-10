@@ -73,7 +73,8 @@ const CELL: Record<DayKind, string> = {
   LATE: "bg-status-late-dot text-[#3a2a00]",
   ABSENT: "bg-destructive text-destructive-foreground",
   ON_LEAVE: "bg-primary/80 text-primary-foreground",
-  HOLIDAY: "bg-status-late-dot/80 text-[#3a2a00]",
+  // Distinct from LATE (bright amber fill): holidays use a pale wash + border.
+  HOLIDAY: "border border-status-late-border bg-status-late-bg text-status-late-fg",
   WEEKEND: "bg-muted text-muted-foreground",
   EMPTY: "bg-transparent text-foreground",
 };
