@@ -44,8 +44,8 @@ export interface TodayAttendance {
   notChecked: number;
   people: TodayPerson[];
   /**
-   * Saturday only: people scanned, late and on leave when the day is not a normal working day. Many people do work Saturdays but
-   * the system has no schedule saying who must, so nobody is counted absent; this only shows what did happen.
+   * Saturday or a listed holiday: people scanned, late and on leave when the day is not a normal working day.
+   * Nobody is counted absent for staying home; this only shows what did happen (so a mis-entered holiday cannot hide สาย/ลา).
    */
   weekendActivity?: { scanned: number; late: number; onLeave: number } | null;
 }

@@ -124,12 +124,31 @@ export function AttendanceStatusBar({ data, departmentIds }: SectionProps) {
           </p>
 
           {!data.isWorkingDay ? (
-            <p className="mt-3 text-base">วันนี้ไม่ใช่วันทำงาน ({data.nonWorkingReason}) จึงไม่นับสาย ขาด หรือลา</p>
+            <p className="mt-3 text-base">
+              {data.weekendActivity && data.weekendActivity.late + data.weekendActivity.onLeave > 0
+                ? `วันนี้ไม่ใช่วันทำงาน (${data.nonWorkingReason}) — ไม่นับขาดงาน แต่ยังนับสายและลา`
+                : `วันนี้ไม่ใช่วันทำงาน (${data.nonWorkingReason}) จึงไม่นับขาดงาน`}
+            </p>
           ) : total === 0 ? (
             <p className="mt-3 text-base">ยังไม่มีพนักงานที่ใช้ลงเวลาเข้างานในแอปในขอบเขตที่เลือก</p>
           ) : (
             <ul className="mt-2 flex flex-wrap gap-x-5">
               {STATUS_ORDER.map((s) => (
+                <li key={s}>
+                  <Link
+                    href={attendanceListHref(s, departmentIds)}
+                    className="inline-flex min-h-11 items-center gap-2 text-sm hover:underline"
+                  >
+                    <span className={cn("size-2.5 rounded-full ring-2 ring-white/70", STATUS_META[s].dot)} aria-hidden="true" />
+                    {STATUS_META[s].label} <b className="tabular-nums">{counts[s]}</b>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!data.isWorkingDay && data.weekendActivity && data.weekendActivity.late + data.weekendActivity.onLeave > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-x-5">
+              {(["LATE", "ON_LEAVE"] as const).map((s) => (
                 <li key={s}>
                   <Link
                     href={attendanceListHref(s, departmentIds)}
@@ -156,8 +175,10 @@ export function AttendanceStatusBar({ data, departmentIds }: SectionProps) {
 
 /** B. Compact "follow up today" chips for the middle of the existing approvals strip. */
 export function AttendanceFollowChips({ data, departmentIds }: SectionProps) {
-  if (!data.isWorkingDay) return null;
-  const chips: TodayStatus[] = ["ABSENT", "LATE", "ON_LEAVE"];
+  const softLateLeave =
+    !data.isWorkingDay && (data.weekendActivity?.late ?? 0) + (data.weekendActivity?.onLeave ?? 0) > 0;
+  if (!data.isWorkingDay && !softLateLeave) return null;
+  const chips: TodayStatus[] = softLateLeave ? ["LATE", "ON_LEAVE"] : ["ABSENT", "LATE", "ON_LEAVE"];
   return (
     <div className="flex flex-wrap items-center gap-2" aria-label="ต้องตามวันนี้">
       <span className="text-sm">ต้องตามวันนี้</span>
@@ -183,8 +204,12 @@ export function AttendanceFollowChips({ data, departmentIds }: SectionProps) {
 
 /** C. One tile per status; each opens the matching list. */
 export function AttendanceStatusTiles({ data, departmentIds }: SectionProps) {
-  if (!data.isWorkingDay || data.total === 0) return null;
-  const order: TodayStatus[] = ["NORMAL", "LATE", "ABSENT", "ON_LEAVE", "NOT_YET"];
+  const softLateLeave =
+    !data.isWorkingDay && (data.weekendActivity?.late ?? 0) + (data.weekendActivity?.onLeave ?? 0) > 0;
+  if ((!data.isWorkingDay && !softLateLeave) || data.total === 0) return null;
+  const order: TodayStatus[] = softLateLeave
+    ? ["LATE", "ON_LEAVE"]
+    : ["NORMAL", "LATE", "ABSENT", "ON_LEAVE", "NOT_YET"];
   return (
     <section aria-label="สถานะการเข้างานวันนี้" className="space-y-3">
       <div className="flex items-end gap-3">
@@ -242,10 +267,16 @@ export function personLine(p: TodayPerson, status: TodayStatus): string {
 
 /** D. Three short lists (absent, late, leave) with up to five people each. */
 export function AttendanceAttentionCards({ data, departmentIds }: SectionProps) {
-  if (!data.isWorkingDay || data.total === 0) return null;
+  const softLateLeave =
+    !data.isWorkingDay && (data.weekendActivity?.late ?? 0) + (data.weekendActivity?.onLeave ?? 0) > 0;
+  if ((!data.isWorkingDay && !softLateLeave) || data.total === 0) return null;
+  const rows = softLateLeave ? ATTENTION.filter((r) => r.status !== "ABSENT") : ATTENTION;
   return (
-    <section aria-label="รายชื่อที่ต้องดูวันนี้" className="grid gap-3 md:grid-cols-3">
-      {ATTENTION.map(({ status, empty }) => {
+    <section
+      aria-label="รายชื่อที่ต้องดูวันนี้"
+      className={cn("grid gap-3", softLateLeave ? "md:grid-cols-2" : "md:grid-cols-3")}
+    >
+      {rows.map(({ status, empty }) => {
         const meta = STATUS_META[status];
         const Icon = meta.icon;
         const all = data.people.filter((p) => p.status === status);
@@ -301,7 +332,9 @@ export function AttendanceAttentionCards({ data, departmentIds }: SectionProps) 
 
 /** F. Department table, most urgent first, with a proportion bar and late/absent/leave tags. */
 export function DepartmentBreakdownCard({ data, departmentIds }: SectionProps) {
-  if (!data.isWorkingDay || data.total === 0) return null;
+  const softLateLeave =
+    !data.isWorkingDay && (data.weekendActivity?.late ?? 0) + (data.weekendActivity?.onLeave ?? 0) > 0;
+  if ((!data.isWorkingDay && !softLateLeave) || data.total === 0) return null;
   const byDept = new Map<string, { id: string | null; name: string; counts: Record<TodayStatus, number>; total: number }>();
   for (const p of data.people) {
     const d = byDept.get(p.department) ?? {

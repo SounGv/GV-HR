@@ -62,14 +62,21 @@ export async function runQuickAction(session: AccessClaims, scopeWhere: Prisma.E
       if (!canAny(session.perms, ["dashboard:read", "report:read", "attendance:read"])) return refused("ไม่ได้รับอนุญาต: ต้องมีสิทธิ์ดูข้อมูลการเข้างาน");
       const data = await loadTodayAttendance(session.companyId, session);
       const late = input.action === "late_today";
-      if (!data.isWorkingDay) return text(`วันนี้ไม่ใช่วันทำงาน (${data.nonWorkingReason ?? "วันหยุด"}) จึงไม่นับ${late ? "สาย" : "ขาด"}`);
+      if (!data.isWorkingDay && !late) {
+        return text(`วันนี้ไม่ใช่วันทำงาน (${data.nonWorkingReason ?? "วันหยุด"}) จึงไม่นับขาด`);
+      }
       const all = data.people.filter((p) => p.status === (late ? "LATE" : "ABSENT"));
-      if (all.length === 0) return text(`ข้อมูล ณ ${data.asOf} น. ยังไม่มีคน${late ? "มาสาย" : "ขาดงาน"}วันนี้`);
+      if (all.length === 0) {
+        if (!data.isWorkingDay && late) {
+          return text(`ข้อมูล ณ ${data.asOf} น. วันนี้ไม่ใช่วันทำงาน (${data.nonWorkingReason ?? "วันหยุด"}) ยังไม่มีคนมาสาย`);
+        }
+        return text(`ข้อมูล ณ ${data.asOf} น. ยังไม่มีคน${late ? "มาสาย" : "ขาดงาน"}วันนี้`);
+      }
       const sorted = [...all].sort((a, b) => (late ? (b.lateMinutes ?? 0) - (a.lateMinutes ?? 0) : a.shiftStart.localeCompare(b.shiftStart) || a.name.localeCompare(b.name, "th")));
       const shown = sorted.slice(0, QUICK_MAX_ROWS);
       return text(
         quickToMarkdown({
-          text: `ข้อมูล ณ ${data.asOf} น. วันนี้${late ? "มาสาย" : "ยังไม่ลงเวลาเข้างานและไม่มีใบลา"} ${all.length} คน`,
+          text: `ข้อมูล ณ ${data.asOf} น.${!data.isWorkingDay && late ? ` (${data.nonWorkingReason ?? "วันหยุด"} — ไม่นับขาด แต่นับสาย)` : ""} วันนี้${late ? "มาสาย" : "ยังไม่ลงเวลาเข้างานและไม่มีใบลา"} ${all.length} คน`,
           table: late
             ? { head: ["ชื่อ", "แผนก", "สาย (นาที)"], rows: shown.map((p) => [p.name, p.department, String(p.lateMinutes ?? 0)]) }
             : { head: ["ชื่อ", "แผนก", "เริ่มงาน"], rows: shown.map((p) => [p.name, p.department, p.shiftStart]) },

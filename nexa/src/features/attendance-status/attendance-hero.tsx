@@ -126,11 +126,13 @@ export function AttendanceHero({ data, departmentIds, ticker, trend }: HeroProps
           <span className="block text-sm leading-snug text-foreground">
             {data.weekendActivity && data.weekendActivity.scanned + data.weekendActivity.onLeave > 0 ? (
               <>
-                วันเสาร์ ยังไม่มีตารางว่าใครต้องมา จึงไม่นับขาดงาน ลงเวลาเข้างานแล้ว <b className="tabular-nums">{data.weekendActivity.scanned}</b> คน สาย{" "}
-                <b className="tabular-nums">{data.weekendActivity.late}</b> คน ลา <b className="tabular-nums">{data.weekendActivity.onLeave}</b> คน
+                {data.nonWorkingReason ?? "วันหยุด"} — ไม่นับขาดงาน แต่มีคนลงเวลาเข้างานแล้ว{" "}
+                <b className="tabular-nums">{data.weekendActivity.scanned}</b> คน สาย{" "}
+                <b className="tabular-nums">{data.weekendActivity.late}</b> คน ลา{" "}
+                <b className="tabular-nums">{data.weekendActivity.onLeave}</b> คน
               </>
             ) : !data.isWorkingDay ? (
-              <>วันนี้ไม่ใช่วันทำงาน ({data.nonWorkingReason}) จึงไม่นับสาย ขาด หรือลา</>
+              <>วันนี้ไม่ใช่วันทำงาน ({data.nonWorkingReason}) จึงไม่นับขาดงาน</>
             ) : (
               <>ยังไม่มีพนักงานที่ใช้ลงเวลาเข้างานในแอปในขอบเขตที่เลือก</>
             )}
@@ -158,9 +160,7 @@ export function AttendanceHero({ data, departmentIds, ticker, trend }: HeroProps
         </div>
         <h2 className="mt-4 text-[30px] leading-snug font-bold">การเข้างานวันนี้</h2>
         <p className="mt-1 text-[13.5px] text-foreground">
-          {!data.isWorkingDay ? (
-            <>วันนี้ไม่ใช่วันทำงาน ({data.nonWorkingReason}) จึงไม่นับสาย ขาด หรือลา</>
-          ) : total === 0 ? (
+          {total === 0 ? (
             <>ยังไม่มีพนักงานที่ใช้ลงเวลาเข้างานในแอปในขอบเขตที่เลือก</>
           ) : (
             <>
@@ -270,10 +270,12 @@ const LIVE_ROWS: { status: TodayStatus; icon: ComponentType<GvIconProps>; title:
 /** The two live rows (absent, late) at the top of "ต้องตามวันนี้"; they refresh with the hero. */
 export function AttendanceFollowRows({ data, departmentIds }: Props) {
   const open = data.isWorkingDay && data.total > 0;
+  const softLate = !data.isWorkingDay && (data.weekendActivity?.late ?? 0) > 0;
   return (
     <>
       {LIVE_ROWS.map((r) => {
-        const all = open ? data.people.filter((p) => p.status === r.status) : [];
+        const show = r.status === "LATE" ? open || softLate : open;
+        const all = show ? data.people.filter((p) => p.status === r.status) : [];
         const sorted = [...all].sort((a, b) =>
           r.status === "LATE"
             ? (b.lateMinutes ?? 0) - (a.lateMinutes ?? 0)

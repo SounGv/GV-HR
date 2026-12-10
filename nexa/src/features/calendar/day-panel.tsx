@@ -144,11 +144,49 @@ function CountTile({ status, count, solid }: { status: TodayStatus; count: numbe
 }
 
 function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boolean }) {
-  if (!day.isWorkingDay) {
+  const softActivity =
+    !day.isWorkingDay && (day.counts.LATE > 0 || day.counts.ON_LEAVE > 0 || day.people.length > 0);
+  if (!day.isWorkingDay && !softActivity) {
     return (
       <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-        {day.nonWorkingReason ?? "วันหยุด"} ไม่นับขาด ลา สาย
+        {day.nonWorkingReason ?? "วันหยุด"} ไม่นับขาดงาน
       </p>
+    );
+  }
+  if (!day.isWorkingDay && softActivity) {
+    return (
+      <div className="space-y-3">
+        <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+          {day.nonWorkingReason ?? "วันหยุด"} — ไม่นับขาดงาน แต่มีคนลงเวลาหรือลา จึงยังแสดงสาย / ลา
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <CountTile status="ON_LEAVE" count={day.counts.ON_LEAVE} solid={solid} />
+          <CountTile status="LATE" count={day.counts.LATE} solid={solid} />
+        </div>
+        {(["ON_LEAVE", "LATE"] as const).map((status) => {
+          const people = day.people.filter((p) => p.status === status);
+          if (people.length === 0) return null;
+          const meta = STATUS_META[status];
+          const Icon = meta.icon;
+          return (
+            <section key={status} className={cn("rounded-lg border p-2.5", meta.card)}>
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold">
+                <span className={cn("size-2 rounded-full", meta.dot)} aria-hidden="true" />
+                <Icon className="size-3.5" aria-hidden="true" />
+                {meta.label} {people.length} คน
+              </h3>
+              <ul className="mt-1.5 space-y-1">
+                {people.map((p) => (
+                  <li key={p.employeeId} className="flex items-center gap-2 text-sm">
+                    <span className="min-w-0 truncate font-medium">{p.name}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{personNote(status, p)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
     );
   }
   if (day.total === 0) {

@@ -70,7 +70,9 @@ function emptyCounts(): Record<TodayStatus, number> {
  *
  * Same rules and people as the day panel and the attendance dashboard (classifyToday, the same team scope, only people who had
  * used the clock-in app by that day (usedClockInBy), whole-day leave excuses the day, an hour or morning half day moves the
- * start), read once for the month instead of once per day. Weekends, holidays and days still to come get no entry. Today is read as of now.
+ * start), read once for the month instead of once per day. Sundays and Saturdays get no entry. Listed holidays still count
+ * late and leave (not absent) so a mis-entered holiday cannot hide มาสาย / ลางาน. Days still to come get no entry. Today is
+ * read as of now.
  */
 export async function getMonthAttendanceCounts(
   companyId: string,
@@ -130,7 +132,8 @@ export async function getMonthAttendanceCounts(
   for (let cur = new Date(start); cur.getTime() < rangeEnd.getTime(); cur = new Date(cur.getTime() + DAY_MS)) {
     const day = cur.toISOString().slice(0, 10);
     const dow = cur.getUTCDay();
-    if (dow === 0 || dow === 6 || holidaySet.has(day)) continue;
+    if (dow === 0 || dow === 6) continue;
+    const softHoliday = holidaySet.has(day);
     const nowMin = cur.getTime() === today.getTime() ? bkk.minutesOfDay : 24 * 60;
 
     const dayLeaves = leaves.filter((l) => l.startDate.getTime() <= cur.getTime() && cur.getTime() <= l.endDate.getTime());
@@ -160,11 +163,13 @@ export async function getMonthAttendanceCounts(
         lateGraceMin: LATE_GRACE_MIN,
         excusedUntilMin: halfStart == null ? hourly : Math.max(hourly ?? 0, halfStart),
       });
-      if (status === "ABSENT") counts.absent++;
-      else if (status === "ON_LEAVE") counts.leave++;
+      // On a listed holiday nobody is ขาด for staying home; late and leave still count.
+      if (status === "ABSENT") {
+        if (!softHoliday) counts.absent++;
+      } else if (status === "ON_LEAVE") counts.leave++;
       else if (status === "LATE") counts.late++;
     }
-    out[day] = counts;
+    if (!softHoliday || counts.leave > 0 || counts.late > 0) out[day] = counts;
   }
   return out;
 }

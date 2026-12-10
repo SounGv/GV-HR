@@ -90,13 +90,16 @@ export default async function AttendanceTodayPage({
         <p className="text-sm text-muted-foreground">ข้อมูล ณ {data.asOf} น.</p>
       </div>
 
-      {!data.isWorkingDay ? (
+      {!data.isWorkingDay && (
         <Card>
           <CardContent className="py-6 text-base">
-            วันนี้ไม่ใช่วันทำงาน ({data.nonWorkingReason}) จึงไม่นับสาย ขาด หรือลา
+            {data.weekendActivity && data.weekendActivity.late + data.weekendActivity.onLeave > 0
+              ? `วันนี้ไม่ใช่วันทำงาน (${data.nonWorkingReason}) — ไม่นับขาดงาน แต่ยังนับสายและลา`
+              : `วันนี้ไม่ใช่วันทำงาน (${data.nonWorkingReason}) จึงไม่นับขาดงาน`}
           </CardContent>
         </Card>
-      ) : (
+      )}
+      {(data.isWorkingDay || (data.weekendActivity && data.weekendActivity.late + data.weekendActivity.onLeave > 0)) && (
         <>
           <AttendanceStatusTabs tabs={tabs} label="กรองตามสถานะ" />
           <AttendanceList key={`${status ?? "all"}-${deptIds[0] ?? ""}`} people={people} status={status ?? "all"} />
