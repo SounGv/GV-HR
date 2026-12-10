@@ -257,7 +257,7 @@ export function DefaultShiftView() {
                       <Select
                         value={r.saturdayFull ? "full" : "half"}
                         onValueChange={(v) =>
-                          void save([r.employeeId], { saturdayFull: v === "full" }, "เปลี่ยนวันเสาร์แล้ว ต้องให้ HR ยืนยัน")
+                          void save([r.employeeId], { saturdayFull: v === "full" }, "เปลี่ยนวันเสาร์แล้ว")
                         }
                         disabled={setMut.isPending}
                       >

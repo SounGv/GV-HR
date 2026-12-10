@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
 import { bangkokParts } from "@/lib/datetime";
-import { displayName } from "@/lib/format";
+import { displayName, formatDate } from "@/lib/format";
 import { BadRequest } from "@/lib/api/errors";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import type { DefaultShiftRow } from "./types";
@@ -120,7 +120,7 @@ export async function setDefaultShifts(
     select: { period: true },
   });
   if (closed) {
-    throw BadRequest(`งวดเงินเดือน ${closed.period} ปิดแล้ว ตั้งกะประจำที่มีผลตั้งแต่ ${effectiveFrom} ไม่ได้ เลือกวันที่หลังจากงวดที่ปิด`);
+    throw BadRequest(`งวดเงินเดือน ${formatDate(`${closed.period}-01`)} ปิดแล้ว ตั้งกะประจำที่มีผลตั้งแต่ ${formatDate(effectiveFrom)} ไม่ได้ เลือกวันที่หลังงวดที่ปิด`);
   }
 
   // Sequential reads, not Promise.all — connection_limit=1.
