@@ -195,7 +195,7 @@ export function MobileAttendanceCalendar({
         </Button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground">
+      <div className="grid grid-cols-7 gap-1 text-center text-sm font-medium text-muted-foreground">
         {WEEKDAYS.map((w) => (
           <div key={w} className="py-1">
             {w}
@@ -247,7 +247,7 @@ export function MobileAttendanceCalendar({
         </p>
       )}
 
-      <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+      <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">
         {(
           [
             ["PRESENT", "มาทำงาน"],
