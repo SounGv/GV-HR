@@ -62,13 +62,14 @@ export async function listDefaultShifts(companyId: string): Promise<DefaultShift
 }
 
 /**
- * How many people have this shift as their standing shift today. A shift in use cannot be deleted:
- * the time calculation would keep using it while the list showed "none". History rows of people
- * who moved on do not count (their old days keep resolving through the soft-deleted shift).
+ * How many people have this shift as their standing shift today, or have it scheduled to start later.
+ * A shift in use cannot be deleted: the time calculation would keep using it while the list showed
+ * "none". History rows of people who moved on do not count (their old days keep resolving through
+ * the soft-deleted shift).
  */
 export async function countPeopleOnDefaultShift(companyId: string, templateId: string): Promise<number> {
   // Sequential, not Promise.all — connection_limit=1.
-  const today = iso(bangkokParts().dateUTC);
+  const today = new Date(iso(bangkokParts().dateUTC));
   const users = await prisma.employeeDefaultShift.findMany({
     where: { companyId, templateId },
     select: { employeeId: true },
@@ -76,13 +77,18 @@ export async function countPeopleOnDefaultShift(companyId: string, templateId: s
   });
   if (users.length === 0) return 0;
   const rows = await prisma.employeeDefaultShift.findMany({
-    where: { companyId, employeeId: { in: users.map((u) => u.employeeId) }, effectiveFrom: { lte: new Date(today) } },
+    where: { companyId, employeeId: { in: users.map((u) => u.employeeId) } },
     orderBy: { effectiveFrom: "asc" },
-    select: { employeeId: true, templateId: true },
+    select: { employeeId: true, templateId: true, effectiveFrom: true },
   });
+  const inUse = new Set<string>();
   const current = new Map<string, string | null>();
-  for (const r of rows) current.set(r.employeeId, r.templateId);
-  return [...current.values()].filter((t) => t === templateId).length;
+  for (const r of rows) {
+    if (r.effectiveFrom <= today) current.set(r.employeeId, r.templateId);
+    else if (r.templateId === templateId) inUse.add(r.employeeId); // scheduled to start later
+  }
+  for (const [employeeId, t] of current) if (t === templateId) inUse.add(employeeId);
+  return inUse.size;
 }
 
 /**
@@ -105,6 +111,17 @@ export async function setDefaultShifts(
   const ids = [...new Set(input.employeeIds)];
   const effectiveFrom = input.effectiveFrom ?? iso(bangkokParts().dateUTC);
   const effectiveDate = new Date(effectiveFrom);
+
+  // A change dated in the past re-prices late and OT for days already reported. Once a payroll month from that
+  // date on is closed, those figures are final, so the change is refused (re-open the period first).
+  const closed = await prisma.payrollPeriod.findFirst({
+    where: { companyId, period: { gte: effectiveFrom.slice(0, 7) } },
+    orderBy: { period: "asc" },
+    select: { period: true },
+  });
+  if (closed) {
+    throw BadRequest(`งวดเงินเดือน ${closed.period} ปิดแล้ว ตั้งกะประจำที่มีผลตั้งแต่ ${effectiveFrom} ไม่ได้ เลือกวันที่หลังจากงวดที่ปิด`);
+  }
 
   // Sequential reads, not Promise.all — connection_limit=1.
   const employees = await prisma.employee.findMany({

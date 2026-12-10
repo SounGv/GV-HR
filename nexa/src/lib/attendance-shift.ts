@@ -21,9 +21,12 @@ export type { ShiftMinutes };
  * lib/datetime.ts's bangkokParts), so getUTCDay() reads the correct weekday.
  */
 function defaultShiftFor(workDate: Date, employmentType?: string): ShiftMinutes {
-  const isSaturday = workDate.getUTCDay() === 6;
-  const isHalfDay = isSaturday && employmentType !== "DAILY_WORKER";
-  return { startMin: SHIFT_START_MIN, endMin: isHalfDay ? SATURDAY_SHIFT_END_MIN : SHIFT_END_MIN };
+  return { startMin: SHIFT_START_MIN, endMin: isHalfDaySaturday(workDate, employmentType) ? SATURDAY_SHIFT_END_MIN : SHIFT_END_MIN };
+}
+
+/** True when the company default for this day is the Saturday half day. */
+function isHalfDaySaturday(workDate: Date, employmentType?: string): boolean {
+  return workDate.getUTCDay() === 6 && employmentType !== "DAILY_WORKER";
 }
 
 async function employmentTypeOf(employeeId: string): Promise<string | undefined> {
@@ -55,7 +58,7 @@ export async function resolveShiftMinutes(employeeId: string, workDate: Date, em
   });
   const type = employmentType ?? (workDate.getUTCDay() === 6 ? await employmentTypeOf(employeeId) : undefined);
   const fallback = defaultShiftFor(workDate, type);
-  return standing ? standingShiftFor(toDefaultRow(standing), workDate, fallback) : fallback;
+  return standing ? standingShiftFor(toDefaultRow(standing), workDate, fallback, isHalfDaySaturday(workDate, type)) : fallback;
 }
 
 /**
@@ -101,5 +104,5 @@ export function shiftMinutesFromBatch(
   workDate: Date,
   employmentType?: string,
 ): ShiftMinutes {
-  return pickShift(map, employeeId, workDate, defaultShiftFor(workDate, employmentType));
+  return pickShift(map, employeeId, workDate, defaultShiftFor(workDate, employmentType), isHalfDaySaturday(workDate, employmentType));
 }

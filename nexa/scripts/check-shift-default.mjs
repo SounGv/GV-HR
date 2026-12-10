@@ -63,16 +63,20 @@ check("standing shift is per person: another employee keeps the company default"
 });
 check("Saturday keeps the company Saturday rule unless saturdayFull is on", () => {
   const m = withHistory("e1", row("2026-01-01", early));
-  assert.deepEqual(pickShift(m, "e1", SAT, companySat), companySat);
+  assert.deepEqual(pickShift(m, "e1", SAT, companySat, true), companySat);
 });
 check("Saturday uses the standing shift when saturdayFull is on", () => {
   const m = withHistory("e1", row("2026-01-01", early, true));
-  assert.deepEqual(pickShift(m, "e1", SAT, companySat), { startMin: 450, endMin: 1050 });
+  assert.deepEqual(pickShift(m, "e1", SAT, companySat, true), { startMin: 450, endMin: 1050 });
+});
+check("where Saturday is already a full day (daily workers) the standing shift applies on Saturday too", () => {
+  const m = withHistory("e1", row("2026-01-01", early));
+  assert.deepEqual(pickShift(m, "e1", SAT, company, false), { startMin: 450, endMin: 1050 });
 });
 check("a rostered Saturday beats everything", () => {
   const m = withHistory("e1", row("2026-01-01", early, true));
   m.set("e1|2026-12-12", { startMin: 8 * 60, endMin: 12 * 60 });
-  assert.deepEqual(pickShift(m, "e1", SAT, companySat), { startMin: 480, endMin: 720 });
+  assert.deepEqual(pickShift(m, "e1", SAT, companySat, true), { startMin: 480, endMin: 720 });
 });
 check("currentDefaultRow picks the latest start on or before the day and ignores later ones", () => {
   const h = [row("2026-01-01", early), row("2026-06-01", late), row("2027-01-01", early)];

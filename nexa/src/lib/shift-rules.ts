@@ -57,28 +57,38 @@ export function currentDefaultRow(history: DefaultShiftRow[] | undefined, dateKe
  * The standing shift for one day. On a Saturday it applies only when HR switched on
  * saturdayFull for that person; otherwise Saturday keeps `companyDefault` (the company
  * Saturday rule), so loading standing shifts does not move anyone's Saturday until HR
- * decides that rule. `workDate` is UTC midnight of the Bangkok date, so getUTCDay() is right.
+ * decides that rule. That exception exists only where the company Saturday really is a half day
+ * (`companyHalfDay`); for staff who already work a full Saturday (daily workers) the standing shift
+ * applies on Saturday like any other day. `workDate` is UTC midnight of the Bangkok date, so
+ * getUTCDay() is right.
  */
-export function standingShiftFor(row: DefaultShiftRow | undefined, workDate: Date, companyDefault: ShiftMinutes): ShiftMinutes {
+export function standingShiftFor(
+  row: DefaultShiftRow | undefined,
+  workDate: Date,
+  companyDefault: ShiftMinutes,
+  companyHalfDay = false,
+): ShiftMinutes {
   if (!row?.shift) return companyDefault;
-  if (workDate.getUTCDay() === 6 && !row.saturdayFull) return companyDefault;
+  if (workDate.getUTCDay() === 6 && companyHalfDay && !row.saturdayFull) return companyDefault;
   return { startMin: row.shift.startMin, endMin: row.shift.endMin };
 }
 
 /**
  * Order of precedence for one (person, day): the shift HR rostered for that date, then the
  * person's standing shift in force on that date, then the company default. `companyDefault`
- * is passed in already computed for that day (it depends on weekday and employment type).
+ * is passed in already computed for that day (it depends on weekday and employment type), with
+ * `companyHalfDay` saying whether that default is the Saturday half day.
  */
 export function pickShift(
   map: Map<string, ShiftMinutes>,
   employeeId: string,
   workDate: Date,
   companyDefault: ShiftMinutes,
+  companyHalfDay = false,
 ): ShiftMinutes {
   const dateKey = workDate.toISOString().slice(0, 10);
   const day = map.get(`${employeeId}|${dateKey}`);
   if (day) return day;
   const history = map instanceof ShiftMap ? map.defaults.get(employeeId) : undefined;
-  return standingShiftFor(currentDefaultRow(history, dateKey), workDate, companyDefault);
+  return standingShiftFor(currentDefaultRow(history, dateKey), workDate, companyDefault, companyHalfDay);
 }
