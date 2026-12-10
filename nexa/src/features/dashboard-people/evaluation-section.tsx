@@ -62,14 +62,14 @@ function OpenRoundCard({ round, companyWide }: { round: OpenRound; companyWide: 
         <div>
           <dd className="text-[1.75rem] leading-snug font-bold tabular-nums">{s.forms.percentSubmitted}%</dd>
           <dt className="text-sm text-muted-foreground tabular-nums">
-            ใบประเมินที่ส่งแล้ว ({s.forms.submitted} จาก {s.forms.total})
+            งานประเมินที่ส่งแล้ว ({s.forms.submitted} จาก {s.forms.total})
           </dt>
         </div>
       </dl>
 
       {s.forms.total > 0 && (
         <>
-          <div className="mt-2 flex h-3.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`ส่งแล้ว ${s.forms.submitted} กำลังทำ ${s.forms.inProgress} ยังไม่เริ่ม ${s.forms.notStarted} จากทั้งหมด ${s.forms.total} ใบ`}>
+          <div className="mt-2 flex h-3.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`ส่งแล้ว ${s.forms.submitted} กำลังทำ ${s.forms.inProgress} ยังไม่เริ่ม ${s.forms.notStarted} จากทั้งหมด ${s.forms.total} งาน`}>
             <span className="h-full bg-primary" style={{ width: `${(s.forms.submitted / s.forms.total) * 100}%` }} />
             <span className="h-full bg-primary/45" style={{ width: `${(s.forms.inProgress / s.forms.total) * 100}%` }} />
           </div>
@@ -87,9 +87,9 @@ function OpenRoundCard({ round, companyWide }: { round: OpenRound; companyWide: 
             <section aria-label="ยังไม่ส่ง แยกตามผู้ประเมิน" className="space-y-2">
               <h4 className="text-sm font-semibold">ยังไม่ส่ง แยกตามผู้ประเมิน</h4>
               {s.byRater.map((r) => (
-                <Bar key={r.raterType} label={r.label} value={r.total - r.pending} total={r.total} text={`${r.pending} ใบ`} />
+                <Bar key={r.raterType} label={r.label} value={r.total - r.pending} total={r.total} text={`${r.pending} งาน`} />
               ))}
-              <p className="text-xs text-muted-foreground">แถบคือส่วนที่ส่งแล้ว ตัวเลขคือจำนวนใบที่ยังค้าง</p>
+              <p className="text-xs text-muted-foreground">แถบคือส่วนที่ส่งแล้ว ตัวเลขคือจำนวนงานที่ยังค้าง</p>
             </section>
           )}
           {s.byDepartment.length > 1 && (
@@ -330,7 +330,7 @@ export function HrOpenRound({ round, faces }: { round: OpenRound; faces: Evaluat
         <div>
           <dd className="text-[1.75rem] leading-snug font-bold tabular-nums">{s.forms.percentSubmitted}%</dd>
           <dt className="text-sm text-muted-foreground tabular-nums">
-            ส่งแล้ว {s.forms.submitted} จาก {s.forms.total} ใบ
+            ส่งแล้ว {s.forms.submitted} จาก {s.forms.total} งาน
           </dt>
         </div>
         <div>
@@ -340,7 +340,7 @@ export function HrOpenRound({ round, faces }: { round: OpenRound; faces: Evaluat
       </dl>
       {s.forms.total > 0 && (
         <>
-          <div className="mt-2 flex h-3.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`ส่งแล้ว ${s.forms.submitted} กำลังทำ ${s.forms.inProgress} ยังไม่เริ่ม ${s.forms.notStarted} จากทั้งหมด ${s.forms.total} ใบ`}>
+          <div className="mt-2 flex h-3.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`ส่งแล้ว ${s.forms.submitted} กำลังทำ ${s.forms.inProgress} ยังไม่เริ่ม ${s.forms.notStarted} จากทั้งหมด ${s.forms.total} งาน`}>
             <span className="h-full bg-primary" style={{ width: `${(s.forms.submitted / s.forms.total) * 100}%` }} />
             <span className="h-full bg-primary/45" style={{ width: `${(s.forms.inProgress / s.forms.total) * 100}%` }} />
           </div>

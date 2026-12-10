@@ -1,7 +1,7 @@
 // Checks the department filter of the detailed evaluation report (scopeToDepartments, scopeName).
 // Run: node --experimental-strip-types scripts/check-detail-report-scope.mjs
 import assert from "node:assert/strict";
-import { scopeName, scopeToDepartments } from "../src/features/appraisal-round/detail-report-scope.ts";
+import { scopeName, scopeToDepartments, scopeToPositions } from "../src/features/appraisal-round/detail-report-scope.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -56,6 +56,49 @@ check("names of the group", () => {
   assert.equal(scopeName([]), null);
   assert.equal(scopeName(["คลัง"]), "คลัง");
   assert.equal(scopeName(["คลัง", "ขาย"]), "แผนกที่เลือก 2 แผนก");
+});
+
+// A position filter: a (คลัง, เจ้าหน้าที่) 90 prev 80, b (คลัง, หัวหน้า) 70 prev 75, c (ขาย, เจ้าหน้าที่) 92 prev 90, d (คลัง, เจ้าหน้าที่) 80 prev null.
+const withPos = {
+  ...data,
+  people: [
+    { ...person("a", "คลัง", 90, 4, 4), position: "เจ้าหน้าที่", prev: 80 },
+    { ...person("b", "คลัง", 70, 4, 2), position: "หัวหน้า", prev: 75 },
+    { ...person("c", "ขาย", 92, 4, 3), position: "เจ้าหน้าที่", prev: 90 },
+    { ...person("d", "คลัง", 80, 2, 2), position: "เจ้าหน้าที่", prev: null },
+  ],
+  history: {
+    ...data.history,
+    people: [...data.history.people, { employeeId: "d", values: [null, 70, 80] }],
+  },
+};
+check("no position picked: the report as it is", () => {
+  assert.equal(scopeToPositions(withPos, []), withPos);
+});
+check("one position: its people, rebuilt teams, average and sheets only", () => {
+  const s = scopeToPositions(withPos, ["เจ้าหน้าที่"]);
+  assert.deepEqual(s.people.map((p) => p.employeeId), ["a", "c", "d"]);
+  assert.equal(s.companyAvg, 87.3);
+  assert.deepEqual(s.progress, { submitted: 9, total: 10 });
+  const store = s.teams.find((t) => t.department === "คลัง");
+  assert.deepEqual({ count: store.count, avg: store.avg, min: store.min, max: store.max, prevAvg: store.prevAvg, delta: store.delta }, { count: 2, avg: 85, min: 80, max: 90, prevAvg: 80, delta: 5 });
+  assert.deepEqual(s.teams.map((t) => t.department), ["ขาย", "คลัง"]);
+});
+check("the month lines of a position are the mean of its people, people outside the round are dropped", () => {
+  const s = scopeToPositions(withPos, ["เจ้าหน้าที่"]);
+  // r1: a 80, c 90 -> 85; r2: a 85, c 91, d 70 -> 82; r3: a 90, c 92, d 80 -> 87.3
+  assert.deepEqual(s.history.company, [85, 82, 87.3]);
+  assert.deepEqual(s.history.teams.find((t) => t.department === "คลัง").values, [80, 77.5, 85]);
+  assert.deepEqual(s.history.others, []);
+});
+check("department and position together narrow to the people in both", () => {
+  const s = scopeToPositions(scopeToDepartments(withPos, ["คลัง"]), ["เจ้าหน้าที่"]);
+  assert.deepEqual(s.people.map((p) => p.employeeId), ["a", "d"]);
+});
+check("names of a position group", () => {
+  assert.equal(scopeName([], ["เจ้าหน้าที่"]), "เจ้าหน้าที่");
+  assert.equal(scopeName([], ["เจ้าหน้าที่", "หัวหน้า"]), "ตำแหน่งที่เลือก 2 ตำแหน่ง");
+  assert.equal(scopeName(["คลัง"], ["หัวหน้า"]), "กลุ่มที่เลือก");
 });
 
 console.log(`\n${n} checks passed`);

@@ -125,7 +125,7 @@ export function HeroCard({
           {head.asked === 0 ? (
             <b className="text-lg whitespace-nowrap md:text-xl">-</b>
           ) : head.asked > head.submitted ? (
-            <b className="text-lg whitespace-nowrap tabular-nums md:text-xl">ค้าง {head.asked - head.submitted} ใบ</b>
+            <b className="text-base whitespace-nowrap tabular-nums md:text-xl">ค้าง {head.asked - head.submitted} งาน</b>
           ) : (
             <b className="text-base whitespace-nowrap text-success tabular-nums md:text-xl">✓ ครบ {head.asked}</b>
           )}
@@ -155,10 +155,10 @@ export function HealthCard({ data }: { data: DetailOverview }) {
     <Card className="gap-3 p-4 md:p-5 print:hidden">
       <div>
         <h3 className={CARD_TITLE}>รอบนี้ทำได้ดีแค่ไหน</h3>
-        <p className={CARD_NOTE}>ดูว่าคะแนนมาจากใบประเมินที่ครบและหลายมุมมองแค่ไหน</p>
+        <p className={CARD_NOTE}>ดูว่าคะแนนมาจากงานประเมินที่ครบและหลายมุมมองแค่ไหน</p>
       </div>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-        <Stat label="ส่งใบประเมินแล้ว" value={data.progress.total > 0 ? `${h.submittedPct}%` : "-"} note={data.progress.total > 0 ? `${data.progress.submitted} จาก ${data.progress.total} ใบ` : "ไม่มีข้อมูลจำนวนใบ"} warn={data.progress.total > 0 && h.submittedPct < 100} />
+        <Stat label="ส่งงานประเมินแล้ว" value={data.progress.total > 0 ? `${h.submittedPct}%` : "-"} note={data.progress.total > 0 ? `${data.progress.submitted} จาก ${data.progress.total} งาน` : "ไม่มีข้อมูลจำนวนงาน"} warn={data.progress.total > 0 && h.submittedPct < 100} />
         <Stat label="ผู้ประเมินเฉลี่ยต่อคน" value={h.avgRaters === null ? "-" : `${fmt(h.avgRaters)} คน`} note="ยิ่งหลายมุมมอง คะแนนยิ่งเชื่อถือได้" />
         <Stat label="มีผู้ประเมินคนเดียว" value={`${h.oneRater} คน`} note={h.oneRater > 0 ? "ยังไม่มีมุมมองที่สอง" : undefined} warn={h.oneRater > 0} />
         <Stat label="มีความเห็นเขียนไว้" value={`${h.commentPct}%`} note="ของผู้ถูกประเมิน" />

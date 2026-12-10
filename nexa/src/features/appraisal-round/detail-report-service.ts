@@ -208,7 +208,7 @@ export async function getDetailOverview(companyId: string, roundId?: string | nu
     })
     .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, "th"));
 
-  // Sheets only for people who already have a score on this report (same population as `people`), so "ค้าง N ใบ" matches who appears.
+  // Sheets only for people who already have a score on this report (same population as `people`), so "ค้าง N งาน" matches who appears.
   const scoredIds = mine.map((s) => s.participantId);
   const byStatus = scoredIds.length === 0
     ? []

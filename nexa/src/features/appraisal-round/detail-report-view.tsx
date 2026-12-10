@@ -22,7 +22,7 @@ import { CARD_TITLE, Segmented } from "./detail-report-svg";
 import { ExecTab } from "./detail-report-exec";
 import { TrendCard } from "./detail-report-trend";
 import { ExportDialog } from "./detail-report-export";
-import { scopeName, scopeToDepartments } from "./detail-report-scope";
+import { scopeName, scopeToDepartments, scopeToPositions } from "./detail-report-scope";
 import { ReportFilterBar } from "./detail-report-filters";
 import { monthKeyOf, pickRoundForRange, sliceHistory } from "./detail-report-rules";
 
@@ -62,6 +62,7 @@ export function DetailReportView() {
   const [pick, setPick] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [depts, setDepts] = useState<string[]>([]);
+  const [poss, setPoss] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false);
   /** First month of the time range (a month key); null = from the first round there is. The last month is the chosen round's. */
   const [rangeStart, setRangeStart] = useState<number | null>(null);
@@ -71,12 +72,15 @@ export function DetailReportView() {
   const pushed = useRef(false);
   const scrollBack = useRef(0);
 
-  // The search and department filter of the person tables; the department filter also narrows the overview and team tabs (below).
+  // The search, department and position filters of the person tables; the department and position filters also narrow the overview and team tabs (below).
   const filtered = useMemo(() => {
     const s = search.trim().toLowerCase();
     const chosen = new Set(depts);
-    return (data?.people ?? []).filter((p) => (chosen.size === 0 || chosen.has(p.department)) && (!s || `${p.name} ${p.code} ${p.department}`.toLowerCase().includes(s)));
-  }, [data?.people, search, depts]);
+    const chosenPos = new Set(poss);
+    return (data?.people ?? []).filter(
+      (p) => (chosen.size === 0 || chosen.has(p.department)) && (chosenPos.size === 0 || chosenPos.has(p.position)) && (!s || `${p.name} ${p.code} ${p.department} ${p.position}`.toLowerCase().includes(s)),
+    );
+  }, [data?.people, search, depts, poss]);
 
   // A link to one person's full page (?round=…&person=…) opens it straight away; the browser's back button leaves it.
   useEffect(() => {
@@ -188,17 +192,24 @@ export function DetailReportView() {
   };
   const startKey = historyKeys[fromIndex] ?? endKey;
   const scoped: DetailOverview = fromIndex > 0 ? { ...data, history: sliceHistory(data.history, fromIndex) } : data;
-  // The overview and team tabs narrowed to the departments picked (everything as it is when none is picked).
-  const byDept = scopeToDepartments(data, depts);
+  // The overview and team tabs narrowed to the departments and positions picked (everything as it is when none is picked).
+  const byDept = scopeToPositions(scopeToDepartments(data, depts), poss);
   const byDeptScoped: DetailOverview = fromIndex > 0 ? { ...byDept, history: sliceHistory(byDept.history, fromIndex) } : byDept;
-  const group = scopeName(depts) ?? "ทั้งบริษัท";
-  const deptCounts = new Map<string, number>();
-  for (const p of data.people) deptCounts.set(p.department, (deptCounts.get(p.department) ?? 0) + 1);
-  const departments = [...deptCounts.entries()].sort((a, b) => a[0].localeCompare(b[0], "th")).map(([d, c]) => ({ value: d, label: d, count: c }));
+  const group = scopeName(depts, poss) ?? "ทั้งบริษัท";
+  const countBy = (pick: (p: DetailPerson) => string) => {
+    const counts = new Map<string, number>();
+    for (const p of data.people) {
+      const k = pick(p);
+      if (k) counts.set(k, (counts.get(k) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], "th")).map(([value, count]) => ({ value, label: value, count }));
+  };
+  const departments = countBy((p) => p.department);
+  const positions = countBy((p) => p.position);
 
   return (
     <div className="space-y-4">
-      <ExportDialog key={`${data.roundId}-${fromIndex}-${depts.join("|")}`} data={scoped} startDepts={depts} open={exporting} onOpenChange={setExporting} />
+      <ExportDialog key={`${data.roundId}-${fromIndex}-${depts.join("|")}-${poss.join("|")}`} data={scopeToPositions(scoped, poss)} startDepts={depts} open={exporting} onOpenChange={setExporting} />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="gap-4">
         {/* One white bar with the tabs and the filters under them (mock-report-filters-v5.html). */}
@@ -216,8 +227,8 @@ export function DetailReportView() {
               onChange={switchKind}
               label="รอบที่ดู: หัวหน้าประเมินลูกน้อง หรือ ลูกน้องประเมินหัวหน้า"
               options={[
-                { value: "down", label: "ประเมินลูกน้อง" },
-                { value: "up", label: "ประเมินหัวหน้า" },
+                { value: "down", label: "หัวหน้าประเมินลูกน้อง" },
+                { value: "up", label: "ลูกน้องประเมินหัวหน้า" },
               ]}
             />
           </div>
@@ -235,6 +246,9 @@ export function DetailReportView() {
           departments={departments}
           depts={depts}
           onDepts={setDepts}
+          positions={positions}
+          poss={poss}
+          onPoss={setPoss}
           search={search}
           onSearch={setSearch}
           showSearch={tab === "people"}
@@ -296,7 +310,10 @@ export function DetailReportView() {
 
 /* ─────────────────────────────── รายคน ─────────────────────────────── */
 
-/** The highest and the lowest ten of the people shown (the old สรุปผลประเมิน report "10 อันดับคะแนน"); people tied with the tenth are kept. */
+/**
+ * The highest and the lowest ten of the people shown (the old สรุปผลประเมิน report "10 อันดับคะแนน"). People tied with the tenth
+ * are not dropped but folded behind one button, so a round where 39 people got 100 still shows ten rows.
+ */
 function TopTen({ people, onOpen }: { people: DetailPerson[]; onOpen: (id: string) => void }) {
   const take = (list: DetailPerson[]) => {
     const cut = list[9]?.total;
@@ -304,7 +321,19 @@ function TopTen({ people, onOpen }: { people: DetailPerson[]; onOpen: (id: strin
   };
   const high = take([...people].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "th")));
   const low = take([...people].sort((a, b) => a.total - b.total || a.name.localeCompare(b.name, "th")));
-  const List = ({ title, rows }: { title: string; rows: DetailPerson[] }) => (
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <TopList title="คะแนนสูงสุด" rows={high} onOpen={onOpen} />
+      <TopList title="คะแนนต่ำสุด" rows={low} onOpen={onOpen} />
+    </div>
+  );
+}
+
+function TopList({ title, rows: all, onOpen }: { title: string; rows: DetailPerson[]; onOpen: (id: string) => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const rows = expanded ? all : all.slice(0, 10);
+  const hidden = all.length - rows.length;
+  return (
     <Card className="gap-2 p-4">
       <h3 className={CARD_TITLE}>
         {title} <span className="text-sm font-normal text-muted-foreground">{rows.length} คน</span>
@@ -327,13 +356,12 @@ function TopTen({ people, onOpen }: { people: DetailPerson[]; onOpen: (id: strin
         ))}
         {rows.length === 0 && <li className="py-3 text-sm text-muted-foreground">ไม่มีคนที่ตรงกับตัวกรอง</li>}
       </ol>
+      {all.length > 10 && (
+        <Button type="button" variant="outline" className="h-auto min-h-11 self-start py-2 text-left whitespace-normal md:min-h-9" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+          {expanded ? "ย่อรายชื่อ" : `ดูอีก ${hidden} คนที่ได้ ${fmt(all[9]!.total)}% เท่ากับอันดับ 10`}
+        </Button>
+      )}
     </Card>
-  );
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <List title="คะแนนสูงสุด" rows={high} />
-      <List title="คะแนนต่ำสุด" rows={low} />
-    </div>
   );
 }
 

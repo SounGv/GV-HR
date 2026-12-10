@@ -217,7 +217,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={cn("min-h-11 shrink-0 rounded-full px-4 text-sm whitespace-nowrap md:min-h-9", o.value === value ? "bg-card font-semibold text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}
+          className={cn("min-h-11 shrink-0 rounded-full px-3 text-sm whitespace-nowrap sm:px-4 md:min-h-9", o.value === value ? "bg-card font-semibold text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}
         >
           {o.label}
         </button>

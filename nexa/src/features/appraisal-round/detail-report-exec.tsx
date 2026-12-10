@@ -71,7 +71,9 @@ export function ExecTab({
   const full = data.people.filter((p) => p.total === 100);
   const smallPeople = data.people.filter((p) => small.some((t) => t.department === p.department));
 
-  if (data.people.length === 0) return <Card className="p-4 text-sm text-muted-foreground">รอบนี้ยังไม่มีคนที่คำนวณผลแล้ว</Card>;
+  if (data.people.length === 0) {
+    return <Card className="p-4 text-sm text-muted-foreground">{group === "ทั้งบริษัท" ? "รอบนี้ยังไม่มีคนที่คำนวณผลแล้ว" : "ไม่มีคนที่ตรงกับตัวกรองในรอบนี้ ลองเอาแผนกหรือตำแหน่งที่เลือกออก"}</Card>;
+  }
 
   const openTeam = (department: string) => setView({ kind: "team", department });
 
