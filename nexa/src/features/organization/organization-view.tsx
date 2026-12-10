@@ -42,6 +42,11 @@ function flattenTree(nodes: DepartmentNode[], depth = 0): { node: DepartmentNode
   return nodes.flatMap((n) => [{ node: n, depth }, ...flattenTree(n.children, depth + 1)]);
 }
 
+/** Direct employees plus every nested child — same roll-up the org chart paints as headcount. */
+function subtreeHeadcount(node: DepartmentNode): number {
+  return node.employeeCount + node.children.reduce((sum, child) => sum + subtreeHeadcount(child), 0);
+}
+
 function levelLabel(level: number): string {
   return JOB_LEVELS.find((l) => l.value === level)?.label ?? `ระดับ ${level}`;
 }
@@ -184,7 +189,16 @@ export function OrganizationView() {
                     </div>
                   </TableCell>
                   <TableCell className="tabular-nums">{node.code}</TableCell>
-                  <TableCell className="text-center tabular-nums">{node.employeeCount}</TableCell>
+                  <TableCell
+                    className="text-center tabular-nums"
+                    title={
+                      node.children.length > 0 && subtreeHeadcount(node) !== node.employeeCount
+                        ? `ตรงแผนกนี้ ${node.employeeCount} · รวมลูกแผนก ${subtreeHeadcount(node)}`
+                        : undefined
+                    }
+                  >
+                    {subtreeHeadcount(node)}
+                  </TableCell>
                   {(canUpdate || canDelete) && (
                     <TableCell className="text-center">
                       <div className="flex items-center justify-center gap-1">
