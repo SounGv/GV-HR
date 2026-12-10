@@ -48,11 +48,11 @@ const REASON_TEXT: Record<Reason, string> = {
 /** The small status pill: AI normal, or fallback. Icon plus words, never colour alone. */
 export function EngineBadge({ mode }: { mode: "ai" | "fallback" }) {
   return mode === "ai" ? (
-    <span className="inline-flex items-center gap-1 rounded-sm bg-accent px-2 py-0.5 text-xs whitespace-nowrap font-medium text-accent-foreground">
+    <span className="inline-flex items-center gap-1 rounded-sm bg-accent px-2 py-0.5 text-sm whitespace-nowrap font-medium text-accent-foreground">
       <CheckCircle2 className="size-3.5" aria-hidden="true" /> AI พร้อมใช้
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-sm border border-status-late-border bg-status-late-bg px-2 py-0.5 text-xs whitespace-nowrap font-medium text-status-late-fg">
+    <span className="inline-flex items-center gap-1 rounded-sm border border-status-late-border bg-status-late-bg px-2 py-0.5 text-sm whitespace-nowrap font-medium text-status-late-fg">
       <TriangleAlert className="size-3.5" aria-hidden="true" /> โหมดสำรอง
     </span>
   );
@@ -66,11 +66,11 @@ export function FallbackBanner({ reason, backup }: { reason?: Reason; backup?: b
         <TriangleAlert className="size-4 shrink-0" aria-hidden="true" /> โหมดสำรอง
       </p>
       <p className="mt-0.5 leading-relaxed">
-        {reason ? REASON_TEXT[reason] : "AI หลักใช้ไม่ได้ชั่วคราว"} ใช้ปุ่มลัดด้านล่างได้ตามปกติ ตอบจากข้อมูลในระบบ ไม่ใช้ AI ส่วนการร่างข้อความและการอ่านไฟล์ต้องรอ AI กลับมา
+        {reason ? REASON_TEXT[reason] : "AI หลักใช้ไม่ได้ชั่วคราว"} ปุ่มลัดด้านล่างยังตอบจากข้อมูลในระบบได้ ร่างข้อความและอ่านไฟล์ต้องรอ AI กลับมา
       </p>
       {backup && (
         <p className="mt-1 leading-relaxed">
-          คำสั่งสั้นที่ตรงปุ่มลัด (เช่น ใครมาสายวันนี้) ตอบจากข้อมูลในระบบให้ ส่วนคำถามอื่นที่พิมพ์เองจะส่งไปให้ AI สำรองภายนอก อย่าใส่ชื่อ เงินเดือน หรือข้อมูลส่วนตัวของพนักงานในคำถามนั้น
+          คำสั่งสั้นที่ตรงปุ่มลัด (เช่น ใครมาสายวันนี้) ตอบจากข้อมูลในระบบ คำถามอื่นที่พิมพ์เองส่งไปให้ AI สำรองภายนอก อย่าใส่ชื่อ เงินเดือน หรือข้อมูลส่วนตัวของพนักงาน
         </p>
       )}
     </div>
