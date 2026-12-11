@@ -39,7 +39,7 @@ async function page(t: ExportTable, rows: ChartRow[], pg: number, pages: number,
   const W = Math.max(880, P * 2 + AXIS + rows.length * slot);
   const T = P + 124;
   const plotB = T + PLOT_H;
-  const notes = [...(skipped > 0 ? [`ไม่รวม ${skipped} คนที่ไม่มีคะแนนในเดือนแรกหรือเดือนสุดท้าย`] : []), ...t.notes];
+  const notes = [...(skipped > 0 ? [`ไม่รวม ${skipped} ${t.format === "person" ? "คน" : "แผนก"}ที่ไม่มีคะแนนในเดือนแรกหรือเดือนสุดท้าย`] : []), ...t.notes];
   // The legend may take up to three lines on a narrow picture.
   const H = plotB + 112 + 96 + notes.length * 32 + 78;
   const canvas = document.createElement("canvas");

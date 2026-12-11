@@ -110,6 +110,8 @@ function ChartPreview({ t }: { t: ExportTable }) {
     let dead = false;
     let made: string[] = [];
     setState("loading");
+    // The old pictures are revoked by the cleanup below, so stop showing them while the new ones are drawn.
+    setUrls([]);
     exportChartPng(t, madeOn())
       .then((blobs) => {
         if (dead) return;
