@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { leaveDaysLeft } from "../src/features/leave/hour-pool.ts";
+import { cleanLeaveNumber, leaveDaysLeft } from "../src/features/leave/hour-pool.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -20,6 +20,10 @@ check("2.3 days with 0.5 used leaves exactly 1.8", () => {
 });
 check("hour-sized steps keep their value (1.875 stays 1.875)", () => {
   assert.equal(leaveDaysLeft(3, 1.125), 1.875);
+});
+check("a sum of pending requests is cleaned too (0.1 + 0.2 shows 0.3)", () => {
+  assert.equal(0.1 + 0.2, 0.30000000000000004);
+  assert.equal(cleanLeaveNumber(0.1 + 0.2), 0.3);
 });
 check("never below 0", () => {
   assert.equal(leaveDaysLeft(6, 7), 0);

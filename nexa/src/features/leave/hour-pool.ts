@@ -39,7 +39,17 @@ export function hasOwnHourQuota(totalHours: number): boolean {
  * @returns Days left, 0 at the least.
  */
 export function leaveDaysLeft(totalDays: number, usedDays: number): number {
-  return Math.max(0, Math.round((totalDays - usedDays) * 10_000) / 10_000);
+  return Math.max(0, cleanLeaveNumber(totalDays - usedDays));
+}
+
+/**
+ * A days or hours figure with the float noise cut off (4 decimals), for any sum or difference shown on screen.
+ *
+ * @param n The raw figure.
+ * @returns The same figure to 4 decimals.
+ */
+export function cleanLeaveNumber(n: number): number {
+  return Math.round(n * 10_000) / 10_000;
 }
 
 /**

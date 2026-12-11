@@ -3,6 +3,7 @@
 import { Palmtree, Stethoscope, User, CircleDollarSign, CalendarClock, Repeat, TriangleAlert, CircleCheck, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cleanLeaveNumber } from "./hour-pool";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
 import { useBalances } from "./hooks";
@@ -127,7 +128,7 @@ export function BalanceCards() {
                   {tw && <p className="text-xs text-muted-foreground">{tw.line}</p>}
                   {b.pendingDays > 0 && (
                     <p className="text-xs text-muted-foreground tabular-nums">
-                      รออนุมัติ {b.pendingDays} วัน (ยังไม่หักจากคงเหลือ)
+                      รออนุมัติ {cleanLeaveNumber(b.pendingDays)} วัน (ยังไม่หักจากคงเหลือ)
                     </p>
                   )}
                 </>
@@ -140,7 +141,7 @@ export function BalanceCards() {
               )}
               {b.totalHours > 0 && (
                 <p className="border-t border-border pt-1.5 text-xs text-muted-foreground">
-                  ลาเป็นชั่วโมง: เหลือ <span className="font-medium text-foreground">{Math.max(0, b.totalHours - b.usedHours)}</span> จาก {b.totalHours} ชม.
+                  ลาเป็นชั่วโมง: เหลือ <span className="font-medium text-foreground">{Math.max(0, cleanLeaveNumber(b.totalHours - b.usedHours))}</span> จาก {b.totalHours} ชม.
                 </p>
               )}
             </Card>
