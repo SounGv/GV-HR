@@ -16,7 +16,7 @@ import { FileAttachField } from "@/components/shared/file-attach-field";
 import { TimeSelect } from "@/components/shared/time-select";
 import { LEAVE_TYPES, LEAVE_UNITS, HALF_DAY_PERIODS } from "@/features/leave/schema";
 import { addHoursToTime, computeLeaveDays, computeLeaveHours, canTakeHourly, isSunday, needsMedicalCertificate, medicalCertMessage } from "@/features/leave/days";
-import { remainingLeaveHours } from "@/features/leave/hour-pool";
+import { leaveDaysLeft, remainingLeaveHours } from "@/features/leave/hour-pool";
 import { LEAVE_TYPE_LABEL, HALF_DAY_PERIOD_LABEL } from "@/features/leave/labels";
 import { useBalances, useCreateLeave, useSickUses } from "@/features/leave/hooks";
 import type { LeaveType } from "@/features/leave/types";
@@ -182,7 +182,7 @@ export function MobileLeaveForm() {
     >();
     for (const b of balanceData?.data ?? []) {
       map.set(b.type, {
-        remaining: Math.max(0, b.totalDays - b.usedDays),
+        remaining: leaveDaysLeft(b.totalDays, b.usedDays),
         total: b.totalDays,
         remainingHours: remainingLeaveHours(b),
         totalHours: b.totalHours,

@@ -30,6 +30,19 @@ export function hasOwnHourQuota(totalHours: number): boolean {
 }
 
 /**
+ * Days left of a leave type: total minus used, never below 0, cut to 4 decimals.
+ * Hour-unit leave is stored as hours ÷ 8 (4 decimals), so a plain subtraction such as 2.3 - 0.5 comes out as
+ * 1.7999999999999998 and that noise reached the screen and the approval messages.
+ *
+ * @param totalDays Days the balance allows.
+ * @param usedDays Days already taken.
+ * @returns Days left, 0 at the least.
+ */
+export function leaveDaysLeft(totalDays: number, usedDays: number): number {
+  return Math.max(0, Math.round((totalDays - usedDays) * 10_000) / 10_000);
+}
+
+/**
  * Hours that can still be taken as hourly leave.
  *
  * @param b The balance (or the quota it would start from).

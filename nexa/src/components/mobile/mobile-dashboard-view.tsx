@@ -209,7 +209,7 @@ export function MobileDashboardView({
           <h2 className="px-1 text-sm font-bold text-foreground">สรุปของฉัน</h2>
           <Link href="/leave" className="block active:scale-[0.99]">
             <div className="gv-lg-card p-3">
-              <p className="text-xs text-muted-foreground">วันลาคงเหลือ</p>
+              <p className="text-sm font-semibold text-foreground">วันลาคงเหลือ</p>
               {leaveByType.length === 0 ? (
                 <p className="mt-1 text-sm font-bold text-foreground">—</p>
               ) : (
@@ -272,7 +272,7 @@ function SummaryTile({
         <Icon size={26} />
       </span>
       <p className="truncate text-xs text-muted-foreground">{label}</p>
-      <p className="truncate text-sm font-bold text-foreground">{value}</p>
+      <p className="truncate text-lg font-bold tabular-nums text-foreground">{value}</p>
     </div>
   );
   if (disabled) return inner;

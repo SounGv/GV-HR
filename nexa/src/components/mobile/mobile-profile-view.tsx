@@ -64,7 +64,7 @@ export function MobileProfileView() {
           </Avatar>
         </a>
         <p className="text-base font-bold text-foreground">{nameLabel}</p>
-        <p className="text-xs text-muted-foreground">{subtitle}</p>
+        <p className="text-sm text-muted-foreground">{subtitle}</p>
       </MobileModuleCard>
 
       <MobileModuleCard className="overflow-hidden p-0">

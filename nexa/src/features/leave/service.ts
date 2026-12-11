@@ -1,4 +1,4 @@
-import { hourlyUsage, remainingLeaveHours } from "./hour-pool";
+import { hourlyUsage, leaveDaysLeft, remainingLeaveHours } from "./hour-pool";
 import { requireEmployeeId } from "@/lib/auth/employee";
 import { refreshAttendanceWatch } from "@/features/attendance-status/watch-cache";
 import { displayName } from "@/lib/format";
@@ -128,7 +128,7 @@ export async function getRemainingBalance(
     where: { employeeId_year_type: { employeeId, year, type: type as never } },
     select: { totalDays: true, usedDays: true },
   });
-  if (balance) return Math.max(0, balance.totalDays - balance.usedDays);
+  if (balance) return leaveDaysLeft(balance.totalDays, balance.usedDays);
   if (await isDailyCompensation(employeeId)) return 0;
   const quota = await getCompanyLeaveQuota(companyId);
   return Math.max(0, quota[type] ?? 0);
@@ -500,8 +500,8 @@ export async function decideLeave(
           if ((req.hours ?? 0) > left) {
             throw BadRequest(`อนุมัติไม่ได้ ${LEAVE_TYPE_LABEL[req.type] ?? req.type}ของพนักงานเหลือ ${left} ชม. แต่ขอ ${req.hours} ชม. กด ไม่อนุมัติ หรือให้พนักงานเปลี่ยนเป็นลาไม่รับค่าจ้าง`);
           }
-        } else if (req.days > Math.max(0, bal.totalDays - bal.usedDays)) {
-          throw BadRequest(`อนุมัติไม่ได้ ${LEAVE_TYPE_LABEL[req.type] ?? req.type}ของพนักงานเหลือ ${Math.max(0, bal.totalDays - bal.usedDays)} วัน แต่ขอ ${req.days} วัน กด ไม่อนุมัติ หรือให้พนักงานเปลี่ยนเป็นลาไม่รับค่าจ้าง`);
+        } else if (req.days > leaveDaysLeft(bal.totalDays, bal.usedDays)) {
+          throw BadRequest(`อนุมัติไม่ได้ ${LEAVE_TYPE_LABEL[req.type] ?? req.type}ของพนักงานเหลือ ${leaveDaysLeft(bal.totalDays, bal.usedDays)} วัน แต่ขอ ${req.days} วัน กด ไม่อนุมัติ หรือให้พนักงานเปลี่ยนเป็นลาไม่รับค่าจ้าง`);
         }
         const hourly = hourlyUsage(isHourly ? req.hours ?? 0 : 0, bal.totalHours);
         const { count: bumped } = await tx.leaveBalance.updateMany({
