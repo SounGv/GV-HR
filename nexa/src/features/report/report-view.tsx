@@ -4,7 +4,7 @@ import { displayName } from "@/lib/format";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { BarChart3, Download, FileSpreadsheet, ListFilter, Printer, TriangleAlert } from "lucide-react";
+import { BarChart3, CalendarDays, CircleX, Clock, Download, FileSpreadsheet, ListFilter, Printer, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 
 import { Card } from "@/components/ui/card";
@@ -78,7 +78,7 @@ import {
   type DisplayColumn,
 } from "./attendance-row-style";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { columnLabel, type ReportColumn, type ReportResult } from "./types";
+import { cellValue, columnLabel, type ReportColumn, type ReportResult } from "./types";
 import { EvaluationReportOverview, type EvalSection } from "./evaluation-report-overview";
 import { LeaveEmployeeSheet, type LeaveSheetTarget } from "./leave-employee-sheet";
 
@@ -331,14 +331,21 @@ function ReportSection({
   // toggle). Every other report shows its columns as the service sent them.
   const isDaily = type === "attendance_daily";
   const hasChart = !!result && ((result.summary?.length ?? 0) > 0 || (result.secondarySummary?.length ?? 0) > 0);
-  const displayColumns: DisplayColumn[] = result ? withoutEmptyColumns(isDaily ? buildDailyColumns(result.columns, showExtraColumns) : result.columns, result.rows) : [];
+  // The monthly attendance report marks its less-used columns `extra`: hidden here until the button is pressed (exports keep them).
+  const extraCount = !isDaily && result ? result.columns.filter((c) => c.extra).length : 0;
+  const displayColumns: DisplayColumn[] = result
+    ? withoutEmptyColumns(
+        isDaily ? buildDailyColumns(result.columns, showExtraColumns) : showExtraColumns ? result.columns : result.columns.filter((c) => !c.extra),
+        result.rows,
+      )
+    : [];
 
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-heading text-base font-semibold">{REPORT_LABELS[type]}</h2>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          {isDaily && result && result.rows.length > 0 && (
+          {((isDaily && result && result.rows.length > 0) || extraCount > 0) && (
             <Button
               variant="outline"
               size="sm"
@@ -346,7 +353,7 @@ function ReportSection({
               aria-pressed={showExtraColumns}
               onClick={() => setShowExtraColumns((v) => !v)}
             >
-              {showExtraColumns ? "ซ่อนคอลัมน์เพิ่ม" : `แสดงคอลัมน์เพิ่ม (${DAILY_EXTRA_COUNT})`}
+              {showExtraColumns ? "ซ่อนคอลัมน์เพิ่ม" : `แสดงคอลัมน์เพิ่ม (${isDaily ? DAILY_EXTRA_COUNT : extraCount})`}
             </Button>
           )}
           {hasChart && (
@@ -425,13 +432,13 @@ function ReportSection({
                         key={gi}
                         colSpan={g.span}
                         className={cn(
-                          "h-9 text-center leading-snug whitespace-normal",
+                          "h-9 text-center leading-snug whitespace-nowrap",
                           g.group && "border-x border-border bg-muted/50 font-semibold text-foreground",
                           g.key === "code" && "sticky left-0 z-20 w-[72px] bg-card",
                           g.key === "name" && "sticky left-[72px] z-20 min-w-[160px] bg-card",
                         )}
                       >
-                        {g.group}
+                        <GroupHeading group={g.group} />
                       </TableHead>
                     ))}
                   </TableRow>
@@ -487,6 +494,7 @@ function ReportSection({
                             key={c.key}
                             className={cn(
                               c.numeric && "text-right tabular-nums",
+                              c.dashZero && row[c.key] === 0 && "text-muted-foreground",
                               ci === 0 && rowBar,
                               c.key === "code" && `sticky left-0 z-10 w-[72px] ${pinnedBg}`,
                               c.key === "name" &&
@@ -516,7 +524,7 @@ function ReportSection({
                                 {fmtNum(c.value ? c.value(row) : row[c.key])}
                               </span>
                             ) : (
-                              fmtNum(c.value ? c.value(row) : row[c.key])
+                              fmtNum(c.value ? c.value(row) : cellValue(c, row))
                             )}
                           </TableCell>
                         );
@@ -557,6 +565,20 @@ function ReportSection({
       )}
 
     </section>
+  );
+}
+
+/** Status groups of the monthly attendance report carry an icon beside the word, so the meaning never rests on colour. */
+const GROUP_ICON: Record<string, typeof Clock> = { มาสาย: Clock, ขาดงาน: CircleX, "ลา (วัน)": CalendarDays };
+
+function GroupHeading({ group }: { group: string | undefined }) {
+  const Icon = group ? GROUP_ICON[group] : undefined;
+  if (!Icon) return <>{group}</>;
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
+      {group}
+    </span>
   );
 }
 

@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { CalendarDays, CircleX, Clock } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PhotoCell, type PhotoPreview } from "./report-photo-cell";
 import { ReportStatusBadge, dailyCardClass, dailyPhotoPreview, type DisplayColumn } from "./attendance-row-style";
 import { cn } from "@/lib/utils";
 import { RowFace } from "./row-face";
-import { columnLabel, type ReportResult } from "./types";
+import { cellValue, columnLabel, type ReportResult } from "./types";
 
 // Naive but low-risk: report status text is always Thai and drawn from a
 // small, known vocabulary (see ATTENDANCE_STATUS_LABEL/EXPENSE_STATUS_LABEL/
@@ -32,6 +33,35 @@ function fmtNum(v: string | number | undefined) {
 function photoMeta(row: Record<string, string | number>, key: string) {
   const { title, lines } = dailyPhotoPreview(row, key, "");
   return { title, lines };
+}
+
+/** Monthly attendance report: the three things HR looks for first, as chips with an icon and a word (never colour alone). */
+function MonthlyChips({ row }: { row: Record<string, string | number> }) {
+  if (!("lateTime" in row)) return null;
+  const n = (k: string) => (typeof row[k] === "number" ? (row[k] as number) : 0);
+  const chips: { key: string; icon: typeof Clock; text: string; className: string }[] = [];
+  if (n("late") > 0)
+    chips.push({
+      key: "late",
+      icon: Clock,
+      text: `สาย ${n("late")} ครั้ง${row.lateTime && row.lateTime !== "-" ? ` · ${row.lateTime} ชม.` : ""}`,
+      className: "border-status-late-border bg-status-late-bg text-status-late-fg",
+    });
+  if (n("absent") > 0)
+    chips.push({ key: "absent", icon: CircleX, text: `ขาดงาน ${n("absent")} วัน`, className: "border-status-absent-border bg-status-absent-bg text-status-absent-fg" });
+  if (n("leave") > 0)
+    chips.push({ key: "leave", icon: CalendarDays, text: `ลา ${n("leave")} วัน`, className: "border-status-leave-border bg-status-leave-bg text-status-leave-fg" });
+  if (chips.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5 border-b border-border px-4 py-2">
+      {chips.map(({ key, icon: Icon, text, className }) => (
+        <span key={key} className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-medium", className)}>
+          <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+          {text}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 const PAGE_SIZE = 30;
@@ -131,8 +161,10 @@ export function ReportMobileCards({
               )}
             </div>
           )}
+          <MonthlyChips row={row} />
           <dl className="divide-y divide-border">
-            {bodyCols.map((c) => (
+            {/* A zero in a dashZero column has nothing to say on a phone card: the chips above and the rows that remain tell the story. */}
+            {bodyCols.filter((c) => !(c.dashZero && (row[c.key] === 0 || row[c.key] === "-"))).map((c) => (
               <div key={c.key} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
                 <dt className="text-muted-foreground">{columnLabel(c)}</dt>
                 <dd className={c.numeric ? "text-right font-medium tabular-nums" : "text-right font-medium"}>
@@ -143,7 +175,7 @@ export function ReportMobileCards({
                       {...(isDaily ? photoMeta(row, c.key) : {})}
                     />
                   ) : (
-                    fmtNum(c.value ? c.value(row) : row[c.key])
+                    fmtNum(c.value ? c.value(row) : cellValue(c, row))
                   )}
                 </dd>
               </div>

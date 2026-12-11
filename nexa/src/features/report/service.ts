@@ -17,6 +17,7 @@ import type { ReportResult, ReportSummaryDatum } from "./types";
 import { capRowsByDay, laterDate } from "./daily-cap";
 import { dayKindOf, isPaidByDay, netWorkedHours } from "./worked-time";
 import { absentDays, employedDays, leaveCover, workingDays } from "./work-days";
+import { formatLateTime } from "./late-time";
 import { summarizeRound, type ScoredPerson } from "./result-insights";
 
 const GOAL_STATUS_LABEL: Record<string, string> = {
@@ -183,9 +184,24 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         clockOutAt: true,
         earlyLeaveOut: true,
         workMode: true,
-        employee: { select: { employeeCode: true } },
+        employeeId: true,
+        employee: { select: { employeeCode: true, employmentType: true } },
       },
     });
+    // Minutes late are summed with the daily report's cutoff: the person's real shift start, pushed later by approved hourly leave.
+    const shiftMap = await resolveShiftMinutesBatch(companyId, start, end);
+    const hourLeaves = await prisma.leaveRequest.findMany({
+      where: { companyId, deletedAt: null, status: "APPROVED", unit: "HOUR", startDate: { lt: end }, endDate: { gte: start }, ...deptRel },
+      select: { employeeId: true, startDate: true, startTime: true, endTime: true },
+    });
+    const hourRangesByKey = new Map<string, HourRange[]>();
+    for (const l of hourLeaves) {
+      const startMin = hhmmToMin(l.startTime);
+      const endMin = hhmmToMin(l.endTime);
+      if (startMin === null || endMin === null) continue;
+      const key = `${l.employeeId}|${l.startDate.toISOString().slice(0, 10)}`;
+      hourRangesByKey.set(key, [...(hourRangesByKey.get(key) ?? []), { startMin, endMin }]);
+    }
     const holidays = await prisma.holiday.findMany({ where: { companyId, deletedAt: null, date: { gte: start, lt: end } }, select: { date: true } });
     const leaves = await prisma.leaveRequest.findMany({
       where: { companyId, deletedAt: null, status: "APPROVED", startDate: { lt: end }, endDate: { gte: start }, ...deptRel },
@@ -232,14 +248,14 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         name: string; present: number; late: number; hours: number; leave: number; earlyLeave: number;
         onsite: number; wfh: number; outside: number; otHours: number; noClockOut: number;
         sick: number; personal: number; annual: number; unpaidOther: number;
-        attachedLeaves: number; pendingLeave: number;
+        attachedLeaves: number; pendingLeave: number; lateMinutes: number;
       }
     >();
     for (const e of employees) {
       map.set(e.employeeCode, {
         name: displayName(e),
         present: 0, late: 0, hours: 0, leave: 0, earlyLeave: 0, onsite: 0, wfh: 0, outside: 0, otHours: 0,
-        noClockOut: 0, sick: 0, personal: 0, annual: 0, unpaidOther: 0, attachedLeaves: 0, pendingLeave: 0,
+        noClockOut: 0, sick: 0, personal: 0, annual: 0, unpaidOther: 0, attachedLeaves: 0, pendingLeave: 0, lateMinutes: 0,
       });
     }
     // A day covered by approved leave can still carry status:"LATE" on its
@@ -269,7 +285,14 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         const day = isoDay(r.workDate);
         if (pd?.daySet.has(day)) pd.punched.add(day);
       }
-      if (r.status === "LATE" && !isOnLeave(r.employee.employeeCode, r.workDate)) row.late += 1;
+      if (r.status === "LATE" && !isOnLeave(r.employee.employeeCode, r.workDate)) {
+        row.late += 1;
+        if (r.clockInAt) {
+          const shift = shiftMinutesFromBatch(shiftMap, r.employeeId, r.workDate, r.employee.employmentType);
+          const lateFrom = Math.max(shift.startMin, excusedUntil(hourRangesByKey.get(`${r.employeeId}|${isoDay(r.workDate)}`) ?? [], shift.startMin) ?? 0);
+          row.lateMinutes += Math.max(0, bangkokParts(r.clockInAt).minutesOfDay - lateFrom);
+        }
+      }
       if (r.earlyLeaveOut) row.earlyLeave += 1;
       if (r.clockInAt && !r.clockOutAt) row.noClockOut += 1;
       if (r.clockInAt) {
@@ -338,25 +361,27 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
       columns: [
         { key: "code", label: "รหัส" },
         { key: "name", label: "ชื่อ-สกุล" },
-        { key: "scheduled", label: "วันทำงานตามกำหนด", numeric: true },
-        { key: "present", label: "วันมาทำงาน", numeric: true },
-        { key: "rate", label: "% อัตราการมาทำงาน", numeric: true },
-        { key: "late", label: "วันมาสาย", numeric: true },
-        { key: "earlyLeave", label: "วันออกก่อนเวลา", numeric: true },
-        { key: "noClockOut", label: "ไม่ลงเวลาออก (วัน)", numeric: true },
-        { key: "sick", label: "ลาป่วย (วัน)", numeric: true },
-        { key: "personal", label: "ลากิจ (วัน)", numeric: true },
-        { key: "annual", label: "ลาพักร้อน (วัน)", numeric: true },
-        { key: "unpaidOther", label: "ลาไม่รับค่าจ้าง/อื่นๆ (วัน)", numeric: true },
-        { key: "leave", label: "วันลารวม", numeric: true },
-        { key: "attachedLeaves", label: "ใบลามีเอกสารแนบ", numeric: true },
-        { key: "pendingLeave", label: "รออนุมัติ (รายการ)", numeric: true },
-        { key: "absent", label: "วันขาดงาน", numeric: true },
-        { key: "onsite", label: "วันที่สำนักงาน", numeric: true },
-        { key: "wfh", label: "วัน WFH", numeric: true },
-        { key: "outside", label: "วันนอกสถานที่", numeric: true },
-        { key: "hours", label: "ชั่วโมงรวม", numeric: true },
-        { key: "otHours", label: "ชั่วโมง OT", numeric: true },
+        // Grouped like Favpo's monthly report: each group's heading says what the counts under it are (days unless stated).
+        { key: "scheduled", group: "วันทำงาน", label: "ตามกำหนด", numeric: true },
+        { key: "present", group: "วันทำงาน", label: "มาทำงาน", numeric: true },
+        { key: "rate", group: "วันทำงาน", label: "% มาทำงาน", numeric: true },
+        { key: "late", group: "มาสาย", label: "ครั้ง", numeric: true, dashZero: true },
+        { key: "lateTime", group: "มาสาย", label: "เวลาสายรวม (ชม:นาที)", numeric: true, dashZero: true },
+        { key: "earlyLeave", group: "ออกก่อนเวลา", label: "ครั้ง", numeric: true, dashZero: true },
+        { key: "noClockOut", group: "ไม่ลงเวลา", label: "ออก", numeric: true, dashZero: true },
+        { key: "absent", group: "ขาดงาน", label: "วัน", numeric: true, dashZero: true },
+        { key: "sick", group: "ลา (วัน)", label: "ป่วย", numeric: true, dashZero: true },
+        { key: "personal", group: "ลา (วัน)", label: "กิจ", numeric: true, dashZero: true },
+        { key: "annual", group: "ลา (วัน)", label: "พักร้อน", numeric: true, dashZero: true },
+        { key: "unpaidOther", group: "ลา (วัน)", label: "ไม่รับค่าจ้าง/อื่นๆ", numeric: true, dashZero: true },
+        { key: "leave", group: "ลา (วัน)", label: "รวม", numeric: true, dashZero: true },
+        { key: "pendingLeave", group: "ลา (วัน)", label: "รออนุมัติ (รายการ)", numeric: true, dashZero: true },
+        { key: "attachedLeaves", group: "ลา (วัน)", label: "ใบลามีเอกสารแนบ", numeric: true, dashZero: true, extra: true },
+        { key: "onsite", group: "ที่ทำงาน (วัน)", label: "สำนักงาน", numeric: true, extra: true },
+        { key: "wfh", group: "ที่ทำงาน (วัน)", label: "WFH", numeric: true, dashZero: true, extra: true },
+        { key: "outside", group: "ที่ทำงาน (วัน)", label: "นอกสถานที่", numeric: true, dashZero: true, extra: true },
+        { key: "hours", group: "เวลา", label: "ชั่วโมงรวม", numeric: true, extra: true },
+        { key: "otHours", group: "เวลา", label: "OT (ชม.)", numeric: true, dashZero: true, extra: true },
       ],
       rows: [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([code, v]) => {
         const pd = personDays.get(code)!;
@@ -368,6 +393,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         present: v.present,
         rate: scheduled > 0 ? Math.round((v.present / scheduled) * 1000) / 10 : 0,
         late: v.late,
+        lateTime: formatLateTime(v.lateMinutes),
         earlyLeave: v.earlyLeave,
         noClockOut: v.noClockOut,
         sick: Math.round(v.sick * 10) / 10,
@@ -385,7 +411,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         otHours: Math.round(v.otHours * 10) / 10,
         };
         return noScanCodes.has(code)
-          ? { ...row, present: "-", rate: "-", late: "-", earlyLeave: "-", noClockOut: "-", absent: "-", onsite: "-", wfh: "-", outside: "-", hours: "-" }
+          ? { ...row, present: "-", rate: "-", late: "-", lateTime: "-", earlyLeave: "-", noClockOut: "-", absent: "-", onsite: "-", wfh: "-", outside: "-", hours: "-" }
           : row;
       }),
       summary: toSummary(deptLate),

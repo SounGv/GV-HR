@@ -11,6 +11,10 @@ export interface ReportColumn {
    * instead of raw text/link. Currently only the daily attendance report's
    * clock-in/out photo columns. */
   photo?: boolean;
+  /** Behind the "แสดงคอลัมน์เพิ่ม" button on screen (the monthly attendance report); exports always keep it. */
+  extra?: boolean;
+  /** A count column where 0 shows as "-" on screen so only people with entries stand out; exports keep the 0. */
+  dashZero?: boolean;
 }
 
 export interface ReportSummaryDatum {
@@ -40,6 +44,10 @@ export interface ReportResult {
   /** Evaluation report only: per round, the spread, top and bottom lists and department summary shown above the table. */
   evaluation?: { rounds: RoundInsight[] };
 }
+
+/** What a cell shows on screen: a 0 in a `dashZero` column reads "-" (exports keep the 0). */
+export const cellValue = (c: { key: string; dashZero?: boolean }, row: Record<string, string | number>): string | number =>
+  c.dashZero && row[c.key] === 0 ? "-" : row[c.key];
 
 /** Full name of a column outside the grouped table: "ลาป่วย สิทธิ์ (วัน)". */
 export const columnLabel = (c: { group?: string; label: string }) => (c.group ? `${c.group} ${c.label}` : c.label);
