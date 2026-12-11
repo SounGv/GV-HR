@@ -52,6 +52,11 @@ export interface LeaveBalance {
   daysConfigured: boolean;
   /** Days in requests still waiting for approval; not yet taken off the remaining balance. */
   pendingDays: number;
+  /** Annual leave only: where the number comes from (years of service, or HR set it). Null when the rule does not apply. */
+  tenure?:
+    | { source: "manual" }
+    | { source: "tenure"; years: number; days: number; nextDate: string | null; nextYears: number | null; nextDays: number | null }
+    | null;
 }
 
 export interface LeaveFormValues {

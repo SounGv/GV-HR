@@ -4,6 +4,7 @@ import { Palmtree, Stethoscope, User, CircleDollarSign, CalendarClock, Repeat, T
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format";
 import { useBalances } from "./hooks";
 import { LEAVE_TYPE_LABEL } from "./labels";
 import type { LeaveBalance, LeaveType } from "./types";
@@ -31,6 +32,17 @@ function note(total: number, left: number): { text: string; tone: "ok" | "low" |
   if (left <= 0) return { text: "ใช้ครบสิทธิ์แล้ว", tone: "low" };
   if (left <= 1) return { text: "เหลือไม่เกิน 1 วัน", tone: "low" };
   return { text: "ปกติ", tone: "ok" };
+}
+
+type Tenure = NonNullable<LeaveBalance["tenure"]>;
+
+/** The small tag beside "ลาพักร้อน" and the one line under the bar that says where the number comes from. */
+function tenureWords(t: Tenure): { tag: string; line: string } {
+  if (t.source === "manual") return { tag: "HR ตั้งให้", line: "สิทธิ์นี้ HR ตั้งไว้เอง ระบบไม่เปลี่ยนตามอายุงาน" };
+  const next = t.nextDate && t.nextYears !== null && t.nextDays !== null ? `ครบ ${t.nextYears} ปีวันที่ ${formatDate(t.nextDate)} จะ${t.years === 0 ? "ได้" : "เป็น"} ${t.nextDays} วัน` : null;
+  if (t.years === 0) return { tag: "ยังไม่ครบ 1 ปี", line: next ?? "ยังไม่ครบ 1 ปี" };
+  const now = t.nextDate ? `ทำงานครบ ${t.years} ปีแล้ว ได้ ${t.days} วัน` : `ทำงานครบ ${t.years} ปีขึ้นไปแล้ว ได้ ${t.days} วัน`;
+  return { tag: "ตามอายุงาน", line: next ? `${now} ${next}` : now };
 }
 
 function Stat({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
@@ -75,10 +87,18 @@ export function BalanceCards() {
           const st = STYLE[b.type] ?? STYLE.OTHER;
           const Icon = st.icon;
           const n = note(total, left);
+          const tw = b.type === "ANNUAL" && b.tenure && b.daysConfigured ? tenureWords(b.tenure) : null;
           return (
             <Card key={b.id} className="gap-3 p-4 transition ">
               <div className="flex items-center justify-between">
-                <span className="text-base font-semibold">{LEAVE_TYPE_LABEL[b.type]}</span>
+                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="text-base font-semibold">{LEAVE_TYPE_LABEL[b.type]}</span>
+                  {tw && (
+                    <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", b.tenure?.source === "tenure" && b.tenure.years > 0 ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>
+                      {tw.tag}
+                    </span>
+                  )}
+                </span>
                 <span className={cn("flex size-8 items-center justify-center rounded-lg", st.chip)}>
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
@@ -104,6 +124,7 @@ export function BalanceCards() {
                     {n.tone === "ok" ? <CircleCheck className="size-3.5" aria-hidden="true" /> : <TriangleAlert className="size-3.5" aria-hidden="true" />}
                     {n.text}
                   </p>
+                  {tw && <p className="text-xs text-muted-foreground">{tw.line}</p>}
                   {b.pendingDays > 0 && (
                     <p className="text-xs text-muted-foreground tabular-nums">
                       รออนุมัติ {b.pendingDays} วัน (ยังไม่หักจากคงเหลือ)

@@ -5,6 +5,8 @@ import { BadRequest, NotFound } from "@/lib/api/errors";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { PAID_TYPES, type PaidType } from "./year-rollover";
 import { getCompanyLeaveHourQuota, isDailyCompensation } from "./service";
+import { TENURE_RULE_FROM_YEAR } from "./tenure-rule";
+import { manualEmployeeIds, tenureEmployeeIds } from "./tenure-service";
 
 type Meta = { ip?: string; userAgent?: string };
 
@@ -14,6 +16,8 @@ export interface EntitlementRow {
   name: string;
   department: string;
   types: Record<PaidType, { total: number; used: number } | null>;
+  /** Where the annual number comes from (2027 on): HR typed it, or the years-of-service rule set it. Null otherwise. */
+  annualSource: "manual" | "tenure" | null;
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -48,6 +52,9 @@ export async function listEntitlements(companyId: string, year: number, search?:
     orderBy: { employeeCode: "asc" },
     take: 500,
   });
+  const ruleOn = year >= TENURE_RULE_FROM_YEAR;
+  const manual = ruleOn ? await manualEmployeeIds(companyId, year) : new Set<string>();
+  const byRule = ruleOn ? await tenureEmployeeIds(companyId, year) : new Set<string>();
   return employees.map((e) => {
     const types = { SICK: null, PERSONAL: null, ANNUAL: null } as EntitlementRow["types"];
     for (const b of e.leaveBalances) types[b.type as PaidType] = { total: r1(b.totalDays), used: r1(b.usedDays) };
@@ -57,6 +64,7 @@ export async function listEntitlements(companyId: string, year: number, search?:
       name: displayName(e),
       department: e.department?.name ?? "ไม่ระบุแผนก",
       types,
+      annualSource: manual.has(e.id) ? ("manual" as const) : byRule.has(e.id) ? ("tenure" as const) : null,
     };
   });
 }

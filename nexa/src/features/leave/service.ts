@@ -15,6 +15,7 @@ import { can } from "@/lib/auth/rbac";
 import { canTakeHourly, computeLeaveDays, computeLeaveHours, deductsBalance, isSunday, PAID_LEAVE_TYPES, timeRangesOverlap, needsMedicalCertificate, sickUsesBefore, medicalCertMessage, sickWindow } from "./days";
 import { HALF_DAY_PERIOD_LABEL } from "./labels";
 import { leaveCancelProblem, NOT_OWN_MESSAGE } from "./cancel-rule";
+import { tenureNoteFor } from "./tenure-service";
 import { bangkokParts } from "@/lib/datetime";
 import type { DecideInput, LeaveCreateInput, LeaveListQuery } from "./schema";
 import { appBaseUrl } from "@/lib/app-url";
@@ -753,18 +754,23 @@ export async function getBalancesFor(companyId: string, employeeId: string, year
   const hourQuota = isDaily ? { SICK: 0, PERSONAL: 0 } : await getCompanyLeaveHourQuota(companyId);
   const daysConfigured = isDaily ? true : await isCompanyLeaveQuotaConfigured(companyId);
 
+  // Where the annual number comes from (years of service or set by HR); null before 2027, for daily wage and with no hire date.
+  const annualTenure = await tenureNoteFor(companyId, employeeId, y);
+
   return PAID_LEAVE_TYPES.map((type) => {
     const existing = byType.get(type);
+    const tenure = type === "ANNUAL" ? annualTenure : null;
     // A row existing doesn't by itself mean HR reviewed a real quota — an
     // approved leave upserts one (usedDays > 0, genuinely earned trust), but
     // so does onboarding/seeding a starter row that nobody ever touches
     // (usedDays stays 0 forever). Only the company-level signal actually
     // tells the two apart, so use it for every row, not just synthesized ones.
-    if (existing) return { ...existing, daysConfigured, pendingDays: pendingOf(type) };
+    if (existing) return { ...existing, daysConfigured, pendingDays: pendingOf(type), tenure };
     return {
       id: `virtual-${type}-${y}`,
       daysConfigured,
       pendingDays: pendingOf(type),
+      tenure,
       type: type as LeaveType,
       year: y,
       totalDays: quota[type] ?? 0,

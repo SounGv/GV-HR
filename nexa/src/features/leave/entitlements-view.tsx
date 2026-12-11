@@ -13,6 +13,7 @@ import { failText } from "@/lib/fail-text";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { EntitlementRow } from "./entitlement-service";
 import type { PaidType } from "./year-rollover";
+import { TenurePanel } from "./tenure-panel";
 
 const TYPES: { key: PaidType; label: string }[] = [
   { key: "SICK", label: "ลาป่วย" },
@@ -78,6 +79,9 @@ function Cell({ row, type, year, onSaved }: { row: EntitlementRow; type: PaidTyp
           ใช้ {used} · เหลือ {left ?? "-"}
         </span>
       </div>
+      {type === "ANNUAL" && row.annualSource && (
+        <p className="mt-1 text-center text-xs font-medium text-muted-foreground">{row.annualSource === "manual" ? "HR ตั้งเอง" : "ตามอายุงาน"}</p>
+      )}
     </TableCell>
   );
 }
@@ -119,6 +123,8 @@ export function EntitlementsView() {
           </div>
         </div>
       </Card>
+
+      <TenurePanel year={year} onApplied={() => qc.invalidateQueries({ queryKey: ["leave-entitlements"] })} />
 
       {isError ? (
         <ErrorState onRetry={() => refetch()} />
