@@ -76,6 +76,9 @@ export function scoreTone(score: number, max: number) {
   return "bg-muted text-foreground";
 }
 
+/** A scale longer than this is answered with a number grid instead of one row per score. */
+const COMPACT_ABOVE = 5;
+
 /** The score as a plain number in a square (Favpo shows numbers, not pictures); the picked one is filled blue. */
 function ScoreIcon({ score, small, picked }: { score: number; max: number; small?: boolean; picked?: boolean }) {
   return (
@@ -703,6 +706,9 @@ export function QuestionStep({
   const noteMissing = noteRequired && !note.trim();
   const [helpOpen, setHelpOpen] = useState(false);
   const picked = q.answerType === "RATING" && value !== undefined;
+  const compact = ratingMax > COMPACT_ABOVE;
+  const chosen = compact ? rubric.find((r) => r.score === value) : undefined;
+  const chosenDesc = chosen ? (own.get(chosen.score) ?? chosen.desc) : null;
   const titleId = `q-title-${q.id}`;
   const noteErrId = `q-note-err-${q.id}`;
   return (
@@ -749,7 +755,79 @@ export function QuestionStep({
         </div>
       )}
 
-      {q.answerType === "RATING" && (
+      {/* A long scale (6 or more) would need a screen of rows per question: numbers in a grid, the chosen one spelled out below. */}
+      {q.answerType === "RATING" && compact && (
+        <div className="space-y-2.5">
+          <div
+            role="radiogroup"
+            aria-labelledby={titleId}
+            onKeyDown={arrowSelect}
+            className="grid grid-cols-5 gap-2"
+          >
+            {[...rubric].reverse().map((r, ri) => {
+              const on = value === r.score;
+              const low = r.score === 1;
+              return (
+                <button
+                  key={r.score}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={`${r.score} ${r.label}`}
+                  tabIndex={on || (value === undefined && ri === 0) ? 0 : -1}
+                  disabled={disabled}
+                  {...tap.handlers}
+                  onClick={(e) => {
+                    if (!tap.accept(e)) return;
+                    if (on && onClear && e.detail > 0) onClear();
+                    else onValue(r.score);
+                  }}
+                  className={cn(
+                    "min-h-12 rounded-sm border-2 text-xl font-bold tabular-nums transition-colors disabled:opacity-60",
+                    focusOutline,
+                    on
+                      ? low
+                        ? "border-destructive bg-destructive text-destructive-foreground"
+                        : "border-primary bg-primary text-primary-foreground"
+                      : low
+                        ? "border-border bg-status-absent-bg text-status-absent-fg"
+                        : "border-border bg-card text-foreground",
+                  )}
+                >
+                  {r.score}
+                </button>
+              );
+            })}
+          </div>
+          <div className="text-muted-foreground flex justify-between gap-3 text-sm leading-relaxed">
+            <span>1 {rubric[rubric.length - 1]?.label}</span>
+            <span className="text-right">
+              {ratingMax} {rubric[0]?.label}
+            </span>
+          </div>
+          <div className="border-border bg-card min-h-[4.5rem] rounded-lg border px-3 py-2.5" aria-live="polite">
+            {chosen ? (
+              <>
+                <b className="block text-base leading-snug">
+                  {chosen.score} {chosen.label}
+                </b>
+                {chosenDesc && (
+                  <span className="text-muted-foreground mt-0.5 block text-sm leading-relaxed">{chosenDesc}</span>
+                )}
+                {onClear && !disabled && (
+                  <span className="text-foreground mt-1 block text-sm font-medium">แตะตัวเลขเดิมอีกครั้งเพื่อยกเลิก</span>
+                )}
+              </>
+            ) : (
+              <span className="text-muted-foreground text-sm leading-relaxed">
+                แตะตัวเลขเพื่อเลือกคะแนน ชื่อระดับจะขึ้นตรงนี้
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {q.answerType === "RATING" && !compact && (
         <div
           role="radiogroup"
           aria-labelledby={titleId}

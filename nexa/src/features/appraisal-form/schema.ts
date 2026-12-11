@@ -45,7 +45,7 @@ export const formUpdateSchema = z.object({
   /** The rater must write an example when giving the lowest score. */
   noteAtLowest: z.boolean().optional(),
   /** Number of scores (a draft only); ratingLabels must then have one name per score. */
-  ratingMax: z.number().int().min(2).max(5).optional(),
+  ratingMax: z.number().int().min(2).max(10).optional(),
 });
 
 export type FormCreateInput = z.infer<typeof formCreateSchema>;

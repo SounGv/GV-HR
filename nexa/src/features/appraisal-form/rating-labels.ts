@@ -78,6 +78,9 @@ export function parseRatingLabels(value: unknown, ratingMax: number): RatingLabe
 export function rubricFor(ratingMax: number, ratingLabels: unknown): RubricLine[] {
   const own = parseRatingLabels(ratingLabels, ratingMax);
   if (own) return [...own].reverse().map((l) => ({ score: l.score, label: l.label, desc: null }));
+  // The system names only cover 1-5; a longer scale with no names of its own still shows every score, never fewer.
+  if (ratingMax > SYSTEM_RUBRIC.length)
+    return Array.from({ length: ratingMax }, (_, i) => ({ score: ratingMax - i, label: `ระดับ ${ratingMax - i}`, desc: null }));
   return SYSTEM_RUBRIC.filter((r) => r.score <= ratingMax);
 }
 

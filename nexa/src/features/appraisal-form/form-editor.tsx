@@ -75,14 +75,27 @@ import {
 
 const RATERS = Object.keys(RATER_LABEL) as RaterType[];
 const CHOICE = new Set<AnswerType>(["CHOICE", "MULTI_CHOICE"]);
-const MAX_LEVELS = 5;
+const MAX_LEVELS = 10;
 const MIN_LEVELS = 2;
-/** Ready-made scales, lowest score first. */
+/** Ready-made scales, lowest score first. The 10-level names are a starting point for HR to rewrite. */
 const SCALE_SETS: Record<number, string[]> = {
   3: ["ปรับปรุง", "ได้ตามที่คาด", "เกินคาด"],
   4: ["ต้องปรับปรุง", "พอใช้", "ดี", "ดีมาก"],
   5: ["ปรับปรุง", "พอใช้", "ปานกลาง", "ดี", "ดีมาก"],
+  10: [
+    "ต้องปรับปรุงมาก",
+    "ต้องปรับปรุง",
+    "ต่ำกว่าที่คาด",
+    "ค่อนข้างต่ำ",
+    "พอใช้",
+    "ตามที่คาด",
+    "ดี",
+    "ดีมาก",
+    "ยอดเยี่ยม",
+    "โดดเด่นที่สุด",
+  ],
 };
+const SCALE_PRESETS = Object.keys(SCALE_SETS).map(Number);
 
 interface Section {
   key: string;
@@ -1403,7 +1416,7 @@ function ScaleCard({
       </p>
       {canEdit && (
         <div className="flex flex-wrap gap-1.5">
-          {[3, 4, 5].map((n) => (
+          {SCALE_PRESETS.map((n) => (
             <button
               key={n}
               type="button"
@@ -1471,7 +1484,7 @@ function ScaleCard({
           onClick={onAdd}
         >
           <Plus className="size-4" aria-hidden="true" /> เพิ่มระดับ
-          {labels.length >= MAX_LEVELS ? " (ได้สูงสุด 5)" : ""}
+          {labels.length >= MAX_LEVELS ? ` (ได้สูงสุด ${MAX_LEVELS})` : ""}
         </Button>
       )}
       <p className="text-muted-foreground text-sm leading-relaxed">

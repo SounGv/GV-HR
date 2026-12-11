@@ -16,4 +16,12 @@ assert.equal(presetOf(hr), "hr");
 assert.equal(presetOf(LABEL_PRESETS.clear.labels), "clear");
 assert.equal(presetOf(hr.map((l) => (l.score === 3 ? { ...l, label: "กลางๆ" } : l))), "custom");
 assert.equal(presetOf(null), null);
+// A 10-level scale keeps every score; with no names of its own it still shows 10 rows, never the system's 5.
+const ten = Array.from({ length: 10 }, (_, i) => ({ score: i + 1, label: `ระดับชื่อ ${i + 1}` }));
+assert.deepEqual(parseRatingLabels(ten, 10), ten);
+assert.equal(parseRatingLabels(ten.slice(0, 9), 10), null);
+assert.deepEqual(rubricFor(10, ten).map((r) => r.score), [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+assert.deepEqual(rubricFor(10, null).map((r) => r.score), [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+assert.equal(rubricFor(10, null)[0].label, "ระดับ 10");
+assert.equal(rubricFor(5, null).length, 5);
 console.log("rating labels ok");
