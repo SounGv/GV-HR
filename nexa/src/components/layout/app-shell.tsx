@@ -14,24 +14,62 @@ import { MobileBottomNav } from "./mobile-bottom-nav";
 import { ProfileDrawer } from "./profile-drawer";
 import { ProfileDrawerProvider } from "./profile-drawer-context";
 
+const WIDE_QUERY = "(min-width: 1280px)";
+const NAV_PREF_KEY = "gv-nav-open";
+
+/** The saved choice for a wide screen; open when nothing is saved or the browser blocks storage. */
+function readNavPref(): boolean {
+  try {
+    return window.localStorage.getItem(NAV_PREF_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+function writeNavPref(open: boolean) {
+  try {
+    window.localStorage.setItem(NAV_PREF_KEY, open ? "1" : "0");
+  } catch {
+    // Storage blocked (private window): the menu still works, it just forgets the choice.
+  }
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
-  // Desktop sidebar only shows on the home dashboard — every other route
-  // gets the full-width page under the top band (section-band.tsx), whose tabs
-  // replace the nav strip riding along on every page. Controlled (not just a
-  // different default) so navigating away from home always collapses it
-  // even if someone had it manually toggled open.
+  // The side menu is controlled from here (see below): docked and remembered on wide screens, over the page on narrow ones.
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  // Closed on every page, like Favpo; the menu button in the top bar opens it, and moving to another page closes it again.
-  useEffect(() => setSidebarOpen(false), [pathname]);
+  // null until the browser says how wide it is, so the server and the first paint agree (menu closed).
+  const [wide, setWide] = useState<boolean | null>(null);
+
+  // Wide screens: the menu is docked beside the page, open by default, and stays as the person left it (button in the top bar).
+  // Narrower screens: it is hidden and opens over the page with a dark backdrop, closing when they pick a page (like Favpo).
+  useEffect(() => {
+    const query = window.matchMedia(WIDE_QUERY);
+    const apply = () => {
+      setWide(query.matches);
+      setSidebarOpen(query.matches ? readNavPref() : false);
+    };
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, []);
+
+  useEffect(() => {
+    if (wide === false) setSidebarOpen(false);
+  }, [pathname, wide]);
+
+  const changeSidebarOpen = (open: boolean) => {
+    setSidebarOpen(open);
+    if (wide) writeNavPref(open);
+  };
 
   return (
     <ProfileDrawerProvider>
       <AiPanelProvider>
         <PageChromeProvider>
-        <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
+        <SidebarProvider open={sidebarOpen} onOpenChange={changeSidebarOpen}>
           <AppBadgeSync />
-          <AppSidebar />
+          <AppSidebar overlay={wide !== true} />
           {/* Installed on iPhone the app is drawn under the status bar (black-translucent +
               viewport-fit=cover), so the clock needs a coloured strip behind it and the page
               starts below it. env() is 0 everywhere else, so nothing changes off iOS. */}

@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ArrowUpDown, ChevronDown, LogOut, Sparkles, Star } from "lucide-react";
+import { ArrowUpDown, ChevronDown, LogOut, Sparkles, Star, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   Sidebar,
@@ -16,6 +16,7 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { navGroupsFor, type NavItem } from "@/config/navigation";
 import { bestMatchHref } from "@/config/section-tabs";
@@ -35,7 +36,28 @@ import { NavIcon } from "@/components/shared/nav-icon";
 import { navIconArt } from "@/config/nav-icon-art";
 
 
-export function AppSidebar() {
+// The drawer is blue like Favpo's, so everything on it reads white. The white panel under an open group sets the
+// ordinary page colours back (a second set for dark mode), so the item rows keep their normal look.
+const DRAWER_TOKENS =
+  "[--sidebar-foreground:#fff] [--sidebar-accent:rgb(255_255_255/0.12)] [--sidebar-border:rgb(255_255_255/0.18)] [--muted-strong:rgb(255_255_255/0.8)]";
+const PANEL_TOKENS =
+  "[--sidebar-foreground:#2b3238] [--sidebar-accent:#f1f6fd] [--sidebar-border:#e5e9ed] [--muted-strong:#444b54] dark:[--sidebar-foreground:#e6e8ea] dark:[--sidebar-accent:#272b30] dark:[--sidebar-border:#272b30] dark:[--muted-strong:#a9b0b8]";
+
+/**
+ * The side menu is a blue drawer like Favpo's. `overlay` = it opens over the page with a dark backdrop (narrow
+ * screens, or whenever the page is not wide enough to share the row); otherwise it is docked beside the page.
+ */
+export function AppSidebar({ overlay = false }: { overlay?: boolean }) {
+  const { open: sidebarOpen, isMobile, setOpen: setSidebarOpen, toggleSidebar } = useSidebar();
+  // Escape closes a menu that is lying over the page.
+  useEffect(() => {
+    if (!overlay || isMobile || !sidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [overlay, isMobile, sidebarOpen, setSidebarOpen]);
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { can, logout, singleBranch } = useAuth();
@@ -83,7 +105,8 @@ export function AppSidebar() {
     for (const g of navGroups) init[g.label] = groupHasActive(g.items);
     return init;
   });
-  const toggle = (label: string) => setOpen((s) => ({ ...s, [label]: !s[label] }));
+  // One group open at a time, like Favpo: opening a group folds the one that was open.
+  const toggle = (label: string) => setOpen((s) => ({ [label]: !s[label] }));
 
   // Going to another page leaves only the group that page belongs to open, so
   // groups opened earlier fold away by themselves. Groups opened by hand stay
@@ -177,9 +200,23 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar>
-      <SidebarHeader className="justify-center overflow-hidden px-4 pt-5 pb-2 group-data-[collapsible=icon]:h-16 group-data-[collapsible=icon]:py-3">
-        <Link href="/dashboard" aria-label="GV One">
+    <>
+    {overlay && !isMobile && sidebarOpen && (
+      // Dark backdrop behind the open menu; a tap on it closes the menu.
+      <button type="button" tabIndex={-1} aria-label="ปิดเมนู" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-40 cursor-default bg-black/35" />
+    )}
+    <Sidebar overlay={overlay} className="bg-[#1f4aa0] dark:bg-[#0a2f6b]">
+      <div className={cn("flex h-full min-h-0 w-full flex-1 flex-col bg-[#1f4aa0] text-white dark:bg-[#0a2f6b]", DRAWER_TOKENS)}>
+      <SidebarHeader className="flex-row items-center gap-1 overflow-hidden px-2 py-2">
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label={overlay ? "ปิดเมนู" : "พับเมนู"}
+          className="flex size-11 shrink-0 items-center justify-center rounded-md text-white transition-colors hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <X className="size-5" aria-hidden="true" />
+        </button>
+        <Link href="/dashboard" aria-label="GV One" className="min-w-0 flex-1 pr-2">
           {/* Import kept inline to avoid a client/server import cycle warning */}
           <NexaHeaderLogo />
         </Link>
@@ -210,13 +247,13 @@ export function AppSidebar() {
                     type="button"
                     onClick={() => toggle(group.label)}
                     aria-expanded={expanded}
-                    className={cn("flex h-11 w-full items-center gap-3 rounded-md px-3 text-[15px] font-bold text-sidebar-foreground transition-colors hover:bg-sidebar-accent", expanded && "bg-primary/20 text-sidebar-foreground")}
+                    className={cn("flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-[15px] font-bold text-sidebar-foreground transition-colors hover:bg-sidebar-accent", expanded && "bg-white/15")}
                   >
                     <span className="flex-grow text-left">{group.label}</span>
                     <ChevronDown className={cn("size-4 shrink-0 text-[color:var(--muted-strong)] transition-transform", expanded && "rotate-180")} />
                   </button>
                   {expanded && (
-                    <SidebarGroupContent className="mt-0.5 mb-1.5 ml-6 w-auto border-l-2 border-sidebar-border pl-3">
+                    <SidebarGroupContent className={cn("mt-1 mb-1.5 w-auto rounded-md bg-white px-2 py-1.5 dark:bg-[#0f1c33]", PANEL_TOKENS)}>
                       <SidebarMenu>
                         {items.map((item, i) => {
                           // A small heading where the section changes (the settings group); a group without sections shows none.
@@ -243,7 +280,7 @@ export function AppSidebar() {
           <button
             type="button"
             onClick={startEditing}
-            className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#cfd6dc] text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground dark:border-sidebar-border"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-white/40 text-[13px] font-semibold text-white/90 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
             <ArrowUpDown className="size-4" />
             จัดเรียงเมนู
@@ -259,7 +296,9 @@ export function AppSidebar() {
           </button>
         </SidebarFooter>
       )}
+      </div>
     </Sidebar>
+    </>
   );
 }
 
@@ -332,12 +371,12 @@ function NexaHeaderLogo() {
       <Logo size={40} className="hidden size-10 group-data-[collapsible=icon]:block" />
 
       <div className="relative hidden w-full flex-col group-data-[collapsible=icon]:hidden md:flex">
-        <span className="relative flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="relative flex items-center gap-2 text-xs text-white/80">
           <span className="gv-live" aria-hidden="true" />
           <span>
-            วันนี้ <b className="font-semibold text-foreground tabular-nums">{now ? BRAND_DAY.format(now) : "—"}</b>
+            วันนี้ <b className="font-semibold text-white tabular-nums">{now ? BRAND_DAY.format(now) : "—"}</b>
           </span>
-          <b className="ml-auto font-semibold text-foreground tabular-nums">{now ? BRAND_TIME.format(now) : ""}</b>
+          <b className="ml-auto font-semibold text-white tabular-nums">{now ? BRAND_TIME.format(now) : ""}</b>
         </span>
       </div>
     </div>
