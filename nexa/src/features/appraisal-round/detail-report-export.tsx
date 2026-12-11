@@ -70,18 +70,22 @@ function printHtml(t: ExportTable, date: string): string {
     )
     .join("");
   return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${esc(t.title)}</title><style>
-  body{margin:24px;font-family:"Leelawadee UI","Noto Sans Thai",Roboto,sans-serif;color:#212529;line-height:1.5}
-  .brand{display:inline-block;background:#0d47a1;color:#fff;font-weight:700;border-radius:6px;padding:0 10px;line-height:26px}
-  h1{margin:6px 0 0;font-size:22px}.sub{color:#4b5866;margin:0 0 10px;border-bottom:3px solid #0d47a1;padding-bottom:10px}
-  table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:12px;color:#4b5866;border-bottom:2px solid #cfd6de;padding:6px}th.l{text-align:left}
-  td{border-bottom:1px solid #e3e7ec;height:40px;text-align:center;font-variant-numeric:tabular-nums}td.nm{text-align:left;padding-left:4px}td.nm small{display:block;color:#5f6b7a;font-size:12px}
-  td.c{font-weight:700;border-left:2px solid #fff;border-right:2px solid #fff}td.rk{color:#5f6b7a;width:28px}td.s{font-weight:600}
-  tr.tot td{border-top:2px solid #212529;border-bottom:0;font-weight:700;background:#f4f6f9}
-  .n{color:#5f6b7a;font-size:12px;margin:4px 0}.ft{margin-top:12px;border-top:1px solid #e3e7ec;padding-top:6px;color:#5f6b7a;font-size:12px;display:flex;justify-content:space-between}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{margin:24px auto;max-width:980px;padding:0 16px;font-family:"Leelawadee UI","Noto Sans Thai",Roboto,sans-serif;color:#212529;line-height:1.6}
+  .brand{display:inline-block;background:#0d47a1;color:#fff;font-weight:700;border-radius:6px;padding:0 12px;line-height:28px}
+  h1{margin:8px 0 2px;font-size:24px;line-height:1.4}.sub{color:#4b5866;margin:0 0 16px;border-bottom:3px solid #0d47a1;padding-bottom:12px;font-size:15px}
+  table{border-collapse:collapse;font-size:15px;min-width:560px}thead{display:table-header-group}
+  th{background:#1976d2;color:#fff;font-size:14px;font-weight:700;padding:8px 14px;white-space:nowrap}th.l{text-align:left;min-width:190px}
+  td{border-bottom:1px solid #e3e7ec;height:36px;padding:0 14px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+  td.nm{text-align:left;white-space:normal;font-size:15px}td.nm small{display:block;color:#5f6b7a;font-size:12px;line-height:1.3}
+  td.c{font-weight:700;min-width:96px;border-left:2px solid #fff;border-right:2px solid #fff}td.rk{color:#5f6b7a;width:36px;padding:0 8px}td.s{font-weight:600;min-width:104px}td.d{font-size:13px}
+  table.team td{height:50px}tr.tot td{border-top:2px solid #212529;border-bottom:0;font-weight:700;background:#f4f6f9}
+  .n{color:#5f6b7a;font-size:13px;margin:6px 0}.ft{margin-top:14px;border-top:1px solid #e3e7ec;padding-top:8px;color:#5f6b7a;font-size:13px;display:flex;justify-content:space-between}
+  .lg{display:flex;flex-wrap:wrap;gap:6px 20px;margin:14px 0 4px;font-size:13px;color:#4b5866}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{display:inline-block;width:18px;height:12px;border-radius:2px}
   tr{break-inside:avoid}@page{margin:12mm}</style></head><body>
   <span class="brand">GV One</span><h1>${esc(t.title)}</h1><p class="sub">${esc(t.subtitle)}</p>
-  <table>${head}${rows}</table>${t.notes.map((n) => `<p class="n">${esc(n)}</p>`).join("")}
-  <p class="n">ดี 90 ขึ้นไป (เขียว) · ปกติ 80 ถึง 89 (ส้ม) · ช่วยพัฒนา ต่ำกว่า 80 (แดง มีเครื่องหมาย !)</p>${hasLow(t) ? `<p class="n" style="color:#212529;font-weight:600">${esc(LOW_NOTE)}</p>` : ""}
+  <table class="${team ? "team" : ""}"><thead>${head}</thead><tbody>${rows}</tbody></table>${t.notes.map((n) => `<p class="n">${esc(n)}</p>`).join("")}
+  <div class="lg"><span><i style="background:${EXPORT_CELL.good}"></i>ดี 90 ขึ้นไป</span><span><i style="background:${EXPORT_CELL.ok}"></i>ปกติ 80 ถึง 89</span><span><i style="background:${EXPORT_CELL.watch}"></i>ช่วยพัฒนา ต่ำกว่า 80 (มีเครื่องหมาย !)</span><span>- ยังไม่มีคะแนนเดือนนั้น</span></div>${hasLow(t) ? `<p class="n" style="color:#212529;font-weight:600">${esc(LOW_NOTE)}</p>` : ""}
   <div class="ft"><span>ทำเมื่อ ${esc(date)} โดย HR</span><span>ข้อมูลภายในบริษัท ส่งต่อเฉพาะผู้ที่เกี่ยวข้อง</span></div>
   <script>window.onload=function(){window.print()}</script></body></html>`;
 }
