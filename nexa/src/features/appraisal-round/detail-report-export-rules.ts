@@ -217,6 +217,52 @@ export function pageRows(rows: readonly ExportRow[], per: number): ExportRow[][]
   return out;
 }
 
+/** A row of the chart picture: the first and last month picked, and the months between them. */
+export interface ChartRow {
+  name: string;
+  total: boolean;
+  first: number;
+  last: number;
+  middle: (number | null)[];
+  delta: number;
+}
+
+/** People per chart picture: 20 bars keep each name readable when a phone opens the picture. */
+export const CHART_PER_PICTURE = 20;
+
+/**
+ * The chart version of a table: one bar for the last month picked and a tick for the first. A row without a score in the first or
+ * the last month cannot be compared, so it is left out and counted. At least two months are needed; with fewer there is nothing to draw.
+ */
+export function chartRows(t: ExportTable): { rows: ChartRow[]; skipped: number } {
+  const n = t.monthLabels.length;
+  if (n < 2) return { rows: [], skipped: 0 };
+  const rows: ChartRow[] = [];
+  let skipped = 0;
+  for (const r of t.rows) {
+    const first = r.values[0] ?? null;
+    const last = r.values[n - 1] ?? null;
+    if (first === null || last === null) {
+      if (!r.total) skipped++;
+      continue;
+    }
+    rows.push({ name: r.name, total: r.total, first, last, middle: r.values.slice(1, n - 1), delta: r1(last - first) });
+  }
+  return { rows, skipped };
+}
+
+/** Chart rows split into pictures: people in balanced pages of at most `per`, the total row (company average) kept on the last page. */
+export function chartPages(rows: readonly ChartRow[], per = CHART_PER_PICTURE): ChartRow[][] {
+  const body = rows.filter((r) => !r.total);
+  const tail = rows.filter((r) => r.total);
+  const pages = Math.max(1, Math.ceil(body.length / per));
+  const size = Math.max(1, Math.ceil(body.length / pages));
+  const out: ChartRow[][] = [];
+  for (let k = 0; k < pages; k++) out.push(body.slice(k * size, (k + 1) * size));
+  out[out.length - 1]!.push(...tail);
+  return out;
+}
+
 /** The file name for a download: "รายงานประเมิน-รายแผนก-ก.ย. 69 ถึง พ.ย. 69" without characters a file name cannot hold. */
 export function exportFileName(format: ExportFormat, range: string): string {
   return `รายงานประเมิน-${format === "team" ? "รายแผนก" : "รายคน"}-${range}`.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, " ").trim();

@@ -1,7 +1,7 @@
 // Checks the table behind the clean export (picture, Excel, print) of the detailed evaluation report.
 // Run: node --experimental-strip-types scripts/check-detail-report-export.mjs
 import assert from "node:assert/strict";
-import { bandFor, buildExportTable, displayNames, exportFileName, fullMonthLabel, monthRangeText, pageRows, percentText, pickMonths } from "../src/features/appraisal-round/detail-report-export-rules.ts";
+import { bandFor, buildExportTable, chartPages, chartRows, displayNames, exportFileName, fullMonthLabel, monthRangeText, pageRows, percentText, pickMonths } from "../src/features/appraisal-round/detail-report-export-rules.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -162,6 +162,24 @@ check("someone not in the round is listed only for months they have a score in, 
 check("file name has no characters a file cannot hold", () => {
   assert.equal(exportFileName("team", "ก.ย. 69 ถึง ต.ค. 69"), "รายงานประเมิน-รายแผนก-ก.ย. 69 ถึง ต.ค. 69");
   assert.ok(!/[\\/:*?"<>|]/.test(exportFileName("person", 'a/b:c')));
+});
+check("chart rows: the first month is the tick, the last is the bar, the months between are dots; no score at either end drops the row", () => {
+  const t = buildExportTable(input, { ...base, format: "person", months: [1, 2, 3], showAverage: false });
+  const { rows, skipped } = chartRows(t);
+  assert.equal(skipped, 0);
+  const fa = rows.find((r) => r.name === "ฟ้า");
+  assert.deepEqual([fa.first, fa.last, fa.middle, fa.delta], [92, 100, [94], 8]);
+  const two = chartRows(buildExportTable(input, { ...base, format: "person", months: [0, 3], showAverage: false }));
+  assert.equal(two.skipped, 1, "ปอ has no score in the first month");
+  assert.ok(!two.rows.some((r) => r.name === "ปอ"));
+  assert.deepEqual(chartRows(buildExportTable(input, { ...base, format: "person", months: [3] })), { rows: [], skipped: 0 }, "one month: nothing to compare");
+});
+check("chart rows keep the company row, marked, and it stays on the last picture", () => {
+  const rows = chartRows(buildExportTable(input, { ...base, format: "person", months: [2, 3], showAverage: true })).rows;
+  assert.equal(rows[rows.length - 1].total, true);
+  const many = Array.from({ length: 45 }, (_, i) => ({ name: `p${i}`, total: false, first: 80, last: 70, middle: [], delta: -10 }));
+  const pages = chartPages([...many, { name: "เฉลี่ย", total: true, first: 80, last: 70, middle: [], delta: -10 }]);
+  assert.deepEqual(pages.map((p) => p.length), [15, 15, 16], "45 people make three balanced pictures of at most 20, the average row on the last");
 });
 
 console.log(`\n${n} checks passed`);

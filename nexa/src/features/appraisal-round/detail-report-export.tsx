@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FileSpreadsheet, ImageDown, Printer } from "lucide-react";
 import { toast } from "sonner";
 
@@ -10,7 +10,8 @@ import { failText } from "@/lib/fail-text";
 import { cn } from "@/lib/utils";
 
 import { Segmented } from "./detail-report-svg";
-import { buildExportTable, exportFileName, monthRangeText, pageRows, percentText, pickMonths, type ExportFormat, type ExportInput, type ExportNameMode, type ExportSort, type ExportTable } from "./detail-report-export-rules";
+import { buildExportTable, chartPages, chartRows, exportFileName, monthRangeText, pageRows, percentText, pickMonths, type ExportFormat, type ExportInput, type ExportNameMode, type ExportSort, type ExportTable } from "./detail-report-export-rules";
+import { exportChartPng } from "./detail-report-export-chart";
 import { bandOfScore, changeText, EXPORT_CELL, EXPORT_WORD, exportPng, hasLow, LOW_NOTE, PEOPLE_PER_PICTURE, showNum } from "./detail-report-export-image";
 import type { DetailOverview } from "./detail-report-types";
 import { MIN_TEAM_SIZE } from "./exec-summary-rules";
@@ -83,6 +84,60 @@ function printHtml(t: ExportTable, date: string): string {
   <p class="n">ดี 90 ขึ้นไป (เขียว) · ปกติ 80 ถึง 89 (ส้ม) · ช่วยพัฒนา ต่ำกว่า 80 (แดง มีเครื่องหมาย !)</p>${hasLow(t) ? `<p class="n" style="color:#212529;font-weight:600">${esc(LOW_NOTE)}</p>` : ""}
   <div class="ft"><span>ทำเมื่อ ${esc(date)} โดย HR</span><span>ข้อมูลภายในบริษัท ส่งต่อเฉพาะผู้ที่เกี่ยวข้อง</span></div>
   <script>window.onload=function(){window.print()}</script></body></html>`;
+}
+
+const blobToDataUrl = (b: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(b);
+  });
+
+/** The chart pictures on plain pages, one per sheet, so the print dialog (or save as PDF) carries nothing but the chart. */
+function printChartHtml(t: ExportTable, images: string[]): string {
+  return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${esc(t.title)}</title><style>
+  body{margin:0}img{display:block;width:100%;height:auto;break-after:page}img:last-child{break-after:auto}@page{margin:10mm;size:landscape}</style></head><body>
+  ${images.map((src) => `<img src="${src}" alt="">`).join("")}
+  <script>window.onload=function(){window.print()}</script></body></html>`;
+}
+
+/** The chart exactly as the picture will be drawn: the same canvas code, shown as an image. */
+function ChartPreview({ t }: { t: ExportTable }) {
+  const [urls, setUrls] = useState<string[]>([]);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  useEffect(() => {
+    let dead = false;
+    let made: string[] = [];
+    setState("loading");
+    exportChartPng(t, madeOn())
+      .then((blobs) => {
+        if (dead) return;
+        made = blobs.map((b) => URL.createObjectURL(b));
+        setUrls(made);
+        setState("ready");
+      })
+      .catch(() => !dead && setState("error"));
+    return () => {
+      dead = true;
+      made.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [t]);
+  if (t.monthLabels.length < 2) return <p className="rounded-lg border border-border bg-muted/50 p-4 text-sm text-muted-foreground">กราฟเทียบต้องเลือกอย่างน้อย 2 เดือน ติ๊กเดือนในข้อ 3 เพิ่ม</p>;
+  if (state === "error") return <p className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">แสดงตัวอย่างกราฟไม่สำเร็จ ลองเลือกเดือนหรือแผนกใหม่</p>;
+  if (state === "ready" && urls.length === 0) return <p className="rounded-lg border border-border bg-muted/50 p-4 text-sm text-muted-foreground">ยังไม่มีใครที่มีคะแนนทั้งเดือนแรกและเดือนสุดท้าย</p>;
+  return (
+    <div className="space-y-3" aria-busy={state === "loading"}>
+      {/* On a phone the picture keeps a readable width and scrolls sideways instead of shrinking to nothing. */}
+      {urls.map((u, i) => (
+        <div key={u} className="overflow-x-auto rounded-lg border border-border bg-white">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a blob made in the browser, not a file next/image can optimise */}
+          <img src={u} alt={`ตัวอย่างกราฟ รูปที่ ${i + 1} จาก ${urls.length}`} className="w-full min-w-[720px]" />
+        </div>
+      ))}
+      {state === "loading" && <p className="text-sm text-muted-foreground">กำลังสร้างตัวอย่าง…</p>}
+    </div>
+  );
 }
 
 async function saveExcel(t: ExportTable, file: string, date: string) {
@@ -295,6 +350,8 @@ export function ExportDialog({
   const n = input.labels.length;
   // Opens on what HR sends to the company group each month: everyone, by nickname, the latest three months side by side.
   const [format, setFormat] = useState<ExportFormat>("person");
+  /** The numbers as a table (Excel too), or the same scores as vertical bars: the last month is the bar, the first a tick. */
+  const [style, setStyle] = useState<"table" | "chart">("table");
   const [months, setMonths] = useState<number[]>(() => Array.from({ length: Math.min(3, n) }, (_, i) => n - Math.min(3, n) + i));
   const [depts, setDepts] = useState<string[]>(() => {
     const fromPage = departments.filter((d) => startDepts.includes(d));
@@ -312,9 +369,11 @@ export function ExportDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- picked is derived from months
     [input, format, months, depts, showAverage, showChange, nameMode, sort],
   );
-  const file = exportFileName(format, monthRangeText(input.labels, picked));
-  const empty = !table.rows.some((r) => !r.total);
-  const pictures = format === "person" ? pageRows(table.rows, PEOPLE_PER_PICTURE).length : 1;
+  const chart = style === "chart";
+  const chartInfo = useMemo(() => chartRows(table), [table]);
+  const file = `${exportFileName(format, monthRangeText(input.labels, picked))}${chart ? "-กราฟ" : ""}`;
+  const empty = chart ? !chartInfo.rows.some((r) => !r.total) : !table.rows.some((r) => !r.total);
+  const pictures = chart ? (format === "person" ? chartPages(chartInfo.rows).length : 1) : format === "person" ? pageRows(table.rows, PEOPLE_PER_PICTURE).length : 1;
   const smallTeam = (d: string) => format === "team" && (sizeOf.get(d) ?? 0) < MIN_TEAM_SIZE;
   // The number on a department chip: people of this round for teams; for people, everyone the export would list for the months picked.
   const shownIn = (d: string) =>
@@ -327,7 +386,7 @@ export function ExportDialog({
     setBusy(kind);
     try {
       if (kind === "png") {
-        const blobs = await exportPng(table, madeOn());
+        const blobs = chart ? await exportChartPng(table, madeOn()) : await exportPng(table, madeOn());
         for (let i = 0; i < blobs.length; i++) {
           // A short gap between files, or the browser may keep only the first download.
           if (i > 0) await new Promise((r) => setTimeout(r, 500));
@@ -351,14 +410,23 @@ export function ExportDialog({
     }
   }
 
-  function print() {
+  async function print() {
+    // The window opens first, inside the click, or the browser takes it for a pop-up; the chart pictures fill it afterwards.
     const w = window.open("", "_blank");
     if (!w) {
       toast.error("เบราว์เซอร์ปิดหน้าต่างพิมพ์ไว้ อนุญาตป๊อปอัปของเว็บนี้แล้วกดอีกครั้ง");
       return;
     }
+    let html: string;
+    try {
+      html = chart ? printChartHtml(table, await Promise.all((await exportChartPng(table, madeOn())).map(blobToDataUrl))) : printHtml(table, madeOn());
+    } catch {
+      w.close();
+      toast.error(failText("สร้างหน้าพิมพ์"));
+      return;
+    }
     w.document.open();
-    w.document.write(printHtml(table, madeOn()));
+    w.document.write(html);
     w.document.close();
   }
 
@@ -382,11 +450,19 @@ export function ExportDialog({
             {format === "person" && (
               <p className="flex items-start gap-1.5 text-xs text-warning">
                 <span aria-hidden="true">!</span>
-                รูปนี้มีคะแนนของทุกคน ส่งเฉพาะกลุ่มที่ควรเห็น หรือเลือกแสดงรหัสพนักงานแทนชื่อในข้อ 4
+                รูปนี้มีคะแนนของทุกคน ส่งเฉพาะกลุ่มที่ควรเห็น หรือเลือกแสดงรหัสพนักงานแทนชื่อในข้อ 5
               </p>
             )}
           </Section>
-          <Section no={2} title="เดือนที่แสดง" hint="เลือกได้หลายเดือน ระบบเรียงจากเก่าไปใหม่ให้ ต้องมีอย่างน้อย 1 เดือน">
+          <Section no={2} title="แสดงเป็น">
+            <Segmented value={style} onChange={setStyle} label="แสดงเป็น" options={[{ value: "table", label: "ตัวเลขคะแนน" }, { value: "chart", label: "กราฟแท่งแนวตั้ง" }]} />
+            <p className="text-xs text-muted-foreground">
+              {chart
+                ? "แท่งคือคะแนนเดือนสุดท้าย ขีดหนาคือเดือนแรก ใต้ชื่อบอกว่าขึ้นหรือลงกี่จุด ได้เป็นรูปภาพหรือพิมพ์ / PDF (Excel ใช้ได้กับแบบตัวเลขคะแนน) ต้องเลือกอย่างน้อย 2 เดือน"
+                : "ตารางตัวเลขเป็น % ต่อเดือน ได้เป็นรูปภาพ Excel หรือพิมพ์ / PDF"}
+            </p>
+          </Section>
+          <Section no={3} title="เดือนที่แสดง" hint={chart ? "เลือกเดือนแรกกับเดือนสุดท้ายที่จะเทียบ เดือนที่อยู่ตรงกลางจะขึ้นเป็นวงกลมเล็ก" : "เลือกได้หลายเดือน ระบบเรียงจากเก่าไปใหม่ให้ ต้องมีอย่างน้อย 1 เดือน"}>
             <div className="flex flex-wrap gap-2" role="group" aria-label="เดือนที่แสดง">
               {input.labels.map((l, i) => (
                 <Chip key={`${l}-${i}`} on={months.includes(i)} onClick={() => toggleMonth(i)}>
@@ -400,7 +476,7 @@ export function ExportDialog({
               )}
             </div>
           </Section>
-          <Section no={3} title="แผนกที่แสดง" hint={format === "team" ? `แบบแผนกไม่แสดงแผนกที่มีไม่ถึง ${MIN_TEAM_SIZE} คน (กันเดาคะแนนรายคนได้) แบบรายคนแสดงทุกแผนก` : undefined}>
+          <Section no={4} title="แผนกที่แสดง" hint={format === "team" ? `แบบแผนกไม่แสดงแผนกที่มีไม่ถึง ${MIN_TEAM_SIZE} คน (กันเดาคะแนนรายคนได้) แบบรายคนแสดงทุกแผนก` : undefined}>
             <div className="flex flex-wrap gap-2" role="group" aria-label="แผนกที่แสดง">
               {departments.map((d) => (
                 <Chip key={d} on={depts.includes(d) && !smallTeam(d)} disabled={smallTeam(d)} onClick={() => toggleDept(d)}>
@@ -412,16 +488,20 @@ export function ExportDialog({
               </button>
             </div>
           </Section>
-          <Section no={4} title="ในแผ่นรายงาน">
+          {/* The department chart always ends with the company bar, so it has nothing to tick here. */}
+          {!(chart && format === "team") && (
+          <Section no={5} title={chart ? "ในกราฟ" : "ในแผ่นรายงาน"}>
             <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
               <label className="flex min-h-11 items-center gap-2 md:min-h-9">
                 <input type="checkbox" className="size-5 accent-[var(--primary)]" checked={showAverage} onChange={(e) => setShowAverage(e.target.checked)} />
-                คอลัมน์ค่าเฉลี่ยของเดือนที่เลือก
+                {chart ? "แท่งค่าเฉลี่ยของทุกคนที่แสดง" : "คอลัมน์ค่าเฉลี่ยของเดือนที่เลือก"}
               </label>
-              <label className="flex min-h-11 items-center gap-2 md:min-h-9">
-                <input type="checkbox" className="size-5 accent-[var(--primary)]" checked={showChange} onChange={(e) => setShowChange(e.target.checked)} />
-                คอลัมน์ขึ้นลงจากเดือนก่อน
-              </label>
+              {!chart && (
+                <label className="flex min-h-11 items-center gap-2 md:min-h-9">
+                  <input type="checkbox" className="size-5 accent-[var(--primary)]" checked={showChange} onChange={(e) => setShowChange(e.target.checked)} />
+                  คอลัมน์ขึ้นลงจากเดือนก่อน
+                </label>
+              )}
             </div>
             {format === "person" && (
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
@@ -436,8 +516,9 @@ export function ExportDialog({
               </div>
             )}
           </Section>
-          <Section no={5} title="หน้าตาที่จะส่งออก">
-            <Preview t={table} />
+          )}
+          <Section no={chart && format === "team" ? 5 : 6} title="หน้าตาที่จะส่งออก">
+            {chart ? <ChartPreview t={table} /> : <Preview t={table} />}
           </Section>
         </div>
         <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-border bg-background px-4 py-3">
@@ -445,7 +526,7 @@ export function ExportDialog({
             <ImageDown className="size-4" />
             {busy === "png" ? "กำลังสร้างรูป…" : (<><span className="sm:hidden">รูปภาพ</span><span className="hidden sm:inline">ดาวน์โหลดเป็นรูปภาพ</span>{pictures > 1 && <span className="tabular-nums"> ({pictures} รูป)</span>}</>)}
           </Button>
-          <Button variant="outline" className="h-11 flex-1 sm:flex-none md:h-9" onClick={() => run("xlsx")} disabled={busy !== null || empty}>
+          <Button variant="outline" className="h-11 flex-1 sm:flex-none md:h-9" onClick={() => run("xlsx")} disabled={busy !== null || empty || chart} title={chart ? "Excel ใช้ได้กับแบบตัวเลขคะแนน" : undefined}>
             <FileSpreadsheet className="size-4" /> {busy === "xlsx" ? "กำลังสร้างไฟล์…" : "Excel"}
           </Button>
           <Button variant="outline" className="h-11 flex-1 sm:flex-none md:h-9" onClick={print} disabled={empty}>
@@ -453,7 +534,9 @@ export function ExportDialog({
             <span className="sm:hidden">พิมพ์ / PDF</span>
             <span className="hidden sm:inline">พิมพ์ / บันทึก PDF</span>
           </Button>
-          <span className="hidden text-xs text-muted-foreground sm:ml-auto sm:inline">รูปภาพส่งเข้ากลุ่มไลน์ได้เลย ทุกไฟล์มีตัวเลขเดียวกับแผ่นด้านบน</span>
+          <span className="hidden text-xs text-muted-foreground sm:ml-auto sm:inline">
+            {chart ? "รูปภาพส่งเข้ากลุ่มไลน์ได้เลย Excel ใช้กับแบบตัวเลขคะแนน" : "รูปภาพส่งเข้ากลุ่มไลน์ได้เลย ทุกไฟล์มีตัวเลขเดียวกับแผ่นด้านบน"}
+          </span>
         </div>
       </SheetContent>
     </Sheet>
