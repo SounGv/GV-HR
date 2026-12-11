@@ -18,7 +18,7 @@ export const METRICS: readonly Metric[] = [
   { key: "late", label: "จำนวนวันมาสาย", unit: "วัน", higherBetter: false },
   { key: "absent", label: "จำนวนวันขาดงาน", unit: "วัน", higherBetter: false },
   { key: "earlyLeave", label: "จำนวนวันออกก่อนเวลา", unit: "วัน", higherBetter: false },
-  { key: "noClockOut", label: "จำนวนวันไม่ลงเวลาออก", unit: "วัน", higherBetter: false },
+  { key: "noClockOut", label: "จำนวนวันไม่มีเวลาออกงาน", unit: "วัน", higherBetter: false },
   { key: "sick", label: "วันลาป่วย", unit: "วัน", higherBetter: false },
   { key: "personal", label: "วันลากิจ", unit: "วัน", higherBetter: false },
   { key: "annual", label: "วันลาพักร้อน", unit: "วัน", higherBetter: false },

@@ -95,7 +95,7 @@ export function buildQuotaCard(token: string, year: number, rows: QuotaRow[], sk
     ],
     preview: null,
     table: {
-      head: ["ผู้ได้รับ", "ประเภท", `สิทธิ์ลาปี ${year + 543} ก่อน → หลัง`, "ใช้ไปแล้ว", "คงเหลือหลังปรับ"],
+      head: ["ผู้ได้รับ", "ประเภท", `สิทธิ์ลาปี ${year + 543} ก่อน → หลัง`, "ใช้ไป", "คงเหลือหลังปรับ"],
       rows: rows.map((r) => [r.name, quotaTypeLabel(r.type), changeText(r), dayText(r.used), dayText(r.after - r.used)]),
     },
     skipped: skipped.length > 0 ? { title: `ข้ามไว้ ${skipped.length} รายการ (ไม่อยู่ในการ์ด)`, items: skipped } : undefined,

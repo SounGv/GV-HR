@@ -151,7 +151,6 @@ function ReportHub({ hasCompare, active, onSection }: { hasCompare: boolean; act
       title: "สรุป (แผนก / ระดับพนักงาน / ตำแหน่ง)",
       links: [
         { key: "departments", label: "สรุปรายแผนก" },
-        { key: "bands", label: "จำนวนคนแต่ละช่วงคะแนน" },
       ],
     },
     {
