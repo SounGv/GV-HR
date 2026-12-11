@@ -60,14 +60,14 @@ function ScopePicker({ data, scope, onChange, group }: { data: DetailOverview; s
             spellCheck={false}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="ค้นหาทีมหรือชื่อเล่น…"
-            aria-label="ค้นหาทีมหรือชื่อเล่น"
+            placeholder="ค้นหาแผนกหรือชื่อเล่น…"
+            aria-label="ค้นหาแผนกหรือชื่อเล่น"
             className="h-11 w-full rounded-md border border-input bg-background pr-3 pl-8 text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 md:h-9 md:text-sm"
           />
         </div>
         <div role="listbox" aria-label="ดูคะแนนของ" className="max-h-80 overflow-y-auto overscroll-contain p-1.5">
           {hit(group) && <Row on={scope.kind === "co"} onClick={() => pick({ kind: "co" })} title={group} sub={`${data.people.length} คน`} />}
-          {shownTeams.length > 0 && <p className="px-2.5 pt-2 pb-0.5 text-xs font-semibold text-muted-foreground">ทีม</p>}
+          {shownTeams.length > 0 && <p className="px-2.5 pt-2 pb-0.5 text-xs font-semibold text-muted-foreground">แผนก</p>}
           {shownTeams.map((t) => (
             <Row key={t.department} on={scope.kind === "team" && scope.id === t.department} onClick={() => pick({ kind: "team", id: t.department })} title={t.department} sub={`${t.count} คน`} />
           ))}
@@ -242,7 +242,7 @@ export function MonthlyCharts({ data, group = "ทั้งบริษัท" }
     const p = data.people.find((x) => x.employeeId === scope.id);
     main = { key: "main", name: p?.name ?? "คนที่เลือก", values: byEmployee.get(scope.id) ?? labels.map(() => null), color: "var(--trend-1)" };
     compare = [
-      ...(p && big.has(p.department) ? [{ key: "team", name: `เฉลี่ยทีม${p.department.replace(/^แผนก/, "")}`, values: teamValues(p.department), color: "var(--trend-2)" }] : []),
+      ...(p && big.has(p.department) ? [{ key: "team", name: `เฉลี่ย${p.department}`, values: teamValues(p.department), color: "var(--trend-2)" }] : []),
       COMPANY_LINE(h.company, group),
     ];
   } else {

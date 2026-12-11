@@ -13,7 +13,7 @@ export default async function AppraisalDetailReportPage() {
       <PageHeaderBar
         title="รายงานประเมิน"
         breadcrumbs={[{ label: "ประเมินและพัฒนา", href: "/appraisal" }]}
-        description="ภาพรวม รายทีม และรายคน เทียบรายเดือน พร้อมใครประเมินใครและความเห็น"
+        description="ภาพรวม แผนก และรายคน เทียบรายเดือน พร้อมใครประเมินใครและความเห็น"
       />
       <DetailReportView />
     </div>

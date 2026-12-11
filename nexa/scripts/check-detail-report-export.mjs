@@ -47,7 +47,7 @@ check("team format: only teams of 3 or more get a row, the company row is last, 
   assert.deepEqual(t.rows.map((r) => r.name), ["คลังสินค้า", "ทั้งบริษัท"]);
   assert.equal(t.rows[1].total, true);
   assert.ok(t.notes.some((x) => x.includes("ขนส่ง") && x.includes("ไม่ถึง 3 คน")));
-  assert.equal(t.subtitle, "ก.ย. 69 ถึง ต.ค. 69 · 1 ทีม");
+  assert.equal(t.subtitle, "ก.ย. 69 ถึง ต.ค. 69 · 1 แผนก");
 });
 check("a row carries the months picked, their average, the change of the last month and the band of the last month", () => {
   const r = buildExportTable(input, base).rows[0];
@@ -145,7 +145,7 @@ check("the name column is headed by what it shows", () => {
   assert.equal(buildExportTable(input, { ...base, format: "person", nameMode: "nickname" }).nameHead, "ชื่อเล่น");
   assert.equal(buildExportTable(input, { ...base, format: "person", nameMode: "name" }).nameHead, "ชื่อ-นามสกุล");
   assert.equal(buildExportTable(input, { ...base, format: "person", nameMode: "code" }).nameHead, "รหัสพนักงาน");
-  assert.equal(buildExportTable(input, base).nameHead, "ทีม");
+  assert.equal(buildExportTable(input, base).nameHead, "แผนก");
 });
 check("someone not in the round is listed only for months they have a score in, with - for the rest", () => {
   const left = { name: "ออกไปแล้ว", code: "1009", department: "ขนส่ง", values: [90, 85, null, null], optional: true };
@@ -160,7 +160,7 @@ check("someone not in the round is listed only for months they have a score in, 
   assert.ok(!late.rows.some((r) => r.name === "ออกไปแล้ว"), "left out when none of the picked months has a score");
 });
 check("file name has no characters a file cannot hold", () => {
-  assert.equal(exportFileName("team", "ก.ย. 69 ถึง ต.ค. 69"), "รายงานประเมิน-รายทีม-ก.ย. 69 ถึง ต.ค. 69");
+  assert.equal(exportFileName("team", "ก.ย. 69 ถึง ต.ค. 69"), "รายงานประเมิน-รายแผนก-ก.ย. 69 ถึง ต.ค. 69");
   assert.ok(!/[\\/:*?"<>|]/.test(exportFileName("person", 'a/b:c')));
 });
 

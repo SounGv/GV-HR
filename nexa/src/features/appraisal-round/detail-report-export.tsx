@@ -226,7 +226,7 @@ function TeamPreview({ t }: { t: ExportTable }) {
           <thead>
             <tr className="text-xs text-[#4b5866]">
               {hasRank && <th className="border-b-2 border-[#cfd6de] p-1.5">ที่</th>}
-              <th className="border-b-2 border-[#cfd6de] p-1.5 text-left">{hasRank ? "ชื่อ" : "ทีม"}</th>
+              <th className="border-b-2 border-[#cfd6de] p-1.5 text-left">{hasRank ? "ชื่อ" : "แผนก"}</th>
               {t.monthLabels.map((l) => (
                 <th key={l} className="border-b-2 border-[#cfd6de] p-1.5">
                   {l}
@@ -373,10 +373,10 @@ export function ExportDialog({
         </SheetHeader>
         <div className="space-y-4 px-4 pb-24">
           <Section no={1} title="แบบรายงาน">
-            <Segmented value={format} onChange={setFormat} label="แบบรายงาน" options={[{ value: "person", label: "แบบรายคน" }, { value: "team", label: "แบบทีม" }]} />
+            <Segmented value={format} onChange={setFormat} label="แบบรายงาน" options={[{ value: "person", label: "แบบรายคน" }, { value: "team", label: "แบบแผนก" }]} />
             <p className="text-xs text-muted-foreground">
               {format === "team"
-                ? "ทีมละบรรทัด พร้อมแถวสรุปทั้งบริษัท"
+                ? "แผนกละบรรทัด พร้อมแถวสรุปทั้งบริษัท"
                 : "หน้าตาเดียวกับรูปที่ HR ส่งกลุ่มบริษัททุกเดือน: ทุกคนเรียงจากคะแนนเดือนล่าสุด เป็น % ต่อเดือน ถ้าเลือกเดือนเดียวจะมีจำนวนผู้ประเมินด้วย"}
             </p>
             {format === "person" && (
@@ -400,7 +400,7 @@ export function ExportDialog({
               )}
             </div>
           </Section>
-          <Section no={3} title="แผนกที่แสดง" hint={format === "team" ? `แบบทีมไม่แสดงแผนกที่มีไม่ถึง ${MIN_TEAM_SIZE} คน (กันเดาคะแนนรายคนได้) แบบรายคนแสดงทุกแผนก` : undefined}>
+          <Section no={3} title="แผนกที่แสดง" hint={format === "team" ? `แบบแผนกไม่แสดงแผนกที่มีไม่ถึง ${MIN_TEAM_SIZE} คน (กันเดาคะแนนรายคนได้) แบบรายคนแสดงทุกแผนก` : undefined}>
             <div className="flex flex-wrap gap-2" role="group" aria-label="แผนกที่แสดง">
               {departments.map((d) => (
                 <Chip key={d} on={depts.includes(d) && !smallTeam(d)} disabled={smallTeam(d)} onClick={() => toggleDept(d)}>
@@ -431,7 +431,7 @@ export function ExportDialog({
                 </span>
                 <span className="flex items-center gap-2">
                   เรียงตาม
-                  <Segmented value={sort} onChange={setSort} label="เรียงตาม" options={[{ value: "latest-desc", label: "คะแนนสูงก่อน" }, { value: "latest-asc", label: "ต่ำก่อน" }, { value: "team", label: "ตามทีม" }]} />
+                  <Segmented value={sort} onChange={setSort} label="เรียงตาม" options={[{ value: "latest-desc", label: "คะแนนสูงก่อน" }, { value: "latest-asc", label: "ต่ำก่อน" }, { value: "team", label: "ตามแผนก" }]} />
                 </span>
               </div>
             )}

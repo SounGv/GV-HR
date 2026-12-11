@@ -18,7 +18,7 @@ import { bandOf, bestMovers, execHeadline, execTeams, teamNeedsLook, watchPeople
 /**
  * The overview and team tabs of the detailed report, for management (mock-appraisal-report-v2.html). "overview": the company score as
  * one card, how people are spread over the score ranges, the month-by-month chart and the two-round comparison, and who to talk to
- * first. "teams": a score per team, as rows or columns. Everything is read from the same data as the other tabs; no score is
+ * first. "teams": a score per department, as rows or columns. Everything is read from the same data as the other tabs; no score is
  * recalculated. Every number, row and column opens its detail in a side sheet.
  */
 
@@ -91,8 +91,8 @@ export function ExecTab({
       {section === "teams" && (
       <Card className="gap-3 p-4 md:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className={CARD_TITLE}>แต่ละทีมเป็นอย่างไร <span className="ml-1 text-sm font-normal text-muted-foreground">เรียงจากควรดูก่อน กดเพื่อดูรายคน</span></h3>
-          <Segmented value={teamMode} onChange={setTeamMode} label="รูปแบบแสดงทีม" options={[{ value: "rows", label: "แถว" }, { value: "cols", label: "แท่งแนวตั้ง" }]} />
+          <h3 className={CARD_TITLE}>แต่ละแผนกเป็นอย่างไร <span className="ml-1 text-sm font-normal text-muted-foreground">เรียงจากควรดูก่อน กดเพื่อดูรายคน</span></h3>
+          <Segmented value={teamMode} onChange={setTeamMode} label="รูปแบบแสดงแผนก" options={[{ value: "rows", label: "แถว" }, { value: "cols", label: "แท่งแนวตั้ง" }]} />
         </div>
         {teamMode === "rows" ? (
           <ul className="divide-y divide-border">
@@ -103,8 +103,8 @@ export function ExecTab({
               <li>
                 <button type="button" onClick={() => setView({ kind: "small" })} className="flex min-h-11 w-full items-center gap-3 px-1 py-2.5 text-left hover:bg-muted/50">
                   <span className="min-w-0 flex-1">
-                    <b className="block leading-snug">ทีมเล็ก (แผนกที่มีไม่ถึง 3 คน)</b>
-                    <span className="text-xs text-muted-foreground">{smallPeople.length} คน รวม {small.length} แผนก ไม่แสดงคะแนนทีม</span>
+                    <b className="block leading-snug">แผนกเล็ก (ไม่ถึง 3 คน)</b>
+                    <span className="text-xs text-muted-foreground">{smallPeople.length} คน รวม {small.length} แผนก ไม่แสดงคะแนนแผนก</span>
                   </span>
                   <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">ดูรายคน</span>
                   <ChevronRight className="size-4 text-primary" aria-hidden="true" />
@@ -175,7 +175,7 @@ function TeamColumns({ teams, companyAvg, onPick, refLabel = "เฉลี่ย
         values={teams.map((t) => t.avg)}
         labels={teams.map((t) => t.department.replace(/^แผนก/, ""))}
         onPick={(i) => onPick(teams[i]!.department)}
-        label={`คะแนนเฉลี่ยแต่ละทีมแบบแท่งแนวตั้ง: ${teams.map((t) => `${t.department} ${fmt(t.avg)}`).join(", ")}`}
+        label={`คะแนนเฉลี่ยแต่ละแผนกแบบแท่งแนวตั้ง: ${teams.map((t) => `${t.department} ${fmt(t.avg)}`).join(", ")}`}
         height={300}
         deltas={teams.map((t) => t.delta)}
         refValue={companyAvg}
@@ -239,15 +239,15 @@ function ExecSheet({ view, onClose, data, onOpenPerson, onTeam, lists }: { view:
     title = `ได้คะแนนเต็ม 100 (${lists.full.length} คน)`;
     body = <PersonList people={lists.full} onOpen={onOpenPerson} />;
   } else if (view?.kind === "small") {
-    title = "ทีมเล็ก (ไม่ถึง 3 คน)";
+    title = "แผนกเล็ก (ไม่ถึง 3 คน)";
     body = (
       <>
-        <p className="mb-2 text-sm text-muted-foreground">ไม่แสดงคะแนนรวมของทีม แต่กดดูรายคนได้</p>
+        <p className="mb-2 text-sm text-muted-foreground">ไม่แสดงคะแนนรวมของแผนก แต่กดดูรายคนได้</p>
         <PersonList people={lists.smallPeople} onOpen={onOpenPerson} />
       </>
     );
   } else if (view?.kind === "attn") {
-    title = `ทีมที่ควรดู (${lists.attn.length} ทีม)`;
+    title = `แผนกที่ควรดู (${lists.attn.length} แผนก)`;
     body = (
       <ul className="divide-y divide-border">
         {lists.attn.map((t) => (
@@ -259,7 +259,7 @@ function ExecSheet({ view, onClose, data, onOpenPerson, onTeam, lists }: { view:
             </button>
           </li>
         ))}
-        {lists.attn.length === 0 && <li className="py-3 text-sm text-muted-foreground">ไม่มีทีมที่ต่ำกว่า 80 หรือลดลงมากในรอบนี้</li>}
+        {lists.attn.length === 0 && <li className="py-3 text-sm text-muted-foreground">ไม่มีแผนกที่ต่ำกว่า 80 หรือลดลงมากในรอบนี้</li>}
       </ul>
     );
   } else if (view?.kind === "team") {
@@ -270,7 +270,7 @@ function ExecSheet({ view, onClose, data, onOpenPerson, onTeam, lists }: { view:
       <>
         {team && (
           <>
-            <p className="text-3xl font-bold tabular-nums">{team.count >= 3 ? `${fmt(team.avg)}%` : "ไม่แสดงคะแนนทีม"}</p>
+            <p className="text-3xl font-bold tabular-nums">{team.count >= 3 ? `${fmt(team.avg)}%` : "ไม่แสดงคะแนนแผนก"}</p>
             {team.count >= 3 && (
               <p className="flex flex-wrap items-center gap-2 text-sm">
                 <Delta value={team.delta} /> จากรอบก่อน{prevAvg !== null ? ` (${fmt(prevAvg)}%)` : ""} <ToneChip tone={t} />
@@ -285,8 +285,8 @@ function ExecSheet({ view, onClose, data, onOpenPerson, onTeam, lists }: { view:
         )}
         {team && team.count >= 3 && series.some((v) => v !== null) && (
           <>
-            <h4 className="mb-1 text-sm font-semibold">คะแนนทีมรายรอบ</h4>
-            <ColumnChart values={series} labels={labels} label={`คะแนนทีมรายรอบ ${view.department}`} height={240} />
+            <h4 className="mb-1 text-sm font-semibold">คะแนนแผนกรายรอบ</h4>
+            <ColumnChart values={series} labels={labels} label={`คะแนนแผนกรายรอบ ${view.department}`} height={240} />
           </>
         )}
         <h4 className="mt-3 mb-1 text-sm font-semibold">เทียบรายคน รอบก่อนกับรอบนี้</h4>

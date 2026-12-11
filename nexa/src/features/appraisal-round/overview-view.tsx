@@ -556,7 +556,7 @@ function FavpoHub() {
     {
       title: "รายงาน",
       links: [
-        ...(isHr ? [{ href: "/appraisal/report", label: "รายงานประเมิน (ภาพรวม รายทีม รายคน เทียบรายเดือน)" }] : []),
+        ...(isHr ? [{ href: "/appraisal/report", label: "รายงานประเมิน (ภาพรวม แผนก รายคน เทียบรายเดือน)" }] : []),
         { href: "/appraisal/my-results", label: "ผลประเมินของฉัน" },
       ],
     },

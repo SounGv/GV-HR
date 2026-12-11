@@ -403,7 +403,7 @@ export function SectionsTab({ data, people, onOpen }: { data: DetailOverview; pe
   );
 }
 
-/* ─────────────────────────────── รายทีม ─────────────────────────────── */
+/* ─────────────────────────────── รายแผนก ─────────────────────────────── */
 
 export function TeamTab({ data, group = "ทั้งบริษัท", onOpen }: { data: DetailOverview; group?: string; onOpen?: (id: string) => void }) {
   const [team, setTeam] = useState<string | null>(null);
@@ -417,7 +417,7 @@ export function TeamTab({ data, group = "ทั้งบริษัท", onOpen
           variant="outline"
           className="ml-auto h-11 md:h-9 print:hidden"
           disabled={data.teams.length === 0}
-          onClick={() => downloadCsv(`รายทีม ${data.roundName}.csv`, ["No.", "ทีม", "คน", "เฉลี่ย (%)", "ต่ำสุด", "สูงสุด", "เทียบรอบก่อน", `เทียบ${group}`], data.teams.map((t, i) => (t.count < MIN_TEAM_SIZE ? [i + 1, t.department, t.count, "ทีมเล็ก", "-", "-", "-", "-"] : [i + 1, t.department, t.count, fmt(t.avg), fmt(t.min), fmt(t.max), fmt(t.delta), company === null ? "-" : fmt(r1(t.avg - company))])))}
+          onClick={() => downloadCsv(`รายแผนก ${data.roundName}.csv`, ["No.", "แผนก", "คน", "เฉลี่ย (%)", "ต่ำสุด", "สูงสุด", "เทียบรอบก่อน", `เทียบ${group}`], data.teams.map((t, i) => (t.count < MIN_TEAM_SIZE ? [i + 1, t.department, t.count, "แผนกเล็ก", "-", "-", "-", "-"] : [i + 1, t.department, t.count, fmt(t.avg), fmt(t.min), fmt(t.max), fmt(t.delta), company === null ? "-" : fmt(r1(t.avg - company))])))}
         >
           <Download className="size-4" /> ส่งออก
         </Button>
@@ -427,7 +427,7 @@ export function TeamTab({ data, group = "ทั้งบริษัท", onOpen
         <TableHeader>
           <TableRow>
             <RankHead />
-            <TableHead>ทีม</TableHead>
+            <TableHead>แผนก</TableHead>
             <TableHead className="text-center">คน</TableHead>
             <TableHead className="text-center">เฉลี่ย (%)</TableHead>
             <TableHead className="text-center">ต่ำสุด</TableHead>
@@ -448,7 +448,7 @@ export function TeamTab({ data, group = "ทั้งบริษัท", onOpen
               <TableCell className="text-center tabular-nums">{t.count}</TableCell>
               {t.count < MIN_TEAM_SIZE ? (
                 <TableCell colSpan={5} className="whitespace-normal text-center text-sm text-muted-foreground">
-                  ทีมเล็ก มีไม่ถึง {MIN_TEAM_SIZE} คน ไม่แสดงคะแนนทีม กดชื่อทีมเพื่อดูรายคน
+                  แผนกเล็ก มีไม่ถึง {MIN_TEAM_SIZE} คน ไม่แสดงคะแนนแผนก กดชื่อแผนกเพื่อดูรายคน
                 </TableCell>
               ) : (
                 <>
@@ -485,7 +485,7 @@ export function TeamTab({ data, group = "ทั้งบริษัท", onOpen
                 {tm.department}
               </button>
               <p className="text-xs text-muted-foreground">
-                {tm.count < MIN_TEAM_SIZE ? `${tm.count} คน · ทีมเล็ก ไม่แสดงคะแนนทีม` : `${tm.count} คน · ต่ำสุด ${fmt(tm.min)} · สูงสุด ${fmt(tm.max)}`}
+                {tm.count < MIN_TEAM_SIZE ? `${tm.count} คน · แผนกเล็ก ไม่แสดงคะแนนแผนก` : `${tm.count} คน · ต่ำสุด ${fmt(tm.min)} · สูงสุด ${fmt(tm.max)}`}
               </p>
             </div>
             {tm.count >= MIN_TEAM_SIZE && (
@@ -504,11 +504,11 @@ export function TeamTab({ data, group = "ทั้งบริษัท", onOpen
           <span className="tabular-nums">{fmt(company)}%</span>
         </li>
       </ul>
-      <p className="text-xs text-muted-foreground">เรียงจากทีมที่เฉลี่ยสูงไปต่ำ กดชื่อทีมเพื่อดูรายคนในทีม</p>
+      <p className="text-xs text-muted-foreground">เรียงจากแผนกที่เฉลี่ยสูงไปต่ำ กดชื่อแผนกเพื่อดูรายคนในแผนก</p>
       {team && (
         <div>
           <h4 className="mb-1.5 text-sm font-semibold">
-            คนในทีม {team} ({members.length} คน)
+            คนในแผนก {team} ({members.length} คน)
           </h4>
           <div className="hidden md:block">
           <Table>

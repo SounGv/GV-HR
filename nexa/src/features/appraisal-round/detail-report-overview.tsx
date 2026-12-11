@@ -95,7 +95,7 @@ export function HeroCard({
         </button>{" "}
         ที่คะแนนต่ำกว่า 80 และมี{" "}
         <button type="button" onClick={() => onOpen("attn")} className={cn("font-bold underline underline-offset-4", teamsToLook > 0 ? "text-destructive" : "text-foreground")}>
-          {teamsToLook} ทีม
+          {teamsToLook} แผนก
         </button>{" "}
         ที่ควรดู
       </p>

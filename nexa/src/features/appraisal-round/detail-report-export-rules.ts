@@ -59,7 +59,7 @@ export interface ExportRow {
 
 export interface ExportTable {
   format: ExportFormat;
-  /** Heading of the name column: ชื่อเล่น, ชื่อ-นามสกุล or รหัสพนักงาน for people, ทีม for teams. */
+  /** Heading of the name column: ชื่อเล่น, ชื่อ-นามสกุล or รหัสพนักงาน for people, แผนก for departments. */
   nameHead: string;
   title: string;
   subtitle: string;
@@ -173,10 +173,10 @@ export function buildExportTable(input: ExportInput, o: ExportOptions): ExportTa
     rows = big.map((t) => rowOf(null, t.department, `${t.count} คน`, t.values, months));
     rows.sort((a, b) => (lastOf(b) ?? -1) - (lastOf(a) ?? -1) || a.name.localeCompare(b.name, "th"));
     rows.push(rowOf(null, "ทั้งบริษัท", `${input.companyCount} คน`, input.company, months, true));
-    title = "คะแนนประเมินรายทีม";
-    subtitle = `${range} · ${big.length} ทีม`;
+    title = "คะแนนประเมินรายแผนก";
+    subtitle = `${range} · ${big.length} แผนก`;
     notes.push(`ทั้งบริษัท คือค่าเฉลี่ยทุกคนทุกแผนก (${input.companyCount} คน)`);
-    if (small.length > 0) notes.push(`ไม่แสดงคะแนนทีม ${small.map((t) => t.department).join(" ")} เพราะมีไม่ถึง ${o.minTeamSize} คน`);
+    if (small.length > 0) notes.push(`ไม่แสดงคะแนนแผนก ${small.map((t) => t.department).join(" ")} เพราะมีไม่ถึง ${o.minTeamSize} คน`);
   } else {
     const people = input.people.filter((p) => chosen.has(p.department) && (!p.optional || months.some((m) => p.values[m] != null)));
     const names = displayNames(people, o.nameMode);
@@ -202,7 +202,7 @@ export function buildExportTable(input: ExportInput, o: ExportOptions): ExportTa
     const nameHead = o.nameMode === "code" ? "รหัสพนักงาน" : o.nameMode === "name" ? "ชื่อ-นามสกุล" : "ชื่อเล่น";
     return { format: o.format, nameHead, title, subtitle, monthLabels, rows, showAverage: o.showAverage && months.length > 1, showChange: o.showChange && months.length > 1, showRaters: withRaters, notes };
   }
-  return { format: o.format, nameHead: "ทีม", title, subtitle, monthLabels, rows, showAverage: o.showAverage && months.length > 1, showChange: o.showChange && months.length > 1, showRaters: false, notes };
+  return { format: o.format, nameHead: "แผนก", title, subtitle, monthLabels, rows, showAverage: o.showAverage && months.length > 1, showChange: o.showChange && months.length > 1, showRaters: false, notes };
 }
 
 /** Rows of the person picture split into pages of at most `per` people (balanced, so the last page is not a stub); the average row stays on the last page. */
@@ -217,7 +217,7 @@ export function pageRows(rows: readonly ExportRow[], per: number): ExportRow[][]
   return out;
 }
 
-/** The file name for a download: "รายงานประเมิน-รายทีม-ก.ย. 69 ถึง พ.ย. 69" without characters a file name cannot hold. */
+/** The file name for a download: "รายงานประเมิน-รายแผนก-ก.ย. 69 ถึง พ.ย. 69" without characters a file name cannot hold. */
 export function exportFileName(format: ExportFormat, range: string): string {
-  return `รายงานประเมิน-${format === "team" ? "รายทีม" : "รายคน"}-${range}`.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, " ").trim();
+  return `รายงานประเมิน-${format === "team" ? "รายแผนก" : "รายคน"}-${range}`.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, " ").trim();
 }

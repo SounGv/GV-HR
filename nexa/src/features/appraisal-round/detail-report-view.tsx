@@ -216,7 +216,7 @@ export function DetailReportView() {
         <div className="rounded-lg border border-border bg-card print:hidden">
         <TabsList variant="line" className="w-full max-w-full justify-start overflow-x-auto border-b border-border px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <TabsTrigger value="overview" className="flex-none px-5 text-base">ภาพรวม</TabsTrigger>
-          <TabsTrigger value="teams" className="flex-none px-5 text-base">ทีม</TabsTrigger>
+          <TabsTrigger value="teams" className="flex-none px-5 text-base">แผนก</TabsTrigger>
           <TabsTrigger value="people" className="flex-none px-5 text-base">รายคน</TabsTrigger>
         </TabsList>
         <div className="px-4 pt-3 pb-3.5">

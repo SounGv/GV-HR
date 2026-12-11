@@ -275,7 +275,7 @@ async function teamPicture(t: ExportTable, madeOn: string): Promise<Blob> {
 
   // table head
   let y = PAD + 164;
-  const head = (c: { w: number; key: string }) => (c.key === "rank" ? "ที่" : c.key === "name" ? (t.rows.some((r) => r.rank !== null) ? "ชื่อ" : "ทีม") : c.key === "avg" ? "เฉลี่ย" : c.key === "chg" ? "ขึ้นลง" : c.key === "status" ? "สถานะ" : t.monthLabels[Number(c.key.slice(1))] ?? "");
+  const head = (c: { w: number; key: string }) => (c.key === "rank" ? "ที่" : c.key === "name" ? (t.rows.some((r) => r.rank !== null) ? "ชื่อ" : "แผนก") : c.key === "avg" ? "เฉลี่ย" : c.key === "chg" ? "ขึ้นลง" : c.key === "status" ? "สถานะ" : t.monthLabels[Number(c.key.slice(1))] ?? "");
   ctx.fillStyle = MUTED;
   ctx.font = `600 22px ${FONT}`;
   let x = PAD;

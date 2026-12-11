@@ -4,7 +4,7 @@ import { Delta, fmt } from "./detail-report-tables";
 import { MIN_TEAM_SIZE } from "./exec-summary-rules";
 
 /**
- * Two rounds side by side, one row per team: a hollow dot for the earlier round, a blue dot for the later one and a plain line between
+ * Two rounds side by side, one row per department: a hollow dot for the earlier round, a blue dot for the later one and a plain line between
  * them (the change is the length of the line and the arrow beside it). The track behind is pale red / yellow / green for under 80,
  * 80-89 and 90+, and the zones are named above it, so the colour is never the only cue. Teams under MIN_TEAM_SIZE show no score.
  */
@@ -83,7 +83,7 @@ export function Dumbbell({ rows, labelA, labelB, minCount = MIN_TEAM_SIZE }: { r
                 <span className="text-xs text-muted-foreground md:block">{r.sub ?? `${r.count} คน`}</span>
               </div>
               {small ? (
-                <p className="text-sm text-muted-foreground md:col-span-2">ทีมเล็ก มีไม่ถึง {MIN_TEAM_SIZE} คน ไม่แสดงคะแนนทีม ดูได้ที่แท็บรายคน</p>
+                <p className="text-sm text-muted-foreground md:col-span-2">แผนกเล็ก มีไม่ถึง {MIN_TEAM_SIZE} คน ไม่แสดงคะแนนแผนก ดูได้ที่แท็บรายคน</p>
               ) : (
                 <>
                   <div
