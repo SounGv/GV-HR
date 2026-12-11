@@ -81,8 +81,11 @@ export function ExecTab({
     <div className="space-y-4">
       {section === "overview" && (
         <>
-          <HeroCard data={data} head={head} teamsToLook={attn.length} onOpen={(kind) => setView({ kind })} group={group} />
-          <DistributionGrouped data={data} />
+          {/* The score and how the people spread over it side by side on a wide screen, so the first screen shows both. */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <HeroCard data={data} head={head} teamsToLook={attn.length} onOpen={(kind) => setView({ kind })} group={group} />
+            <DistributionGrouped data={data} />
+          </div>
           <HealthCard data={data} />
           <MonthlyCharts data={trendData} group={group} />
         </>
@@ -124,7 +127,7 @@ export function ExecTab({
       {section === "overview" && (
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="gap-2 p-4 md:p-5">
-          <h3 className={CARD_TITLE}>ควรคุยก่อน <span className="ml-1 rounded-full border border-destructive/30 bg-destructive-muted px-2 align-middle text-sm text-destructive">{watch.length} คน</span></h3>
+          <h3 className={CARD_TITLE}>ควรคุยก่อน <span className="ml-1 rounded-full border border-band-watch-border bg-band-watch-bg px-2 align-middle text-sm font-semibold text-band-watch-fg">{watch.length} คน</span></h3>
           <PeopleTable people={watch.slice(0, 5)} onOpen={onOpenPerson} showTeam />
           {watch.length > 5 && (
             <button type="button" className="min-h-11 text-left text-sm font-medium text-primary" onClick={() => setView({ kind: "watch" })}>

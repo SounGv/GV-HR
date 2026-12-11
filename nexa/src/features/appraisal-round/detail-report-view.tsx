@@ -19,6 +19,7 @@ import type { DetailOverview, DetailPerson, DetailPersonView } from "./detail-re
 import { RATER_LABEL } from "./types";
 import { Delta, fmt, MonthsTab, PeopleTab, SectionsTab, TeamTab } from "./detail-report-tables";
 import { CARD_TITLE, Segmented } from "./detail-report-svg";
+import { CompareTab } from "./detail-report-compare";
 import { ExecTab } from "./detail-report-exec";
 import { TrendCard } from "./detail-report-trend";
 import { ExportDialog } from "./detail-report-export";
@@ -57,7 +58,7 @@ function ChartCard({ title, hint, children }: { title: string; hint?: string; ch
 export function DetailReportView() {
   const [roundId, setRoundId] = useState<string | null>(null);
   const q = useDetailOverview(roundId);
-  const [tab, setTab] = useState<"overview" | "teams" | "people">("overview");
+  const [tab, setTab] = useState<"overview" | "teams" | "people" | "compare">("overview");
   const [peopleView, setPeopleView] = useState<"table" | "months" | "sections" | "top">("table");
   const [pick, setPick] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -218,6 +219,7 @@ export function DetailReportView() {
           <TabsTrigger value="overview" className="flex-none px-5 text-base">ภาพรวม</TabsTrigger>
           <TabsTrigger value="teams" className="flex-none px-5 text-base">แผนก</TabsTrigger>
           <TabsTrigger value="people" className="flex-none px-5 text-base">รายคน</TabsTrigger>
+          <TabsTrigger value="compare" className="flex-none px-5 text-base">เทียบ</TabsTrigger>
         </TabsList>
         <div className="px-4 pt-3 pb-3.5">
         {hasUp && (
@@ -300,6 +302,9 @@ export function DetailReportView() {
             {peopleView === "sections" && <SectionsTab data={data} people={filtered} onOpen={open} />}
             {peopleView === "top" && <TopTen people={filtered} onOpen={open} />}
           </div>
+        </TabsContent>
+        <TabsContent value="compare">
+          <CompareTab key={data.roundId} data={byDeptScoped} group={group} onOpenPerson={open} />
         </TabsContent>
       </Tabs>
       <p className="text-xs text-muted-foreground print:hidden">เห็นได้เฉพาะ HR ตัวเลขเป็นคะแนนที่คำนวณไว้แล้ว ไม่เปลี่ยนคะแนนของใคร ผู้ถูกประเมิน {data.people.length} คน ไม่รวมคนที่ออกจากระบบแล้ว</p>

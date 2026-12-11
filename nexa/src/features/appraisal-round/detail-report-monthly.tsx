@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
@@ -92,8 +92,28 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
   const [hover, setHover] = useState<{ i: number; x: number; y: number; w: number } | null>(null);
   const n = labels.length;
   const lastRow = rows[n - 1];
+  // ดี is solid, ปกติ is striped and ควรดู is dotted, so the three groups differ by shape as well as colour (colour-blind readers, black and white print).
+  const uid = useId().replace(/:/g, "");
+  const FILL: Record<BandTone, string> = { good: BAND_COLOR.good, ok: `url(#${uid}-ok)`, watch: `url(#${uid}-watch)` };
+  const Swatch = ({ b }: { b: BandTone }) => (
+    <svg width="12" height="12" aria-hidden="true" className="shrink-0">
+      <rect width="12" height="12" rx="2" fill={FILL[b]} />
+    </svg>
+  );
   return (
     <Card className="gap-2 p-4 md:p-5 print:break-inside-avoid">
+      <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
+        <defs>
+          <pattern id={`${uid}-ok`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="6" fill={BAND_COLOR.ok} />
+            <rect width="2.4" height="6" fill="var(--card)" opacity="0.6" />
+          </pattern>
+          <pattern id={`${uid}-watch`} width="6" height="6" patternUnits="userSpaceOnUse">
+            <rect width="6" height="6" fill={BAND_COLOR.watch} />
+            <circle cx="3" cy="3" r="1.3" fill="var(--card)" opacity="0.75" />
+          </pattern>
+        </defs>
+      </svg>
       <div>
         <h3 className={CARD_TITLE}>จำนวนคนตามระดับคะแนน</h3>
         {lastRow && (
@@ -147,9 +167,9 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
                         const xx = x0 + k * (bw + gap);
                         return (
                           <g key={b}>
-                            <path d={`M${xx},${y(0)}V${top2 + 3}Q${xx},${top2} ${xx + 3},${top2}H${xx + bw - 3}Q${xx + bw},${top2} ${xx + bw},${top2 + 3}V${y(0)}Z`} fill={BAND_COLOR[b]} />
+                            <path d={`M${xx},${y(0)}V${top2 + 3}Q${xx},${top2} ${xx + 3},${top2}H${xx + bw - 3}Q${xx + bw},${top2} ${xx + bw},${top2 + 3}V${y(0)}Z`} fill={FILL[b]} />
                             {(!tight || i === n - 1) && (
-                              <text x={xx + bw / 2} y={top2 - 6} textAnchor="middle" fontSize={bw >= 18 ? 13 : 11.5} fontWeight={600} fill="var(--foreground)" className="tabular-nums">
+                              <text x={xx + bw / 2} y={top2 - 6} textAnchor="middle" fontSize={bw >= 18 ? 13 : 12} fontWeight={600} fill="var(--foreground)" className="tabular-nums">
                                 {c}
                               </text>
                             )}
@@ -201,10 +221,39 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
         )}
       </div>
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.good }} aria-hidden="true" />แถบดี 90 ขึ้นไป</span>
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.ok }} aria-hidden="true" />ปกติ 80 ถึง 89</span>
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-sm" style={{ background: BAND_COLOR.watch }} aria-hidden="true" />ควรดู ต่ำกว่า 80</span>
+        <span className="inline-flex items-center gap-1.5"><Swatch b="good" />ดี 90 ขึ้นไป (แท่งทึบ)</span>
+        <span className="inline-flex items-center gap-1.5"><Swatch b="ok" />ปกติ 80 ถึง 89 (แท่งเส้นเฉียง)</span>
+        <span className="inline-flex items-center gap-1.5"><Swatch b="watch" />ควรดู ต่ำกว่า 80 (แท่งจุด)</span>
       </div>
+      <details className="print:hidden">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground hover:text-primary md:min-h-8">ดูเป็นตาราง</summary>
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full min-w-[320px] border-collapse text-sm">
+            <thead>
+              <tr className="text-left text-muted-foreground">
+                <th className="px-3 py-2 font-medium">เดือน</th>
+                {BANDS.map((b) => (
+                  <th key={b} className="px-3 py-2 text-right font-medium">
+                    {BAND_WORD[b]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {labels.map((l, i) => (
+                <tr key={l} className="border-t border-border">
+                  <td className="px-3 py-2">{l}</td>
+                  {BANDS.map((b) => (
+                    <td key={b} className="px-3 py-2 text-right tabular-nums">
+                      {rows[i]?.[b] ?? 0} คน
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </Card>
   );
 }

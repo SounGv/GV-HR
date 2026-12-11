@@ -14,8 +14,8 @@ import { axisLow, monotonePath, stepsOf } from "./detail-report-trend-rules";
  * The month-by-month score chart of the evaluation report, drawn like the daily sales chart of the warehouse dashboard the owner
  * pointed to (teamklang-warehouse-kpi ยอดขาย): one smooth line with filled points ringed in white and the value over each point, its
  * comparison lines (a team average, the company average) dashed beside it, 80 and 90 as quiet dashed hairlines, and behind the line
- * the number of people with a score each month as columns on their own axis at the right (คน), labelled, so a month with few people
- * is seen at once. The change from the month before is in the line under the title and in the hover box. It measures its box, so
+ * the number of people with a score each month as a small strip of columns of its own under the month names (คน), labelled, so a
+ * month with few people is seen at once without a second scale on the same plot. The change from the month before is in the line under the title and in the hover box. It measures its box, so
  * nothing scrolls sideways on a phone. Display only: every number is a score already calculated.
  */
 
@@ -51,8 +51,8 @@ const UP = "var(--status-normal-dot)";
 const DOWN = "var(--status-absent-dot)";
 /** The people-count columns behind the line: the light blue of the comparison scale, see-through. */
 const COUNT = "var(--trend-2)";
-/** Light enough that the line and its white-ringed points stay clearly in front, in light and dark mode. */
-const COUNT_OPACITY = 0.38;
+/** A soft blue that still reads on white and in dark mode; the count is also printed over the column. */
+const COUNT_OPACITY = 0.55;
 
 const signed = (d: number) => (d === 0 ? "0" : `${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}`);
 const shortMonth = (l: string) => l.replace(/ \d{2}$/, "");
@@ -78,13 +78,6 @@ export function Triangle({ up, className }: { up: boolean; className?: string })
       <path d={up ? "M5 1.5 9 7.5H1z" : "M5 8.5 1 2.5h8z"} fill={up ? UP : DOWN} />
     </svg>
   );
-}
-
-/** A round step for the people axis: 1, 2, 5, 10, 20, 50… so about four ticks cover the largest count. */
-function countStep(max: number): number {
-  const raw = Math.max(1, max / 4);
-  const p = 10 ** Math.floor(Math.log10(raw));
-  return [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? 10 * p;
 }
 
 export function TrendChart({
@@ -117,8 +110,8 @@ export function TrendChart({
           const L = 42;
           // Lines that name themselves at their right end, on a wide chart without the people axis (which uses that side).
           const ends = [main, ...compare].filter((s) => s.endLabel && lastReal(s.values) >= 0);
-          const showEnds = !narrow && !hasCounts && ends.length > 0;
-          const R = hasCounts ? (narrow ? 34 : 46) : showEnds ? 104 : narrow ? 12 : 20;
+          const showEnds = !narrow && ends.length > 0;
+          const R = showEnds ? 104 : narrow ? 12 : 20;
           const T = 26;
           // The plot grows with the card (0.34 of its width, 220 to 360px), so the line keeps its shape in a wide card.
           const PH = narrow ? 210 : Math.round(Math.min(360, Math.max(240, W * 0.34)));
@@ -127,20 +120,19 @@ export function TrendChart({
           const cw = iw / n;
           const x = (i: number) => L + cw * (i + 0.5);
           const plotB = T + PH;
-          const H = plotB + 34;
+          // The people count is a strip of its own under the month names (one axis per chart, never two scales on one plot).
+          const stripTop = plotB + 44;
+          const STRIP = 40;
+          const H = hasCounts ? stripTop + STRIP + 12 + 8 : plotB + 34;
           // The axis starts just under the lowest score, at 80 or lower so the ปกติ line stays in view.
           const lo = Math.min(80, axisLow([main.values, ...compare.map((c) => c.values)]));
           const y = (v: number) => T + PH * (1 - (Math.min(Math.max(v, lo), 100) - lo) / (100 - lo));
           const tick = 100 - lo > 30 ? 10 : 5;
           const ticks: number[] = [];
           for (let v = lo; v <= 100; v += tick) ticks.push(v);
-          const cMax = hasCounts ? Math.max(...counts!.map((c) => c ?? 0)) : 0;
-          const cStep = countStep(cMax);
-          const cTop = Math.max(cStep, Math.ceil(cMax / cStep) * cStep);
-          // Columns reach at most 80% of the plot, so the line above them stays clear.
-          const cy = (c: number) => plotB - (PH * 0.8 * c) / cTop;
-          const cTicks: number[] = [];
-          for (let c = 0; c <= cTop; c += cStep) cTicks.push(c);
+          const cMax = hasCounts ? Math.max(1, ...counts!.map((c) => c ?? 0)) : 1;
+          const stripB = stripTop + 12 + STRIP;
+          const cy = (c: number) => stripB - (STRIP * c) / cMax;
           const bw = Math.max(10, Math.min(26, cw * 0.16));
           // With a year of months the labels would touch: drop the year when a month's space is under 58px, then show every 2nd or 3rd month
           // when even the short name does not fit.
@@ -166,16 +158,21 @@ export function TrendChart({
               </text>
               {hasCounts && (
                 <>
-                  {cTicks.map((c) => (
-                    <text key={c} x={L + iw + 8} y={cy(c) + 4} fontSize={narrow ? 12 : 13} fill={MUTED} className="tabular-nums">
-                      {c}
-                    </text>
-                  ))}
-                  <text x={L + iw + 8} y={T - 12} fontSize={12} fill={MUTED}>
+                  <text x={L - 8} y={stripB} textAnchor="end" fontSize={12} fill={MUTED}>
                     คน
                   </text>
+                  <line x1={L} x2={L + iw} y1={stripB} y2={stripB} stroke={GRID} />
                   {counts!.map((c, i) =>
-                    c ? <rect key={i} x={x(i) - bw / 2} y={cy(c)} width={bw} height={plotB - cy(c)} rx={Math.min(6, bw / 2)} fill={COUNT} fillOpacity={COUNT_OPACITY} /> : null,
+                    c ? (
+                      <g key={i}>
+                        <rect x={x(i) - bw / 2} y={cy(c)} width={bw} height={stripB - cy(c)} rx={Math.min(4, bw / 2)} fill={COUNT} fillOpacity={COUNT_OPACITY} />
+                        {(((anchor - i) % every) + every) % every === 0 && (
+                          <text x={x(i)} y={cy(c) - 4} textAnchor="middle" fontSize={12} fill={MUTED} className="tabular-nums">
+                            {c}
+                          </text>
+                        )}
+                      </g>
+                    ) : null,
                   )}
                 </>
               )}
@@ -382,7 +379,7 @@ export function TrendCard({
         {counts && counts.some((c) => c !== null && c > 0) && (
           <span className="inline-flex min-h-8 items-center gap-1.5">
             <i className="inline-block h-3 w-2.5 rounded-sm" style={{ background: COUNT, opacity: COUNT_OPACITY }} aria-hidden="true" />
-            จำนวนคนที่ได้คะแนน (แกนขวา)
+            แท่งใต้กราฟ: จำนวนคนที่ได้คะแนน
           </span>
         )}
       </div>

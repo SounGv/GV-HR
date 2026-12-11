@@ -94,7 +94,36 @@ const RankHead = () => <TableHead className="w-12 text-center">No.</TableHead>;
 
 /* ─────────────────────────────── สรุปรายคน ─────────────────────────────── */
 
-export function PeopleTab({ data, people, onOpen }: { data: DetailOverview; people: DetailPerson[]; onOpen: (id: string) => void }) {
+type PeopleSort = "rank" | "name" | "department" | "position" | "raters" | "total" | "delta";
+
+const PEOPLE_SORT: Record<PeopleSort, (a: DetailPerson, b: DetailPerson) => number> = {
+  rank: () => 0,
+  name: (a, b) => a.name.localeCompare(b.name, "th"),
+  department: (a, b) => a.department.localeCompare(b.department, "th"),
+  position: (a, b) => a.position.localeCompare(b.position, "th"),
+  raters: (a, b) => a.raters - b.raters,
+  total: (a, b) => a.total - b.total,
+  delta: (a, b) => (a.delta ?? -Infinity) - (b.delta ?? -Infinity),
+};
+
+/** A column heading that sorts the table when pressed (press again to turn it round); the arrow and aria-sort say which way. */
+function SortHead({ label, k, sort, onSort, className }: { label: string; k: PeopleSort; sort: { key: PeopleSort; desc: boolean }; onSort: (k: PeopleSort) => void; className?: string }) {
+  const on = sort.key === k;
+  return (
+    <TableHead className={className} aria-sort={on ? (sort.desc ? "descending" : "ascending") : "none"}>
+      <button type="button" onClick={() => onSort(k)} className="inline-flex min-h-9 items-center gap-1 rounded-sm font-bold hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
+        {label}
+        {on ? sort.desc ? <ArrowDown className="size-3.5" aria-hidden="true" /> : <ArrowUp className="size-3.5" aria-hidden="true" /> : <span className="size-3.5" aria-hidden="true" />}
+      </button>
+    </TableHead>
+  );
+}
+
+export function PeopleTab({ data, people: given, onOpen }: { data: DetailOverview; people: DetailPerson[]; onOpen: (id: string) => void }) {
+  // Opens in score order (highest first); a heading press sorts by that column, a second press reverses it.
+  const [sort, setSort] = useState<{ key: PeopleSort; desc: boolean }>({ key: "rank", desc: false });
+  const onSort = (key: PeopleSort) => setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: key === "total" || key === "delta" || key === "raters" }));
+  const people = sort.key === "rank" ? given : [...given].sort((a, b) => (sort.desc ? -1 : 1) * PEOPLE_SORT[sort.key](a, b) || a.name.localeCompare(b.name, "th"));
   const avg = mean(people.map((p) => p.total));
   return (
     <div className="space-y-3">
@@ -107,8 +136,8 @@ export function PeopleTab({ data, people, onOpen }: { data: DetailOverview; peop
           onClick={() =>
             downloadCsv(
               `สรุปรายคน ${data.roundName}.csv`,
-              ["No.", "ชื่อ (ชื่อเล่น)", "แผนก", "จำนวนผู้ประเมิน", "%", "รอบก่อน (%)"],
-              people.map((p, i) => [i + 1, p.name, p.department, p.raters, fmt(p.total), fmt(p.prev)]),
+              ["No.", "ชื่อ (ชื่อเล่น)", "แผนก", "ตำแหน่ง", "จำนวนผู้ประเมิน", "%", "รอบก่อน (%)"],
+              people.map((p, i) => [i + 1, p.name, p.department, p.position, p.raters, fmt(p.total), fmt(p.prev)]),
             )
           }
         >
@@ -120,11 +149,12 @@ export function PeopleTab({ data, people, onOpen }: { data: DetailOverview; peop
         <TableHeader>
           <TableRow>
             <RankHead />
-            <TableHead>ชื่อ (ชื่อเล่น)</TableHead>
-            <TableHead>แผนก</TableHead>
-            <TableHead className="text-center">จำนวนผู้ประเมิน</TableHead>
-            <TableHead className="text-center">%</TableHead>
-            <TableHead className="text-center">เทียบรอบก่อน</TableHead>
+            <SortHead label="ชื่อ (ชื่อเล่น)" k="name" sort={sort} onSort={onSort} />
+            <SortHead label="แผนก" k="department" sort={sort} onSort={onSort} />
+            <SortHead label="ตำแหน่ง" k="position" sort={sort} onSort={onSort} />
+            <SortHead label="จำนวนผู้ประเมิน" k="raters" sort={sort} onSort={onSort} className="text-center" />
+            <SortHead label="%" k="total" sort={sort} onSort={onSort} className="text-center" />
+            <SortHead label="เทียบรอบก่อน" k="delta" sort={sort} onSort={onSort} className="text-center" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -135,6 +165,7 @@ export function PeopleTab({ data, people, onOpen }: { data: DetailOverview; peop
                 <NameButton p={p} onOpen={onOpen} />
               </TableCell>
               <TableCell className="whitespace-normal">{p.department}</TableCell>
+              <TableCell className="whitespace-normal">{p.position || "-"}</TableCell>
               <TableCell className="text-center tabular-nums">{p.raters || "-"}</TableCell>
               <ScoreCell value={p.total} />
               <TableCell className="text-center">
@@ -144,7 +175,7 @@ export function PeopleTab({ data, people, onOpen }: { data: DetailOverview; peop
           ))}
           {people.length === 0 && (
             <TableRow>
-              <TableCell colSpan={6} className="text-muted-foreground">
+              <TableCell colSpan={7} className="text-muted-foreground">
                 ไม่พบคนที่ค้นหา
               </TableCell>
             </TableRow>
@@ -153,7 +184,7 @@ export function PeopleTab({ data, people, onOpen }: { data: DetailOverview; peop
         {people.length > 0 && (
           <TableFooter>
             <TableRow>
-              <TableCell colSpan={3}>รวม {people.length} คน</TableCell>
+              <TableCell colSpan={4}>รวม {people.length} คน</TableCell>
               <TableCell className="text-center tabular-nums">{people.reduce((s, p) => s + p.raters, 0)}</TableCell>
               <TableCell className="text-center tabular-nums">{fmt(avg)}%</TableCell>
               <TableCell />
@@ -169,7 +200,7 @@ export function PeopleTab({ data, people, onOpen }: { data: DetailOverview; peop
             <div className="min-w-0 flex-1">
               <NameButton p={p} onOpen={onOpen} wrap />
               <p className="text-xs text-muted-foreground">
-                {p.department} · ผู้ประเมิน {p.raters || "-"} คน
+                {p.department}{p.position ? ` · ${p.position}` : ""} · ผู้ประเมิน {p.raters || "-"} คน
               </p>
             </div>
             <div className="shrink-0 text-right">
@@ -188,7 +219,9 @@ export function PeopleTab({ data, people, onOpen }: { data: DetailOverview; peop
           </li>
         )}
       </ul>
-      <p className="text-xs text-muted-foreground">เรียงจากคะแนนสูงไปต่ำ กดชื่อเพื่อเปิดรายละเอียดของคนนั้น (ใครประเมินใคร ให้กี่คะแนน ความเห็น)</p>
+      <p className="text-xs text-muted-foreground">
+        {sort.key === "rank" ? "เรียงจากคะแนนสูงไปต่ำ" : "เรียงตามหัวตารางที่กด กดอีกครั้งเพื่อกลับด้าน"} กดชื่อเพื่อเปิดรายละเอียดของคนนั้น (ใครประเมินใคร ให้กี่คะแนน ความเห็น)
+      </p>
     </div>
   );
 }
