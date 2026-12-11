@@ -27,7 +27,7 @@ import { roleLabel } from "@/lib/role-label";
 import { passwordSchema, generateStrongPassword } from "@/lib/auth/password-policy";
 
 const FORM_ID = "employee-account-form";
-const USERNAME_RE = /^[a-z][a-z0-9_.]{2,31}$/;
+const USERNAME_RE = /^[a-z0-9][a-z0-9_.]{2,31}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -81,7 +81,7 @@ export function EmployeeAccountFormPage({
       path: ["email"],
     })
     .refine((d) => !d.username || USERNAME_RE.test(d.username), {
-      message: "ต้องขึ้นต้นด้วยตัวอักษร ใช้ได้เฉพาะตัวพิมพ์เล็ก ตัวเลข _ . ความยาว 3-32 ตัวอักษร",
+      message: "ใช้ได้เฉพาะตัวพิมพ์เล็ก ตัวเลข _ . ความยาว 3-32 ตัวอักษร",
       path: ["username"],
     });
   type FormSchema = z.infer<typeof formSchema>;

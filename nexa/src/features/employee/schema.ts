@@ -179,9 +179,9 @@ export const EMPLOYEE_SORTABLE = [
   "status",
 ] as const;
 
-// Username: lowercase letters/numbers/underscore/period, must start with a
-// letter, 3-32 chars — for employees with no company email.
-const USERNAME_RE = /^[a-z][a-z0-9_.]{2,31}$/;
+// Username: lowercase letters/numbers/underscore/period, 3-32 chars — for employees
+// with no company email. May start with a digit so the employee code (1001) can be the login.
+const USERNAME_RE = /^[a-z0-9][a-z0-9_.]{2,31}$/;
 const emptyToUndefined = (v: unknown) => (v === "" || v == null ? undefined : v);
 
 /** HR creates a login account for an employee — needs at least one of
@@ -198,7 +198,7 @@ export const employeeAccountSchema = z
         .string()
         .trim()
         .toLowerCase()
-        .regex(USERNAME_RE, "ชื่อผู้ใช้ต้องขึ้นต้นด้วยตัวอักษร ใช้ได้เฉพาะตัวพิมพ์เล็ก ตัวเลข _ . ความยาว 3-32 ตัวอักษร")
+        .regex(USERNAME_RE, "ชื่อผู้ใช้ใช้ได้เฉพาะตัวพิมพ์เล็ก ตัวเลข _ . ความยาว 3-32 ตัวอักษร")
         .optional(),
     ),
     password: passwordSchema,
@@ -231,7 +231,7 @@ export const employeeAccountUpdateSchema = z.object({
       .string()
       .trim()
       .toLowerCase()
-      .regex(USERNAME_RE, "ชื่อผู้ใช้ต้องขึ้นต้นด้วยตัวอักษร ใช้ได้เฉพาะตัวพิมพ์เล็ก ตัวเลข _ . ความยาว 3-32 ตัวอักษร")
+      .regex(USERNAME_RE, "ชื่อผู้ใช้ใช้ได้เฉพาะตัวพิมพ์เล็ก ตัวเลข _ . ความยาว 3-32 ตัวอักษร")
       .nullable()
       .optional(),
   ),
