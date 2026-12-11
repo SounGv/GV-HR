@@ -546,7 +546,7 @@ function PersonBody({ roundId, participantId, d }: { roundId: string; participan
         <div>
           <h3 className="text-sm font-semibold">ใครประเมินใคร ให้คะแนนเท่าไร</h3>
           <p className="text-xs text-muted-foreground">
-            คะแนนในตารางนี้เป็นค่าเฉลี่ยธรรมดาของแต่ละใบ (ยังไม่ถ่วงน้ำหนัก) — คนละตัวกับคะแนนรวมด้านบนที่อาจถ่วงน้ำหนักตามสูตรรอบ กดชื่อของใบที่ส่งแล้วเพื่อดูคำตอบทั้งใบ
+            คะแนนในตารางนี้เป็นค่าเฉลี่ยธรรมดาของแต่ละใบ (ยังไม่ถ่วงน้ำหนัก) ต่างจากคะแนนรวมด้านบนที่อาจถ่วงน้ำหนักตามสูตรรอบ กดชื่อของใบที่ส่งแล้วเพื่อดูคำตอบทั้งใบ
           </p>
         </div>
         <div className="relative overflow-x-auto rounded-lg border border-border">
@@ -637,7 +637,7 @@ function PersonBody({ roundId, participantId, d }: { roundId: string; participan
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
               <span className="font-medium">นำเข้าจากระบบเดิม</span>
               <StatusChip tone="neutral" dot={false} label={RATER_LABEL[d.imported.raterType as keyof typeof RATER_LABEL] ?? d.imported.raterType} />
-              <span className="text-xs text-muted-foreground">ไม่ระบุผู้เขียน · {d.imported.raters} คนประเมิน</span>
+              <span className="text-xs text-muted-foreground">ไม่ระบุผู้เขียน · ผู้ประเมิน {d.imported.raters} คน</span>
             </div>
             <ul className="space-y-1.5 text-sm">
               {d.imported.texts.map((t, i) => (

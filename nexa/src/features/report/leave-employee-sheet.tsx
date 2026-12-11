@@ -112,7 +112,7 @@ export function LeaveEmployeeSheet({
                         <thead className="bg-muted/50 text-muted-foreground">
                           <tr>
                             <th scope="col" className="px-3 py-2 text-left font-medium">ประเภท</th>
-                            <th scope="col" className="px-2 py-2 text-right font-medium">สิทธิ์</th>
+                            <th scope="col" className="px-2 py-2 text-right font-medium">สิทธิ์ลา</th>
                             <th scope="col" className="px-2 py-2 text-right font-medium">ใช้ไป</th>
                             <th scope="col" className="px-2 py-2 text-right font-medium">คงเหลือ</th>
                             <th scope="col" className="px-3 py-2 text-right font-medium">รออนุมัติ</th>

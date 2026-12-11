@@ -106,11 +106,11 @@ export function BalanceCards() {
               {b.daysConfigured ? (
                 <>
                   <dl className="grid grid-cols-3 gap-2">
-                    <Stat label="สิทธิ์ (วัน)" value={total} />
-                    <Stat label="ใช้แล้ว (วัน)" value={used} />
+                    <Stat label="สิทธิ์ลา (วัน)" value={total} />
+                    <Stat label="ใช้ไป (วัน)" value={used} />
                     <Stat label="คงเหลือ (วัน)" value={left} strong />
                   </dl>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`ใช้ไปแล้ว ${LEAVE_TYPE_LABEL[b.type]}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${LEAVE_TYPE_LABEL[b.type]} ใช้ไป`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
                     <div className={cn("h-full rounded-full transition-[width]", st.bar)} style={{ width: `${pct}%` }} />
                   </div>
                   <p

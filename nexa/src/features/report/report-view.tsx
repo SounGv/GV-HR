@@ -445,7 +445,7 @@ function ReportSection({
                 )}
                 <TableRow className="hover:bg-transparent">
                   {displayColumns.map((c) => {
-                    // Long header sentences ("ไม่ลงเวลาออก (วัน)") wrap to 2
+                    // Long header sentences ("ไม่มีเวลาออกงาน (วัน)") wrap to 2
                     // lines instead of stretching every column that wide —
                     // the trailing "(unit)" moves to its own smaller, muted
                     // second line so the label itself stays the prominent part.

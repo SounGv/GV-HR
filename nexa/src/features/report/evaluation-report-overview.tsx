@@ -140,23 +140,23 @@ function ReportHub({ hasCompare, active, onSection }: { hasCompare: boolean; act
     {
       title: "สรุป (พนักงาน)",
       links: [
-        { key: "people", label: "รายงานสรุปรายพนักงาน" },
-        { key: "bands", label: "รายงานสรุปคะแนน (ระดับผลประเมิน)" },
-        { key: "top", label: "รายงานสรุป 10 อันดับคะแนน" },
-        { href: "/performance", label: "9 Box Grid (สมรรถนะ / KPI)" },
+        { key: "people", label: "สรุปรายพนักงาน" },
+        { key: "bands", label: "การกระจายคะแนน" },
+        { key: "top", label: "10 อันดับคะแนน" },
+        { href: "/performance", label: "ตาราง 9 ช่อง (สมรรถนะ / KPI)" },
         { href: "/appraisal/report", label: "รายงานประเมิน (ใครประเมินใคร คะแนน ความเห็น กราฟ)" },
       ],
     },
     {
       title: "สรุป (แผนก / ระดับพนักงาน / ตำแหน่ง)",
       links: [
-        { key: "departments", label: "รายงานสรุปคะแนนรายแผนก" },
-        { key: "bands", label: "รายงานสรุปจำนวนระดับผลประเมิน (ข้อมูล)" },
+        { key: "departments", label: "สรุปรายแผนก" },
+        { key: "bands", label: "จำนวนคนแต่ละช่วงคะแนน" },
       ],
     },
     {
       title: "รายงานเปรียบเทียบ",
-      links: hasCompare ? [{ key: "compare", label: "รายงานเปรียบเทียบกับรอบก่อน (รายแผนก / รายพนักงาน)" }] : [],
+      links: hasCompare ? [{ key: "compare", label: "เทียบกับรอบก่อน (รายแผนก / รายพนักงาน)" }] : [],
     },
   ];
   const row = "flex min-h-11 w-full items-center px-3 py-2 text-left text-sm hover:bg-accent/50 hover:text-primary";
@@ -225,7 +225,7 @@ function Comparison({ cmp, currentName }: { cmp: RoundComparison; currentName: s
         <h4 className="text-sm font-semibold">เทียบกับรอบก่อน</h4>
         <Delta value={cmp.averageDelta} />
         <span className="text-muted-foreground text-xs">
-          {currentName} เทียบกับ {cmp.previous.name} · มีคนอยู่ในทั้งสองรอบ {cmp.shared} คน
+          {currentName} เทียบกับ {cmp.previous.name} (มีคนอยู่ในทั้งสองรอบ {cmp.shared} คน)
         </span>
       </div>
       <div className="border-border overflow-x-auto rounded-sm border">
