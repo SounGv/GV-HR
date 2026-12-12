@@ -1,7 +1,7 @@
 "use client";
 
 import { displayName } from "@/lib/format";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { BarChart3, CalendarDays, CircleX, Clock, Download, FileSpreadsheet, ListFilter, Printer, TriangleAlert } from "lucide-react";
@@ -80,6 +80,8 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cellValue, columnLabel, type ReportColumn, type ReportResult } from "./types";
 import { EvaluationReportOverview, type EvalSection } from "./evaluation-report-overview";
+import { Chip, QuickFilterBar } from "./quick-filter-bar";
+import { applyQuickFilters, defaultSelection, periodPresets, QUICK_FILTERS, type QuickFilterSelection } from "./quick-filters";
 import { LeaveEmployeeSheet, type LeaveSheetTarget } from "./leave-employee-sheet";
 
 const YEAR_NOW = new Date().getFullYear();
@@ -232,7 +234,7 @@ export function downloadWorkbook(workbook: Workbook, fileName: string) {
  * payroll vs. leave) into one. */
 function ReportSection({
   type,
-  result,
+  result: fullResult,
   isLoading,
   isError,
   refetch,
@@ -261,6 +263,23 @@ function ReportSection({
   const isMobile = useIsMobile();
   // Leave report only: whose year to show in the side panel.
   const [leaveTarget, setLeaveTarget] = useState<LeaveSheetTarget | null>(null);
+  // Chips above the table (late / early / off-site, leave type and status). They only narrow what is shown: exports follow the table.
+  const filterGroups = QUICK_FILTERS[type];
+  const [filterSel, setFilterSel] = useState<QuickFilterSelection>(() => defaultSelection(filterGroups));
+  const filterActive = !!filterGroups && filterGroups.some((g) => filterSel[g.id] !== undefined);
+  const result = useMemo<ReportResult | undefined>(() => {
+    if (!fullResult || !filterActive) return fullResult;
+    // Totals and the department chart describe every row, so they are dropped while a chip narrows the list.
+    const rows = applyQuickFilters(filterGroups, filterSel, fullResult.rows);
+    const leaveDays = type === "leave_detail" ? Math.round(rows.reduce((sum, r) => sum + (typeof r.days === "number" ? r.days : 0), 0) * 10) / 10 : null;
+    return {
+      ...fullResult,
+      rows,
+      summary: undefined,
+      secondarySummary: undefined,
+      footnote: leaveDays === null ? undefined : `รวม ${rows.length} ใบลา ${leaveDays} วัน (ลาเป็นชั่วโมงไม่รวมในจำนวนวัน)`,
+    };
+  }, [fullResult, filterActive, filterGroups, filterSel, type]);
 
   function exportCsv() {
     if (!result) return;
@@ -385,6 +404,19 @@ function ReportSection({
         </div>
       </div>
 
+      {filterGroups && fullResult && fullResult.rows.length > 0 && (
+        <QuickFilterBar
+          groups={filterGroups}
+          selection={filterSel}
+          onChange={(id, key) => {
+            setFilterSel((prev) => ({ ...prev, [id]: key }));
+            setRowLimit(100);
+          }}
+          shown={result?.rows.length ?? 0}
+          total={fullResult.rows.length}
+        />
+      )}
+
       {result?.truncatedFrom && (
         <div
           role="status"
@@ -418,7 +450,11 @@ function ReportSection({
       ) : isLoading ? (
         <TableLoadingState rows={8} />
       ) : !result || result.rows.length === 0 ? (
-        <EmptyState icon={FileSpreadsheet} title="ยังไม่มีข้อมูลในช่วงนี้" description="ลองเปลี่ยนงวด ประเภทรายงาน หรือตัวกรองด้านบน" />
+        filterActive && fullResult && fullResult.rows.length > 0 ? (
+          <EmptyState icon={FileSpreadsheet} title="ไม่มีรายการตามที่เลือก" description="เลือก ทั้งหมด เพื่อดูทุกรายการในช่วงนี้" />
+        ) : (
+          <EmptyState icon={FileSpreadsheet} title="ยังไม่มีข้อมูลในช่วงนี้" description="ลองเปลี่ยนงวด ประเภทรายงาน หรือตัวกรองด้านบน" />
+        )
       ) : (
         <>
           {isMobile === false && (
@@ -814,6 +850,20 @@ export function ReportView() {
               <div className="space-y-1">
                 <label className="text-sm text-muted-foreground">ถึงวันที่</label>
                 <Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-[160px]" />
+              </div>
+              <div role="group" aria-label="ช่วงวันที่ลัด" className="flex flex-wrap items-center gap-2">
+                {periodPresets(from, todayStr()).map((p) => (
+                  <Chip
+                    key={p.key}
+                    pressed={from === p.from && to === p.to}
+                    onClick={() => {
+                      setFrom(p.from);
+                      setTo(p.to);
+                    }}
+                  >
+                    {p.label}
+                  </Chip>
+                ))}
               </div>
             </>
           )}

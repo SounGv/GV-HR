@@ -8,7 +8,7 @@ import { STATUS_LABEL, EMPLOYMENT_LABEL } from "@/features/employee/labels";
 import type { EmploymentType } from "@/features/employee/types";
 import { ATTENDANCE_STATUS_LABEL, WORK_MODE_LABEL } from "@/features/attendance/status-badge";
 import { EXPENSE_STATUS_LABEL, EXPENSE_CATEGORY_LABEL } from "@/features/expense/labels";
-import { LEAVE_TYPE_LABEL } from "@/features/leave/labels";
+import { HALF_DAY_PERIOD_LABEL, LEAVE_STATUS_LABEL, LEAVE_TYPE_LABEL } from "@/features/leave/labels";
 import { bangkokParts, lateOrPresent, LATE_GRACE_MIN } from "@/lib/datetime";
 import { excusedUntil, hhmmToMin, type HourRange } from "@/features/attendance-status/status-rules";
 import { resolveShiftMinutesBatch, shiftMinutesFromBatch } from "@/lib/attendance-shift";
@@ -648,6 +648,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         status: ATTENDANCE_STATUS_LABEL[status] ?? status,
         statusKey: status as string,
         workMode: WORK_MODE_LABEL[r.workMode] ?? r.workMode,
+        workModeKey: r.workMode as string,
         note: r.note ?? "-",
         editor: r.updatedById ? editorNameById.get(r.updatedById) ?? "-" : "-",
         location: r.clockInBranchId ? branchName.get(r.clockInBranchId) ?? "-" : "-",
@@ -742,6 +743,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         status: ATTENDANCE_STATUS_LABEL[statusKey] ?? statusKey,
         statusKey,
         workMode: blank,
+        workModeKey: blank,
         note,
         editor: blank,
         location: blank,
@@ -1104,6 +1106,98 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
       summary: toSummary(deptDays),
       summaryLabel: "วันลารวมตามแผนก",
       summaryUnit: "วัน",
+    };
+  }
+
+  if (query.type === "leave_detail") {
+    // One row per leave request overlapping the chosen dates. The reason and the attached certificate are left out on purpose:
+    // a sick-leave reason is health data and a report is easy to forward. The request page holds them for the people who decide.
+    const LIMIT = 5000;
+    const reqs = await prisma.leaveRequest.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        status: { in: ["APPROVED", "PENDING", "REJECTED"] },
+        startDate: { lt: end },
+        endDate: { gte: start },
+        ...deptRel,
+      },
+      select: {
+        type: true,
+        status: true,
+        startDate: true,
+        endDate: true,
+        halfDay: true,
+        halfDayPeriod: true,
+        unit: true,
+        days: true,
+        hours: true,
+        startTime: true,
+        endTime: true,
+        employee: {
+          select: { employeeCode: true, firstName: true, lastName: true, nickname: true, department: { select: { name: true } } },
+        },
+      },
+      orderBy: [{ startDate: "asc" }, { employee: { employeeCode: "asc" } }],
+      take: LIMIT + 1,
+    });
+    const capped = reqs.length > LIMIT;
+    const list = capped ? reqs.slice(0, LIMIT) : reqs;
+    const r1 = (n: number) => Math.round(n * 10) / 10;
+    const deptDays = new Map<string, number>();
+    let approvedDays = 0;
+    let pendingDays = 0;
+    const rows = list.map((r) => {
+      const isHour = r.unit === "HOUR";
+      // Hour-based leave keeps days at 0 and carries hours; show that instead of a misleading "0 วัน".
+      const when = isHour
+        ? `${r.startTime ?? "-"} ถึง ${r.endTime ?? "-"}`
+        : r.halfDay && r.halfDayPeriod
+          ? HALF_DAY_PERIOD_LABEL[r.halfDayPeriod]
+          : "เต็มวัน";
+      if (r.status === "APPROVED") {
+        approvedDays += r.days;
+        bumpDept(deptDays, r.employee.department?.name, r.days);
+      } else if (r.status === "PENDING") {
+        pendingDays += r.days;
+      }
+      return {
+        code: r.employee.employeeCode,
+        name: displayName(r.employee),
+        dept: r.employee.department?.name ?? "-",
+        leaveType: LEAVE_TYPE_LABEL[r.type] ?? r.type,
+        typeKey: r.type as string,
+        startDate: formatDate(r.startDate),
+        endDate: formatDate(r.endDate),
+        when,
+        days: isHour ? "-" : r1(r.days),
+        hours: isHour && r.hours != null ? r1(r.hours) : "-",
+        status: LEAVE_STATUS_LABEL[r.status] ?? r.status,
+        statusKey: r.status as string,
+      };
+    });
+    return {
+      title,
+      period: label,
+      columns: [
+        { key: "code", label: "รหัส" },
+        { key: "name", label: "ชื่อ-สกุล" },
+        { key: "dept", label: "แผนก" },
+        { key: "leaveType", label: "ประเภทการลา" },
+        { key: "startDate", label: "ตั้งแต่วันที่" },
+        { key: "endDate", label: "ถึงวันที่" },
+        { key: "when", label: "ช่วงเวลา" },
+        { key: "days", label: "จำนวน (วัน)", numeric: true },
+        { key: "hours", label: "จำนวน (ชั่วโมง)", numeric: true },
+        { key: "status", label: "สถานะ" },
+      ],
+      rows,
+      summary: toSummary(deptDays),
+      summaryLabel: "วันลาที่อนุมัติแล้ว แยกตามแผนก",
+      summaryUnit: "วัน",
+      footnote:
+        `รวม ${rows.length} ใบลา อนุมัติแล้ว ${r1(approvedDays)} วัน รออนุมัติ ${r1(pendingDays)} วัน (ลาเป็นชั่วโมงไม่รวมในจำนวนวัน)` +
+        (capped ? ` แสดง ${LIMIT} ใบแรก ลดช่วงวันที่เพื่อดูส่วนที่เหลือ` : ""),
     };
   }
 
