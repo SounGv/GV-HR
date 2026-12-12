@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
 import { withAdvisoryLock } from "@/lib/db-lock";
 import { can } from "@/lib/auth/rbac";
+import { teamScopeFilter } from "@/features/employee/service";
 import { BadRequest, Conflict, Forbidden, NotFound } from "@/lib/api/errors";
 import { createNotification } from "@/features/notification/service";
 import type { AccessClaims } from "@/lib/auth/jwt";
@@ -69,6 +70,14 @@ export async function createMeeting(
     select: { id: true, firstName: true, lastName: true, nickname: true },
   });
   if (attendees.length !== attendeeIds.length) throw BadRequest("ผู้เข้าร่วมบางคนไม่มีในระบบแล้ว เลือกผู้เข้าร่วมใหม่");
+
+  // The form only offers your own team (HR and Finance: everyone). The API must hold the same line, or a direct call could invite
+  // and notify people outside the team and read their names back.
+  const inviteScope = teamScopeFilter(session);
+  if (inviteScope) {
+    const allowed = await prisma.employee.count({ where: { id: { in: attendeeIds }, companyId, deletedAt: null, ...inviteScope } });
+    if (allowed !== attendeeIds.length) throw Forbidden("เชิญได้เฉพาะลูกทีมของคุณ ถ้าต้องเชิญคนอื่น ให้ HR สร้างนัดหมาย");
+  }
 
   const organizer = await prisma.employee.findFirst({
     where: { id: organizerEmployeeId, companyId, deletedAt: null },

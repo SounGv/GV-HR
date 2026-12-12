@@ -272,7 +272,8 @@ export async function getNineBoxGrid(companyId: string, session: AccessClaims, q
     where: {
       companyId,
       deletedAt: null,
-      ...(hrLevel ? {} : { managerId: session.employeeId }),
+      // A login with no employee record must see nobody: an undefined managerId would drop the filter and list the company.
+      ...(hrLevel ? {} : { managerId: session.employeeId ?? "__none__" }),
     },
     select: { id: true },
   });

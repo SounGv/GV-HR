@@ -422,11 +422,13 @@ export async function createSwapRequest(
     throw Forbidden("ขอสลับได้เฉพาะกะของตนเอง");
   }
 
+  // Only people from your own department can take the shift, the same list the picker shows (listSwapColleagues).
+  const me = await prisma.employee.findFirst({ where: { id: session.employeeId, companyId }, select: { departmentId: true } });
   const target = await prisma.employee.findFirst({
-    where: { id: input.targetEmployeeId, companyId, deletedAt: null, status: "ACTIVE" },
+    where: { id: input.targetEmployeeId, companyId, deletedAt: null, status: "ACTIVE", departmentId: me?.departmentId ?? null },
     select: { id: true },
   });
-  if (!target) throw BadRequest("ไม่พบพนักงานที่เลือก หรือคนนี้ไม่ได้ทำงานอยู่แล้ว เลือกเพื่อนร่วมงานคนอื่น");
+  if (!target) throw BadRequest("ไม่พบพนักงานที่เลือก คนนี้ไม่ได้ทำงานอยู่แล้ว หรืออยู่คนละแผนก เลือกเพื่อนร่วมแผนกคนอื่น");
 
   // One open request per shift: two pending requests would let the second approval take the shift back from the first person.
   const open = await prisma.shiftSwapRequest.findFirst({

@@ -4,9 +4,11 @@
  *
  * - payroll: pay figures. "payroll:create" is held by HR and Finance only; every employee holds "payroll:read" for their
  *   own payslip, and a manager who is also an employee would otherwise read the whole team's pay.
- * - appraisal_detail: per-topic scores and the examples raters wrote, for the people who manage evaluation rounds.
+ * - appraisal_detail: per-topic scores and the examples raters wrote, with no anonymity floor and before HR approves a round,
+ *   so it is HR only ("campaign:update", the same key as the appraisal detail report page). A manager reads results through the
+ *   round pages, which hold back texts when too few people answered.
  */
 export const REPORT_TYPE_PERMISSION: Partial<Record<string, string>> = {
   payroll: "payroll:create",
-  appraisal_detail: "campaign:manage",
+  appraisal_detail: "campaign:update",
 };
