@@ -126,7 +126,7 @@ export function SectionBand() {
       {/* Favpo page head: a small path row, then one row with the back arrow on the left, the title in the middle and the page's
           buttons on the right (the slot below is where every page's buttons are drawn), the subtitle under the title. */}
       {crumbs.length > 0 && (
-        <nav aria-label="เส้นทางนำทาง" className="flex min-h-8 items-center gap-1 border-b border-border bg-card px-3 text-[13px] sm:px-4">
+        <nav aria-label="เส้นทางนำทาง" className="flex min-h-8 items-center gap-1 border-b border-border bg-card px-3 text-sm sm:px-4">
           {crumbs.map((c, i) => {
             const last = i === crumbs.length - 1;
             return (
