@@ -11,7 +11,8 @@ export const SHIFT_END_MIN = 18 * 60;
 // Company-wide half day: Saturday's default shift ends at noon instead of
 // 18:00 (same 09:00 start) — see lib/attendance-shift.ts's defaultShiftFor.
 export const SATURDAY_SHIFT_END_MIN = 12 * 60;
-export const LATE_GRACE_MIN = 5;
+// No grace: a clock-in after the shift start (09:00 by default) is late, set by the owner on 12 Dec 2026. It was 5 minutes before.
+export const LATE_GRACE_MIN = 0;
 export const EARLY_LEAVE_GRACE_MIN = 5;
 
 export interface BangkokParts {
