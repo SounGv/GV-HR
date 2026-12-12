@@ -77,7 +77,7 @@ check("A2 chips, banner and form hint are on screen", () => {
   assert.match(ui, /no_role: "ยังไม่มีบทบาทหัวหน้า"/);
   assert.match(ui, /<StatusChip\s+tone="warning"/, "the chip must use the shared StatusChip in the warning tone");
   assert.match(ui, /<TriangleAlert/, "status needs an icon as well as the word");
-  assert.match(ui, /คำขอของลูกทีมจะไปที่ HR แทน/, "the banner must say where the team's requests go");
+  assert.match(ui, /คำขอของลูกทีมไปที่ HR/, "the banner must say where the team's requests go");
   assert.match(ui, /HR จะสร้างบัญชีให้ที่หน้าข้อมูลพนักงาน/);
   assert.match(ui, /ผู้ดูแลระบบจะเพิ่มบทบาท หัวหน้า/);
   const view = read("src/features/employee/supervisors-view.tsx");

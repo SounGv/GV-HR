@@ -86,7 +86,7 @@ export function ApproverBanner({ state, name }: { state: ApproverState | undefin
         <span className="font-semibold">
           {name} {APPROVER_PROBLEM_LABEL[problem]}
         </span>{" "}
-        เพิ่มลูกทีมได้เลย แต่คำขอของลูกทีมจะไปที่ HR แทน {FIX[problem]}
+        คำขอของลูกทีมไปที่ HR {FIX[problem]}
       </p>
     </div>
   );
@@ -110,7 +110,7 @@ export function ApproverHint({ state, name }: { state: ApproverState | undefined
     <p className="flex items-start gap-1.5 text-sm leading-relaxed text-warning">
       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span>
-        {name} {APPROVER_PROBLEM_LABEL[problem]} บันทึกได้ แต่คำขอของคนนี้จะไปที่ HR แทน {FIX[problem]}
+        {name} {APPROVER_PROBLEM_LABEL[problem]} บันทึกได้ คำขอของคนนี้ไปที่ HR {FIX[problem]}
       </span>
     </p>
   );
