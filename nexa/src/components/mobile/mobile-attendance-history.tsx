@@ -71,7 +71,7 @@ export function MobileAttendanceHistory() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <AttendanceStatusBadge status={r.status} />
                     {r.earlyLeaveOut && (
-                      <span className="rounded-sm bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
+                      <span className="rounded-sm bg-warning/10 px-2 py-0.5 text-sm font-medium text-warning">
                         ออกก่อนเวลา
                       </span>
                     )}
@@ -81,10 +81,10 @@ export function MobileAttendanceHistory() {
                   <p className="font-mono text-sm tabular-nums text-foreground">
                     เข้า {fmtTime(r.clockInAt)} ออก {fmtTime(r.clockOutAt)}
                   </p>
-                  <p className="text-xs text-muted-foreground">{workedHours(r)}</p>
+                  <p className="text-sm text-muted-foreground">{workedHours(r)}</p>
                 </div>
                 <div className="mt-1.5 flex items-center justify-between">
-                  <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <p className="flex items-center gap-1 text-sm text-muted-foreground">
                     <MapPin className="size-3" /> {WORK_MODE_LABEL[r.workMode]}
                   </p>
                   <ChevronRight className="size-3.5 text-muted-foreground" />

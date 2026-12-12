@@ -473,7 +473,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
           {fallback && <FallbackBanner reason={engine.reason} backup={engine.backup} />}
           <div className="flex items-start gap-2">
             <AiMark className="h-7 w-8" />
-            <p className="rounded-[4px_14px_14px_14px] border border-border bg-card px-3 py-2 text-[13.5px] ">
+            <p className="rounded-[4px_14px_14px_14px] border border-border bg-card px-3 py-2 text-sm ">
               สวัสดีครับ ผมน้องวีบอท ถามเรื่องการเข้างาน การลา OT หรือพนักงานได้เลย ตัวเลขและตารางจะขึ้นที่แผงขวา
             </p>
           </div>
@@ -482,7 +482,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
             t.role === "user" ? (
               <p
                 key={i}
-                className="ml-auto w-fit max-w-[85%] rounded-[16px_16px_4px_16px] bg-[var(--flip7-teal-dark)] px-3.5 py-2 text-[13.5px] break-words text-white "
+                className="ml-auto w-fit max-w-[85%] rounded-[16px_16px_4px_16px] bg-[var(--flip7-teal-dark)] px-3.5 py-2 text-sm break-words text-white "
               >
                 {t.content}
                 <SentFiles files={t.files} />
@@ -646,7 +646,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
             {answerParts.summary && answerParts.rest && (
               <MarkdownLite
                 text={answerParts.summary}
-                className="rounded-lg border border-blue-100 bg-blue-50/70 px-3.5 py-2.5 text-[13.5px] text-foreground dark:border-border dark:bg-muted"
+                className="rounded-lg border border-blue-100 bg-blue-50/70 px-3.5 py-2.5 text-sm text-foreground dark:border-border dark:bg-muted"
               />
             )}
 
@@ -697,7 +697,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
                       <Icon className="size-4" aria-hidden="true" />
                     </span>
                     <span>
-                      <span className="block text-[13.5px] leading-snug font-semibold">{p.q}</span>
+                      <span className="block text-sm leading-snug font-semibold">{p.q}</span>
                       <span className="block text-xs text-muted-foreground">{p.hint}</span>
                     </span>
                   </button>
@@ -719,8 +719,8 @@ function AnswerBubble({ turn, active, onShow }: { turn: Turn; active: boolean; o
   return (
     <div className="flex items-start gap-2">
       <AiMark className="h-7 w-8" />
-      <div className="min-w-0 rounded-[4px_14px_14px_14px] border border-border bg-card px-3 py-2 text-[13.5px] ">
-        {summary ? <MarkdownLite text={summary} className="text-[13.5px]" /> : !hasDetail && <MarkdownLite text={turn.content} />}
+      <div className="min-w-0 rounded-[4px_14px_14px_14px] border border-border bg-card px-3 py-2 text-sm ">
+        {summary ? <MarkdownLite text={summary} className="text-sm" /> : !hasDetail && <MarkdownLite text={turn.content} />}
         {hasDetail && (
           <button
             type="button"

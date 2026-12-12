@@ -152,7 +152,7 @@ export function AttachTray({ files, errors, onRemove, hint = true }: { files: Pi
   return (
     <div className="space-y-1.5 pb-2">
       {errors.length > 0 && (
-        <p role="alert" className="flex items-start gap-2 rounded-lg border border-status-absent-border bg-status-absent-bg px-3 py-2 text-[13.5px] text-status-absent-fg">
+        <p role="alert" className="flex items-start gap-2 rounded-lg border border-status-absent-border bg-status-absent-bg px-3 py-2 text-sm text-status-absent-fg">
           <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden="true" />
           <span>{errors.join(" ")}</span>
         </p>

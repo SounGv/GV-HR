@@ -182,7 +182,7 @@ export function GenericImportCenter({
           </div>
 
           <div className="max-h-[420px] overflow-auto rounded-lg border border-border">
-            <table className="w-full text-[15px]">
+            <table className="w-full text-sm">
               <thead className="sticky top-0 bg-muted/80 ">
                 <tr className="text-left">
                   <th className="px-2 py-2 text-xs font-medium text-muted-foreground">สถานะ</th>

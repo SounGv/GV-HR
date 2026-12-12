@@ -338,7 +338,7 @@ function FlowHeader({ title, stepIndex, dark, onClose }: { title: string; stepIn
       </button>
       <div className="min-w-0 flex-1">
         <p className="truncate text-lg leading-snug font-bold">{title}</p>
-        <p className={cn("text-xs", dark ? "text-white/85" : "text-muted-foreground")}>
+        <p className={cn("text-sm", dark ? "text-white/85" : "text-muted-foreground")}>
           ขั้นที่ {stepIndex + 1} จาก {STEPS.length} {STEPS[stepIndex].label}
         </p>
       </div>
@@ -411,7 +411,7 @@ function CameraStep({
         <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
           <AlertTriangle className="size-8 text-amber-300" aria-hidden="true" />
           <p className="text-sm text-slate-200">{errorMessage ?? "เปิดกล้องไม่ได้"}</p>
-          <button type="button" onClick={onSkip} className="mt-2 min-h-11 px-3 text-xs text-slate-300 underline underline-offset-2">
+          <button type="button" onClick={onSkip} className="mt-2 min-h-11 px-3 text-sm text-slate-300 underline underline-offset-2">
             ข้ามขั้นตอนถ่ายรูปแล้วลงเวลาต่อ
           </button>
         </div>
@@ -506,7 +506,7 @@ function FullMapView({ geo, stepIndex, onClose, onNext, mode }: { geo: Geo; step
         </button>
         <div className="min-w-0 flex-1">
           <p className="text-base leading-snug font-bold">ตำแหน่งของคุณ</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             ขั้นที่ {stepIndex + 1} จาก {STEPS.length} {STEPS[stepIndex].label}
           </p>
         </div>
@@ -658,7 +658,7 @@ function OffsiteStep({
           <div className="min-w-0">
             <p className="text-base leading-snug font-bold">อยู่นอกพื้นที่ทำงาน</p>
             {/* May wrap onto a second line: the distance is the part that matters and sits at the end, so it must not be the part cut off. */}
-            <p className="text-xs break-words text-muted-foreground">
+            <p className="text-sm break-words text-muted-foreground">
               {info.branchName ? `${info.branchName} ` : ""}ห่าง {info.distance.toLocaleString("th-TH")} เมตร
             </p>
           </div>
@@ -773,7 +773,7 @@ function SuccessStep({
           insets={{ top: 60, bottom: 400 }}
           className="absolute inset-0"
         >
-          <span className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 z-10 inline-flex min-h-[30px] items-center gap-1.5 rounded-sm bg-white/90 px-2.5 text-xs font-bold text-[#17774a] ">
+          <span className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 z-10 inline-flex min-h-[30px] items-center gap-1.5 rounded-sm bg-white/90 px-2.5 text-sm font-bold text-[#17774a] ">
             <CheckCircle2 className="size-4" aria-hidden="true" /> บันทึกที่จุดนี้ {fmtTime(time)}
           </span>
         </TileMap>
@@ -799,19 +799,19 @@ function SuccessStep({
           <p className="text-4xl leading-tight font-bold tabular-nums">
             {fmtTime(time)} <span className="text-base font-semibold">น.</span>
           </p>
-          {isLate && <span className="rounded-sm bg-[#f5b700]/25 px-3 py-1 text-xs font-bold text-[#8a6100] dark:text-[#f5b700]">มาสาย</span>}
+          {isLate && <span className="rounded-sm bg-[#f5b700]/25 px-3 py-1 text-sm font-bold text-[#8a6100] dark:text-[#f5b700]">มาสาย</span>}
         </div>
         <dl className="mt-3 grid grid-cols-3 rounded-md border border-[var(--lg-edge)] bg-[var(--lg-glass-strong)] py-2.5 text-center">
           <div>
-            <dt className="text-xs text-muted-foreground">เวลาเข้า</dt>
+            <dt className="text-sm text-muted-foreground">เวลาเข้า</dt>
             <dd className="font-mono text-base font-bold tabular-nums">{fmtTime(record?.clockInAt)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">เวลาออก</dt>
+            <dt className="text-sm text-muted-foreground">เวลาออก</dt>
             <dd className="font-mono text-base font-bold tabular-nums">{fmtTime(record?.clockOutAt)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">เวลาทำงาน</dt>
+            <dt className="text-sm text-muted-foreground">เวลาทำงาน</dt>
             <dd className="font-mono text-base font-bold tabular-nums">{worked}</dd>
           </div>
         </dl>

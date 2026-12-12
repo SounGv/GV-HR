@@ -45,7 +45,7 @@ export function ActionCenter({ data }: { data: DashboardActions }) {
       className="gv-lift flex flex-col rounded-lg border border-border bg-card "
     >
       <div className="flex items-center gap-2 px-4 pt-3.5">
-        <h3 className="text-[15px] font-semibold">คำขอทั้งหมด</h3>
+        <h3 className="text-base font-semibold">คำขอทั้งหมด</h3>
       </div>
 
       {tiles.length === 0 ? (
@@ -57,7 +57,7 @@ export function ActionCenter({ data }: { data: DashboardActions }) {
         <>
           <p className="flex items-baseline gap-1.5 px-4">
             <span className="text-[30px] leading-tight font-bold text-primary tabular-nums">{totalApprovals}</span>
-            <span className="text-[13px] text-muted-foreground">รายการ</span>
+            <span className="text-sm text-muted-foreground">รายการ</span>
           </p>
           <ul className="mt-1.5 px-2">
             {tiles.map((t) => {
@@ -67,7 +67,7 @@ export function ActionCenter({ data }: { data: DashboardActions }) {
                   <Link href={t.href} className="gv-row flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm">
                     <GvIconTile icon={Icon} className="size-8 rounded-lg" iconClassName="size-5" />
                     {t.label}
-                    <span className="ml-auto text-[15px] font-semibold tabular-nums">{data.approvals[t.key]}</span>
+                    <span className="ml-auto text-base font-semibold tabular-nums">{data.approvals[t.key]}</span>
                   </Link>
                 </li>
               );
@@ -93,7 +93,7 @@ export function ActionCenter({ data }: { data: DashboardActions }) {
           {tiles.length > 0 && (
             <Link
               href={goApproveHref(data, tiles)}
-              className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--flip7-teal-dark)] px-3.5 text-[13px] font-semibold text-white  transition-colors hover:bg-[#0d47a1]"
+              className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--flip7-teal-dark)] px-3.5 text-sm font-semibold text-white  transition-colors hover:bg-[#0d47a1]"
             >
               ไปอนุมัติ <ArrowRight className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
             </Link>
@@ -133,7 +133,7 @@ export function ApprovalsFollowCard({ data }: { data: DashboardActions }) {
               <Link href={t.href} className="gv-row flex min-h-11 items-center gap-2.5 rounded-lg px-1 text-sm">
                 <GvIconTile icon={Icon} className="size-8 rounded-lg" iconClassName="size-5" />
                 {t.label}
-                <span className="ml-auto text-[15px] font-semibold tabular-nums">{data.approvals[t.key]}</span>
+                <span className="ml-auto text-base font-semibold tabular-nums">{data.approvals[t.key]}</span>
               </Link>
             </li>
           );
@@ -147,7 +147,7 @@ export function ApprovalsFollowCard({ data }: { data: DashboardActions }) {
 export function MyWorkLine({ data }: { data: DashboardActions }) {
   if (!data.shiftToday && data.myPending === 0) return null;
   return (
-    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
       {data.shiftToday && (
         <span className="inline-flex items-center gap-1.5">
           <CalendarClock className="size-4 text-primary" aria-hidden="true" />

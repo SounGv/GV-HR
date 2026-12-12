@@ -67,14 +67,14 @@ export function SidebarEditor({ groups, draft, onChange, onDone, onCancel, onRes
         <button
           type="button"
           onClick={onReset}
-          className="min-h-9 flex-1 rounded-lg border border-sidebar-border px-2 text-[13px] font-semibold text-sidebar-foreground transition hover:bg-sidebar-accent"
+          className="min-h-9 flex-1 rounded-lg border border-sidebar-border px-2 text-sm font-semibold text-sidebar-foreground transition hover:bg-sidebar-accent"
         >
           คืนค่าเดิม
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-9 flex-1 rounded-lg border border-sidebar-border px-2 text-[13px] font-semibold text-sidebar-foreground transition hover:bg-sidebar-accent"
+          className="min-h-9 flex-1 rounded-lg border border-sidebar-border px-2 text-sm font-semibold text-sidebar-foreground transition hover:bg-sidebar-accent"
         >
           ยกเลิก
         </button>
@@ -82,7 +82,7 @@ export function SidebarEditor({ groups, draft, onChange, onDone, onCancel, onRes
           type="button"
           onClick={onDone}
           disabled={saving}
-          className="min-h-9 flex-1 rounded-lg bg-sidebar-primary px-2 text-[13px] font-bold text-sidebar-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+          className="min-h-9 flex-1 rounded-lg bg-sidebar-primary px-2 text-sm font-bold text-sidebar-primary-foreground transition hover:opacity-90 disabled:opacity-60"
         >
           {saving ? "กำลังบันทึก…" : "เสร็จ"}
         </button>
@@ -160,7 +160,7 @@ function EditableItem({
   const controls = useDragControls();
   return (
     <Reorder.Item value={item.href} dragListener={false} dragControls={controls} className="rounded-lg bg-sidebar select-none">
-      <div onPointerDown={dragFromRow(controls)} className="flex h-9 cursor-grab items-center gap-1.5 px-1 text-[13px] text-sidebar-foreground/85 active:cursor-grabbing">
+      <div onPointerDown={dragFromRow(controls)} className="flex h-9 cursor-grab items-center gap-1.5 px-1 text-sm text-sidebar-foreground/85 active:cursor-grabbing">
         <Handle label={`ย้าย ${item.label}`} controls={controls} onMove={onMove} />
         <span className={cn("flex-grow truncate", hidden && "text-muted-foreground line-through")}>{item.label}</span>
         <button

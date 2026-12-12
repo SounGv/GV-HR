@@ -210,7 +210,7 @@ export function AppSidebar() {
                     type="button"
                     onClick={() => toggle(group.label)}
                     aria-expanded={expanded}
-                    className={cn("flex h-11 w-full items-center gap-3 rounded-md px-3 text-[15px] font-bold text-sidebar-foreground transition-colors hover:bg-sidebar-accent", expanded && "bg-primary/20 text-sidebar-foreground")}
+                    className={cn("flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-bold text-sidebar-foreground transition-colors hover:bg-sidebar-accent", expanded && "bg-primary/20 text-sidebar-foreground")}
                   >
                     <span className="flex-grow text-left">{group.label}</span>
                     <ChevronDown className={cn("size-4 shrink-0 text-[color:var(--muted-strong)] transition-transform", expanded && "rotate-180")} />

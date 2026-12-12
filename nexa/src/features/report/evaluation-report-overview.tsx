@@ -231,10 +231,10 @@ function Comparison({ cmp, currentName }: { cmp: RoundComparison; currentName: s
         <table className="w-full min-w-[480px] border-collapse text-sm">
           <thead>
             <tr>
-              <th scope="col" className="border-border border-r border-b px-3 py-2 text-left text-[13px] font-bold">แผนก</th>
-              <th scope="col" className="border-border border-r border-b px-2 py-2 text-right text-[13px] font-bold">รอบก่อน (%)</th>
-              <th scope="col" className="border-border border-r border-b px-2 py-2 text-right text-[13px] font-bold">รอบนี้ (%)</th>
-              <th scope="col" className="border-border border-b px-3 py-2 text-left text-[13px] font-bold">เปลี่ยนแปลง</th>
+              <th scope="col" className="border-border border-r border-b px-3 py-2 text-left text-sm font-bold">แผนก</th>
+              <th scope="col" className="border-border border-r border-b px-2 py-2 text-right text-sm font-bold">รอบก่อน (%)</th>
+              <th scope="col" className="border-border border-r border-b px-2 py-2 text-right text-sm font-bold">รอบนี้ (%)</th>
+              <th scope="col" className="border-border border-b px-3 py-2 text-left text-sm font-bold">เปลี่ยนแปลง</th>
             </tr>
           </thead>
           <tbody>

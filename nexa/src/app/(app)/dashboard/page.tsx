@@ -63,7 +63,7 @@ function CountBox({
         {value}
         {unit && <small className="ml-1.5 text-base font-medium text-muted-foreground">{unit}</small>}
       </p>
-      {sub && <p className={action ? "text-[13px] text-primary-foreground/90" : "text-[13px] text-muted-foreground"}>{sub}</p>}
+      {sub && <p className={action ? "text-sm text-primary-foreground/90" : "text-sm text-muted-foreground"}>{sub}</p>}
     </div>
   );
   return href ? (

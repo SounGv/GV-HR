@@ -25,7 +25,7 @@ export function WatchPeopleRows({ people }: { people: WatchPerson[] }) {
             >
               <PersonAvatar name={p.name} gender={p.gender ?? null} seed={p.employeeId ?? p.code} src={p.avatarUrl} />
               <span className="min-w-0 flex-1">
-                <span className="block text-[13px] leading-snug font-semibold break-words text-foreground">{p.name}</span>
+                <span className="block text-sm leading-snug font-semibold break-words text-foreground">{p.name}</span>
                 <span className="block text-xs text-muted-foreground">{p.department}</span>
               </span>
               <WatchTags person={p} />

@@ -49,7 +49,7 @@ export function StatCard({
   return (
     <Card className={cn("relative gap-0 p-4 pt-5 before:absolute before:inset-x-0 before:top-0 before:h-1", edgeMap[tone], className)}>
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+        <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
           {Icon && (
             <span className={cn("flex size-[30px] items-center justify-center rounded-lg border", toneMap[tone])}>
               <Icon className="size-4" />

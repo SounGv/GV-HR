@@ -171,15 +171,15 @@ export function FollowRow({
         <Tile icon={icon} tone={tone} />
         <span className="min-w-0 flex-1">
           <span className="block text-[16px] leading-[1.4] font-bold text-foreground">{title}</span>
-          {sub && <span className="block text-[13px] leading-[1.5] text-muted-foreground">{sub}</span>}
+          {sub && <span className="block text-sm leading-[1.5] text-muted-foreground">{sub}</span>}
         </span>
         <span className="shrink-0 text-right">
           <span className={cn("block text-[36px] leading-[1.1] font-bold tabular-nums", t.text)}>{display ?? count}</span>
-          <span className="block text-[13px] leading-[1.5] text-muted-foreground">{unit}</span>
+          <span className="block text-sm leading-[1.5] text-muted-foreground">{unit}</span>
         </span>
       </div>
       {tag && (
-        <span className={cn("mx-4 mb-2 inline-flex items-center gap-1.5 self-start rounded-md px-2.5 py-0.5 text-[13px] leading-[1.5] font-bold", t.chip)}>
+        <span className={cn("mx-4 mb-2 inline-flex items-center gap-1.5 self-start rounded-md px-2.5 py-0.5 text-sm leading-[1.5] font-bold", t.chip)}>
           <span aria-hidden="true">{tone === "info" ? "i" : "!"}</span>
           {tag}
         </span>
@@ -191,9 +191,9 @@ export function FollowRow({
               <PersonAvatar name={r.name} gender={r.gender} seed={r.seed} src={r.photo} className="size-[34px] border border-border text-sm font-bold" />
               <span className="min-w-0 flex-1">
                 <span className="block text-[14px] leading-[1.5] font-semibold break-words text-foreground">{r.name}</span>
-                {r.sub && <span className="block text-[13px] leading-[1.5] break-words text-muted-foreground">{r.sub}</span>}
+                {r.sub && <span className="block text-sm leading-[1.5] break-words text-muted-foreground">{r.sub}</span>}
               </span>
-              {r.when && <span className={cn("shrink-0 text-right text-[13px] leading-[1.5] font-bold tabular-nums", t.text)}>{r.when}</span>}
+              {r.when && <span className={cn("shrink-0 text-right text-sm leading-[1.5] font-bold tabular-nums", t.text)}>{r.when}</span>}
             </li>
           ))}
         </ul>
@@ -245,7 +245,7 @@ export function FollowRowFailed({ icon, title, what, order }: { icon: IconType; 
         </span>
         <span className="min-w-0">
           <span className="block text-[16px] leading-[1.4] font-bold text-foreground">{title}</span>
-          <span className="block text-[13px] leading-[1.5] text-muted-foreground">โหลด{what}ไม่ได้ ปิดแล้วเปิดหน้านี้ใหม่</span>
+          <span className="block text-sm leading-[1.5] text-muted-foreground">โหลด{what}ไม่ได้ ปิดแล้วเปิดหน้านี้ใหม่</span>
         </span>
       </div>
     </div>

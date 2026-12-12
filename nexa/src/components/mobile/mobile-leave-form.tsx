@@ -528,7 +528,7 @@ export function MobileLeaveForm() {
           />
 
           {half ? (
-            <p className="mt-3 text-xs text-muted-foreground">
+            <p className="mt-3 text-sm text-muted-foreground">
               รวมทั้งหมด{" "}
               <span className="font-semibold text-foreground">
                 ครึ่งวัน{halfDayPeriod ? ` (${HALF_DAY_PERIOD_LABEL[halfDayPeriod]})` : ""}
@@ -536,7 +536,7 @@ export function MobileLeaveForm() {
             </p>
           ) : (
             preview !== null && (
-              <p className="mt-3 text-xs text-muted-foreground">
+              <p className="mt-3 text-sm text-muted-foreground">
                 รวมทั้งหมด <span className="font-semibold text-foreground">{preview}</span> {isHourly ? "ชั่วโมง" : "วัน (นับจันทร์ถึงเสาร์ ไม่นับวันอาทิตย์)"}
               </p>
             )

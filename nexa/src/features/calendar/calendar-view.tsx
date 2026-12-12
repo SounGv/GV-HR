@@ -295,7 +295,7 @@ export function CalendarView() {
             </div>
             {canSeeAttendance && (
               <div className="mb-2 flex flex-wrap items-center gap-3 px-1">
-                <span className="text-[13px] font-medium text-muted-foreground">ในช่องวัน (จำนวนคน):</span>
+                <span className="text-sm font-medium text-muted-foreground">ในช่องวัน (จำนวนคน):</span>
                 {(
                   [
                     ["ABSENT", "ขาดงาน"],
@@ -303,7 +303,7 @@ export function CalendarView() {
                     ["LATE", "มาสาย"],
                   ] as const
                 ).map(([st, label]) => (
-                  <span key={st} className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
+                  <span key={st} className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                     <span className={cn("size-3 rounded-[3px] border", SOLID_STATUS[st])} aria-hidden="true" />
                     {label}
                   </span>

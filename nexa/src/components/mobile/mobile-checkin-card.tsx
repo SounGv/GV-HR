@@ -111,14 +111,14 @@ function MobileCheckinCardForEmployee() {
     <>
       <section className="gv-lg-card relative overflow-hidden p-5 text-foreground">
         <div className="relative flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <span className="size-1.5 rounded-full bg-primary" />
             สถานะวันนี้
           </span>
           {!hasOut && !effectiveWfh && (
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-medium",
+                "inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-sm font-medium",
                 gpsReady ? "bg-card text-foreground" : "bg-warning/15 text-warning",
               )}
             >
@@ -128,7 +128,7 @@ function MobileCheckinCardForEmployee() {
         </div>
 
         <p className="relative mt-1.5 text-2xl font-bold tracking-tight text-accent-foreground">{statusLabel}</p>
-        <p className="relative mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+        <p className="relative mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
           {effectiveWfh ? <Home className="size-3.5" /> : <Building2 className="size-3.5" />}
           {effectiveWfh ? WORK_MODE_LABEL.WFH : (branch?.name ?? "ไม่ระบุสำนักงาน")}
         </p>
@@ -161,14 +161,14 @@ function MobileCheckinCardForEmployee() {
         <div className="relative mt-4 border-t border-[var(--lg-edge)] pt-4">
           <div className={cn("grid gap-3", showDistance ? "grid-cols-2" : "grid-cols-1")}>
             <div>
-              <p className="text-xs text-muted-foreground">เวลา ณ ปัจจุบัน</p>
+              <p className="text-sm text-muted-foreground">เวลา ณ ปัจจุบัน</p>
               <p className="mt-0.5 font-mono text-xl font-semibold tracking-tight tabular-nums">{clockLabel}</p>
             </div>
             {showDistance && (
               <div>
-                <p className="text-xs text-muted-foreground">ระยะห่างจากที่ทำงาน</p>
+                <p className="text-sm text-muted-foreground">ระยะห่างจากที่ทำงาน</p>
                 <p className="mt-0.5 text-xl font-semibold tabular-nums">
-                  {Math.round(distance!).toLocaleString()} <span className="text-xs font-medium text-muted-foreground">เมตร</span>
+                  {Math.round(distance!).toLocaleString()} <span className="text-sm font-medium text-muted-foreground">เมตร</span>
                 </p>
               </div>
             )}
@@ -216,15 +216,15 @@ function MobileCheckinCardForEmployee() {
 
       <div className="gv-lg-card mt-3 grid grid-cols-3 gap-2 p-3.5 text-center">
         <div>
-          <p className="text-xs text-muted-foreground">เวลาเข้า</p>
+          <p className="text-sm text-muted-foreground">เวลาเข้า</p>
           <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">{fmtTime(record?.clockInAt)}</p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground">เวลาออก</p>
+          <p className="text-sm text-muted-foreground">เวลาออก</p>
           <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">{fmtTime(record?.clockOutAt)}</p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground">เวลาทำงาน</p>
+          <p className="text-sm text-muted-foreground">เวลาทำงาน</p>
           <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">
             {record?.clockInAt ? fmtWorked(record.clockInAt, record.clockOutAt) : "--"}
           </p>

@@ -21,7 +21,7 @@ export function SectionHeading({
 }) {
   return (
     <div className={cn("flex flex-wrap items-end gap-x-3 gap-y-1", className)}>
-      <Tag className="gv-bar-heading flex items-center gap-2.5 text-[17px] leading-snug font-semibold text-foreground">{title}</Tag>
+      <Tag className="gv-bar-heading flex items-center gap-2.5 text-base leading-snug font-semibold text-foreground">{title}</Tag>
       {hint && <p className="text-[12.5px] text-muted-foreground sm:pb-px">{hint}</p>}
       {action && <div className="ml-auto">{action}</div>}
     </div>

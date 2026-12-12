@@ -102,7 +102,7 @@ export function DivisionTreeChart({
         <button
           type="button"
           onClick={printChart}
-          className="border-border bg-card hidden h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold hover:border-[#1976d2] md:inline-flex"
+          className="border-border bg-card hidden h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold hover:border-[#1976d2] md:inline-flex"
         >
           <Printer className="size-4" aria-hidden="true" />
           พิมพ์ผัง
@@ -248,7 +248,7 @@ function Toggle({
       aria-checked={on}
       onClick={() => onChange(!on)}
       className={cn(
-        "inline-flex min-h-10 items-center gap-2.5 text-[13px] font-semibold",
+        "inline-flex min-h-10 items-center gap-2.5 text-sm font-semibold",
         className,
       )}
     >
@@ -278,7 +278,7 @@ function TopCard({ node, outer }: { node: PersonNode; outer?: boolean }) {
         />
       </span>
       <span className="min-w-0">
-        <b className="block text-[18px] leading-snug break-words">{p.name}</b>
+        <b className="block text-xl leading-snug break-words">{p.name}</b>
         <small className="block text-[12.5px] leading-snug text-white break-words">
           {p.positionTitle ?? "หัวหน้าฝ่าย"}
         </small>
@@ -302,7 +302,7 @@ function HeadCard({ lead, index }: { lead: TreeLead; index: number }) {
         className="size-11 text-sm"
       />
       <span className="min-w-0">
-        <b className="block text-[15px] leading-snug break-words">{p.name}</b>
+        <b className="block text-base leading-snug break-words">{p.name}</b>
         <small className="text-muted-foreground block text-xs leading-snug break-words">
           {p.positionTitle ?? "หัวหน้า"}
         </small>

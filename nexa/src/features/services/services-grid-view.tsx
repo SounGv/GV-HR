@@ -50,7 +50,7 @@ export function ServicesGridView() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {groups.map((g) => (
             <section key={g.label} className="overflow-hidden rounded-lg border border-border bg-card" aria-label={g.label}>
-              <h2 className="flex items-baseline justify-between border-b border-border px-4 py-3 text-[15px] font-semibold text-foreground">
+              <h2 className="flex items-baseline justify-between border-b border-border px-4 py-3 text-base font-semibold text-foreground">
                 {g.label}
                 <span className="text-xs font-normal text-muted-foreground tabular-nums">{g.items.length} เมนู</span>
               </h2>

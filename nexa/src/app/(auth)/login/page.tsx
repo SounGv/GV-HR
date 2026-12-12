@@ -25,13 +25,13 @@ export default function LoginPage() {
           GV One
           <span className="mt-1 block text-xs font-medium tracking-[0.32em] text-white/85 lg:text-sm">GADGET VILLA</span>
         </p>
-        <p className="text-[15px] text-white/90 lg:text-base">ระบบบริหารงานบุคคลและเงินเดือน</p>
+        <p className="text-base text-white/90 lg:text-base">ระบบบริหารงานบุคคลและเงินเดือน</p>
       </section>
 
       <section className="gv-login-light flex items-start justify-center px-5 pt-8 pb-[calc(env(safe-area-inset-bottom)+2rem)] lg:items-center lg:px-12 lg:py-10">
         <div className="w-full max-w-[380px]">
           <h1 className="text-2xl leading-snug font-medium text-[var(--login-text-primary)]">เข้าสู่ระบบ GV One</h1>
-          <p className="mt-0.5 text-[15px] text-[var(--login-text-secondary)]">ระบบบริหารงานบุคคลและเงินเดือน</p>
+          <p className="mt-0.5 text-base text-[var(--login-text-secondary)]">ระบบบริหารงานบุคคลและเงินเดือน</p>
           <div className="mt-3">
             <LoginClock />
           </div>
@@ -40,7 +40,7 @@ export default function LoginPage() {
               <LoginForm />
             </Suspense>
           </div>
-          <p className="mt-6 text-[13px] text-[var(--login-text-secondary)]">ลืมรหัสหรือเข้าระบบไม่ได้ ติดต่อฝ่ายบุคคลของบริษัท</p>
+          <p className="mt-6 text-sm text-[var(--login-text-secondary)]">ลืมรหัสหรือเข้าระบบไม่ได้ ติดต่อฝ่ายบุคคลของบริษัท</p>
         </div>
       </section>
     </div>

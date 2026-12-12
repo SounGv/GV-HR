@@ -50,17 +50,17 @@ export async function DueSoonSection({ companyId, session }: { companyId: string
 export function DueSoonList({ items, newYearBe }: { items: DueSoonItem[]; newYearBe: number }) {
   return (
     <section id="due-soon" aria-label="ใกล้ครบกำหนด" className="scroll-mt-24">
-      <h2 className="text-[18px] leading-[1.4] font-bold text-foreground">ใกล้ครบกำหนด</h2>
+      <h2 className="text-xl leading-[1.4] font-bold text-foreground">ใกล้ครบกำหนด</h2>
       <p className="mt-1 mb-3 text-[14px] leading-[1.6] text-muted-foreground">ทำให้เสร็จก่อน 1 ม.ค. {newYearBe}</p>
       <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
         {items.map((it) => (
           <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
             <span className="min-w-0 flex-[1_1_16rem]">
-              <span className="block text-[15px] leading-[1.5] font-bold break-words text-foreground">{it.title}</span>
-              <span className="block text-[13px] leading-[1.5] text-muted-foreground">{it.sub}</span>
+              <span className="block text-base leading-[1.5] font-bold break-words text-foreground">{it.title}</span>
+              <span className="block text-sm leading-[1.5] text-muted-foreground">{it.sub}</span>
             </span>
             <span className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-status-late-border bg-status-late-bg px-2.5 py-0.5 text-[13px] leading-[1.5] font-bold whitespace-nowrap text-status-late-fg">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-status-late-border bg-status-late-bg px-2.5 py-0.5 text-sm leading-[1.5] font-bold whitespace-nowrap text-status-late-fg">
                 <Clock className="size-3.5" aria-hidden="true" />
                 เหลือ {it.daysLeft} วัน
               </span>

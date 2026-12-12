@@ -118,7 +118,7 @@ export function AttendanceStatusBar({ data, departmentIds }: SectionProps) {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div className="min-w-0 flex-1">
           <p className="text-sm text-white">การเข้างานวันนี้ · ข้อมูล ณ {data.asOf} น.</p>
-          <p className="mt-1 text-[19px] leading-snug font-bold">
+          <p className="mt-1 text-xl leading-snug font-bold">
             ลงเวลาเข้างานแล้ว <span className="tabular-nums">{scanned}</span> จาก{" "}
             <span className="tabular-nums">{total}</span> คน
           </p>
@@ -214,7 +214,7 @@ export function AttendanceStatusTiles({ data, departmentIds }: SectionProps) {
     <section aria-label="สถานะการเข้างานวันนี้" className="space-y-3">
       <div className="flex items-end gap-3">
         <div className="min-w-0">
-          <h2 className="text-[15px] leading-snug font-semibold text-foreground">ใครต้องดูวันนี้</h2>
+          <h2 className="text-base leading-snug font-semibold text-foreground">ใครต้องดูวันนี้</h2>
           <p className="text-xs text-muted-foreground">แตะการ์ดเพื่อดูรายชื่อของแต่ละสถานะ</p>
         </div>
         <span aria-hidden="true" className="mb-2 h-px flex-1 bg-border" />
@@ -305,7 +305,7 @@ export function AttendanceAttentionCards({ data, departmentIds }: SectionProps) 
                     <li key={p.employeeId} className="gv-row -mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5">
                       <PersonAvatar name={p.name} gender={p.gender} seed={p.employeeId} src={p.avatarUrl} />
                       <span className="min-w-0">
-                        <span className="block text-[13px] leading-snug font-semibold break-words text-foreground">{p.name}</span>
+                        <span className="block text-sm leading-snug font-semibold break-words text-foreground">{p.name}</span>
                         <span className="block text-xs text-muted-foreground">
                           {p.department} · {personLine(p, status)}
                         </span>

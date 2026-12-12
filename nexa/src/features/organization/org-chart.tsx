@@ -230,7 +230,7 @@ export function OrgChart({
             aria-pressed={view === value}
             onClick={() => setView(value)}
             className={cn(
-              "h-[34px] rounded-lg px-3.5 text-[13.5px] font-semibold whitespace-nowrap transition-colors sm:px-4",
+              "h-[34px] rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap transition-colors sm:px-4",
               view === value
                 ? "bg-[#1565c0] text-white "
                 : "text-muted-foreground hover:text-foreground",
@@ -326,7 +326,7 @@ function CompanyView({
                 <Building2 className="size-5" aria-hidden="true" />
               </span>
               <span className="min-w-0">
-                <b className="block text-[15px] leading-snug break-words">{companyName ?? "องค์กร"}</b>
+                <b className="block text-base leading-snug break-words">{companyName ?? "องค์กร"}</b>
                 <small className="text-xs text-foreground tabular-nums">
                   {tree.total} คน · {realDivisions} ฝ่าย
                 </small>
@@ -401,7 +401,7 @@ function DivisionCard({
           <DeptLine name="ขึ้นตรงกับฝ่าย" count={division.rootCount} depth={1} muted />
         )}
         {division.departments.length === 0 ? (
-          <p className="text-muted-foreground px-2 py-1.5 text-[13px]">ไม่มีแผนกย่อย</p>
+          <p className="text-muted-foreground px-2 py-1.5 text-sm">ไม่มีแผนกย่อย</p>
         ) : (
           division.departments.map((dep) => (
             <DeptLine key={dep.id} name={dep.name} count={dep.count} depth={dep.depth} />
@@ -436,7 +436,7 @@ function DeptLine({
   return (
     <div
       className={cn(
-        "hover:bg-muted/60 flex items-center justify-between gap-2 rounded-lg py-1.5 pr-2 text-[13px]",
+        "hover:bg-muted/60 flex items-center justify-between gap-2 rounded-lg py-1.5 pr-2 text-sm",
         muted && "text-muted-foreground",
       )}
       style={{ paddingLeft: 8 + (depth - 1) * 12 }}
@@ -475,7 +475,7 @@ function IssuesBox({ issues }: { issues: OrgIssues }) {
   return (
     <div
       role="note"
-      className="flex items-start gap-2.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[13px] text-[#713f12] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100"
+      className="flex items-start gap-2.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-sm text-[#713f12] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100"
     >
       <AlertTriangle
         className="mt-0.5 size-4 shrink-0 text-[#b45309] dark:text-amber-400"
@@ -548,7 +548,7 @@ function DivisionView({
               aria-pressed={on}
               onClick={() => onSelect(d.key)}
               className={cn(
-                "h-9 shrink-0 rounded-sm border-[1.5px] px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors",
+                "h-9 shrink-0 rounded-sm border-[1.5px] px-3.5 text-sm font-semibold whitespace-nowrap transition-colors",
                 on
                   ? "border-[#131516] bg-[#131516] text-white dark:border-white dark:bg-white dark:text-[#131516]"
                   : "bg-card dark:border-border border-[#cfd6dc] hover:border-[#1976d2]",
@@ -567,7 +567,7 @@ function DivisionView({
       >
         <div className="min-w-0">
           <h2 className="text-[22px] leading-snug font-bold sm:text-2xl">{division.name}</h2>
-          <p className="mt-0.5 text-[13px] text-foreground">
+          <p className="mt-0.5 text-sm text-foreground">
             {division.isOther
               ? "รวมฝ่ายเล็กที่ไม่มีแผนกย่อย สายบังคับบัญชาจาก “หัวหน้า” ในข้อมูลพนักงาน"
               : "ผังสายบังคับบัญชาจาก “หัวหน้า” ที่ตั้งไว้ในข้อมูลพนักงาน"}
@@ -578,7 +578,7 @@ function DivisionView({
               aria-pressed={editButton.editing}
               onClick={editButton.onToggle}
               className={cn(
-                "mt-3 inline-flex h-11 items-center gap-2 rounded-lg px-4 text-[13.5px] font-bold transition-[translate,background-color] duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:h-9",
+                "mt-3 inline-flex h-11 items-center gap-2 rounded-lg px-4 text-sm font-bold transition-[translate,background-color] duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:h-9",
                 editButton.editing ? "bg-[#bbdefb] text-[#0d47a1]" : "bg-white text-[#1565c0]",
               )}
             >
@@ -610,7 +610,7 @@ function DivisionView({
       {editing && (
         <div
           role="note"
-          className="flex items-start gap-2.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-4 py-2.5 text-[13px] text-[#713f12] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100"
+          className="flex items-start gap-2.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-4 py-2.5 text-sm text-[#713f12] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100"
         >
           <span aria-hidden="true">⇅</span>
           <span>
@@ -777,7 +777,7 @@ function TeamBox({ team, index }: { team: TeamColumn; index: number }) {
       className="gv-rise border-border bg-card overflow-hidden rounded-lg border "
       style={rise(index)}
     >
-      <div className="border-border bg-muted/50 flex items-center justify-between gap-2 border-b px-3.5 py-2 text-[13.5px] font-bold">
+      <div className="border-border bg-muted/50 flex items-center justify-between gap-2 border-b px-3.5 py-2 text-sm font-bold">
         <span className="min-w-0 truncate">{team.name}</span>
         <span className="bg-accent text-accent-foreground shrink-0 rounded-sm px-2.5 text-xs font-bold tabular-nums">
           {team.count}
@@ -828,7 +828,7 @@ function TeamBox({ team, index }: { team: TeamColumn; index: number }) {
 function MemberLink({ person, className }: { person: OrgPerson; className?: string }) {
   const edit = useOrgEdit();
   const rowClass = cn(
-    "flex min-w-0 items-center gap-2 rounded-lg py-1.5 pr-1.5 pl-[18px] text-[13px] hover:bg-muted/60",
+    "flex min-w-0 items-center gap-2 rounded-lg py-1.5 pr-1.5 pl-[18px] text-sm hover:bg-muted/60",
     className,
   );
   const body = (moved: boolean) => (

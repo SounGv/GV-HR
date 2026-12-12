@@ -133,7 +133,7 @@ export function MobileDashboardView({
                   </TodoIcon>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-foreground">รอคุณอนุมัติ</p>
-                    <p className="text-xs text-muted-foreground">{toApprove} รายการ</p>
+                    <p className="text-sm text-muted-foreground">{toApprove} รายการ</p>
                   </div>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                 </Link>
@@ -145,7 +145,7 @@ export function MobileDashboardView({
                   </TodoIcon>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-foreground">คำขอของฉันที่รออนุมัติ</p>
-                    <p className="text-xs text-muted-foreground">{actions.myPending} รายการ</p>
+                    <p className="text-sm text-muted-foreground">{actions.myPending} รายการ</p>
                   </div>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                 </Link>
@@ -162,7 +162,7 @@ export function MobileDashboardView({
                   </TodoIcon>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-foreground">มีการประเมินที่ต้องทำ</p>
-                    <p className="text-xs text-muted-foreground">{pendingCount} รายการ</p>
+                    <p className="text-sm text-muted-foreground">{pendingCount} รายการ</p>
                   </div>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                 </Link>
@@ -174,7 +174,7 @@ export function MobileDashboardView({
                   </TodoIcon>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-foreground">แจ้งเตือนจากหัวหน้า/HR</p>
-                    <p className="text-xs text-muted-foreground">{hrNotifCount} รายการ</p>
+                    <p className="text-sm text-muted-foreground">{hrNotifCount} รายการ</p>
                   </div>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                 </Link>
@@ -198,7 +198,7 @@ export function MobileDashboardView({
                 <span className="gv-lg-tile flex size-[58px] items-center justify-center rounded-md text-primary">
                   {item.id === "all" ? <NavIcon iconKey="menuGrid" className="size-7" /> : <NavIcon href={item.href} className="size-7" />}
                 </span>
-                <span className="text-xs leading-snug font-semibold text-foreground [text-wrap:balance]">{item.label}</span>
+                <span className="text-sm leading-snug font-semibold text-foreground [text-wrap:balance]">{item.label}</span>
               </Link>
             ))}
           </div>
@@ -216,10 +216,10 @@ export function MobileDashboardView({
                 <dl className="mt-1 grid grid-cols-3 gap-2">
                   {leaveByType.map((b) => (
                     <div key={b.type} className="min-w-0">
-                      <dt className="truncate text-xs text-muted-foreground">{b.label}</dt>
+                      <dt className="truncate text-sm text-muted-foreground">{b.label}</dt>
                       <dd className="text-lg font-bold tabular-nums text-foreground">
                         {b.configured ? b.remaining : "—"}
-                        {b.configured && <span className="text-xs font-medium text-muted-foreground"> วัน</span>}
+                        {b.configured && <span className="text-sm font-medium text-muted-foreground"> วัน</span>}
                       </dd>
                     </div>
                   ))}
@@ -271,7 +271,7 @@ function SummaryTile({
       <span className="flex size-8 items-center justify-center text-primary">
         <Icon size={26} />
       </span>
-      <p className="truncate text-xs text-muted-foreground">{label}</p>
+      <p className="truncate text-sm text-muted-foreground">{label}</p>
       <p className="truncate text-lg font-bold tabular-nums text-foreground">{value}</p>
     </div>
   );

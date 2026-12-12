@@ -241,10 +241,10 @@ export function RaterPairsPanel({ round }: { round: RoundDetail }) {
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
             <tr className="text-muted-foreground text-left text-xs font-bold">
-              <th className="border-border border-r px-4 py-2 text-[13px] font-bold">ผู้ถูกประเมิน</th>
-              <th className="border-border border-r px-4 py-2 text-[13px] font-bold">ผู้ประเมิน</th>
-              <th className="border-border border-r px-3 py-2 text-[13px] font-bold">จำนวน</th>
-              <th className="px-3 py-2 text-center text-[13px] font-bold">จัดการ</th>
+              <th className="border-border border-r px-4 py-2 text-sm font-bold">ผู้ถูกประเมิน</th>
+              <th className="border-border border-r px-4 py-2 text-sm font-bold">ผู้ประเมิน</th>
+              <th className="border-border border-r px-3 py-2 text-sm font-bold">จำนวน</th>
+              <th className="px-3 py-2 text-center text-sm font-bold">จัดการ</th>
             </tr>
           </thead>
           <tbody>

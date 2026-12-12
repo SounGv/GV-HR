@@ -68,7 +68,7 @@ function Person({ name, sub, tag, gender, seed, avatarUrl }: { name: string; sub
     <li className="gv-row -mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5">
       <PersonAvatar name={name} gender={gender} seed={seed} src={avatarUrl} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] leading-snug font-semibold break-words text-foreground">{name}</span>
+        <span className="block text-sm leading-snug font-semibold break-words text-foreground">{name}</span>
         <span className="block text-xs text-muted-foreground tabular-nums">{sub}</span>
       </span>
       {tag}

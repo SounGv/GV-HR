@@ -20,7 +20,7 @@ type State =
 function ProposalTable({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
     <div className="max-h-72 overflow-auto rounded-lg border border-border">
-      <table className="w-full border-collapse text-[13.5px]">
+      <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="bg-muted/60 text-left">
             {head.map((h) => (
@@ -98,7 +98,7 @@ function ProposalCardView({ card }: { card: ProposalCard }) {
         {card.table && <ProposalTable head={card.table.head} rows={card.table.rows} />}
 
         {card.skipped && (
-          <div className="text-[13.5px]">
+          <div className="text-sm">
             <p className="font-semibold">{card.skipped.title}</p>
             <ul className="mt-0.5 list-disc space-y-1 pl-5">
               {card.skipped.items.map((t, i) => (

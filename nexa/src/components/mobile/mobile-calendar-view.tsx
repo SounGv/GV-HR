@@ -154,9 +154,9 @@ export function MobileCalendarView() {
       ) : (
         <div className="gv-lg-card p-2.5">
           <div className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 px-0.5">
-            <span className="text-xs font-medium text-muted-foreground">ของฉัน:</span>
+            <span className="text-sm font-medium text-muted-foreground">ของฉัน:</span>
             {MY_STATUS_LEGEND.map(({ status, label }) => (
-              <span key={status} className="flex items-center gap-1 text-xs text-muted-foreground">
+              <span key={status} className="flex items-center gap-1 text-sm text-muted-foreground">
                 <span
                   className={cn(
                     "flex size-[18px] items-center justify-center rounded-full text-xs font-bold",
@@ -172,7 +172,7 @@ export function MobileCalendarView() {
 
           <div className="grid grid-cols-7 gap-1">
             {WEEKDAYS.map((w) => (
-              <div key={w} className="py-1 text-center text-xs font-medium text-muted-foreground">
+              <div key={w} className="py-1 text-center text-sm font-medium text-muted-foreground">
                 {w}
               </div>
             ))}
@@ -192,7 +192,7 @@ export function MobileCalendarView() {
                         if (!c.inMonth) setMonth(c.iso.slice(0, 7));
                       }}
                       className={cn(
-                        "relative flex h-11 flex-col items-center justify-center gap-0.5 rounded-lg border text-xs transition",
+                        "relative flex h-11 flex-col items-center justify-center gap-0.5 rounded-lg border text-sm transition",
                         c.inMonth ? "bg-card" : "bg-muted/30 text-muted-foreground",
                         selected === c.iso ? "border-primary ring-1 ring-primary" : "border-transparent",
                       )}
@@ -240,7 +240,7 @@ export function MobileCalendarView() {
         ) : (
           <p className="text-sm font-semibold text-foreground">เลือกวันที่</p>
         )}
-        <p className="mt-4 border-t border-border pt-3 text-xs font-semibold text-muted-foreground">
+        <p className="mt-4 border-t border-border pt-3 text-sm font-semibold text-muted-foreground">
           วันหยุด กิจกรรม และนัดหมาย
         </p>
         <div className="mt-3 space-y-2">
@@ -258,7 +258,7 @@ export function MobileCalendarView() {
                   ) : (
                     <p className="text-sm font-medium leading-snug">{it.title}</p>
                   )}
-                  <p className="text-xs text-muted-foreground">{SOURCE_LABEL[it.source]}</p>
+                  <p className="text-sm text-muted-foreground">{SOURCE_LABEL[it.source]}</p>
                 </div>
               </div>
             ))

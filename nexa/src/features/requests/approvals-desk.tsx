@@ -65,7 +65,7 @@ export function ApprovalsDesk() {
     <section aria-label="รอคุณอนุมัติ" className="space-y-3">
       <div className="flex items-end gap-3">
         <div>
-          <h2 className="text-[15px] leading-snug font-semibold">รอคุณอนุมัติ</h2>
+          <h2 className="text-base leading-snug font-semibold">รอคุณอนุมัติ</h2>
           <p className="text-xs text-muted-foreground">เรียงจากรายการที่รอนานที่สุด อนุมัติหรือไม่อนุมัติได้จากแถวนี้เลย</p>
         </div>
         <span aria-hidden="true" className="mb-2 h-px flex-1 bg-border" />
@@ -147,7 +147,7 @@ export function ApprovalsDesk() {
                     <TableRow key={key}>
                       <TableCell className="text-center tabular-nums">{i + 1}</TableCell>
                       <TableCell>
-                        <Link href={detailHref(item)} className="flex items-center gap-2 text-[13.5px] font-semibold text-foreground hover:text-primary hover:underline">
+                        <Link href={detailHref(item)} className="flex items-center gap-2 text-sm font-semibold text-foreground hover:text-primary hover:underline">
                           <PersonAvatar name={name} gender={item.request.employee.gender ?? null} seed={item.request.employee.id} src={item.request.employee.avatarUrl} />
                           {name}
                         </Link>

@@ -51,7 +51,7 @@ function Punch({
           <Camera className="size-5" />
         </div>
       )}
-      <div className="min-w-0 flex-1 space-y-1 text-xs text-muted-foreground">
+      <div className="min-w-0 flex-1 space-y-1 text-sm text-muted-foreground">
         <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
           <Clock3 className="size-3.5" /> {label} · {fmtTime(at)}
         </p>

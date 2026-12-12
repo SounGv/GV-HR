@@ -14,7 +14,7 @@ export function MobileListGroup({
   return (
     <section className={cn("space-y-2", className)}>
       {title && (
-        <h2 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground">{title}</h2>
+        <h2 className="px-1 text-sm font-semibold tracking-wide text-muted-foreground">{title}</h2>
       )}
       <div className="overflow-hidden rounded-lg border border-border bg-card">{children}</div>
     </section>

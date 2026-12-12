@@ -198,10 +198,10 @@ export function InstallPrompt() {
             <Logo size={44} className="h-auto w-11" />
           </span>
           <div className="min-w-0">
-            <h2 id="gv-install-title" className="text-[19px] leading-snug font-bold text-foreground">
+            <h2 id="gv-install-title" className="text-xl leading-snug font-bold text-foreground">
               {kind === "inapp" ? "เปิดในเบราว์เซอร์ก่อน" : isIosKind ? "เพิ่ม GV One ลงหน้าจอโฮม" : "ติดตั้ง GV One ไว้บนหน้าจอ"}
             </h2>
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {kind === "inapp"
                 ? "หน้านี้เปิดอยู่ในแอปอื่น จึงติดตั้งจากตรงนี้ไม่ได้"
                 : kind === "ios-chrome"
@@ -309,7 +309,7 @@ function Perk({ icon: Icon, text }: { icon: typeof Zap; text: string }) {
 function Step({ n, icon: Icon, children }: { n: number; icon: typeof Zap; children: React.ReactNode }) {
   return (
     <li className="flex items-center gap-3 rounded-lg border border-[var(--lg-edge)] bg-[var(--lg-glass-strong)] px-3 py-2.5 text-sm text-foreground">
-      <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-primary text-[13px] font-bold text-primary-foreground">{n}</span>
+      <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span>
       <span className="min-w-0 flex-1">{children}</span>
       <span className="flex size-[38px] shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
         <Icon className="size-[18px]" aria-hidden="true" />

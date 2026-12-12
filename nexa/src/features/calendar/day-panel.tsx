@@ -28,7 +28,7 @@ function initialOf(name: string): string {
 function Avatar({ name }: { name: string }) {
   return (
     <span
-      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#1565c0] text-[13px] font-bold text-white dark:bg-[#7fb2f5] dark:text-[#0b1a2e]"
+      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#1565c0] text-sm font-bold text-white dark:bg-[#7fb2f5] dark:text-[#0b1a2e]"
       aria-hidden="true"
     >
       {initialOf(name)}
@@ -118,13 +118,13 @@ function CountTile({ status, count, solid }: { status: TodayStatus; count: numbe
           filled ? SOLID_STATUS[status as "ABSENT" | "ON_LEAVE" | "LATE"] : "border-border bg-card text-foreground",
         )}
       >
-        <div className="flex items-center gap-1.5 text-[13px] font-semibold">
+        <div className="flex items-center gap-1.5 text-sm font-semibold">
           <Icon className="size-3.5 shrink-0" aria-hidden="true" />
           {meta.label}
         </div>
         <p className="text-[26px] leading-[1.3] font-bold tabular-nums">
           {count}
-          <span className="ml-1 text-[13px] font-medium">คน</span>
+          <span className="ml-1 text-sm font-medium">คน</span>
         </p>
       </div>
     );
@@ -204,7 +204,7 @@ function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boo
         คนที่ใช้แอพลงเวลา
         {day.notChecked > 0 &&
           (solid ? (
-            <span className="mt-0.5 block text-[13px] text-muted-foreground">ไม่นับ {day.notChecked} คนที่ยังไม่เคยลงเวลา</span>
+            <span className="mt-0.5 block text-sm text-muted-foreground">ไม่นับ {day.notChecked} คนที่ยังไม่เคยลงเวลา</span>
           ) : (
             ` (ไม่นับ ${day.notChecked} คนที่ยังไม่เคยลงเวลา)`
           ))}
@@ -234,7 +234,7 @@ function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boo
                       <Avatar name={p.name} />
                       <div className="min-w-0">
                         <span className="block truncate leading-[1.4] font-semibold">{p.name}</span>
-                        <span className="text-[13px] text-muted-foreground">{personNote(status, p)}</span>
+                        <span className="text-sm text-muted-foreground">{personNote(status, p)}</span>
                       </div>
                     </>
                   ) : (

@@ -98,7 +98,7 @@ export function ChangePasswordForm() {
         </span>
         <div>
           <h2 className="text-[22px] leading-snug font-bold">เปลี่ยนรหัสผ่าน</h2>
-          <p className="mt-1 text-[13.5px] leading-relaxed text-foreground">ตั้งรหัสใหม่ที่เดาได้ยาก และไม่ใช้ซ้ำกับเว็บอื่น</p>
+          <p className="mt-1 text-sm leading-relaxed text-foreground">ตั้งรหัสใหม่ที่เดาได้ยาก และไม่ใช้ซ้ำกับเว็บอื่น</p>
         </div>
         <p className="gv-glass mt-auto flex items-start gap-2 px-3.5 py-3 text-[12.5px] leading-relaxed text-foreground">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -188,7 +188,7 @@ export function ChangePasswordForm() {
             <button
               type="submit"
               disabled={changePasswordMut.isPending}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#1565c0] px-6 text-[15px] font-semibold text-white  transition-colors hover:bg-[#0d47a1] focus-visible:ring-3 focus-visible:ring-[#1976d2]/30 focus-visible:outline-none disabled:opacity-60 sm:justify-self-start"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#1565c0] px-6 text-base font-semibold text-white  transition-colors hover:bg-[#0d47a1] focus-visible:ring-3 focus-visible:ring-[#1976d2]/30 focus-visible:outline-none disabled:opacity-60 sm:justify-self-start"
             >
               {changePasswordMut.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <KeyRound className="size-4" aria-hidden="true" />}
               {changePasswordMut.isPending ? "กำลังบันทึก…" : "เปลี่ยนรหัสผ่าน"}

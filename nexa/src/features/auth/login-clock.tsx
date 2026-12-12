@@ -28,7 +28,7 @@ export function LoginClock() {
     return () => clearInterval(t);
   }, []);
   return (
-    <p className="flex min-h-6 items-center gap-2 text-[13px] text-[var(--login-text-secondary)]">
+    <p className="flex min-h-6 items-center gap-2 text-sm text-[var(--login-text-secondary)]">
       {now && (
         <>
           <span className="size-2 rounded-full bg-[#1976d2] shadow-[0_0_0_3px_rgba(25,118,210,0.18)]" aria-hidden="true" />

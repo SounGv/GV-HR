@@ -44,14 +44,14 @@ export function MissedScansTab({ data, lateHours }: { data: MissedScans | null; 
           <li key={`${r.recordId}-${reason}`} className="flex items-center gap-3 px-4 py-3">
             <PersonAvatar name={r.name} gender={r.gender} seed={r.employeeId} src={r.avatarUrl} className="size-10 border border-border text-sm font-bold" />
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] leading-[1.5] font-semibold break-words text-foreground">{r.name}</span>
-              <span className="block text-[13px] leading-[1.5] break-words text-muted-foreground">
+              <span className="block text-base leading-[1.5] font-semibold break-words text-foreground">{r.name}</span>
+              <span className="block text-sm leading-[1.5] break-words text-muted-foreground">
                 {r.department} · {detail}
               </span>
             </span>
             <span className="shrink-0 text-right">
               <span className="block text-sm leading-[1.5] font-bold tabular-nums text-foreground">{fmtDay(r.dayIso)}</span>
-              <span className="block text-[13px] leading-[1.5] text-muted-foreground">{reason}</span>
+              <span className="block text-sm leading-[1.5] text-muted-foreground">{reason}</span>
             </span>
           </li>
         ))}

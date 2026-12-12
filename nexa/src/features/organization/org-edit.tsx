@@ -192,7 +192,7 @@ export interface MoveRow {
 }
 
 const TRAY_BTN =
-  "inline-flex h-11 items-center justify-center rounded-lg px-4 text-[13.5px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#90caf9] motion-reduce:transition-none md:h-10";
+  "inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#90caf9] motion-reduce:transition-none md:h-10";
 
 /** Fixed dark tray with the unsaved changes; slides up once there is at least one. */
 export function PendingTray({
@@ -266,7 +266,7 @@ export function ConfirmMovesDialog({
           <DialogDescription>ระบบจะแก้ข้อมูลพนักงานตามตารางนี้ และบันทึกประวัติการแก้ไข</DialogDescription>
         </DialogHeader>
         <div className="-mx-1 max-h-[55vh] overflow-auto px-1">
-          <table className="w-full border-collapse text-[13px]">
+          <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-left text-xs text-muted-foreground">
                 <th scope="col" className="border-b border-border px-2 py-1.5 font-bold">

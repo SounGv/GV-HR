@@ -25,7 +25,7 @@ export default async function ProfilePage() {
         ) : (
           // Personal details belong to an employee record; an admin-only login has none (the API answers 400).
           <Card className="gap-1 p-5">
-            <p className="text-[15px] font-semibold text-foreground">บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน</p>
+            <p className="text-base font-semibold text-foreground">บัญชีนี้ไม่ได้ผูกกับข้อมูลพนักงาน</p>
             <p className="text-sm text-muted-foreground">
               ข้อมูลส่วนตัว รูปโปรไฟล์ และบัญชีธนาคารเป็นของพนักงานแต่ละคน บัญชีนี้จึงเปลี่ยนได้เฉพาะรหัสผ่านและความปลอดภัยด้านล่าง
             </p>

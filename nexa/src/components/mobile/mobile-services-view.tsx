@@ -113,7 +113,7 @@ export function MobileServicesView({ title = "บริการ" }: { title?: s
           <>
             <h2 className="mt-4 mb-2 flex items-baseline justify-between text-base font-semibold text-foreground">
               ใช้บ่อย
-              <span className="text-xs font-normal text-muted-foreground">{favorites.length} เมนู</span>
+              <span className="text-sm font-normal text-muted-foreground">{favorites.length} เมนู</span>
             </h2>
             <ul className="grid grid-cols-2 gap-2">
               {favorites.map((item) => (
@@ -135,7 +135,7 @@ export function MobileServicesView({ title = "บริการ" }: { title?: s
         {matched.map(({ group, index }, i) => (
           <div key={group.title}>
             {!q && index === hrStartIndex && i > 0 && (
-              <div className="mt-[18px] mb-1 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <div className="mt-[18px] mb-1 flex items-center gap-2 text-sm font-medium text-muted-foreground">
                 <Users className="size-3.5" aria-hidden="true" />
                 สำหรับหัวหน้างาน / ฝ่ายบุคคล
                 <span className="h-px flex-1 bg-border" />

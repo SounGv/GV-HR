@@ -69,7 +69,7 @@ export function MarkdownLite({ text, className }: { text: string; className?: st
           key={key}
           role="heading"
           aria-level={Math.min(level + 1, 6)}
-          className={cn("font-semibold text-foreground", level <= 2 ? "mt-1 text-[15px]" : "mt-3 text-[13.5px]")}
+          className={cn("font-semibold text-foreground", level <= 2 ? "mt-1 text-base" : "mt-3 text-sm")}
         >
           {inline(h[2], key)}
         </p>,
