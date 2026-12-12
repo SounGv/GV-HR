@@ -96,7 +96,8 @@ export function AiChatView({
   const [formTitle, setFormTitle] = useState("");
   const fallback = engine.mode === "fallback";
   const elapsed = useElapsed(chat.isPending);
-  useVBotOnStage(chat.isPending || quick.isPending);
+  // The welcome screen shows น้องวีบอท too, so the sidebar card swaps to its sparkle while it is up (as when a question is running).
+  useVBotOnStage(chat.isPending || quick.isPending || (turns.length === 0 && !fallback));
   const clearFiles = attach.clear;
   useEffect(() => {
     if (fallback) clearFiles();
@@ -226,7 +227,7 @@ export function AiChatView({
               <p className="text-base font-semibold text-foreground">เลือกปุ่มลัด หรือพิมพ์คำสั่งสั้น</p>
             ) : (
               <>
-                <AiMark className="h-24 w-20" />
+                <VBot mood="hi" className="h-24 w-24" />
                 <div>
                   <p className="text-base font-semibold text-foreground">สวัสดีครับ ผมน้องวีบอท</p>
                   <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">

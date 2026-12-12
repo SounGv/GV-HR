@@ -21,12 +21,18 @@ export function useElapsed(running: boolean): number {
  *
  * @param onStage True while the thinking น้องวีบอท is shown.
  */
+// Several places can put the mascot on stage at once (the chat panel and its running question), so the sidebar card only goes back to
+// the mascot when the last one lets go.
+let onStageCount = 0;
+
 export function useVBotOnStage(onStage: boolean): void {
   useEffect(() => {
     if (!onStage) return;
+    onStageCount++;
     document.body.dataset.vbotBusy = "1";
     return () => {
-      delete document.body.dataset.vbotBusy;
+      onStageCount = Math.max(0, onStageCount - 1);
+      if (onStageCount === 0) delete document.body.dataset.vbotBusy;
     };
   }, [onStage]);
 }

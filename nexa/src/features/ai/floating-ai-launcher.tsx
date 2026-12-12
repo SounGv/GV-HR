@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
-import { AiMark } from "@/components/shared/ai-mark";
+import { VBot } from "@/components/shared/v-bot";
+import { useVBotOnStage } from "@/components/shared/vbot-thinking";
 
 import { useAiAccess } from "./hooks";
 import { AiChatView } from "./ai-chat-view";
@@ -86,6 +87,8 @@ export function AiChatPanel() {
   const { data: aiAccess } = useAiAccess();
   const { open, closePanel } = useAiPanel();
   const { size, latest, update } = usePanelSize();
+  // น้องวีบอท sits in the panel header while the panel is open, so the sidebar card shows its sparkle meanwhile (one on screen).
+  useVBotOnStage(open && pathname !== "/ai" && !!aiAccess?.data.allowed);
 
   if (!open || pathname === "/ai" || !aiAccess?.data.allowed) return null;
 
@@ -162,7 +165,7 @@ export function AiChatPanel() {
       />
       <div className="flex items-center gap-3 bg-[var(--chat-teal)] px-4 py-3 text-white">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-white/25" aria-hidden="true">
-          <AiMark className="h-7 w-8" />
+          <VBot mood="hi" className="size-8" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm leading-snug font-semibold">น้องวีบอท</p>
