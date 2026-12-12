@@ -12,7 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { GoalStatusBadge, GOAL_TYPE_LABEL } from "@/features/kpi/labels";
-import { rollupKeyResults } from "@/features/kpi/service";
+import { getGoal, rollupKeyResults } from "@/features/kpi/service";
+import { AppError } from "@/lib/api/errors";
 
 export const metadata: Metadata = { title: "รายละเอียด KPI / เป้าหมาย" };
 
@@ -23,6 +24,13 @@ function progressPercent(current: number, target: number): number {
 export default async function KpiDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requirePagePermission("kpi:read");
   const { id } = await params;
+
+  // Same rule as GET /api/kpi/[id] and the progress page: only the goal's owner, their manager or HR may open it. Forbidden and
+  // missing both show "not found", so a stranger cannot tell which ids exist.
+  await getGoal(session.companyId, session, id).catch((e) => {
+    if (e instanceof AppError && (e.status === 404 || e.status === 403)) notFound();
+    throw e;
+  });
 
   const goal = await prisma.goal.findFirst({
     where: { id, companyId: session.companyId, deletedAt: null },

@@ -6,6 +6,7 @@ import { bangkokParts } from "@/lib/datetime";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import type { CalendarItem, CalendarMonth, MyDayStatus } from "./types";
 import type { EventCreateInput, EventUpdateInput } from "./schema";
+import { teamScopeFilter } from "@/features/employee/service";
 import { ACTIVITY_LOOKBACK_DAYS, usedClockInBy } from "./attendance-activity";
 
 type Meta = { ip?: string; userAgent?: string };
@@ -25,8 +26,12 @@ function currentMonth(): string {
 export async function getMonth(
   companyId: string,
   month: string | undefined,
-  employeeId?: string | null,
+  session: AccessClaims,
 ): Promise<CalendarMonth> {
+  const employeeId = session.employeeId ?? null;
+  // Approved leave carries a person's name and dates, so it follows the same team limit as the head-counts beside it: yourself
+  // and the people who report to you, everyone for HR and Finance (teamScopeFilter). Holidays, events and training stay company-wide.
+  const leaveScope = teamScopeFilter(session);
   const m = month ?? currentMonth();
   const [y, mo] = m.split("-").map(Number);
   const start = new Date(Date.UTC(y, mo - 1, 1));
@@ -67,6 +72,7 @@ export async function getMonth(
       status: "APPROVED",
       startDate: { lt: end },
       endDate: { gte: start },
+      ...(leaveScope ? { employee: leaveScope } : {}),
     },
     select: {
       id: true,

@@ -200,6 +200,9 @@ export async function listSwapColleagues(
   companyId: string,
   selfEmployeeId: string | null,
 ): Promise<{ id: string; name: string; employeeCode: string }[]> {
+  // A login that is not linked to an employee has no department to compare with, and without the limit below it would list the
+  // whole company.
+  if (!selfEmployeeId) return [];
   const self = selfEmployeeId
     ? await prisma.employee.findFirst({ where: { id: selfEmployeeId, companyId }, select: { departmentId: true } })
     : null;
@@ -208,7 +211,8 @@ export async function listSwapColleagues(
       companyId,
       deletedAt: null,
       status: "ACTIVE",
-      ...(selfEmployeeId ? { id: { not: selfEmployeeId }, departmentId: self?.departmentId ?? null } : {}),
+      id: { not: selfEmployeeId },
+      departmentId: self?.departmentId ?? null,
     },
     select: { id: true, firstName: true, lastName: true, nickname: true, employeeCode: true },
     orderBy: { firstName: "asc" },
