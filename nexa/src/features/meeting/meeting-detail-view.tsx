@@ -19,7 +19,7 @@ import { useCancelMeeting, useMeeting, useRespondToMeeting } from "./hooks";
 import { MeetingStatusBadge, ResponseStatusBadge } from "./labels";
 
 export function MeetingDetailView({ id }: { id: string }) {
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const { data, isLoading, isError, refetch } = useMeeting(id);
   const cancelMut = useCancelMeeting();
   const respondMut = useRespondToMeeting();
@@ -31,7 +31,8 @@ export function MeetingDetailView({ id }: { id: string }) {
   const meeting = data.data;
   const isOrganizer = meeting.organizer.id === user.employee?.id;
   const canRespond = meeting.status === "SCHEDULED" && meeting.myResponse === "PENDING";
-  const canCancel = meeting.status === "SCHEDULED" && isOrganizer;
+  // The cancel route needs meeting:delete (see api/meetings/[id]/cancel/route.ts), and the service also wants the organizer.
+  const canCancel = meeting.status === "SCHEDULED" && isOrganizer && can("meeting:delete");
 
   async function respond(action: "accept" | "decline") {
     try {

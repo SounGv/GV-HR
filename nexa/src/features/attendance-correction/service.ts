@@ -17,7 +17,7 @@ import type {
   AttendanceCorrectionListQuery,
 } from "./schema";
 import { appBaseUrl } from "@/lib/app-url";
-import { displayName } from "@/lib/format";
+import { displayName, formatDate } from "@/lib/format";
 
 type Meta = { ip?: string; userAgent?: string };
 
@@ -146,9 +146,11 @@ export async function createAttendanceCorrection(
     ...meta,
   });
 
+  // Thai Buddhist-year date for people ("9 ธ.ค. 2569"), not the ISO string the API uses.
+  const workDateLabel = formatDate(input.workDate);
   const correctionNotice = {
     title: "มีคำขอแก้เวลา รอคุณอนุมัติ",
-    body: `${employee ? displayName(employee) : ""} ขอแก้เวลาวันที่ ${input.workDate}`,
+    body: `${employee ? displayName(employee) : ""} ขอแก้เวลาวันที่ ${workDateLabel}`,
     category: "attendance-correction",
     link: `/attendance/corrections/${record.id}`,
   };
@@ -158,7 +160,7 @@ export async function createAttendanceCorrection(
   await broadcastToLineGroups(
     companyId,
     "hr-alerts",
-    `📝 มีคำขอแก้เวลารออนุมัติ\n${employee ? displayName(employee) : ""} ขอแก้เวลาวันที่ ${input.workDate}\n${appBaseUrl() + `/attendance/corrections/${record.id}`}`,
+    `📝 มีคำขอแก้เวลารออนุมัติ\n${employee ? displayName(employee) : ""} ขอแก้เวลาวันที่ ${workDateLabel}\n${appBaseUrl() + `/attendance/corrections/${record.id}`}`,
     "attendance-correction",
   );
 
@@ -366,6 +368,25 @@ export async function cancelAttendanceCorrection(
     entityId: req.id,
     ...meta,
   });
+
+  // Tell whoever was asked to approve that the request is gone. The title carries "ยกเลิก", so
+  // line-policy keeps it in the app (answers to requests are not pushed to LINE).
+  const requester = await prisma.employee.findFirst({
+    where: { id: req.employeeId, companyId, deletedAt: null },
+    select: { firstName: true, lastName: true, nickname: true },
+  });
+  await notifyApprovalOwners(
+    companyId,
+    req.employeeId,
+    "attendance:approve",
+    {
+      title: "คำขอแก้เวลายกเลิกแล้ว",
+      body: `${requester ? displayName(requester) : "พนักงาน"} ยกเลิกคำขอแก้เวลาวันที่ ${formatDate(record.workDate)}`,
+      category: "attendance-correction",
+      link: `/attendance/corrections/${req.id}`,
+    },
+    session.sub,
+  );
 
   return record;
 }

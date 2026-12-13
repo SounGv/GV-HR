@@ -115,7 +115,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: GvLeaveIcon,
     chipColor: "#1976d2",
     items: [
-      { label: "ขอลา", href: "/leave/new", icon: FilePlus2, permission: "leave:read", ready: true },
+      { label: "ขอลา", href: "/leave/new", icon: FilePlus2, permission: "leave:create", ready: true },
       { label: "ประวัติการลา", href: "/leave", icon: ClipboardList, permission: "leave:read", ready: true },
       { label: "OT", href: "/overtime", icon: Timer, permission: "overtime:read", ready: true },
       {

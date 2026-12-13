@@ -18,8 +18,8 @@ import { MobileBell } from "./mobile-header";
  * phone menu and the side menu (check-menu-names.mjs compares them) and the icon comes from the same set, found by the link.
  */
 const QUICK_MENU = [
-  { id: "leave", href: "/leave/new", label: "ขอลา", permission: "leave:read" },
-  { id: "overtime", href: "/overtime/new", label: "ขอ OT", permission: "overtime:read" },
+  { id: "leave", href: "/leave/new", label: "ขอลา", permission: "leave:create" },
+  { id: "overtime", href: "/overtime/new", label: "ขอ OT", permission: "overtime:create" },
   // The attendance page lists the last 30 days of scans, with each day's in and out times.
   { id: "checkin", href: "/attendance", label: "เข้างาน / ออกงาน", permission: "attendance:read" },
   { id: "timeedit", href: "/attendance/corrections/new", label: "แก้เวลาเข้า-ออกงาน", permission: "attendance:create" },

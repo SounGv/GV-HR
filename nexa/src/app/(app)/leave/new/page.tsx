@@ -5,6 +5,6 @@ import { LeaveFormPage } from "@/features/leave/leave-form-page";
 export const metadata: Metadata = { title: "ขอลาใหม่" };
 
 export default async function NewLeavePage() {
-  await requirePagePermission("leave:read");
+  await requirePagePermission("leave:create");
   return <LeaveFormPage />;
 }

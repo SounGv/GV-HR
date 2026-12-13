@@ -5,12 +5,13 @@ import type { RequestStep } from "@/features/workflow/types";
 import { getRemainingBalance, isCompanyLeaveQuotaConfigured, isDailyCompensation } from "@/features/leave/service";
 import { LEAVE_TYPE_LABEL } from "@/features/leave/labels";
 import { bangkokParts } from "@/lib/datetime";
+import { hasSwapApproveAll } from "@/features/shift/service";
 
 /** The three paid leave types that actually deduct an annual quota (see `deductsBalance`) — UNPAID/OTHER have no meaningful "remaining" to show. */
 const LEAVE_TYPES_FOR_SUMMARY = ["ANNUAL", "SICK", "PERSONAL"] as const;
 
 export interface DashboardActions {
-  approvals: { leave: number; overtime: number; correction: number; expense: number; loan: number; workflow: number };
+  approvals: { leave: number; overtime: number; correction: number; expense: number; loan: number; workflow: number; shiftSwap: number };
   myPending: number;
   /** All of my own leave/OT/expense/workflow requests, any status — for a
    * "how many have I filed" glance stat, distinct from myPending's "how many
@@ -87,6 +88,14 @@ export async function getActionCenter(
   const isFinance = can(perms, "expense:approve");
   const expense = isFinance ? await prisma.expenseClaim.count({ where: { ...reportFilter, ...notMine } }) : 0;
   const loan = isFinance ? await prisma.companyLoanRequest.count({ where: { ...reportFilter, ...notMine } }) : 0;
+  // Shift swap requests: the requester's manager, or a shift:approve holder for any (same rule as decideSwapRequest
+  // and the swap inbox); nobody counts their own, which decideSwapRequest refuses.
+  const swapPending = { companyId, status: "PENDING" as const };
+  const shiftSwap = hasSwapApproveAll(perms)
+    ? await prisma.shiftSwapRequest.count({ where: { ...swapPending, ...(employeeId ? { requesterEmployeeId: { not: employeeId } } : {}) } })
+    : hasReports
+      ? await prisma.shiftSwapRequest.count({ where: { ...swapPending, requesterEmployee: { managerId: employeeId } } })
+      : 0;
   // Same cap + order as workflow inbox (listRequests scope=inbox) so the home
   // count does not silently drop older pending requests the inbox still shows.
   const pendingRequests = await prisma.approvalRequest.findMany({
@@ -123,7 +132,7 @@ export async function getActionCenter(
   }).length;
 
   return {
-    approvals: { leave, overtime, correction, expense, loan, workflow },
+    approvals: { leave, overtime, correction, expense, loan, workflow, shiftSwap },
     // The same three kinds "คำขอของฉัน" (/requests) lists — leave, OT and time corrections —
     // so the number on the home page matches what opens. Expense claims and workflow
     // requests have their own pages.

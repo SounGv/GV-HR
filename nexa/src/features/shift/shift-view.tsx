@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Plus, Pencil, Trash2, X, Repeat, Check, Ban } from "lucide-react";
 import { toast } from "sonner";
 
@@ -67,10 +68,19 @@ function shiftWeek(weekStart: string, deltaDays: number) {
   return new Date(Date.UTC(y, m - 1, d + deltaDays)).toISOString().slice(0, 10);
 }
 
+/** The tabs a link may open with `?tab=` (swap notices use `swap`); anything else falls back to "mine". */
+const LINKABLE_TABS = ["mine", "swap"];
+
 export function ShiftView() {
   const { can } = useAuth();
   const canAssign = can("shift:create");
-  const [tab, setTab] = useState("mine");
+  const queryTab = useSearchParams().get("tab");
+  const linkedTab = queryTab && LINKABLE_TABS.includes(queryTab) ? queryTab : null;
+  const [tab, setTab] = useState(linkedTab ?? "mine");
+  // A notice opened while this page is already showing changes only the query, so follow it.
+  useEffect(() => {
+    if (linkedTab) setTab(linkedTab);
+  }, [linkedTab]);
 
   return (
     <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="space-y-4">

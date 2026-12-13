@@ -140,8 +140,9 @@ check("D11 swap requests notify approvers and the colleague, decisions notify bo
   assert.match(approvers, /managerId/, "the requester's manager can decide too");
   assert.doesNotMatch(approvers, /Promise\.all/, "pool limit 1: notify one at a time");
   assert.match(svc, /line: false/, "swap notices stay in the app");
-  assert.match(svc, /SWAP_LINK = "\/shifts"/);
-  assert.match(svc, /function isHrLevel[\s\S]{0,200}"shift:approve"/, "the approve check and the notice must use the same permission");
+  assert.match(svc, /SWAP_LINK = "\/shifts\?tab=swap"/);
+  assert.match(svc, /function hasSwapApproveAll[\s\S]{0,200}"shift:approve"/, "the approve check and the notice must use the same permission");
+  assert.match(svc, /function isHrLevel[\s\S]{0,120}hasSwapApproveAll\(/, "isHrLevel must use that one rule");
 });
 
 console.log(`\n${n} checks passed`);

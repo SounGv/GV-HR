@@ -104,11 +104,12 @@ export function useSwapColleagues(enabled: boolean) {
   return useQuery({ queryKey: shiftKeys.colleagues, queryFn: fetchSwapColleagues, enabled, staleTime: 5 * 60_000 });
 }
 
-export function useSwapRequests(scope: "mine" | "inbox") {
+export function useSwapRequests(scope: "mine" | "inbox", options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: shiftKeys.swapRequests(scope),
     queryFn: () => fetchSwapRequests(scope),
     placeholderData: (prev) => prev,
+    enabled: options?.enabled ?? true,
   });
 }
 

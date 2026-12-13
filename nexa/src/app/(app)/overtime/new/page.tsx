@@ -5,6 +5,6 @@ import { OvertimeFormPage } from "@/features/overtime/overtime-form-page";
 export const metadata: Metadata = { title: "ขอ OT ใหม่" };
 
 export default async function NewOvertimePage() {
-  await requirePagePermission("overtime:read");
+  await requirePagePermission("overtime:create");
   return <OvertimeFormPage />;
 }

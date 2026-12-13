@@ -21,6 +21,7 @@ const TILES: ApprovalTile[] = [
   { key: "expense", label: "เบิกจ่าย", href: APPROVAL_HREF.expense, icon: GvExpenseIcon },
   { key: "loan", label: "กู้เงินบริษัท", href: APPROVAL_HREF.loan, icon: GvExpenseIcon },
   { key: "workflow", label: "คำขออนุมัติอื่นๆ", href: APPROVAL_HREF.workflow, icon: GvWorkflowIcon },
+  { key: "shiftSwap", label: "สลับกะ", href: APPROVAL_HREF.shiftSwap, icon: GvWorkflowIcon },
 ];
 
 /** The card's own "ไปอนุมัติ" link: the page of the only kind waiting, else the first kind listed (each row links to its own page). */

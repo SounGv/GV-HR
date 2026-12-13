@@ -19,9 +19,15 @@ import type {
 
 type Meta = { ip?: string; userAgent?: string };
 
+
+/** The one rule for "may decide any swap": used by the swap inbox, the decide check and the home count. */
+export function hasSwapApproveAll(perms: string[]): boolean {
+  return perms.includes("*") || perms.includes("shift:approve");
+}
+
 /** HR-level approvers (wildcard shift permission) may act on any swap request. */
 function isHrLevel(session: AccessClaims): boolean {
-  return session.perms.includes("*") || session.perms.includes("shift:approve");
+  return hasSwapApproveAll(session.perms);
 }
 
 const templateSelect = {
@@ -347,8 +353,8 @@ const swapRequestSelect = {
   },
 } satisfies Prisma.ShiftSwapRequestSelect;
 
-/** Where swap notices point: the shift page, whose "คำขอสลับกะ" tab lists them. */
-const SWAP_LINK = "/shifts";
+/** Where swap notices point: the "คำขอสลับกะ" tab of the shift page (shift-view.tsx reads `tab`). */
+const SWAP_LINK = "/shifts?tab=swap";
 
 type SwapNotice = { title: string; body: string };
 
@@ -499,8 +505,10 @@ export async function listSwapRequests(
     select: { ...swapRequestSelect, requesterEmployee: { select: { ...swapRequestSelect.requesterEmployee.select, managerId: true } } },
     orderBy: { createdAt: "desc" },
   });
-  if (isHrLevel(session)) return rows;
-  return rows.filter((r) => r.requesterEmployee.managerId === session.employeeId);
+  // Nobody decides their own request (decideSwapRequest refuses it), so it is not waiting on them.
+  const notMine = rows.filter((r) => r.requesterEmployee.id !== session.employeeId);
+  if (isHrLevel(session)) return notMine;
+  return notMine.filter((r) => r.requesterEmployee.managerId === session.employeeId);
 }
 
 export async function decideSwapRequest(
@@ -640,6 +648,23 @@ export async function cancelSwapRequest(
     entityId: req.id,
     ...meta,
   });
+
+  // Whoever heard about the request (the approver and the colleague, as in createSwapRequest) hears it is off.
+  const who = displayName(updated.requesterEmployee);
+  const colleague = displayName(updated.targetEmployee);
+  const shiftText = swapShiftText(updated);
+  await notifySwapApprovers(
+    companyId,
+    updated.requesterEmployee.id,
+    { title: "ยกเลิกคำขอสลับกะแล้ว", body: `${who} ยกเลิกคำขอให้ ${colleague} ทำกะวันที่ ${shiftText} แทนแล้ว ไม่ต้องอนุมัติ` },
+    session.sub,
+  );
+  await notifySwap(
+    companyId,
+    updated.targetEmployee.id,
+    { title: "ยกเลิกคำขอสลับกะแล้ว", body: `${who} ยกเลิกคำขอให้คุณทำกะวันที่ ${shiftText} แทนแล้ว คุณไม่ต้องทำกะนี้` },
+    session.sub,
+  );
 
   return updated;
 }

@@ -9,6 +9,7 @@ export const APPROVAL_HREF = {
   expense: "/expenses?view=approvals",
   loan: "/benefits/loans?view=approvals",
   workflow: "/workflows?tab=inbox",
+  shiftSwap: "/shifts?tab=swap",
 } as const;
 
 /** The page that lists the viewer's own leave, OT and time-correction requests (what `myPending` counts). */
@@ -25,6 +26,7 @@ export function approvalsHref(approvals: DashboardActions["approvals"]): string 
     [APPROVAL_HREF.expense, approvals.expense],
     [APPROVAL_HREF.loan, approvals.loan],
     [APPROVAL_HREF.workflow, approvals.workflow],
+    [APPROVAL_HREF.shiftSwap, approvals.shiftSwap],
   ];
   const waiting = groups.filter(([, n]) => n > 0);
   if (waiting.length === 1) return waiting[0][0];

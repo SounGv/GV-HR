@@ -1,4 +1,4 @@
-import { displayName } from "@/lib/format";
+import { displayName, formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/features/notification/service";
 import { broadcastToLineGroups } from "@/lib/integrations/line-group-broadcast";
@@ -36,7 +36,9 @@ export async function checkMissedScans(): Promise<{ checked: number; flagged: nu
     Date.UTC(nowBangkok.getUTCFullYear(), nowBangkok.getUTCMonth(), nowBangkok.getUTCDate() - 1),
   );
   if (yesterday.getUTCDay() === 0) return { checked: 0, flagged: 0 }; // Sunday — universal day off
-  const dateLabel = yesterday.toISOString().slice(0, 10);
+  // What people read ("12 ธ.ค. 2569"). The re-run check below and the titles use this same label,
+  // so the de-duplication keeps working; any date maths uses `yesterday`.
+  const thaiDate = formatDate(yesterday);
 
   const companies = await prisma.company.findMany({ select: { id: true } });
   let checked = 0;
@@ -139,7 +141,7 @@ export async function checkMissedScans(): Promise<{ checked: number; flagged: nu
             employeeId: { in: results.map((r) => r.employeeId) },
             category: "attendance",
             link: "/attendance/corrections",
-            title: { contains: `เมื่อวันที่ ${dateLabel}` },
+            title: { contains: `เมื่อวันที่ ${thaiDate}` },
           },
           select: { employeeId: true },
         })
@@ -155,7 +157,7 @@ export async function checkMissedScans(): Promise<{ checked: number; flagged: nu
       const issueLabel = r.issue === "no_clock_out" ? "ยังไม่มีเวลาออกงาน" : "ไม่มีข้อมูลลงเวลาเข้า-ออกงาน";
       // Keep "เมื่อวันที่ {date}" in the title: the re-run check above matches on it.
       await createNotification(company.id, r.employeeId, {
-        title: `${issueLabel} เมื่อวันที่ ${dateLabel}`,
+        title: `${issueLabel} เมื่อวันที่ ${thaiDate}`,
         body: "ถ้าลงเวลาไม่ครบจริง กดขอแก้เวลาได้เลย",
         category: "attendance",
         link: "/attendance/corrections",
@@ -163,7 +165,7 @@ export async function checkMissedScans(): Promise<{ checked: number; flagged: nu
       if (r.managerId) {
         await createNotification(company.id, r.managerId, {
           title: `${r.name} ${issueLabel}`,
-          body: `วันที่ ${dateLabel} ถ้ามีคำขอแก้เวลาส่งมา ตรวจแล้วอนุมัติได้เลย`,
+          body: `วันที่ ${thaiDate} ถ้ามีคำขอแก้เวลาส่งมา ตรวจแล้วอนุมัติได้เลย`,
           category: "attendance",
           link: "/attendance/corrections",
           // The group summary below already tells the managers; this copy stays in the app.
@@ -175,7 +177,7 @@ export async function checkMissedScans(): Promise<{ checked: number; flagged: nu
     const noClockOut = results.filter((r) => r.issue === "no_clock_out").map((r) => r.name);
     const noScan = results.filter((r) => r.issue === "no_scan_at_all").map((r) => r.name);
     // One name per line: a comma-joined row of names is hard to scan on a phone.
-    const lines = [`📋 สรุปการลงเวลาที่ต้องตรวจสอบ วันที่ ${dateLabel}`];
+    const lines = [`📋 สรุปการลงเวลาที่ต้องตรวจสอบ วันที่ ${thaiDate}`];
     if (noClockOut.length) lines.push("", `ยังไม่มีเวลาออกงาน ${noClockOut.length} คน`, ...noClockOut);
     if (noScan.length) lines.push("", `ไม่มีข้อมูลลงเวลาเลย ${noScan.length} คน อาจลืมลงเวลาหรือขาดงาน ตรวจสอบก่อน`, ...noScan);
     await broadcastToLineGroups(company.id, "hr-alerts", lines.join("\n"), "attendance");

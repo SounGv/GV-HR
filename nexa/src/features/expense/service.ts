@@ -483,6 +483,18 @@ export async function markExpensePaid(
     entityId: claim.id,
     ...meta,
   });
+  // The owner of the claim is told the money is paid. "expense" is not a LINE category, so this stays in the app.
+  await createNotification(
+    companyId,
+    claim.employeeId,
+    {
+      title: "จ่ายเงินรายการเบิกจ่ายแล้ว",
+      body: `${record.title} ${Number(record.amount).toFixed(2)} บาท`,
+      category: "expense",
+      link: `/expenses/${claim.id}`,
+    },
+    session.sub,
+  );
   return serialize(record);
 }
 
@@ -518,5 +530,24 @@ export async function cancelExpense(
     entityId: claim.id,
     ...meta,
   });
+  // A draft was never sent to anyone, so only a claim that was waiting for approval is announced as cancelled.
+  if (claim.status === "PENDING") {
+    const requester = await prisma.employee.findFirst({
+      where: { id: employeeId, companyId, deletedAt: null },
+      select: { firstName: true, lastName: true, nickname: true },
+    });
+    await notifyPermissionHolders(
+      companyId,
+      "expense:approve",
+      employeeId,
+      {
+        title: "รายการเบิกจ่ายยกเลิกแล้ว",
+        body: `${requester ? displayName(requester) : "พนักงาน"} ยกเลิกรายการเบิก ${record.title} ${Number(record.amount).toFixed(2)} บาท`,
+        category: "expense",
+        link: `/expenses/${claim.id}`,
+      },
+      session.sub,
+    );
+  }
   return serialize(record);
 }
