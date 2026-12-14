@@ -9,8 +9,27 @@ import { appBaseUrl } from "@/lib/app-url";
 
 const RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
 
-function hashToken(token: string): string {
+export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+/**
+ * Makes a one-time token for a user and stores only its sha256 hash. Returns the raw token (the caller shows or
+ * sends it once) and its expiry. Pass `db` (a transaction client) to make it part of a larger transaction.
+ * The forgot-password flow keeps its 1 hour lifetime; an HR login link passes a longer ttlMs.
+ */
+export async function createResetTokenFor(
+  userId: string,
+  ttlMs: number,
+  ip?: string,
+  db: Pick<typeof prisma, "passwordResetToken"> = prisma,
+): Promise<{ token: string; expiresAt: Date }> {
+  const token = randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + ttlMs);
+  await db.passwordResetToken.create({
+    data: { userId, tokenHash: hashToken(token), expiresAt, createdIp: ip },
+  });
+  return { token, expiresAt };
 }
 
 /**

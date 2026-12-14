@@ -1,3 +1,5 @@
+import type { AccountSummary } from "./invite-types";
+
 export type EmployeeStatus =
   | "ACTIVE"
   | "ON_LEAVE"
@@ -35,6 +37,8 @@ export interface EmployeeListItem {
   department: Ref | null;
   position: { id: string; title: string } | null;
   branch: Ref | null;
+  /** Login state shown in the list (see invite-types.ts). Missing on older responses. */
+  account?: AccountSummary;
 }
 
 export interface EmployeeDetail extends EmployeeListItem {

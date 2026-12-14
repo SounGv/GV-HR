@@ -10,11 +10,14 @@ import { fullName, formatDate } from "@/lib/format";
 import type { EmployeeListItem } from "./types";
 import { EmployeeStatusBadge } from "./status-badge";
 import { EMPLOYMENT_LABEL } from "./labels";
+import { AccountStateBadge, canMakeLink } from "./account-state";
 
 interface ColumnHandlers {
   onView: (row: EmployeeListItem) => void;
   onEdit: (row: EmployeeListItem) => void;
   onDelete: (row: EmployeeListItem) => void;
+  /** Opens the login-link dialog for this person. */
+  onInvite: (row: EmployeeListItem) => void;
   canEdit: boolean;
   canDelete: boolean;
 }
@@ -96,6 +99,33 @@ export function getEmployeeColumns(handlers: ColumnHandlers): ColumnDef<Employee
       accessorKey: "status",
       header: "สถานะ",
       cell: ({ row }) => <EmployeeStatusBadge status={row.original.status} />,
+    },
+    {
+      id: "account",
+      header: "บัญชีเข้าใช้งาน",
+      enableSorting: false,
+      cell: ({ row }) => {
+        const e = row.original;
+        return (
+          <div className="flex min-w-[180px] max-w-[240px] flex-col items-start gap-1.5">
+            <AccountStateBadge account={e.account} />
+            {handlers.canEdit && canMakeLink(e.account) && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 px-2.5"
+                aria-label={`คัดลอกลิงก์ตั้งรหัสผ่านครั้งแรกของ ${fullName(e.firstName, e.lastName)}`}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  handlers.onInvite(e);
+                }}
+              >
+                คัดลอกลิงก์
+              </Button>
+            )}
+          </div>
+        );
+      },
     },
     {
       id: "actions",

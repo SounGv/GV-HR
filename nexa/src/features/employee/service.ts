@@ -9,6 +9,8 @@ import { revokeAllForUser } from "@/lib/auth/token-store";
 import { listAssetsHeldBy } from "@/features/asset/service";
 import { notifyPermissionHolders } from "@/features/notification/service";
 import { assertCanDisableLogin } from "./account";
+import { accountSummariesByUserId, summaryFor } from "./invite";
+import type { AccountSummary } from "./invite-types";
 import { nextEmployeeCode } from "./next-code";
 import { soleBranchId } from "@/lib/branch-mode-server";
 import type { AccessClaims } from "@/lib/auth/jwt";
@@ -70,8 +72,9 @@ const detailSelect = {
   costCenter: { select: { id: true, name: true } },
 } satisfies Prisma.EmployeeSelect;
 
-export type EmployeeListItem = Prisma.EmployeeGetPayload<{ select: typeof listSelect }>;
-export type EmployeeDetail = Prisma.EmployeeGetPayload<{ select: typeof detailSelect }>;
+/** Every row also says where the person stands with their login (none / waiting for first password / expired / active). */
+export type EmployeeListItem = Prisma.EmployeeGetPayload<{ select: typeof listSelect }> & { account: AccountSummary };
+export type EmployeeDetail = Prisma.EmployeeGetPayload<{ select: typeof detailSelect }> & { account: AccountSummary };
 
 /**
  * HR-level roles (Super Admin, HR Manager — anyone actually granted
@@ -96,7 +99,11 @@ export function teamScopeFilter(session: AccessClaims): Prisma.EmployeeWhereInpu
   return { OR: [{ id: employeeId }, { managerId: employeeId }] };
 }
 
-export async function listEmployees(companyId: string, query: EmployeeListQuery, session?: AccessClaims) {
+export async function listEmployees(
+  companyId: string,
+  query: EmployeeListQuery,
+  session?: AccessClaims,
+): Promise<{ items: EmployeeListItem[]; total: number }> {
   const scope = session ? teamScopeFilter(session) : null;
   const where: Prisma.EmployeeWhereInput = {
     companyId,
@@ -120,13 +127,17 @@ export async function listEmployees(companyId: string, query: EmployeeListQuery,
   };
 
   // Sequential, not Promise.all — connection_limit=1.
-  const items = await prisma.employee.findMany({
+  const rows = await prisma.employee.findMany({
     where,
-    select: listSelect,
+    select: { ...listSelect, userId: true },
     orderBy: buildOrderBy(query, EMPLOYEE_SORTABLE, "createdAt"),
     ...toSkipTake(query),
   });
   const total = await prisma.employee.count({ where });
+
+  // One query for the whole page, not one per row.
+  const accounts = await accountSummariesByUserId(rows.map((r) => r.userId));
+  const items = rows.map(({ userId, ...row }) => ({ ...row, account: summaryFor(accounts, userId) }));
 
   return { items, total };
 }
@@ -153,11 +164,12 @@ const MANAGER_REDACTED_FIELDS = [
 ] as const satisfies readonly (keyof EmployeeDetail)[];
 
 export async function getEmployee(companyId: string, id: string, session?: AccessClaims): Promise<EmployeeDetail> {
-  const employee = await prisma.employee.findFirst({
+  const row = await prisma.employee.findFirst({
     where: { id, companyId, deletedAt: null },
     select: detailSelect,
   });
-  if (!employee) throw NotFound("ไม่พบพนักงาน");
+  if (!row) throw NotFound("ไม่พบพนักงาน");
+  const employee: EmployeeDetail = { ...row, account: await accountSummaryOf(row.userId) };
 
   if (session && !isCompanyWideEmployeeViewer(session)) {
     const own = employee.id === session.employeeId;
@@ -174,6 +186,10 @@ export async function getEmployee(companyId: string, id: string, session?: Acces
   }
 
   return employee;
+}
+
+async function accountSummaryOf(userId: string | null): Promise<AccountSummary> {
+  return summaryFor(await accountSummariesByUserId([userId]), userId);
 }
 
 /** Prisma requires Decimal instances, not plain numbers, for @db.Decimal fields. */
@@ -294,7 +310,7 @@ export async function createEmployee(
   await assertEmployeeCodeFree(companyId, input.employeeCode);
   // One-branch company: the branch field is hidden, so a new employee gets the only branch here (form, import, API alike).
   const branchId = input.branchId || (await soleBranchId(companyId)) || undefined;
-  const created = await prisma.employee.create({
+  const createdRow = await prisma.employee.create({
     data: {
       ...toDecimalFields({ ...input, branchId }),
       companyId,
@@ -303,6 +319,8 @@ export async function createEmployee(
     },
     select: detailSelect,
   });
+  // A new employee has no login yet; HR makes the link afterwards.
+  const created: EmployeeDetail = { ...createdRow, account: await accountSummaryOf(createdRow.userId) };
 
   await writeAudit({
     companyId,
@@ -361,11 +379,12 @@ export async function updateEmployee(
     !!existing.userId && !!input.status && input.status !== existing.status && INACTIVE_STATUSES.has(input.status);
   if (disablesLogin) await assertCanDisableLogin(actor, existing.userId!);
 
-  const updated = await prisma.employee.update({
+  const updatedRow = await prisma.employee.update({
     where: { id },
     data: { ...toUpdateData(input), updatedById: actor.sub },
     select: detailSelect,
   });
+  const updated: EmployeeDetail = { ...updatedRow, account: await accountSummaryOf(updatedRow.userId) };
   // Department, code, name or status changes show up in the dashboard watch list.
   refreshAttendanceWatch(companyId);
 

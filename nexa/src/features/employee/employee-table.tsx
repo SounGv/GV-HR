@@ -13,9 +13,11 @@ import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/s
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CharacterAvatar, characterFor } from "@/components/shared/character-avatar";
-import { fullName } from "@/lib/format";
+import { displayName, fullName } from "@/lib/format";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { EmployeeStatusBadge } from "./status-badge";
+import { AccountStateBadge, canMakeLink } from "./account-state";
+import { InviteDialog } from "./invite-dialog";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -137,6 +139,8 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
 
   // Delete confirm
   const [deleteTarget, setDeleteTarget] = useState<EmployeeListItem | null>(null);
+  // Login-link dialog: the row it was opened for (null = closed).
+  const [inviteTarget, setInviteTarget] = useState<EmployeeListItem | null>(null);
 
   const columns = useMemo(
     () =>
@@ -144,6 +148,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
         onView: (row) => router.push(`/employees/${row.id}`),
         onEdit: (row) => router.push(`/employees/${row.id}/edit`),
         onDelete: (row) => setDeleteTarget(row),
+        onInvite: (row) => setInviteTarget(row),
         canEdit,
         canDelete,
       }),
@@ -395,6 +400,21 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
                       <EmployeeStatusBadge status={e.status} />
                     </div>
                   </Link>
+                  {e.account && (
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1">
+                      <AccountStateBadge account={e.account} />
+                      {canEdit && canMakeLink(e.account) && (
+                        <Button
+                          variant="outline"
+                          className="h-11"
+                          aria-label={`คัดลอกลิงก์ตั้งรหัสผ่านครั้งแรกของ ${fullName(e.firstName, e.lastName)}`}
+                          onClick={() => setInviteTarget(e)}
+                        >
+                          คัดลอกลิงก์
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -424,6 +444,29 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
         <div className="pointer-events-none fixed right-4 bottom-[calc(var(--gv-tabbar)+env(safe-area-inset-bottom))] rounded-sm md:bottom-4 bg-primary px-3 py-1 text-xs text-primary-foreground opacity-80">
           กำลังอัปเดต…
         </div>
+      )}
+
+      {canEdit && (
+        <InviteDialog
+          open={!!inviteTarget}
+          onOpenChange={(open) => !open && setInviteTarget(null)}
+          employee={
+            inviteTarget
+              ? {
+                  id: inviteTarget.id,
+                  name: displayName(inviteTarget),
+                  code: inviteTarget.employeeCode,
+                  department: inviteTarget.department?.name ?? null,
+                }
+              : null
+          }
+          mode="regenerate"
+          confirmFirst={inviteTarget?.account?.state === "PENDING"}
+          onViewEmployee={(id) => {
+            setInviteTarget(null);
+            router.push(`/employees/${id}`);
+          }}
+        />
       )}
 
       <ConfirmDialog

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createEmployee,
+  createInvite,
   deleteEmployee,
   fetchEmployee,
   fetchEmployees,
@@ -74,6 +75,18 @@ export function useDeleteEmployee() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: employeeKeys.all });
       qc.invalidateQueries({ queryKey: employeeKeys.orgOptions });
+    },
+  });
+}
+
+/** Generates the first-login link for an employee. The account state in the list changes, so the employee queries refetch. */
+export function useCreateInvite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, username }: { id: string; username?: string }) => createInvite(id, username ? { username } : {}),
+    onSuccess: (_res, vars) => {
+      qc.invalidateQueries({ queryKey: employeeKeys.all });
+      qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.id) });
     },
   });
 }

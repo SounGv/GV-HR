@@ -12,6 +12,7 @@ import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
 
 import { EmployeeForm } from "./employee-form";
+import { InviteDialog, type InviteTarget } from "./invite-dialog";
 import { toFormValues } from "./form-values";
 import { useCreateEmployee, useUpdateEmployee, useOrgOptions } from "./hooks";
 import type { EmployeeDetail, EmployeeFormValues } from "./types";
@@ -41,6 +42,23 @@ export function EmployeeFormPage({
 
   const detailHref = employee ? `${LIST}/${employee.id}` : LIST;
 
+  // After a successful create, the login-link dialog opens; what the button pressed (stay, close, go to the record) happens when it closes.
+  const [invite, setInvite] = useState<{ target: InviteTarget; next: Intent } | null>(null);
+
+  function resetForAnother() {
+    setFormKey((k) => k + 1);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function closeInvite(open: boolean) {
+    if (open || !invite) return;
+    const { target, next } = invite;
+    setInvite(null);
+    if (next === "another") resetForAnother();
+    else if (next === "close") router.push(LIST);
+    else router.push(`${LIST}/${target.id}`);
+  }
+
   async function handleSubmit(values: EmployeeFormValues) {
     try {
       if (isEdit) {
@@ -49,15 +67,16 @@ export function EmployeeFormPage({
         router.push(intentRef.current === "close" ? LIST : detailHref);
       } else {
         const created = await createMutation.mutateAsync(values);
-        toast.success("เพิ่มพนักงานแล้ว");
-        if (intentRef.current === "another") {
-          setFormKey((k) => k + 1);
-          if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
-        } else if (intentRef.current === "close") {
-          router.push(LIST);
-        } else {
-          router.push(`${LIST}/${created.data.id}`);
-        }
+        const row = created.data; // the dialog says "เพิ่มพนักงานแล้ว", so no toast on top of it
+        setInvite({
+          target: {
+            id: row.id,
+            name: displayName(row),
+            code: row.employeeCode,
+            department: row.department?.name ?? null,
+          },
+          next: intentRef.current,
+        });
       }
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : failText(isEdit ? "บันทึก" : "เพิ่มพนักงาน"));
@@ -107,6 +126,19 @@ export function EmployeeFormPage({
           />
         </CardContent>
       </Card>
+
+      {!isEdit && (
+        <InviteDialog
+          open={!!invite}
+          onOpenChange={closeInvite}
+          employee={invite?.target ?? null}
+          mode="created"
+          onViewEmployee={(id) => {
+            setInvite(null);
+            router.push(`${LIST}/${id}`);
+          }}
+        />
+      )}
 
       <FormFooter
         formId={FORM_ID}

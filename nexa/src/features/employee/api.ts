@@ -1,4 +1,5 @@
 import { api, type Envelope, type PaginatedEnvelope } from "@/lib/api/client";
+import type { InviteResult } from "./invite-types";
 import type {
   EmployeeDetail,
   EmployeeFormValues,
@@ -46,4 +47,9 @@ export function deleteEmployee(id: string) {
 
 export function fetchOrgOptions() {
   return api.get<Envelope<OrgOptions>>("/api/org/options");
+}
+
+/** Makes (or replaces) the one-time login link. The old link stops working. `username` only when the person has no email. */
+export function createInvite(id: string, input: { username?: string } = {}) {
+  return api.post<Envelope<InviteResult>>(`/api/employees/${id}/invite`, input);
 }
