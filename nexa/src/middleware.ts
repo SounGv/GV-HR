@@ -33,6 +33,8 @@ const PUBLIC_API = new Set([
   "/api/auth/reset-password",
   // The page a new employee opens from the link HR sent; it only reads whether the link still works.
   "/api/auth/start",
+  // The /open page an employee reaches from the link in the company LINE group: name, surname and nickname in, own sign-in details out.
+  "/api/auth/claim",
   "/api/auth/google",
   "/api/auth/google/callback",
   // 2FA verify runs after password check but before a session exists — the
@@ -80,6 +82,11 @@ export async function middleware(req: NextRequest) {
   // The first-login page a new employee opens from the link HR sent (/start/<token>): no session yet, and a person who is already
   // signed in (HR testing the link on their own browser) must see it too instead of being bounced to the dashboard.
   if (pathname.startsWith("/start/")) {
+    return NextResponse.next();
+  }
+
+  // The page behind the link posted once in the company LINE group (/open). Open to everyone, signed in or not.
+  if (pathname === "/open") {
     return NextResponse.next();
   }
 

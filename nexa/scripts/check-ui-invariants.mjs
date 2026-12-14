@@ -43,8 +43,9 @@ const fail = (name, detail) => { failures.push(name); console.log(`FAIL  ${name}
 // 2. no "vercel" in visible text
 {
   // The two routes use the address only when the host header is missing. The AI settings page is for administrators and names
-  // the tool where they edit variables.
-  const allow = new Set(["src/app/api/payroll/send-email/route.ts", "src/app/payslip/[id]/page.tsx", "src/app/(app)/ai/settings/page.tsx"]);
+  // the tool where they edit variables. The claim page links to the public help site, whose address holds the word; the link
+  // opens from a button that says ดูคลิปสอนเริ่มใช้งาน, so the address itself is never shown.
+  const allow = new Set(["src/app/api/payroll/send-email/route.ts", "src/app/payslip/[id]/page.tsx", "src/app/(app)/ai/settings/page.tsx", "src/features/account-claim/claim-types.ts"]);
   const bad = [];
   for (const f of files) {
     const r = rel(f);

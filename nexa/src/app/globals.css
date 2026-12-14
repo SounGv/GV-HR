@@ -816,8 +816,17 @@ button.gv-glass:hover {
 .gv-step {
   animation: gv-step var(--dur-fast) var(--ease-out-soft) both;
 }
+/* The answer on the /open page (account claim): the card wipes in on a slant, once. It ends on the whole card, and `backwards`
+   leaves no clip behind, so nothing stays cut off after it plays. */
+@keyframes gv-wipe {
+  from { clip-path: polygon(0 0, 0 0, -40% 100%, 0 100%); }
+  to { clip-path: polygon(0 0, 140% 0, 100% 100%, 0 100%); }
+}
+.gv-wipe {
+  animation: gv-wipe 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
 @media (prefers-reduced-motion: reduce) {
-  .gv-rise, .gv-draw, .gv-grow, .gv-step { animation: none; }}
+  .gv-rise, .gv-draw, .gv-grow, .gv-step, .gv-wipe { animation: none; }}
 
 /* Type roles for Thai text, so a screen picks a role instead of a size. Named type-* (not text-*) so cn()'s
    tailwind-merge does not mistake them for text colours and drop them. */

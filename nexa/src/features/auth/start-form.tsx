@@ -37,7 +37,7 @@ const NOTICE_TONE = {
 } as const;
 
 /** Status as icon plus word, 14px so it reads on a phone. */
-function Notice({ tone, icon: Icon, children }: { tone: keyof typeof NOTICE_TONE; icon: LucideIcon; children: React.ReactNode }) {
+export function Notice({ tone, icon: Icon, children }: { tone: keyof typeof NOTICE_TONE; icon: LucideIcon; children: React.ReactNode }) {
   return (
     <span className={cn("inline-flex items-start gap-1.5 rounded-sm border px-2.5 py-1 text-sm leading-relaxed font-medium", NOTICE_TONE[tone])}>
       <Icon className="mt-[0.3em] size-4 shrink-0" aria-hidden="true" />
@@ -46,8 +46,8 @@ function Notice({ tone, icon: Icon, children }: { tone: keyof typeof NOTICE_TONE
   );
 }
 
-const H1 = "mt-3 text-2xl leading-snug font-medium text-[var(--login-text-primary)]";
-const BODY = "mt-1 text-base leading-relaxed text-[var(--login-text-secondary)]";
+export const H1 = "mt-3 text-2xl leading-snug font-medium text-[var(--login-text-primary)]";
+export const BODY = "mt-1 text-base leading-relaxed text-[var(--login-text-secondary)]";
 
 /**
  * The page behind the link HR sends to a new employee. It first asks the server whether the link still works, then shows
