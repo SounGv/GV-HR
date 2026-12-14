@@ -3,7 +3,7 @@
 // Run: node --experimental-strip-types scripts/check-account-claim.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fullNameKey, nameKey, nicknameCore, nicknameMatches, pauseEndsAt } from "../src/features/account-claim/claim-rules.ts";
+import { claimTrackingState, fullNameKey, nameKey, nicknameCore, nicknameMatches, pauseEndsAt } from "../src/features/account-claim/claim-rules.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -74,6 +74,23 @@ check("an account with more than staff or manager rights never hands out its pas
   assert.match(service, /CLAIM_ALLOWED_ROLES\.includes\(r\.role\.name\)\)\) return \{ state: "ask_hr" \}/);
   const types = read("src/features/account-claim/claim-types.ts");
   assert.match(types, /CLAIM_ALLOWED_ROLES: readonly string\[\] = \["Employee", "Manager"\]/);
+});
+check("tracking state: signed in wins, then asked, then HR-only, then paused, else waiting", () => {
+  const base = { hasAccount: true, disabled: false, hasOtherRole: false, twoFactor: false, signedIn: false, claimed: false, paused: false };
+  assert.equal(claimTrackingState({ ...base, signedIn: true, claimed: true, hasOtherRole: true }), "in");
+  assert.equal(claimTrackingState({ ...base, claimed: true }), "claimed");
+  assert.equal(claimTrackingState({ ...base, hasAccount: false }), "hr");
+  assert.equal(claimTrackingState({ ...base, hasOtherRole: true }), "hr");
+  assert.equal(claimTrackingState({ ...base, twoFactor: true }), "hr");
+  assert.equal(claimTrackingState({ ...base, disabled: true }), "hr");
+  assert.equal(claimTrackingState({ ...base, paused: true }), "hold");
+  assert.equal(claimTrackingState(base), "wait");
+});
+check("the HR tracking page needs employee:update and never shows typed text", () => {
+  const page = read("src/app/(app)/employees/account-claims/page.tsx");
+  assert.match(page, /requirePagePermission\("employee:update"\)/);
+  const tracking = read("src/features/account-claim/tracking.ts");
+  assert.doesNotMatch(tracking, /passwordHash|\bpassword\b/);
 });
 check("the API answer is never cached", () => {
   assert.match(read("src/app/api/auth/claim/route.ts"), /no-store/);

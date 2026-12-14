@@ -54,3 +54,25 @@ export function pauseEndsAt(failedAt: Date[], max: number, windowMinutes: number
   const decisive = failedAt[failedAt.length - max]!;
   return new Date(decisive.getTime() + windowMinutes * 60_000);
 }
+
+/** Where one employee stands on the claim page, for the HR tracking list. */
+export type ClaimTrackingState = "in" | "claimed" | "wait" | "hold" | "hr";
+
+/**
+ * Signed in wins over everything. Otherwise: asked for a password but has not signed in yet; needs HR to hand over the sign-in
+ * (no account, disabled, more than staff rights, or two-step sign-in on); still to open; or paused after too many wrong nicknames.
+ */
+export function claimTrackingState(p: {
+  hasAccount: boolean;
+  disabled: boolean;
+  hasOtherRole: boolean;
+  twoFactor: boolean;
+  signedIn: boolean;
+  claimed: boolean;
+  paused: boolean;
+}): ClaimTrackingState {
+  if (p.signedIn) return "in";
+  if (p.claimed) return "claimed";
+  if (!p.hasAccount || p.disabled || p.hasOtherRole || p.twoFactor) return "hr";
+  return p.paused ? "hold" : "wait";
+}

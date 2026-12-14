@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requirePagePermission } from "@/lib/auth/page-guard";
+import { can } from "@/lib/auth/rbac";
+import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getDashboardSummary } from "@/features/dashboard/service";
 import { teamScopeFilter } from "@/features/employee/service";
@@ -16,7 +19,16 @@ export default async function EmployeesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="รายชื่อพนักงาน" />
+      <PageHeader
+        title="รายชื่อพนักงาน"
+        actions={
+          can(session.perms, "employee:update") ? (
+            <Button variant="outline" render={<Link href="/employees/account-claims" />} nativeButton={false}>
+              ติดตามการเปิดบัญชี
+            </Button>
+          ) : undefined
+        }
+      />
 
       {/* Phones and narrow windows: one compact line. On a wide screen the same numbers sit in the filter row of the table. */}
       <dl className="gv-lg-card flex flex-wrap gap-x-4 gap-y-0.5 px-4 py-2 text-xs lg:hidden">
