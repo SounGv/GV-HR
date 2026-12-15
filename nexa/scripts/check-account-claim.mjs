@@ -105,5 +105,15 @@ check("the page is kept out of search and out of caches", () => {
   assert.match(page, /index: false/);
   assert.match(page, /force-dynamic/);
 });
+check("the LINE announcement tells each kind of reader what to do, and the reminder says the new password replaces the old", () => {
+  const view = read("src/features/account-claim/claim-tracking-view.tsx");
+  // Someone who got a password from HR and never signed in may press the link: the new one replaces the old.
+  assert.match(view, /เคยได้รับรหัสจาก HR แต่ยังไม่เคยเข้าระบบ กดลิงก์นี้ได้เลย รหัสใหม่ใช้แทนรหัสเดิม/);
+  // Someone already signed in, or who asked once and lost the password, is blocked on the page, so the text sends them to HR.
+  assert.match(view, /เคยเข้าระบบแล้ว หรือเคยกดขอรหัสจากลิงก์นี้ไปแล้ว ไม่ต้องกดซ้ำ ลืมรหัสผ่านหรือทำรหัสหายให้แจ้ง HR/);
+  // The password can be changed by the person after the first sign-in.
+  assert.match(view, /เปลี่ยนรหัสผ่านเองได้ที่หน้าโปรไฟล์/);
+  assert.match(view, /รหัสใหม่ใช้แทนรหัสเดิมที่เคยได้รับ/);
+});
 
 console.log(`\n${n} checks passed`);
