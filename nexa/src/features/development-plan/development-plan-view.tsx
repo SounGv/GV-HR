@@ -232,7 +232,7 @@ function ItemCard({ item, onDelete }: { item: DevelopmentItem; onDelete: () => v
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Select value={item.status} onValueChange={changeStatus}>
-            <SelectTrigger className="h-8 min-w-[140px] w-auto max-w-[220px] text-xs">
+            <SelectTrigger className="h-8 min-w-[140px] w-auto max-w-[220px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -262,7 +262,7 @@ function ItemCard({ item, onDelete }: { item: DevelopmentItem; onDelete: () => v
       <div className="mt-3 space-y-1.5 border-t border-border pt-3">
         <label className="text-xs font-medium text-muted-foreground">ความคิดเห็นของฉัน</label>
         <div className="flex items-center gap-2">
-          <Input value={employeeNote} onChange={(e) => setEmployeeNote(e.target.value)} placeholder="แสดงความคิดเห็นต่อแผนพัฒนานี้..." className="h-8 text-xs" />
+          <Input value={employeeNote} onChange={(e) => setEmployeeNote(e.target.value)} placeholder="แสดงความคิดเห็นต่อแผนพัฒนานี้..." className="h-8" />
           <Button size="sm" variant="outline" onClick={saveEmployeeNote} disabled={savingNote || employeeNote === (item.employeeNote ?? "")}>
             บันทึก
           </Button>
@@ -275,7 +275,7 @@ function ItemCard({ item, onDelete }: { item: DevelopmentItem; onDelete: () => v
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="บันทึกความคืบหน้า..."
-            className="h-8 text-xs"
+            className="h-8"
           />
           <Button size="sm" onClick={submitNote} disabled={noteMut.isPending}>
             บันทึก

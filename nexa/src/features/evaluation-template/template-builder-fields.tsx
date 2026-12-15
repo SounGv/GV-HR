@@ -234,6 +234,7 @@ function OptionsEditor({
             variant="ghost"
             size="icon"
             className="size-8 shrink-0"
+            aria-label="ลบตัวเลือกนี้"
             onClick={() => onChange(options.filter((_, idx) => idx !== i))}
           >
             <Trash2 className="size-3.5 text-destructive" />
@@ -322,7 +323,7 @@ export function QuestionEditor({
        * fully-expanded option editors on screen at once. */}
       <div className="flex flex-wrap items-center gap-3">
         <Select value={question.answerType} onValueChange={(v) => setAnswerType(v as AnswerType)}>
-          <SelectTrigger className="h-8 min-w-[140px] w-auto max-w-[220px] text-xs">
+          <SelectTrigger className="h-8 min-w-[140px] w-auto max-w-[220px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -365,7 +366,7 @@ export function QuestionEditor({
       {showDetails && (
         <div className="space-y-2.5 border-t border-border pt-2.5">
           <Input
-            className="h-8 text-xs"
+            className="h-8"
             placeholder="คำอธิบาย/ตัวอย่างพฤติกรรม (ไม่บังคับ)"
             value={question.helpText ?? ""}
             onChange={(e) => onChange({ ...question, helpText: e.target.value })}

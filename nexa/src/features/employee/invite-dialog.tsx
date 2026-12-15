@@ -256,7 +256,7 @@ export function InviteDialog({ open, onOpenChange, employee, mode, confirmFirst 
                 readOnly
                 value={message}
                 onFocus={(e) => e.currentTarget.select()}
-                className="min-h-36 text-sm leading-relaxed"
+                className="min-h-36 leading-relaxed"
               />
               <Button variant="outline" className="h-11" onClick={() => copy("message")}>
                 {copied === "message" ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}

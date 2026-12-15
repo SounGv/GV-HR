@@ -33,11 +33,13 @@ check("outline is not sticky (does not cover the scale card)", () => {
   assert.doesNotMatch(ed, /aria-label="โครงแบบประเมิน"[\s\S]{0,80}lg:sticky/);
 });
 
-check("scale card uses text-sm and distinguishes report bands", () => {
+check("scale card keeps inputs at the shared 16px size and distinguishes report bands", () => {
   const ed = read("src/features/appraisal-form/form-editor.tsx");
   assert.match(ed, /ระดับคะแนนในใบ/);
   assert.match(ed, /คนละอย่างกับแถบรายงาน ดี\/ปกติ\/ควรดู/);
-  assert.match(ed, /className="h-10 text-sm"/);
+  // Inputs take their size from the shared Input (16px, so iOS does not zoom on focus). A text-sm override here brings the zoom back.
+  assert.match(ed, /className="h-10"/);
+  assert.doesNotMatch(ed, /<Input[^>]*className="[^"]*(?<![:\w-])text-(sm|xs)\b/);
 });
 
 check("locked forms do not claim พร้อมยืนยันใช้", () => {

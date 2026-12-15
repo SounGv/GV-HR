@@ -1040,7 +1040,7 @@ function PeopleList({
                       }
                     >
                       <SelectTrigger
-                        className="bg-card h-11 w-auto min-w-[170px] text-xs md:h-8"
+                        className="bg-card h-11 w-auto min-w-[170px] md:h-8"
                         aria-label={`แบบที่ใช้กับ ${dept}`}
                       >
                         <SelectValue />
@@ -1088,7 +1088,7 @@ function PeopleList({
                         }
                       >
                         <SelectTrigger
-                          className="h-11 w-auto min-w-[150px] text-xs md:h-8"
+                          className="h-11 w-auto min-w-[150px] md:h-8"
                           aria-label={`แบบที่ใช้กับ ${p.name}`}
                         >
                           <SelectValue />
@@ -1550,7 +1550,7 @@ function SetManager({ row }: { row: MatchRow }) {
     <>
       <Select value={pick ?? ""} onValueChange={(v) => setPick((v as string) || null)}>
         <SelectTrigger
-          className="bg-card h-10 w-full max-w-[240px] border-[1.5px] border-status-late-border text-sm font-semibold text-status-late-fg"
+          className="bg-card h-10 w-full max-w-[240px] border-[1.5px] border-status-late-border font-semibold text-status-late-fg"
           aria-label={`เลือกหัวหน้าให้ ${row.name}`}
         >
           <SelectValue placeholder="ไม่มีหัวหน้า เลือก…" />

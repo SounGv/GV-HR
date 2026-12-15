@@ -215,7 +215,7 @@ function NavTab({
           </span>
         )}
       </span>
-      <span className="text-[12px] whitespace-nowrap">{label}</span>
+      <span className="text-sm whitespace-nowrap">{label}</span>
     </Link>
   );
 }

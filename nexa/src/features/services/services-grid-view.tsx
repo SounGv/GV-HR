@@ -40,7 +40,7 @@ export function ServicesGridView() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="ค้นหาเมนู เช่น ลา, OT, กะ"
           aria-label="ค้นหาเมนู"
-          className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+          className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
         />
       </label>
 

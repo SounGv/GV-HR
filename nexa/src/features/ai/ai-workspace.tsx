@@ -565,7 +565,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
               maxLength={2000}
               aria-label="พิมพ์คำถามถึง น้องวีบอท"
               placeholder={fallback ? "พิมพ์คำสั่งสั้น เช่น ใครมาสายวันนี้" : "ถามเรื่องทีม เช่น ใครมาสายเกิน 3 ครั้งเดือนนี้"}
-              className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
+              className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-base outline-none placeholder:text-muted-foreground"
             />
             <button
               type="submit"

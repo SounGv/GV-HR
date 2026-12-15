@@ -98,7 +98,6 @@ export function MultiSelectField({
                   onKeyDown={(e) => {
                     if (e.key !== "Escape") e.stopPropagation();
                   }}
-                  className="text-sm"
                 />
               </InputGroup>
             </div>

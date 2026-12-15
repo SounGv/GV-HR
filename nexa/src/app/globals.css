@@ -13,6 +13,16 @@
   --font-heading: var(--font-sans-thai), "Leelawadee UI", Tahoma, Thonburi, "Noto Sans Thai", system-ui, sans-serif;
   /* The small text step (12px) gets 1.5 instead of Tailwind's 1.33: Thai tone marks and lower vowels need the room (the rule is 1.35 at the very least). */
   --text-xs--line-height: 1.5;
+  /* The same for every other step. Tailwind's own values (1.43 at 14px, 1.5 at 16px, 1.33 at 24px, 1.2 at 30px, 1 at 48px) clip Thai tone marks
+     and lower vowels. Body text gets 1.6, headings 1.35 at the least. A class that sets its own leading-* still wins. */
+  --text-sm--line-height: 1.6;
+  --text-base--line-height: 1.6;
+  --text-lg--line-height: 1.5;
+  --text-xl--line-height: 1.45;
+  --text-2xl--line-height: 1.4;
+  --text-3xl--line-height: 1.35;
+  --text-4xl--line-height: 1.35;
+  --text-5xl--line-height: 1.3;
 
   /* Semantic status colors (GV One) */
   --color-success: var(--success);

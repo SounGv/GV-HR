@@ -234,7 +234,6 @@ function SelectContent({
                     // Base UI's own type-ahead doesn't fight our filtering.
                     if (e.key !== "Escape") e.stopPropagation()
                   }}
-                  className="text-sm"
                 />
               </InputGroup>
             </div>

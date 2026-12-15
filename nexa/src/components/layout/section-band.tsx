@@ -111,7 +111,8 @@ export function SectionBand() {
               type="button"
               onClick={toggleAiPanel}
               aria-pressed={aiPanelOpen}
-              className="mr-1 inline-flex min-h-11 items-center gap-1.5 rounded-md bg-white px-3 text-sm font-medium text-[#0d47a1] transition hover:bg-[#e3f2fd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              aria-label="ถามน้องวีบอท"
+              className="mr-1 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md bg-white px-3 text-sm font-medium text-[#0d47a1] transition hover:bg-[#e3f2fd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <Sparkles className="size-4" aria-hidden="true" />
               <span className="hidden sm:inline">ถามน้องวีบอท</span>

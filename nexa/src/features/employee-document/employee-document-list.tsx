@@ -110,7 +110,7 @@ export function EmployeeDocumentList({ employeeId, canEdit }: { employeeId: stri
           <div className="space-y-2 rounded-lg border border-dashed border-border p-3">
             <div className="grid grid-cols-2 gap-2">
               <Select value={type} onValueChange={(v) => setType((v as EmployeeDocumentType) ?? "ID_CARD")}>
-                <SelectTrigger className="h-9 text-sm">
+                <SelectTrigger className="h-9">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -122,7 +122,7 @@ export function EmployeeDocumentList({ employeeId, canEdit }: { employeeId: stri
                 </SelectContent>
               </Select>
               <Input
-                className="h-9 text-sm"
+                className="h-9"
                 placeholder="ชื่อเอกสาร (ไม่บังคับ)"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}

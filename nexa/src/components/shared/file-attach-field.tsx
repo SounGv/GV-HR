@@ -87,6 +87,7 @@ export function FileAttachField({
             variant="ghost"
             size="sm"
             disabled={disabled}
+            aria-label="ลบไฟล์แนบ"
             onClick={() => {
               onChange("");
               setFileName(null);

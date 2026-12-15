@@ -355,7 +355,7 @@ export function AiChatView({
             aria-label="ข้อความถึง น้องวีบอท"
             placeholder={fallback ? "พิมพ์คำสั่งสั้น เช่น ใครมาสายวันนี้" : "ถามเรื่องพนักงาน เวลาทำงาน การลา…"}
             rows={1}
-            className="max-h-32 min-h-11 flex-1 resize-none border-0 bg-transparent px-0 py-2.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
+            className="max-h-32 min-h-11 flex-1 resize-none border-0 bg-transparent px-0 py-2.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
           <button
             type="submit"

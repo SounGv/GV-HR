@@ -164,7 +164,6 @@ export function PayslipDialog({
                 <p className="text-xs font-medium text-muted-foreground">หมายเหตุจาก HR (แสดงบนสลิป)</p>
                 <Textarea
                   rows={2}
-                  className="text-sm"
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
                   placeholder="เช่น รวมค่าคอมมิชชั่นไตรมาสนี้"
@@ -250,13 +249,13 @@ function AdjustList({
       {rows.map((r, i) => (
         <div key={i} className="flex items-center gap-1.5">
           <Input
-            className="h-8 flex-1 text-sm"
+            className="h-8 flex-1"
             placeholder="รายการ เช่น โบนัส"
             value={r.label}
             onChange={(e) => update(i, { label: e.target.value })}
           />
           <Input
-            className="h-8 w-28 text-sm"
+            className="h-8 w-28"
             type="number"
             min={0}
             placeholder="จำนวนเงิน"

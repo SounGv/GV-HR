@@ -186,7 +186,7 @@ export function RaterPairsPanel({ round }: { round: RoundDetail }) {
             <label className="block pt-1 text-sm font-medium" htmlFor="rater-dept">
               แผนกของผู้ถูกประเมิน
             </label>
-            <select id="rater-dept" value={dept} onChange={(e) => setDept(e.target.value)} className="border-input bg-background h-11 w-full rounded-md border px-2 text-sm md:h-9">
+            <select id="rater-dept" value={dept} onChange={(e) => setDept(e.target.value)} className="border-input bg-background h-11 w-full rounded-md border px-2 text-base md:h-9">
               <option value="">ทุกแผนก</option>
               {departments.map((d) => (
                 <option key={d} value={d}>
@@ -483,7 +483,7 @@ function ImportPairsDialog({
           <DialogDescription>วางรายการ บรรทัดละคู่: ผู้ประเมิน | ผู้ถูกประเมิน | ประเภท (ไม่ใส่ประเภท = ใช้ประเภทเริ่มต้นด้านล่าง) ค้นหาจากชื่อและนามสกุล</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <Textarea className="min-h-32 font-mono text-sm" aria-label="รายชื่อคู่" placeholder={"สมชาย ใจดี | สมหญิง รักงาน | หัวหน้า"} value={text} onChange={(e) => setText(e.target.value)} />
+          <Textarea className="min-h-32" aria-label="รายชื่อคู่" placeholder={"สมชาย ใจดี | สมหญิง รักงาน | หัวหน้า"} value={text} onChange={(e) => setText(e.target.value)} />
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground text-sm">ประเภทเริ่มต้น</span>
             <Select value={type} onValueChange={(v) => v && setType(v as RaterType)}>

@@ -70,7 +70,6 @@ function EditableNoteCard({
             placeholder={placeholder}
             maxLength={500}
             disabled={isPending}
-            className="text-sm"
           />
           <div className="flex items-center gap-2">
             <Button

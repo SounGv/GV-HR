@@ -475,7 +475,7 @@ function FormEditor({ form }: { form: FormDetail }) {
             setName(e.target.value);
             setDirty(true);
           }}
-          className="h-10 w-full text-sm md:max-w-xl"
+          className="h-10 w-full md:max-w-xl"
           placeholder="ชื่อแบบประเมิน"
         />
         <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-muted px-2 py-0.5 text-sm font-semibold">
@@ -911,7 +911,7 @@ function Outline({
                   <Input
                     autoFocus
                     aria-label="ชื่อหมวด"
-                    className="h-10 text-sm"
+                    className="h-10"
                     value={s.name}
                     maxLength={80}
                     onChange={(e) => onRenameSection(s.key, e.target.value)}
@@ -1319,7 +1319,7 @@ function TopicEditor({
                           ? "เช่น งานล่าช้าหรือผิดบ่อย ต้องมีคนตามแก้"
                           : "เช่น ทำได้ครบตามเป้า ผิดพลาดน้อย"
                     }
-                    className="col-span-2 min-h-10 resize-y text-sm sm:col-span-1"
+                    className="col-span-2 min-h-10 resize-y sm:col-span-1"
                     onChange={(e) =>
                       onPatch({ levels: { ...q.levels, [l.score]: e.target.value } })
                     }
@@ -1460,7 +1460,7 @@ function ScaleCard({
               value={l.label}
               maxLength={40}
               disabled={!canEdit}
-              className="h-10 text-sm"
+              className="h-10"
               onChange={(e) => onRename(l.score, e.target.value)}
             />
             {canEdit && (
