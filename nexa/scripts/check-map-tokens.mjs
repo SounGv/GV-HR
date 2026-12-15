@@ -19,19 +19,26 @@ const KEEP = {
 };
 const HEX = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g;
 
-const bad = [];
+// Two more things that slipped through here: a field with its outline switched off (only a border colour told keyboard users where
+// they were) and round icon buttons 28px wide laid over the camera picture (too small to hit).
+const hexBad = [];
+const otherBad = [];
 for (const rel of SCOPE) {
   const keep = KEEP[rel];
   readFileSync(join(ROOT, rel), "utf8")
     .split("\n")
     .forEach((line, i) => {
       const hits = line.match(HEX) ?? [];
-      if (hits.some((h) => !keep?.test(h))) bad.push(`${rel}:${i + 1}`);
+      if (hits.some((h) => !keep?.test(h))) hexBad.push(`${rel}:${i + 1}`);
+      if (/focus:outline-none|\bsize-7 items-center justify-center rounded-full\b/.test(line)) otherBad.push(`${rel}:${i + 1}`);
     });
 }
 
-if (bad.length) {
-  console.error("Use a colour token (bg-primary, bg-destructive, text-success, hover:bg-primary-hover ...) instead of a raw hex:\n  " + bad.join("\n  "));
-  process.exit(1);
+if (hexBad.length) {
+  console.error("Use a colour token (bg-primary, bg-destructive, text-success, hover:bg-primary-hover ...) instead of a raw hex:\n  " + hexBad.join("\n  "));
 }
-console.log(`ok  no raw hex in ${SCOPE.length} map and check-in files`);
+if (otherBad.length) {
+  console.error("Keep the focus outline (use focusOutline from components/ui/selectable-card) and make icon buttons at least size-10:\n  " + otherBad.join("\n  "));
+}
+if (hexBad.length || otherBad.length) process.exit(1);
+console.log(`ok  no raw hex, no removed focus outline, no tiny icon buttons in ${SCOPE.length} map and check-in files`);

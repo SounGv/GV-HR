@@ -653,18 +653,18 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
             <button
               type="button"
               onClick={() => setPhotoFacing((f) => (f === "user" ? "environment" : "user"))}
-              className="absolute top-2 left-2 flex size-7 items-center justify-center rounded-full bg-black/50 text-white"
+              className="absolute top-2 left-2 flex size-10 items-center justify-center rounded-full bg-black/60 text-white"
               aria-label="สลับกล้องหน้า/หลัง"
             >
-              <SwitchCamera className="size-3.5" />
+              <SwitchCamera className="size-5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => setPhotoOpen(false)}
-              className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-black/50 text-white"
+              className="absolute top-2 right-2 flex size-10 items-center justify-center rounded-full bg-black/60 text-white"
               aria-label="ปิด"
             >
-              <X className="size-3.5" />
+              <X className="size-5" aria-hidden="true" />
             </button>
           </div>
           <div className="flex gap-2">
@@ -706,10 +706,10 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
             <button
               type="button"
               onClick={() => setQrOpen(false)}
-              className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-black/50 text-white"
+              className="absolute top-2 right-2 flex size-10 items-center justify-center rounded-full bg-black/60 text-white"
               aria-label="ปิด"
             >
-              <X className="size-3.5" />
+              <X className="size-5" aria-hidden="true" />
             </button>
           </div>
         </DialogContent>

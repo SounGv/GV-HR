@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Camera, Check, CheckCircle2, Loader2, MapPin, Maximize2, RotateCcw, SwitchCamera, X, Zap, ZapOff } from "lucide-react";
 import { TileMap, type LatLng } from "@/components/shared/tile-map";
 import { StatusChip } from "@/components/shared/status-chip";
+import { focusOutline } from "@/components/ui/selectable-card";
 import { cn } from "@/lib/utils";
 import { getCurrentPosition, distanceMeters } from "@/lib/geolocation";
 import { isVagueFix } from "@/lib/geo";
@@ -707,7 +708,7 @@ function OffsiteStep({
               value={reason}
               onChange={(e) => onReasonChange(e.target.value)}
               placeholder="เช่น ไปพบลูกค้า / ปฏิบัติงานนอกสถานที่"
-              className="mt-1.5 w-full rounded-md border-[1.5px] border-[var(--lg-field)] bg-[var(--lg-in)] p-3 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              className={cn("mt-1.5 w-full rounded-md border-[1.5px] border-[var(--lg-field)] bg-[var(--lg-in)] p-3 text-base text-foreground placeholder:text-muted-foreground focus:border-primary", focusOutline)}
             />
             <div className="mt-3 grid grid-cols-[1fr_1.4fr] gap-2.5">
               <button type="button" onClick={onCancel} className="h-[54px] rounded border-[1.5px] border-[var(--lg-field)] bg-[var(--lg-in)] text-base font-bold text-foreground">
