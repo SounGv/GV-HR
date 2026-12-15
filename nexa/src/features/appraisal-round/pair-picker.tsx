@@ -420,7 +420,7 @@ export function PairPickerBody({
                       aria-label={`เอา ${c.name} ออกจากที่เลือก`}
                       disabled={unusable}
                       onClick={() => setMany([c.id], false)}
-                      className="text-muted-foreground hover:text-foreground relative inline-flex size-8 shrink-0 items-center justify-center"
+                      className="text-muted-foreground hover:text-foreground relative inline-flex size-10 shrink-0 items-center justify-center"
                     >
                       <X className="size-4" aria-hidden="true" />
                     </button>

@@ -428,7 +428,7 @@ function EditRatersDialog({
       <PickerShell>
         <DialogHeader>
           <DialogTitle>ผู้ประเมินของ {row.name}</DialogTitle>
-          <DialogDescription>ตัดผู้ประเมินได้ด้วยปุ่ม ✕ ส่วนการเพิ่ม ติ๊กได้หลายคนข้ามฝ่ายได้ แล้วกดเพิ่มครั้งเดียว การเปลี่ยนบันทึกทันที</DialogDescription>
+          <DialogDescription>ตัดผู้ประเมินได้ด้วยปุ่ม ✕ เพิ่มได้ครั้งละหลายคน ข้ามฝ่ายได้ ติ๊กแล้วกดเพิ่มครั้งเดียว ระบบบันทึกทันที</DialogDescription>
         </DialogHeader>
         <div className="max-h-32 shrink-0 overflow-y-auto">
           <p className="mb-1.5 text-sm font-semibold">ผู้ประเมินตอนนี้ {row.raters.length} คน</p>
