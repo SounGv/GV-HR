@@ -22,8 +22,8 @@ const SECONDARY_BUTTON = "mt-3 h-12 w-full rounded border-[var(--lg-field)] !bg-
 const LABEL = "text-sm font-semibold text-[var(--login-text-primary)]";
 const HINT = "text-sm font-normal text-[var(--login-text-secondary)]";
 
-/** What the three boxes hold. The server wants them as firstName, lastName and nickname (see onSubmit). */
-const EMPTY = { first: "", last: "", nick: "" };
+/** What the two boxes hold. The server wants them as firstName and lastName (see onSubmit). */
+const EMPTY = { first: "", last: "" };
 
 /** "09:45 น." in Thai time, from the ISO time the server sent. */
 function clockTime(iso: string): string {
@@ -40,7 +40,7 @@ async function copyText(text: string, done: string) {
 }
 
 /**
- * The page behind the link posted once in the company LINE group (/open). The person types first name, surname and nickname;
+ * The page behind the link posted once in the company LINE group (/open). The person types first name and surname;
  * the server finds them and answers on this same page with the user name and a new password (shown once), the sign-in link
  * and the clip link. Nothing here is saved in the browser: the password lives only in this component's state.
  */
@@ -58,7 +58,7 @@ export function ClaimForm() {
     setError(null);
     setSubmitting(true);
     try {
-      const res = await api.post<Envelope<ClaimResult>>("/api/auth/claim", { firstName: input.first, lastName: input.last, nickname: input.nick });
+      const res = await api.post<Envelope<ClaimResult>>("/api/auth/claim", { firstName: input.first, lastName: input.last });
       setResult(res.data);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : failText("ค้นหาบัญชี"));
@@ -110,7 +110,7 @@ export function ClaimForm() {
         </Notice>
         <h1 className={H1}>ลองกรอกอีกครั้ง</h1>
         <p className={BODY}>
-          ลองกรอกชื่อจริง นามสกุลจริง หรือชื่อเล่นที่ใช้ในบริษัทอีกครั้ง ไม่ต้องใส่คำนำหน้า ถ้ากรอกถูกแล้วแต่ยังไม่พบ แจ้ง HR พร้อมบอกชื่อและนามสกุล
+          ลองกรอกชื่อจริงและนามสกุลจริงอีกครั้ง ไม่ต้องใส่คำนำหน้า ถ้ากรอกถูกแล้วแต่ยังไม่พบ แจ้ง HR พร้อมบอกชื่อและนามสกุล
         </p>
         <p className="mt-2 text-sm leading-relaxed text-[var(--login-text-secondary)]">
           เหลืออีก {result.triesLeft} ครั้งก่อนระบบพักการตรวจสอบ
@@ -180,7 +180,7 @@ export function ClaimForm() {
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <div>
         <h1 className="text-2xl leading-snug font-medium text-[var(--login-text-primary)]">ขอชื่อผู้ใช้และรหัสผ่าน</h1>
-        <p className={BODY}>กรอก 3 ช่องนี้ ระบบหาบัญชีของคุณ แล้วส่งชื่อผู้ใช้ รหัสผ่าน ลิงก์เข้าระบบ และคลิปสอนกลับมาให้ที่หน้านี้</p>
+        <p className={BODY}>กรอก 2 ช่องนี้ ระบบหาบัญชีของคุณ แล้วส่งชื่อผู้ใช้ รหัสผ่าน ลิงก์เข้าระบบ และคลิปสอนกลับมาให้ที่หน้านี้</p>
       </div>
 
       <div className="space-y-2">
@@ -206,19 +206,6 @@ export function ClaimForm() {
           onChange={(e) => setInput({ ...input, last: e.target.value })}
           autoComplete="off"
           placeholder="เช่น ใจดี"
-          className={FIELD}
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="claim-nick" className={LABEL}>
-          ชื่อเล่น <span className={HINT}>ชื่อเล่นที่ให้ HR ไว้</span>
-        </Label>
-        <Input
-          id="claim-nick"
-          value={input.nick}
-          onChange={(e) => setInput({ ...input, nick: e.target.value })}
-          autoComplete="off"
-          placeholder="เช่น ชาย"
           className={FIELD}
         />
       </div>

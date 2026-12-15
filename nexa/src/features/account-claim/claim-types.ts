@@ -7,7 +7,7 @@
 export const CLAIM_MAX_TRIES = 5;
 export const CLAIM_WINDOW_MINUTES = 15;
 
-/** Wrong nicknames for one employee, from any device, before that employee's claim pauses (stops guessing from many phones). */
+/** Wrong tries counted against one employee before that employee's claim pauses. Only the HR tracking page reads it now. */
 export const CLAIM_MAX_TRIES_PER_PERSON = 10;
 
 /** Wrong tries from every device together before the whole page pauses. */
@@ -22,7 +22,7 @@ export const CLAIM_HELP_URL = "https://gv-one-help.vercel.app";
 export type ClaimResult =
   /** Found. `password` is made on the spot and is shown only in this answer; only its hash is stored. */
   | { state: "ok"; displayName: string; username: string; password: string; loginUrl: string; helpUrl: string }
-  /** Nobody matches all three, or more than one person does. Same answer for every kind of miss. */
+  /** Nobody has that name, or more than one person does. Same answer for every kind of miss. */
   | { state: "not_found"; triesLeft: number }
   /** The person is found but has already signed in or already asked once. */
   | { state: "used" }

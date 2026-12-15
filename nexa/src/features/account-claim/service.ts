@@ -9,21 +9,20 @@ import {
   CLAIM_ALLOWED_ROLES,
   CLAIM_HELP_URL,
   CLAIM_MAX_TRIES,
-  CLAIM_MAX_TRIES_PER_PERSON,
   CLAIM_MAX_TRIES_TOTAL,
   CLAIM_WINDOW_MINUTES,
   type ClaimResult,
 } from "./claim-types";
-import { fullNameKey, nicknameMatches, pauseEndsAt } from "./claim-rules";
+import { fullNameKey, pauseEndsAt } from "./claim-rules";
 
 type Meta = { ip?: string; userAgent?: string };
 
 const FAILED = "account.claim_failed";
 const CLAIMED = "account.claimed";
 
-const field = z.string().trim().min(1, "กรอกให้ครบทั้ง 3 ช่อง").max(80, "ข้อความยาวเกินไป");
+const field = z.string().trim().min(1, "กรอกให้ครบทั้ง 2 ช่อง").max(80, "ข้อความยาวเกินไป");
 /** Body of POST /api/auth/claim. */
-export const claimSchema = z.object({ firstName: field, lastName: field, nickname: field });
+export const claimSchema = z.object({ firstName: field, lastName: field });
 
 const windowStart = () => new Date(Date.now() - CLAIM_WINDOW_MINUTES * 60_000);
 
@@ -55,12 +54,12 @@ async function logFailure(meta: Meta, companyId?: string, employeeId?: string): 
 const locked = (until: Date): ClaimResult => ({ state: "locked", retryAt: until.toISOString() });
 
 /**
- * An employee asks for their own sign-in details with first name, surname and nickname.
+ * An employee asks for their own sign-in details with first name and surname.
  *
  * Passwords are stored only as hashes, so the old one cannot be shown. A match therefore makes a new random password,
  * returns it once in the answer, and stops the old one from working. Allowed only while the person has never signed in and
  * has not asked before (a first request claims the account; a second one gets "used"). Wrong tries are counted from the
- * audit log: per device, per matched person and overall, so a public link cannot be used to guess nicknames.
+ * audit log, per device and overall, so a public link cannot be used to guess names.
  */
 export async function claimAccount(input: z.infer<typeof claimSchema>, meta: Meta = {}): Promise<ClaimResult> {
   const mine = await failedTriesFrom(meta.ip);
@@ -77,26 +76,17 @@ export async function claimAccount(input: z.infer<typeof claimSchema>, meta: Met
       companyId: true,
       firstName: true,
       lastName: true,
-      nickname: true,
+      nickname: true, // only for displayName() in the answer
       user: { select: { id: true, username: true, email: true, status: true, deletedAt: true, lastLoginAt: true, twoFactorEnabled: true, passwordHash: true, roles: { select: { role: { select: { name: true } } } } } },
     },
   });
 
   const key = fullNameKey(input.firstName, input.lastName);
   const sameName = people.filter((p) => fullNameKey(p.firstName, p.lastName) === key);
-  const only = sameName.length === 1 ? sameName[0]! : null;
-
-  // Once a person is named, guessing their nickname from many phones is stopped as well.
-  if (only) {
-    const guessed = await prisma.auditLog.count({
-      where: { action: FAILED, entityId: only.id, createdAt: { gte: windowStart() } },
-    });
-    if (guessed >= CLAIM_MAX_TRIES_PER_PERSON) return locked(new Date(Date.now() + CLAIM_WINDOW_MINUTES * 60_000));
-  }
-
-  const found = only && nicknameMatches(input.nickname, only.nickname) ? only : null;
+  // Two people with the same full name cannot be told apart without something more, so neither is found here and HR hands over the sign-in.
+  const found = sameName.length === 1 ? sameName[0]! : null;
   if (!found) {
-    await logFailure(meta, only?.companyId, only?.id);
+    await logFailure(meta);
     const used = mine.length + 1;
     if (used >= CLAIM_MAX_TRIES) return locked(new Date(Date.now() + CLAIM_WINDOW_MINUTES * 60_000));
     return { state: "not_found", triesLeft: CLAIM_MAX_TRIES - used };
@@ -105,7 +95,7 @@ export async function claimAccount(input: z.infer<typeof claimSchema>, meta: Met
   const user = found.user;
   if (!user || user.deletedAt || user.status === "DISABLED") return { state: "no_account" };
 
-  // An account that can do more than ordinary staff work never hands out its password to whoever knows three names.
+  // An account that can do more than ordinary staff work never hands out its password to whoever knows a name.
   if (user.roles.some((r) => !CLAIM_ALLOWED_ROLES.includes(r.role.name))) return { state: "ask_hr" };
 
   const askedBefore = await prisma.auditLog.count({ where: { action: CLAIMED, entityId: found.id } });

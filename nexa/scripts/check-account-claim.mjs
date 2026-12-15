@@ -3,7 +3,7 @@
 // Run: node --experimental-strip-types scripts/check-account-claim.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { claimTrackingState, fullNameKey, nameKey, nicknameCore, nicknameMatches, pauseEndsAt } from "../src/features/account-claim/claim-rules.ts";
+import { claimTrackingState, fullNameKey, nameKey, pauseEndsAt } from "../src/features/account-claim/claim-rules.ts";
 
 let n = 0;
 const check = (name, fn) => {
@@ -27,29 +27,12 @@ check("first name and surname are joined, so a given name stored in one or two f
   assert.equal(fullNameKey("Miss.Ho", "Yi-Hsuan"), fullNameKey("Ho", "Yi-Hsuan"));
   assert.notEqual(fullNameKey("สมชาย", "ใจดี"), fullNameKey("สมชาย", "ใจงาม"));
 });
-check("a nickname matches exactly, ignoring spaces and letter case", () => {
-  assert.ok(nicknameMatches("เติ้ง", "เติ้ง"));
-  assert.ok(nicknameMatches(" Elisa ", "elisa"));
-  assert.ok(nicknameMatches("เบิร์ด(ซัพพอร์ด)", "เบิร์ด (ซัพพอร์ด)"));
-});
-check("the tag HR added to tell people apart may be left out: ก้อย for ก้อย sale", () => {
-  assert.equal(nicknameCore("ก้อย sale"), "ก้อย");
-  assert.equal(nicknameCore("ใหม่ (บัญชี)"), "ใหม่");
-  assert.ok(nicknameMatches("ก้อย", "ก้อย sale"));
-  assert.ok(nicknameMatches("ใหม่", "ใหม่ (บัญชี)"));
-  assert.ok(nicknameMatches("ก้อย sale", "ก้อย"));
-});
-check("a nickname that is only English is not shortened to nothing", () => {
-  assert.equal(nicknameCore("Elisa"), "elisa");
-  assert.ok(!nicknameMatches("Bob", "Elisa"));
-});
-check("a wrong, empty or missing nickname never matches", () => {
-  assert.ok(!nicknameMatches("ชาย", "เติ้ง"));
-  assert.ok(!nicknameMatches("", "เติ้ง"));
-  assert.ok(!nicknameMatches("   ", "เติ้ง"));
-  assert.ok(!nicknameMatches("เติ้ง", null));
-  assert.ok(!nicknameMatches("เติ้ง", ""));
-  assert.ok(!nicknameMatches("(x)", "(y)"), "only a tag left on both sides is not a match");
+check("the page asks only for first name and surname, never a nickname", () => {
+  const form = read("src/features/account-claim/claim-form.tsx");
+  assert.doesNotMatch(form, /claim-nick|nickname/);
+  const svc = read("src/features/account-claim/service.ts");
+  assert.match(svc, /z\.object\(\{ firstName: field, lastName: field \}\)/);
+  assert.match(svc, /sameName\.length === 1/, "two people with the same full name are never found by name alone");
 });
 check("the pause starts at the 5th wrong try and ends when the oldest one in the window ages out", () => {
   const t = (m) => new Date(Date.UTC(2026, 11, 14, 9, m));
@@ -61,7 +44,7 @@ check("the pause starts at the 5th wrong try and ends when the oldest one in the
 const service = read("src/features/account-claim/service.ts");
 check("the service never writes what was typed into the audit log", () => {
   const logFailure = service.slice(service.indexOf("async function logFailure"), service.indexOf("const locked"));
-  assert.ok(!/input|firstName|lastName|nickname/.test(logFailure.replace(/\/\*\*[\s\S]*?\*\//, "")), "logFailure must not touch the typed values");
+  assert.ok(!/input|firstName|lastName/.test(logFailure.replace(/\/\*\*[\s\S]*?\*\//, "")), "logFailure must not touch the typed values");
 });
 check("the new password is stored hashed and the old sign-ins are revoked", () => {
   assert.match(service, /hashPassword\(password\)/);
