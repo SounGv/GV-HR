@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, Info, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronUp, Info, Lock, TriangleAlert, X } from "lucide-react";
 
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { Spinner } from "@/components/shared/spinner";
@@ -55,12 +55,15 @@ export function PairPickerBody({
   busy,
   onAdd,
   onClose,
+  lead,
 }: {
   round: RoundDetail;
   subject: PickerSubject;
   busy: boolean;
   onAdd: (pairs: Match[]) => Promise<boolean>;
   onClose: () => void;
+  /** Shown above the filters and scrolls with them (for example the raters the person already has). */
+  lead?: ReactNode;
 }) {
   const cands = useCandidates();
   const all = useMemo(() => cands.data?.data ?? [], [cands.data]);
@@ -73,6 +76,7 @@ export function PairPickerBody({
   const [sel, setSel] = useState<Set<string>>(new Set());
   const last = useRef<number | null>(null); // the row last ticked, for Shift ranges; never drawn
   const [saving, setSaving] = useState(false);
+  const [review, setReview] = useState(false); // phones: the list of picked people opens above the bottom bar
 
   const inRound = useMemo(() => new Set(round.participantIds), [round.participantIds]);
   const have = useMemo(() => pairKeys(round), [round]);
@@ -95,15 +99,20 @@ export function PairPickerBody({
 
   // Who already has a pair with the subject under the chosen type (worked out once per list, not once per row).
   const takenIds = useMemo(
-    () => new Set(pool.filter((c) => have.has(pairKey(pairFor(subject, c.id, type)))).map((c) => c.id)),
+    () =>
+      new Set(pool.filter((c) => have.has(pairKey(pairFor(subject, c.id, type)))).map((c) => c.id)),
     [pool, have, subject, type],
   );
 
   // Per department headcount for the dropdown, and one search string per person, both built once per list.
   const { departments, deptCount } = useMemo(() => {
     const count = new Map<string, number>();
-    for (const c of pool) if (c.department) count.set(c.department, (count.get(c.department) ?? 0) + 1);
-    return { departments: [...count.keys()].sort((a, b) => a.localeCompare(b, "th")), deptCount: count };
+    for (const c of pool)
+      if (c.department) count.set(c.department, (count.get(c.department) ?? 0) + 1);
+    return {
+      departments: [...count.keys()].sort((a, b) => a.localeCompare(b, "th")),
+      deptCount: count,
+    };
   }, [pool]);
   const haystack = useMemo(
     () => new Map(pool.map((c) => [c.id, squash(`${c.name} ${c.code} ${c.department}`)] as const)),
@@ -111,14 +120,16 @@ export function PairPickerBody({
   );
   // A department chosen earlier may not exist in the new pool (for example after switching to SELF): then it counts as "all".
   const activeDept = departments.includes(dept) ? dept : "";
+  // People who can still be ticked come first; those already paired sink to the bottom so they never push the choices off screen.
   const shown = useMemo(() => {
     const term = squash(q);
-    return pool.filter(
+    const hits = pool.filter(
       (c) =>
         (!activeDept || c.department === activeDept) &&
         (!term || haystack.get(c.id)?.includes(term)),
     );
-  }, [pool, q, activeDept, haystack]);
+    return [...hits.filter((c) => !takenIds.has(c.id)), ...hits.filter((c) => takenIds.has(c.id))];
+  }, [pool, q, activeDept, haystack, takenIds]);
 
   // The Shift-range anchor is a row number, so it means nothing once the list behind it changes.
   useEffect(() => {
@@ -225,8 +236,10 @@ export function PairPickerBody({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-        <div className="grid grid-cols-[minmax(0,1fr)_9.5rem] gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+      {/* Only the name list scrolls. This outer area scrolls too, but just when the window is too short to fit the list's minimum height. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain">
+        {lead}
+        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_9.5rem] gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
           <div>
             <label htmlFor="pk-q" className="text-sm font-semibold">
               ค้นหาชื่อ ชื่อเล่น หรือแผนก
@@ -261,7 +274,7 @@ export function PairPickerBody({
           </div>
         </div>
 
-        <fieldset>
+        <fieldset className="shrink-0">
           <legend className="text-sm font-semibold">
             ประเภทผู้ประเมิน{" "}
             <span className="text-muted-foreground font-normal">
@@ -271,7 +284,7 @@ export function PairPickerBody({
           <div
             role="radiogroup"
             aria-label="ประเภทผู้ประเมิน"
-            className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4"
+            className="mt-1 grid auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-4"
           >
             {ORDER.map((t) => {
               const on = enabled.has(t);
@@ -302,14 +315,9 @@ export function PairPickerBody({
             })}
           </div>
           <p className="text-muted-foreground mt-1 text-sm">{meaning}</p>
-          {RATER_TYPES.some((t) => !enabled.has(t)) && (
-            <p className="text-muted-foreground text-sm">
-              ประเภทสีเทาเลือกไม่ได้ เพราะรอบนี้ไม่ได้เปิดไว้ ถ้าต้องใช้ ให้เปิดเพิ่มที่ขั้นที่ 1
-            </p>
-          )}
         </fieldset>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Button
             variant="outline"
             className="h-11 md:h-9"
@@ -317,8 +325,8 @@ export function PairPickerBody({
             disabled={selectable.length === 0}
           >
             {allShownOn
-              ? `ไม่เลือกทั้งหมดที่เห็น ${selectable.length} คน`
-              : `เลือกทั้งหมดที่เห็น ${selectable.length} คน`}
+              ? `ไม่เลือก ${selectable.length} คนนี้`
+              : `เลือกทั้งหมด ${selectable.length} คนที่เลือกได้`}
           </Button>
           <span className="text-muted-foreground text-sm tabular-nums">
             แสดง {shown.length} จาก {pool.length} คน
@@ -328,14 +336,14 @@ export function PairPickerBody({
           </span>
         </div>
 
-        <div className="grid shrink-0 gap-3 md:grid-cols-[minmax(0,1fr)_15rem]">
+        <div className="grid min-h-48 flex-1 grid-rows-[minmax(0,1fr)] gap-3 md:grid-cols-[minmax(0,1fr)_15rem]">
           <ul
             role="listbox"
             aria-multiselectable="true"
             aria-label={
               forRaters ? "รายชื่อผู้ประเมินที่เลือกได้" : "รายชื่อคนที่เลือกให้ประเมินได้"
             }
-            className="border-border max-h-[45dvh] min-h-48 overflow-y-auto rounded-lg border"
+            className="border-border min-h-0 overflow-y-auto overscroll-contain rounded-lg border"
           >
             {shown.length === 0 && (
               <li className="text-muted-foreground px-3 py-6 text-sm">
@@ -367,13 +375,15 @@ export function PairPickerBody({
                     <span
                       className={cn(
                         "flex size-5 shrink-0 items-center justify-center rounded-[4px] border",
-                        on
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-[color:var(--field-border)] bg-[var(--field-bg)]",
+                        locked
+                          ? "border-border bg-muted text-muted-foreground"
+                          : on
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-[color:var(--field-border)] bg-[var(--field-bg)]",
                       )}
                       aria-hidden="true"
                     >
-                      {on && <Check className="size-3.5" />}
+                      {locked ? <Lock className="size-3" /> : on && <Check className="size-3.5" />}
                     </span>
                     <PersonAvatar
                       name={c.name}
@@ -387,8 +397,8 @@ export function PairPickerBody({
                       <span className="text-muted-foreground block text-sm">{c.department}</span>
                     </span>
                     {locked ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold">
-                        <Check className="size-4" aria-hidden="true" /> {lockedWord}
+                      <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-sm font-semibold">
+                        <Lock className="size-4" aria-hidden="true" /> {lockedWord}
                       </span>
                     ) : forRaters && type !== "SELF" ? (
                       <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
@@ -403,35 +413,23 @@ export function PairPickerBody({
 
           <aside
             aria-label="คนที่เลือกไว้"
-            className="border-border hidden max-h-[45dvh] overflow-y-auto rounded-lg border p-3 md:block"
+            className="border-border hidden min-h-0 overflow-y-auto overscroll-contain rounded-lg border p-3 md:block"
           >
             <b className="text-sm tabular-nums">เลือกแล้ว {picked.length} คน</b>
-            {picked.length === 0 ? (
+            {picked.length === 0 && (
               <p className="text-muted-foreground mt-2 text-sm">
-                ยังไม่ได้เลือกใคร ติ๊กรายชื่อทางซ้ายได้เลย
+                ยังไม่ได้เลือกใคร ติ๊กรายชื่อได้เลย
               </p>
-            ) : (
-              <ul className="mt-2 space-y-1">
-                {picked.map((c) => (
-                  <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="min-w-0 break-words">{c.name}</span>
-                    <button
-                      type="button"
-                      aria-label={`เอา ${c.name} ออกจากที่เลือก`}
-                      disabled={unusable}
-                      onClick={() => setMany([c.id], false)}
-                      className="text-muted-foreground hover:text-foreground relative inline-flex size-10 shrink-0 items-center justify-center"
-                    >
-                      <X className="size-4" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
             )}
+            <PickedList
+              picked={picked}
+              disabled={unusable}
+              onRemove={(id) => setMany([id], false)}
+            />
             {picked.length > 0 && (
               <button
                 type="button"
-                className="text-primary mt-3 min-h-11 text-sm underline md:min-h-9"
+                className="text-primary mt-3 min-h-9 text-sm underline"
                 onClick={() => setSel(new Set())}
               >
                 ล้างที่เลือกทั้งหมด
@@ -440,58 +438,102 @@ export function PairPickerBody({
           </aside>
         </div>
 
-        <div className="text-muted-foreground space-y-1 text-sm">
-          {type !== "SELF" && (
-            <Note>
-              ไม่แสดง {subject.name} เพราะประเภทนี้ไม่ให้ประเมินตัวเอง ถ้าต้องการ เลือกประเภท ตนเอง
-            </Note>
-          )}
+        <div className="text-muted-foreground shrink-0 space-y-1 text-sm">
           {type === "SELF" && pool.length === 0 && (
             <Note>
-              {subject.name} ไม่ได้อยู่ในรอบนี้ จึงให้ประเมินตนเองไม่ได้ ต้องเพิ่มเข้ารอบที่ขั้นที่ 2
-              ผู้เข้าร่วมก่อน
-            </Note>
-          )}
-          {outside > 0 && (
-            <Note>
-              ไม่แสดง {outside} คนที่ไม่ได้อยู่ในรอบนี้ ต้องเพิ่มเข้ารอบที่ขั้นที่ 2
-              ผู้เข้าร่วมก่อนจึงจะเลือกได้
+              {subject.name} ไม่ได้อยู่ในรอบนี้ จึงให้ประเมินตนเองไม่ได้ ต้องเพิ่มเข้ารอบที่ขั้นที่
+              2 ผู้เข้าร่วมก่อน
             </Note>
           )}
         </div>
 
-        {over.length > 0 && (
-          <div
-            className="border-warning/40 bg-warning/10 rounded-lg border px-3.5 py-2.5 text-sm"
-            role="status"
-          >
-            <p className="flex items-center gap-1.5 font-semibold">
-              <TriangleAlert className="size-4" aria-hidden="true" /> เกินเกณฑ์ {over.length} คน
-            </p>
-            <ul className="mt-1 tabular-nums">
-              {over.slice(0, 5).map((w) => (
-                <li key={w.raterId}>
-                  {nameOf.get(w.raterId) ?? "ไม่ทราบชื่อ"} จะประเมิน {w.after} คน เกินเกณฑ์{" "}
-                  {MAX_LOAD} คน
-                </li>
-              ))}
-              {over.length > 5 && <li>และอีก {over.length - 5} คน</li>}
-            </ul>
-            <p className="text-muted-foreground mt-1">
-              บันทึกได้ตามปกติ ระบบแค่เตือน HR เป็นคนตัดสิน
-            </p>
-          </div>
+        {(outside > 0 || type !== "SELF" || RATER_TYPES.some((t) => !enabled.has(t))) && (
+          <details className="text-muted-foreground shrink-0 text-sm">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 md:min-h-9">
+              <Info className="size-3.5 shrink-0" aria-hidden="true" />{" "}
+              {outside > 0
+                ? `ไม่แสดง ${outside} คนที่ไม่ได้อยู่ในรอบนี้ (ดูเหตุผล)`
+                : "ทำไมบางคนหรือบางประเภทเลือกไม่ได้"}
+            </summary>
+            <div className="space-y-1 pb-1">
+              {outside > 0 && (
+                <p>
+                  คนที่ไม่ได้อยู่ในรอบนี้ ต้องเพิ่มเข้ารอบที่ขั้นที่ 2 ผู้เข้าร่วมก่อนจึงจะเลือกได้
+                </p>
+              )}
+              {type !== "SELF" && (
+                <p>
+                  ไม่แสดง {subject.name} เพราะประเภทนี้ไม่ให้ประเมินตัวเอง ถ้าต้องการ เลือกประเภท
+                  ตนเอง
+                </p>
+              )}
+              {RATER_TYPES.some((t) => !enabled.has(t)) && (
+                <p>
+                  ประเภทสีเทาเลือกไม่ได้ เพราะรอบนี้ไม่ได้เปิดไว้ ถ้าต้องใช้ ให้เปิดเพิ่มที่ขั้นที่
+                  1
+                </p>
+              )}
+            </div>
+          </details>
         )}
       </div>
 
+      {/* Phones have no side panel, so the picked people open here, above the bottom bar, each with a 44px remove button. */}
+      {review && picked.length > 0 && (
+        <div
+          id="pk-review"
+          className="border-border max-h-[30dvh] shrink-0 overflow-y-auto overscroll-contain rounded-lg border p-3 md:hidden"
+        >
+          <PickedList picked={picked} disabled={unusable} onRemove={(id) => setMany([id], false)} />
+          <button
+            type="button"
+            className="text-primary mt-2 min-h-11 text-sm underline"
+            onClick={() => setSel(new Set())}
+          >
+            ล้างที่เลือกทั้งหมด
+          </button>
+        </div>
+      )}
+
       <div className="bg-muted -mx-4 -mb-4 flex shrink-0 flex-wrap items-center gap-3 rounded-b-lg border-t px-4 py-3">
         <div className="min-w-0 flex-1 text-sm tabular-nums" aria-live="polite">
-          <b>เลือกแล้ว {picked.length} คน</b>
-          <span className="text-muted-foreground block">
+          {picked.length > 0 ? (
+            <button
+              type="button"
+              aria-expanded={review}
+              aria-controls="pk-review"
+              onClick={() => setReview((v) => !v)}
+              className="inline-flex min-h-11 items-center gap-1 font-bold md:hidden"
+            >
+              เลือกแล้ว {picked.length} คน
+              <ChevronUp className={cn("size-4", review && "rotate-180")} aria-hidden="true" />
+              <span className="text-primary font-normal underline">
+                {review ? "ซ่อนรายชื่อ" : "ดูรายชื่อ"}
+              </span>
+            </button>
+          ) : (
+            <b className="md:hidden">เลือกแล้ว 0 คน</b>
+          )}
+          <span className="text-muted-foreground md:text-foreground block">
             {pairs.length > 0
               ? `จะเพิ่ม ${pairs.length} คู่ประเภท${RATER_LABEL[type]}`
               : "ยังไม่ได้เลือกใคร"}
           </span>
+          {over.length > 0 && (
+            <span className="mt-0.5 flex items-start gap-1.5">
+              <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden="true" />
+              <span>
+                <b>
+                  {nameOf.get(over[0].raterId) ?? "ไม่ทราบชื่อ"} จะประเมิน {over[0].after} คน
+                  เกินเกณฑ์ {MAX_LOAD} คน
+                  {over.length > 1 ? ` และอีก ${over.length - 1} คน` : ""}
+                </b>
+                <span className="text-muted-foreground block max-sm:hidden">
+                  บันทึกได้ตามปกติ ระบบแค่เตือน HR เป็นคนตัดสิน
+                </span>
+              </span>
+            </span>
+          )}
         </div>
         <Button variant="outline" className="h-11 md:h-10" onClick={onClose} disabled={saving}>
           ยกเลิก
@@ -511,6 +553,37 @@ export function PairPickerBody({
 }
 
 const ORDER: RaterType[] = ["MANAGER", "SELF", "PEER", "SUBORDINATE"];
+
+/** The people ticked so far, each with a 40px remove button. Used in the side panel and in the phone's review area. */
+function PickedList({
+  picked,
+  disabled,
+  onRemove,
+}: {
+  picked: { id: string; name: string }[];
+  disabled: boolean;
+  onRemove: (id: string) => void;
+}) {
+  if (picked.length === 0) return null;
+  return (
+    <ul className="mt-2 space-y-1">
+      {picked.map((c) => (
+        <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
+          <span className="min-w-0 break-words">{c.name}</span>
+          <button
+            type="button"
+            aria-label={`เอา ${c.name} ออกจากที่เลือก`}
+            disabled={disabled}
+            onClick={() => onRemove(c.id)}
+            className="text-muted-foreground hover:text-foreground inline-flex size-11 shrink-0 items-center justify-center md:size-10"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function Note({ children }: { children: ReactNode }) {
   return (

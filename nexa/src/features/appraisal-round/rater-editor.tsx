@@ -430,15 +430,23 @@ function EditRatersDialog({
           <DialogTitle>ผู้ประเมินของ {row.name}</DialogTitle>
           <DialogDescription>ตัดผู้ประเมินได้ด้วยปุ่ม ✕ เพิ่มได้ครั้งละหลายคน ข้ามฝ่ายได้ ติ๊กแล้วกดเพิ่มครั้งเดียว ระบบบันทึกทันที</DialogDescription>
         </DialogHeader>
-        <div className="max-h-32 shrink-0 overflow-y-auto">
-          <p className="mb-1.5 text-sm font-semibold">ผู้ประเมินตอนนี้ {row.raters.length} คน</p>
-          {row.raters.length === 0 ? (
-            <p className="text-muted-foreground text-sm">ยังไม่มีผู้ประเมิน</p>
-          ) : (
-            <RaterChips row={row} busy={busy} onRemove={(x) => apply(removePair(ov, { participantId: row.employeeId, raterId: x.id, raterType: x.type }), "ตัดผู้ประเมินออกแล้ว")} />
-          )}
-        </div>
-        <PairPickerBody round={round} subject={{ id: row.employeeId, name: row.name, direction: "raters" }} busy={busy} onAdd={onAdd} onClose={onClose} />
+        <PairPickerBody
+          round={round}
+          subject={{ id: row.employeeId, name: row.name, direction: "raters" }}
+          busy={busy}
+          onAdd={onAdd}
+          onClose={onClose}
+          lead={
+            <div className="shrink-0">
+              <p className="mb-1.5 text-sm font-semibold">ผู้ประเมินตอนนี้ {row.raters.length} คน</p>
+              {row.raters.length === 0 ? (
+                <p className="text-muted-foreground text-sm">ยังไม่มีผู้ประเมิน</p>
+              ) : (
+                <RaterChips row={row} busy={busy} onRemove={(x) => apply(removePair(ov, { participantId: row.employeeId, raterId: x.id, raterType: x.type }), "ตัดผู้ประเมินออกแล้ว")} />
+              )}
+            </div>
+          }
+        />
       </PickerShell>
     </Dialog>
   );
