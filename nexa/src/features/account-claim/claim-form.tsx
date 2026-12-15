@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, CircleAlert, Copy, TriangleAlert, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
+import { InstallButton } from "@/components/pwa/install-prompt";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -95,6 +96,7 @@ export function ClaimForm() {
         >
           ดูคลิปสอนเริ่มใช้งาน
         </Button>
+        <InstallButton className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded border border-[var(--lg-field)] bg-white text-base font-medium text-[var(--login-text-primary)]" />
       </div>
     );
   }

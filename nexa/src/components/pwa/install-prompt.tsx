@@ -23,6 +23,8 @@ import { cn } from "@/lib/utils";
 const STORAGE_KEY = "gv-install-prompt";
 const LATER_DAYS = 7;
 const SHOW_ON = new Set(["/login", "/dashboard"]);
+/** A page's own "put it on the home screen" button asks for the sheet with this event (see InstallButton). */
+const OPEN_EVENT = "gv-install-open";
 
 type Kind = InstallKind;
 
@@ -70,6 +72,8 @@ export function InstallPrompt() {
   const installEvent = useRef<InstallEvent | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const [eventReady, setEventReady] = useState(false);
+  // Opened by the person tapping a button, so it ignores the page list and the "later" wait, and closing it writes nothing.
+  const manual = useRef(false);
 
   // The browser fires this once it decides the app can be installed, usually before the page finishes loading.
   useEffect(() => {
@@ -92,7 +96,7 @@ export function InstallPrompt() {
 
   useEffect(() => {
     if (!SHOW_ON.has(pathname)) {
-      setOpen(false);
+      if (!manual.current) setOpen(false);
       return;
     }
     const state = readState();
@@ -115,11 +119,25 @@ export function InstallPrompt() {
     return () => window.clearTimeout(timer);
   }, [pathname, eventReady]);
 
+  useEffect(() => {
+    const onAsk = () => {
+      const k = detectKind(eventReady);
+      if (!k) return;
+      manual.current = true;
+      setKind(k);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_EVENT, onAsk);
+    return () => window.removeEventListener(OPEN_EVENT, onAsk);
+  }, [eventReady]);
+
   const later = useCallback(() => {
-    writeState({ until: Date.now() + LATER_DAYS * 86_400_000 });
+    if (manual.current) manual.current = false;
+    else writeState({ until: Date.now() + LATER_DAYS * 86_400_000 });
     setOpen(false);
   }, []);
   const never = useCallback(() => {
+    manual.current = false;
     writeState({ never: true });
     setOpen(false);
   }, []);
@@ -295,6 +313,24 @@ export function InstallPrompt() {
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * A button that opens the same sheet on request, for a page that cannot let the sheet pop up by itself (a screen showing a
+ * one-time password must not be covered). Shown only on a phone that has not installed the app; nothing on a computer.
+ */
+export function InstallButton({ className }: { className?: string }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    setShow(detectKind(false) !== null);
+  }, []);
+  if (!show) return null;
+  return (
+    <button type="button" className={className} onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}>
+      <Smartphone className="size-5" aria-hidden="true" />
+      ติดตั้งไอคอนลงหน้าจอมือถือ
+    </button>
   );
 }
 
