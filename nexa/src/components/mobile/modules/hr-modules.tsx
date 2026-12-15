@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/features/auth/auth-context";
 import { MOBILE_EMPLOYEE_GROUPS, MOBILE_HR_GROUPS } from "@/config/mobile-menu";
+import { withMoreItems } from "@/config/mobile-menu-more";
 import { MobileScreen } from "../mobile-screen";
 import { useMenuVisibility } from "../use-menu-visibility";
 import { MobileModuleCard } from "../mobile-ui";
@@ -50,7 +51,7 @@ export function MobileMenuSettingsModule() {
 
   const items = useMemo(
     () =>
-      [...MOBILE_EMPLOYEE_GROUPS, ...MOBILE_HR_GROUPS]
+      [...withMoreItems(MOBILE_EMPLOYEE_GROUPS), ...withMoreItems(MOBILE_HR_GROUPS)]
         .flatMap((group) => group.items)
         .filter((item) => item.id !== "menusettings" && can(item.permission)),
     [can],

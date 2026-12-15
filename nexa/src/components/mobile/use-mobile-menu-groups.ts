@@ -8,6 +8,7 @@ import {
   MOBILE_HR_GROUPS,
   type MobileMenuGroup,
 } from "@/config/mobile-menu";
+import { withMoreItems } from "@/config/mobile-menu-more";
 import { useMenuVisibility } from "./use-menu-visibility";
 
 function filterGroups(
@@ -46,8 +47,8 @@ export function useMobileMenuGroups(): MobileMenuGroups {
   );
 
   return useMemo(() => {
-    const employee = filterGroups(MOBILE_EMPLOYEE_GROUPS, canMenu, isVisible);
-    const hr = filterGroups(MOBILE_HR_GROUPS, canMenu, isVisible);
+    const employee = filterGroups(withMoreItems(MOBILE_EMPLOYEE_GROUPS), canMenu, isVisible);
+    const hr = filterGroups(withMoreItems(MOBILE_HR_GROUPS), canMenu, isVisible);
     return { groups: [...employee, ...hr], hrStartIndex: employee.length };
   }, [canMenu, isVisible]);
 }

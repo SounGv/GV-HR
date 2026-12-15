@@ -7,6 +7,7 @@ import { ChevronRight, Search, Users } from "lucide-react";
 import { NavIcon } from "@/components/shared/nav-icon";
 import { navIconArt } from "@/config/nav-icon-art";
 import { MOBILE_FAVORITE_IDS, type MobileMenuGroup, type MobileMenuItem } from "@/config/mobile-menu";
+import { useAuth } from "@/features/auth/auth-context";
 import { cn } from "@/lib/utils";
 
 import { MobileHeader } from "./mobile-header";
@@ -66,6 +67,7 @@ function Group({ group, open, onToggle, forced }: { group: MobileMenuGroup; open
 }
 
 export function MobileServicesView({ title = "บริการ" }: { title?: string }) {
+  const { can } = useAuth();
   const { groups, hrStartIndex } = useMobileMenuGroups();
   const [query, setQuery] = useState("");
   const [openTitles, setOpenTitles] = useState<Set<string>>(() => new Set());
@@ -144,6 +146,12 @@ export function MobileServicesView({ title = "บริการ" }: { title?: s
             <Group group={group} open={openTitles.has(group.title)} forced={!!q} onToggle={() => toggle(group.title)} />
           </div>
         ))}
+
+        {!q && can("admin:read") && (
+          <p className="mt-4 rounded-xl border border-border bg-card p-3.5 text-sm leading-relaxed text-muted-foreground">
+            หน้าที่ใช้บนคอมพิวเตอร์: สาขา ศูนย์ต้นทุน นำเข้าข้อมูล บันทึกการใช้งานและการนำเข้า และการเชื่อมต่อระบบ เปิดจากเมนูด้านข้างบนคอมพิวเตอร์
+          </p>
+        )}
 
         {q && matched.length === 0 && (
           <p className="mt-3 rounded-xl border border-dashed border-border bg-card p-4 text-center text-sm text-muted-foreground">ไม่พบเมนูที่ตรงกับคำค้น ลองพิมพ์คำสั้นลง</p>

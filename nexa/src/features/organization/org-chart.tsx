@@ -2,10 +2,12 @@
 
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, Building2, Check, ChevronRight, Pencil, Users } from "lucide-react";
+import { AlertTriangle, Building2, Check, ChevronDown, ChevronRight, Pencil, Search, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { Card } from "@/components/ui/card";
+import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { focusOutline } from "@/components/ui/selectable-card";
 import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/states";
 import { PersonAvatar } from "@/components/shared/person-avatar";
 import { SectionHeading } from "@/components/shared/section-heading";
@@ -315,7 +317,14 @@ function CompanyView({
   const realDivisions = tree.divisions.filter((d) => !d.isOther).length;
   return (
     <section className="grid gap-4" aria-label="ผังทั้งบริษัท">
-      <div className="-mx-1 overflow-x-auto px-1 pt-1 pb-4">
+      <PhoneDivisionList
+        tree={tree}
+        people={people}
+        companyName={companyName}
+        realDivisions={realDivisions}
+        onOpen={onOpen}
+      />
+      <div className="-mx-1 hidden overflow-x-auto px-1 pt-1 pb-4 sm:block">
         <div className="sm:mx-auto sm:w-max">
           <div className="flex sm:justify-center">
             <div
@@ -344,6 +353,139 @@ function CompanyView({
       </div>
       {hasOrgIssues(issues) && <IssuesBox issues={issues} />}
     </section>
+  );
+}
+
+/** Phone: one folded row per division (a card per division with every department listed was a very long scroll). */
+function PhoneDivisionList({
+  tree,
+  people,
+  companyName,
+  realDivisions,
+  onOpen,
+}: {
+  tree: CompanyTree;
+  people: OrgPerson[];
+  companyName?: string;
+  realDivisions: number;
+  onOpen: (key: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const heads = useMemo(
+    () => new Map(tree.divisions.map((d) => [d.key, divisionHead(d, people)])),
+    [tree, people],
+  );
+  const shown = useMemo(() => {
+    const k = query.trim();
+    if (!k) return tree.divisions;
+    return tree.divisions.filter((d) => {
+      if (d.name.includes(k) || heads.get(d.key)?.person.name.includes(k)) return true;
+      const depts = new Set(d.deptIds);
+      return people.some((p) => p.departmentId && depts.has(p.departmentId) && p.name.includes(k));
+    });
+  }, [query, tree, people, heads]);
+
+  return (
+    <div className="grid gap-3 sm:hidden">
+      <div className="bg-bar flex items-center gap-3 rounded-lg px-4 py-3 text-white">
+        <Building2 className="size-5 shrink-0" aria-hidden="true" />
+        <span className="min-w-0">
+          <b className="block text-base leading-snug break-words">{companyName ?? "องค์กร"}</b>
+          <small className="text-sm tabular-nums">
+            {tree.total} คน · {realDivisions} ฝ่าย
+          </small>
+        </span>
+      </div>
+      <label className="border-border bg-card text-muted-foreground flex min-h-12 items-center gap-2 rounded-lg border px-3">
+        <Search className="size-4 shrink-0" aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="ค้นหาชื่อคนหรือฝ่าย"
+          aria-label="ค้นหาชื่อคนหรือฝ่าย"
+          className="text-foreground min-w-0 flex-1 bg-transparent text-base outline-none"
+        />
+      </label>
+      {shown.length === 0 ? (
+        <p className="border-border text-muted-foreground rounded-lg border border-dashed p-4 text-center text-sm">
+          ไม่พบ “{query.trim()}” ลองพิมพ์ชื่อให้สั้นลง
+        </p>
+      ) : (
+        shown.map((d) => {
+          const head = heads.get(d.key);
+          const isOpen = open.has(d.key);
+          return (
+            <div key={d.key} className="border-border bg-card overflow-hidden rounded-lg border">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() =>
+                  setOpen((prev) => {
+                    const next = new Set(prev);
+                    if (!next.delete(d.key)) next.add(d.key);
+                    return next;
+                  })
+                }
+                className={cn("flex min-h-14 w-full items-center gap-2.5 px-3 py-2 text-left", focusOutline)}
+              >
+                {head ? (
+                  <PersonAvatar
+                    name={head.person.name}
+                    gender={head.person.gender ?? null}
+                    seed={head.person.id}
+                    src={head.person.avatarUrl}
+                  />
+                ) : (
+                  <span className="bg-muted grid size-9 shrink-0 place-items-center rounded-full">
+                    <Building2 className="size-4" aria-hidden="true" />
+                  </span>
+                )}
+                <span className="min-w-0 flex-1 leading-snug">
+                  <b className="block text-base font-semibold break-words">{d.name}</b>
+                  <small className="text-muted-foreground block text-sm break-words">
+                    {head ? head.person.name : d.isOther ? `ฝ่ายเล็กไม่มีแผนกย่อย (≤${OTHER_MAX_PEOPLE} คน)` : "ยังไม่มีหัวหน้าฝ่าย"}
+                  </small>
+                </span>
+                <span className="bg-accent text-accent-foreground shrink-0 rounded-sm px-2 text-sm font-bold tabular-nums">
+                  {d.headcount} คน
+                </span>
+                <ChevronDown
+                  className={cn("text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none", isOpen && "rotate-180")}
+                  aria-hidden="true"
+                />
+              </button>
+              {isOpen && (
+                <div className="border-border border-t px-2 pt-1.5 pb-2">
+                  {d.rootCount > 0 && d.departments.length > 0 && (
+                    <DeptLine name="ขึ้นตรงกับฝ่าย" count={d.rootCount} depth={1} muted />
+                  )}
+                  {d.departments.length === 0 ? (
+                    <p className="text-muted-foreground px-2 py-1.5 text-sm">ไม่มีแผนกย่อย</p>
+                  ) : (
+                    d.departments.map((dep) => (
+                      <DeptLine key={dep.id} name={dep.name} count={dep.count} depth={dep.depth} />
+                    ))
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onOpen(d.key)}
+                    className={cn(
+                      "text-primary mt-1.5 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border text-sm font-semibold",
+                      focusOutline,
+                    )}
+                  >
+                    {d.isOther ? "เปิดผัง" : "เปิดผังฝ่าย"}
+                    <ChevronRight className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })
+      )}
+    </div>
   );
 }
 
@@ -534,8 +676,9 @@ function DivisionView({
 
   return (
     <section className="gv-otree-print grid gap-[18px]" aria-label="ผังรายฝ่าย">
+      <DivisionPicker tree={tree} division={division} people={people} onSelect={onSelect} />
       <div
-        className="ot-noprint -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+        className="ot-noprint -mx-1 hidden gap-2 overflow-x-auto px-1 pb-1 sm:flex"
         role="group"
         aria-label="เลือกฝ่าย"
       >
@@ -681,6 +824,123 @@ function DivisionView({
         </p>
       )}
     </section>
+  );
+}
+
+/** Phone: one button that opens the division list from the bottom (a sideways row of chips hid the divisions past the edge). */
+function DivisionPicker({
+  tree,
+  division,
+  people,
+  onSelect,
+}: {
+  tree: CompanyTree;
+  division: Division;
+  people: OrgPerson[];
+  onSelect: (key: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const heads = useMemo(
+    () => new Map(tree.divisions.map((d) => [d.key, divisionHead(d, people)])),
+    [tree, people],
+  );
+  const searchable = tree.divisions.length > 8;
+  const shown = query.trim()
+    ? tree.divisions.filter((d) => d.name.includes(query.trim()))
+    : tree.divisions;
+
+  return (
+    <div className="ot-noprint sm:hidden">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className={cn(
+          "border-border bg-card flex min-h-14 w-full items-center gap-2.5 rounded-lg border px-3.5 py-1.5 text-left",
+          focusOutline,
+        )}
+      >
+        <span className="min-w-0 flex-1 leading-snug">
+          <small className="text-muted-foreground block text-sm">ฝ่าย</small>
+          <b className="block text-base font-semibold break-words">{division.name}</b>
+        </span>
+        <ChevronDown className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+      </button>
+      <Sheet
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setQuery("");
+        }}
+      >
+        <SheetContent side="bottom" showCloseButton={false} className="max-h-[75vh] gap-0 rounded-t-xl p-0">
+          <div className="flex min-h-14 items-center pr-2 pl-4">
+            <SheetTitle className="flex-1 text-base font-semibold">เลือกฝ่าย</SheetTitle>
+            <SheetClose
+              render={
+                <button
+                  type="button"
+                  className={cn("text-primary min-h-11 min-w-11 rounded-lg px-3 text-sm font-semibold", focusOutline)}
+                />
+              }
+            >
+              ปิด
+            </SheetClose>
+          </div>
+          {searchable && (
+            <label className="border-border bg-card text-muted-foreground mx-3 mb-2 flex min-h-12 items-center gap-2 rounded-lg border px-3">
+              <Search className="size-4 shrink-0" aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="ค้นหาฝ่าย"
+                aria-label="ค้นหาฝ่าย"
+                className="text-foreground min-w-0 flex-1 bg-transparent text-base outline-none"
+              />
+            </label>
+          )}
+          <div className="overflow-y-auto pb-3">
+            {shown.length === 0 && (
+              <p className="text-muted-foreground px-4 py-3 text-sm">ไม่พบฝ่ายที่ตรงกับ “{query.trim()}”</p>
+            )}
+            {shown.map((d) => {
+              const on = d.key === division.key;
+              const head = heads.get(d.key);
+              return (
+                <button
+                  key={d.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    onSelect(d.key);
+                    setOpen(false);
+                    setQuery("");
+                  }}
+                  className={cn(
+                    "border-border flex min-h-14 w-full items-center gap-2.5 border-t px-4 py-1.5 text-left",
+                    on && "bg-accent",
+                    focusOutline,
+                  )}
+                >
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <b className="block text-base font-semibold break-words">{d.name}</b>
+                    <small className="text-muted-foreground block text-sm break-words">
+                      {head ? head.person.name : d.isOther ? "ฝ่ายเล็กรวมกัน" : "ยังไม่มีหัวหน้าฝ่าย"}
+                    </small>
+                  </span>
+                  <span className="bg-accent text-accent-foreground shrink-0 rounded-sm px-2 text-sm font-bold tabular-nums">
+                    {d.headcount} คน
+                  </span>
+                  {on && <Check className="text-primary size-5 shrink-0" aria-label="เลือกอยู่" />}
+                </button>
+              );
+            })}
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
   );
 }
 

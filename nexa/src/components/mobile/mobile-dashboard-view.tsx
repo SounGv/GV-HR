@@ -3,6 +3,7 @@
 import { useMenuVisibility } from "./use-menu-visibility";
 import Link from "next/link";
 import { NavIcon } from "@/components/shared/nav-icon";
+import { cn } from "@/lib/utils";
 import { BarChart3, Bell, CheckCircle2, ChevronRight, ClipboardCheck, ClipboardList, ClipboardPen } from "lucide-react";
 import { useNotifications } from "@/features/notification/hooks";
 import { useMyPendingAppraisalTasks, useMyResults } from "@/features/appraisal-round/hooks";
@@ -27,6 +28,24 @@ const QUICK_MENU = [
   { id: "shift", href: "/shifts", label: "กะการทำงาน", permission: "shift:read" },
   { id: "calendar", href: "/calendar", label: "ปฏิทินองค์กร", permission: "calendar:read" },
 ] as const;
+
+/**
+ * Labels that carry a hyphen break after the hyphen on a 75px tile ("แก้เวลาเข้า-" then "ออกงาน"). The part after the word given
+ * here stays in one piece, so the tile reads "แก้เวลา" over "เข้า-ออกงาน". The label itself is unchanged (check-menu-names).
+ */
+const BREAK_AFTER: Record<string, string> = { timeedit: "แก้เวลา" };
+
+function QuickLabel({ id, label }: { id: string; label: string }) {
+  const head = BREAK_AFTER[id];
+  if (!head || !label.startsWith(head)) return label;
+  return (
+    <>
+      {head}
+      <wbr />
+      <span className="whitespace-nowrap">{label.slice(head.length)}</span>
+    </>
+  );
+}
 
 export interface MobileDashboardSnapshot {
   clockInAt: string | null;
@@ -196,9 +215,11 @@ export function MobileDashboardView({
                 className="flex min-h-11 flex-col items-center gap-1.5 rounded-md text-center active:scale-95"
               >
                 <span className="gv-lg-tile flex size-[58px] items-center justify-center rounded-md text-primary">
-                  {item.id === "all" ? <NavIcon iconKey="menuGrid" className="size-7" /> : <NavIcon href={item.href} className="size-7" />}
+                  {item.id === "all" ? <NavIcon iconKey="menuGrid" className="size-8" /> : <NavIcon href={item.href} className="size-8" />}
                 </span>
-                <span className="text-sm leading-snug font-semibold text-foreground [text-wrap:balance]">{item.label}</span>
+                <span className={cn("text-sm leading-snug font-semibold text-foreground [text-wrap:balance]", BREAK_AFTER[item.id] && "-mx-1")}>
+                  <QuickLabel id={item.id} label={item.label} />
+                </span>
               </Link>
             ))}
           </div>

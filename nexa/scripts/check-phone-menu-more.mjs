@@ -1,0 +1,64 @@
+// Checks the phone-menu items added from the computer menu (config/mobile-menu-more.ts), and two phone layouts fixed in Dec 2026.
+// Run: node --experimental-strip-types scripts/check-phone-menu-more.mjs
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { navIconArt } from "../src/config/nav-icon-art.ts";
+
+let n = 0;
+const check = (name, fn) => {
+  fn();
+  n++;
+  console.log(`ok  ${name}`);
+};
+const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const NL = String.fromCharCode(10);
+const noComments = (s) => s.split(NL).filter((l) => !l.trim().startsWith("//")).join(NL);
+
+const more = noComments(read("../src/config/mobile-menu-more.ts"));
+const extras = [...more.matchAll(/id: "([^"]+)", label: "([^"]+)", href: "([^"]+)", icon: \w+, permission: "([^"]+)"/g)].map(([, id, label, href, permission]) => ({ id, label, href, permission }));
+const base = noComments(read("../src/config/mobile-menu.ts"));
+const baseItems = [...base.matchAll(/id: "([^"]+)", label: "([^"]+)", href: "([^"]+)"/g)].map(([, id, label, href]) => ({ id, label, href }));
+const nav = noComments(read("../src/config/navigation.ts"));
+const navEntries = [...nav.matchAll(/label: "([^"]+)",\s*href: "([^"]+)",\s*icon: \w+,\s*permission: "([^"]+)"/g)].map(([, label, href, permission]) => ({ label, href, permission }));
+
+check("every added item is a page of the computer menu, with the same name and permission", () => {
+  assert.ok(extras.length >= 15, `expected the 15 added items, found ${extras.length}`);
+  for (const e of extras) {
+    const d = navEntries.find((x) => x.href === e.href);
+    assert.ok(d, `${e.label}: ${e.href} is not in the computer menu`);
+    assert.equal(e.label, d.label, `${e.href}: the phone says "${e.label}", the computer says "${d.label}"`);
+    assert.equal(e.permission, d.permission, `${e.label}: permission differs from the computer menu`);
+  }
+});
+check("no added item repeats an id or a link of the phone menu, and none shares an icon with another phone-menu item", () => {
+  const all = [...baseItems, ...extras];
+  assert.equal(new Set(all.map((i) => i.id)).size, all.length, "an id appears twice");
+  assert.equal(new Set(all.map((i) => i.href)).size, all.length, "a link appears twice");
+  const seen = new Map();
+  for (const i of all) {
+    const art = navIconArt(i.href);
+    if (!art) {
+      // Only the older items may fall back to their own icon (the AI shortcut has its own card); an added one must have art.
+      assert.ok(!extras.includes(i), `${i.label} (${i.href}) has no icon`);
+      continue;
+    }
+    assert.ok(!seen.has(art), `${i.label} and ${seen.get(art)} share one icon`);
+    seen.set(art, i.label);
+  }
+});
+check("the phone services page tells HR the five computer-only setup pages", () => {
+  const view = read("../src/components/mobile/mobile-services-view.tsx");
+  for (const t of ["สาขา", "ศูนย์ต้นทุน", "นำเข้าข้อมูล", "บันทึกการใช้งานและการนำเข้า", "การเชื่อมต่อระบบ"]) assert.ok(view.includes(t), `the note misses ${t}`);
+});
+check("phone calendar shows status with an icon and a word, not a colour-only badge", () => {
+  const cal = read("../src/components/mobile/mobile-calendar-view.tsx");
+  assert.doesNotMatch(cal, /MY_STATUS_BADGE|SOURCE_DOT|MY_STATUS_LEGEND/, "the colour-only badge came back");
+  assert.match(cal, /StatusChip|MY_STATUS/, "own status is drawn without the shared chip");
+});
+check("org chart: the division chip row is hidden on phones (the picker sheet replaces it)", () => {
+  const org = read("../src/features/organization/org-chart.tsx");
+  assert.match(org, /hidden[^"]*sm:flex/, "the chip row is not phone-hidden");
+  assert.match(org, /DivisionPicker/, "the phone division picker is missing");
+});
+
+console.log(`\n${n} checks passed`);
