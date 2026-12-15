@@ -60,12 +60,14 @@ export function buildAnnouncement(openUrl: string, helpUrl: string): string {
     "3. ระบบส่งชื่อผู้ใช้ รหัสผ่าน ลิงก์เข้าแอป และคลิปสอนกลับมาให้ที่หน้าเดิม",
     "",
     `ดูคลิปสอนเริ่มใช้งานที่ ${helpUrl}`,
+    "",
+    "กดจากลิงก์นี้เท่านั้น ไม่ต้องค้นใน Google เพราะจะเจอเว็บอื่นที่ชื่อคล้ายกัน",
     "ถ้าเปิดไม่ได้ แจ้ง HR ทางไลน์",
   ].join("\n");
 }
 
 export function buildReminder(count: number, openUrl: string): string {
-  return `ยังมีเพื่อนร่วมงานอีก ${count} คนที่ยังไม่เปิดบัญชี GV One กดลิงก์ ${openUrl} กรอกชื่อ นามสกุล และชื่อเล่น ระบบส่งชื่อผู้ใช้และรหัสผ่านกลับมาให้ ถ้าติดปัญหา แจ้ง HR ทางไลน์`;
+  return `ยังมีเพื่อนร่วมงานอีก ${count} คนที่ยังไม่เปิดบัญชี GV One กดลิงก์ ${openUrl} กรอกชื่อ นามสกุล และชื่อเล่น ระบบส่งชื่อผู้ใช้และรหัสผ่านกลับมาให้ กดจากลิงก์นี้เท่านั้น ไม่ต้องค้นใน Google ถ้าติดปัญหา แจ้ง HR ทางไลน์`;
 }
 
 /**
@@ -106,6 +108,9 @@ export function ClaimTrackingView({ data }: { data: ClaimTracking }) {
         </Button>
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground">ส่งข้อความเข้ากลุ่มไลน์บริษัทครั้งเดียว ไม่ต้องส่งทีละคน ลิงก์เป็นแบบเดียวกันทุกคนและไม่มีรหัสผ่านของใคร</p>
+      <p className="text-sm leading-relaxed">
+        ลิงก์ที่จะส่ง <span className="font-semibold break-all">{data.openUrl}</span> เปิดดูก่อนส่งว่าเข้าได้
+      </p>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="gv-lg-card px-4 py-3">
