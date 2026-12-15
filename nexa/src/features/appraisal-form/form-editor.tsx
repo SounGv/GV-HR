@@ -790,10 +790,10 @@ function TopicsTable({
                 {canEdit && (
                   <TableCell className="text-center">
                     <div className="flex items-center justify-center gap-1">
-                      <Button variant="ghost" size="icon" className="size-10" aria-label={`เลื่อนหมวดที่ ${i + 1} ขึ้น`} disabled={i === 0} onClick={() => onMoveUp(s.key)}>
+                      <Button variant="ghost" size="icon" className="size-11 md:size-10" aria-label={`เลื่อนหมวดที่ ${i + 1} ขึ้น`} disabled={i === 0} onClick={() => onMoveUp(s.key)}>
                         <ArrowUp className="size-4" aria-hidden="true" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="size-10" aria-label={`เลื่อนหมวดที่ ${i + 1} ลง`} disabled={i === sections.length - 1} onClick={() => onMoveUp(sections[i + 1]!.key)}>
+                      <Button variant="ghost" size="icon" className="size-11 md:size-10" aria-label={`เลื่อนหมวดที่ ${i + 1} ลง`} disabled={i === sections.length - 1} onClick={() => onMoveUp(sections[i + 1]!.key)}>
                         <ArrowDown className="size-4" aria-hidden="true" />
                       </Button>
                     </div>
@@ -801,11 +801,11 @@ function TopicsTable({
                 )}
                 <TableCell className="text-center">
                   <div className="flex items-center justify-center gap-1">
-                    <Button variant="ghost" size="icon" className="size-10" aria-label={`เปิดหัวข้อในหมวดที่ ${i + 1}`} disabled={s.qs.length === 0} onClick={() => s.qs[0] && onSelect(s.qs[0].uiKey)}>
+                    <Button variant="ghost" size="icon" className="size-11 md:size-10" aria-label={`เปิดหัวข้อในหมวดที่ ${i + 1}`} disabled={s.qs.length === 0} onClick={() => s.qs[0] && onSelect(s.qs[0].uiKey)}>
                       <Pencil className="size-4" aria-hidden="true" />
                     </Button>
                     {canEdit && (
-                      <Button variant="ghost" size="icon" className="size-10" aria-label={`ลบหมวดที่ ${i + 1}`} onClick={() => onDeleteSection(s.key)}>
+                      <Button variant="ghost" size="icon" className="size-11 md:size-10" aria-label={`ลบหมวดที่ ${i + 1}`} onClick={() => onDeleteSection(s.key)}>
                         <Trash2 className="size-4" aria-hidden="true" />
                       </Button>
                     )}

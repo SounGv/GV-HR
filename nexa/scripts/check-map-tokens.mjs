@@ -3,8 +3,9 @@
 // The camera screen sits on a black picture, so it keeps a few light colours that tokens cannot give (listed per file below).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = new URL("../src/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const ROOT = fileURLToPath(new URL("../src/", import.meta.url));
 
 const SCOPE = [
   "components/shared/tile-map.tsx",
@@ -30,7 +31,7 @@ for (const rel of SCOPE) {
     .forEach((line, i) => {
       const hits = line.match(HEX) ?? [];
       if (hits.some((h) => !keep?.test(h))) hexBad.push(`${rel}:${i + 1}`);
-      if (/focus:outline-none|\bsize-7 items-center justify-center rounded-full\b/.test(line)) otherBad.push(`${rel}:${i + 1}`);
+      if (/focus:outline-none|\bsize-[5-9] items-center justify-center rounded-full\b/.test(line)) otherBad.push(`${rel}:${i + 1}`);
     });
 }
 

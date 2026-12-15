@@ -377,7 +377,7 @@ function RoundsSection({ rounds, hasPublished }: { rounds: RoundListItem[]; hasP
                     <StatusChip tone={ROUND_TONE[r.status]} label={ROUND_STATUS_LABEL[r.status]} />
                   </TableCell>
                   <TableCell className="text-center">
-                    <Link href={`/appraisal/rounds/${r.id}`} aria-label={`เปิดรอบ ${r.name}`} className={buttonVariants({ variant: "ghost", size: "icon", className: "size-9" })}>
+                    <Link href={`/appraisal/rounds/${r.id}`} aria-label={`เปิดรอบ ${r.name}`} className={buttonVariants({ variant: "ghost", size: "icon", className: "size-11 md:size-9" })}>
                       <Eye className="size-4" aria-hidden="true" />
                     </Link>
                   </TableCell>
@@ -508,7 +508,7 @@ function FormsSection() {
                     <Link
                       href={`/appraisal/forms/${f.id}`}
                       aria-label={`${f.questionCount === 0 ? "แก้ไข" : f.status === "DRAFT" ? "ตรวจและยืนยันใช้" : "ดู"}แบบ ${f.name}`}
-                      className={buttonVariants({ variant: "ghost", size: "icon", className: "size-9" })}
+                      className={buttonVariants({ variant: "ghost", size: "icon", className: "size-11 md:size-9" })}
                     >
                       {f.questionCount === 0 || f.status === "DRAFT" ? <Pencil className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
                     </Link>

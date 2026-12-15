@@ -385,9 +385,9 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
         type="button"
         onClick={() => refetch()}
         aria-label="รีเฟรช"
-        className="absolute top-5 right-5 flex size-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 hover:text-white"
+        className="absolute top-5 right-5 flex size-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 hover:text-white md:size-10"
       >
-        <RotateCcw className="size-4" />
+        <RotateCcw className="size-4" aria-hidden="true" />
       </button>
 
       <div className="relative space-y-1.5">
