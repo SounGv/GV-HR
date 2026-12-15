@@ -60,16 +60,16 @@ export type NavIconKey =
 /** Inner SVG (viewBox 0 0 24 24) of each icon. */
 export const NAV_ICON_ART: Record<NavIconKey, string> = {
   home: "<path class=\"mass\" d=\"M3.5 11.2 12 3.8l8.5 7.4v8.3A1.5 1.5 0 0 1 19 21H5a1.5 1.5 0 0 1-1.5-1.5z\"/><path class=\"detail\" d=\"M9.5 21v-6.5h5V21\"/><path class=\"fine\" d=\"m6 11 6-5.2 6 5.2\"/>",
-  orgCalendar: "<path class=\"mass\" d=\"M4 21V7l8-4 8 4v14z\"/><path class=\"detail\" d=\"M2.5 21h19M8 21v-5h8v5M8 9h.01M12 9h.01M16 9h.01M8 12h.01M12 12h.01M16 12h.01\"/><path class=\"fine\" d=\"M6 6.4 12 4l6 2.4\"/>",
+  orgCalendar: "<rect class=\"mass\" x=\"3.5\" y=\"4.5\" width=\"17\" height=\"16\" rx=\"3\"/><path class=\"detail\" d=\"M8 2.5v4M16 2.5v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01\"/>",
   announce: "<path class=\"mass\" d=\"m3 10 17-5v13L3 14z\"/><path class=\"detail\" d=\"M3 10v4M8 15l1.5 5H6l-1-5M20 9c2 1 2 3 0 5\"/><path class=\"fine\" d=\"m6 10 11-3\"/>",
   meeting: "<circle class=\"mass\" cx=\"8\" cy=\"9\" r=\"4\"/><circle class=\"mass\" cx=\"16.5\" cy=\"10\" r=\"3.4\"/><path class=\"detail\" d=\"M2.5 21c.3-4 2.4-6.3 5.5-6.3 2.3 0 4.1 1.2 5 3.4M13 20h6l2.5 2v-7h-7\"/><path class=\"fine\" d=\"M16 17h3M16 19h2\"/>",
   guide: "<path class=\"mass\" d=\"M3 4.5h6a3 3 0 0 1 3 3V21a3 3 0 0 0-3-3H3zM21 4.5h-6a3 3 0 0 0-3 3V21a3 3 0 0 1 3-3h6z\"/><path class=\"detail\" d=\"M12 7.5V21M6 9h3M15 9h3\"/><path class=\"fine\" d=\"M6 12h3M15 12h3\"/>",
-  checkin: "<circle class=\"mass\" cx=\"12\" cy=\"12\" r=\"9\"/><path class=\"detail\" d=\"m7.5 12.5 3 3 6-6\"/><path class=\"fine\" d=\"M6 7a8 8 0 0 1 8-2\"/>",
+  checkin: "<circle class=\"mass\" cx=\"15\" cy=\"12\" r=\"7\"/><path class=\"detail\" d=\"M15 8.5V12l2.3 1.4M5 12h4m0 0-1.8-1.8M9 12l-1.8 1.8M2.5 8.5v7\"/>",
   correction: "<path class=\"mass\" d=\"m4 20 1-5L16 4a2.5 2.5 0 0 1 3.5 3.5l-11 11z\"/><path class=\"detail\" d=\"m14 6 4 4M4 20l4.5-1.5\"/><path class=\"fine\" d=\"m7 15 8-8\"/>",
   shift: "<circle class=\"mass\" cx=\"10\" cy=\"11\" r=\"7.5\"/><path class=\"detail\" d=\"M10 7v4l3 2M15 17h6m0 0-2.5-2.5M21 17l-2.5 2.5M9 21H3m0 0 2.5-2.5M3 21l2.5 2.5\"/><path class=\"fine\" d=\"M5.5 6.5A7 7 0 0 1 10 4\"/>",
   holiday: "<path class=\"mass\" d=\"M5 5h13l-2.2 4 2.2 4H5z\"/><path class=\"detail\" d=\"M5 21V4M5 13h13\"/><path class=\"fine\" d=\"M7 6.5h7\"/>",
   attendanceAlert: "<path class=\"mass\" d=\"m12 3 10 18H2z\"/><path class=\"detail\" d=\"M12 8v6M12 18h.01\"/><path class=\"fine\" d=\"m12 5 7.5 14\"/>",
-  leave: "<path class=\"mass\" d=\"M4 3h11l4 4v14H4z\"/><path class=\"detail\" d=\"M15 3v5h4M7 15c2.3-4 7.7-4 10 0M12 11v8M9.5 19c.5 1.5 2.5 1.5 3 0\"/><path class=\"fine\" d=\"M7 7h5M7 10h3\"/>",
+  leave: "<path class=\"detail\" d=\"M12.5 21c0-4 .3-7 2-10.5M5 21h14\"/><path class=\"mass\" d=\"M14.5 10.5c-.8-3-3.8-4.2-7-3 1.8-1.8 4.8-2.3 7 3zM14.5 10.5c.2-3.2 2.3-5.2 5.5-5.2-1.2 2.2-3 4-5.5 5.2zM14.5 10.5c2.5-.5 4.6.8 5.5 3.2-2.5.5-4.5-.5-5.5-3.2z\"/>",
   leaveHistory: "<path class=\"mass\" d=\"M4 8V3m0 0 4 4M4 3a9 9 0 1 1-1 11\"/><circle class=\"detail\" cx=\"12\" cy=\"12\" r=\"4.5\"/><path class=\"detail\" d=\"M12 9v3l2 1.5\"/>",
   ot: "<circle class=\"mass\" cx=\"11\" cy=\"13\" r=\"8\"/><path class=\"detail\" d=\"M11 8v5l3 2M8 2h6M11 5V3M18 4l2 2\"/><path class=\"fine\" d=\"M6 9a6 6 0 0 1 5-2\"/>",
   approvals: "<rect class=\"mass\" x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"3\"/><rect class=\"mass\" x=\"9\" y=\"2\" width=\"6\" height=\"4\" rx=\"1.5\"/><path class=\"detail\" d=\"m8.5 14 2.5 2.5 5-6\"/><path class=\"fine\" d=\"M8 8h8\"/>",
@@ -77,7 +77,7 @@ export const NAV_ICON_ART: Record<NavIconKey, string> = {
   supervisors: "<circle class=\"mass\" cx=\"12\" cy=\"6\" r=\"3.5\"/><path class=\"detail\" d=\"M12 11v3M6 14h12M6 14v2M18 14v2\"/><circle class=\"mass\" cx=\"6\" cy=\"19\" r=\"2.5\"/><circle class=\"mass\" cx=\"18\" cy=\"19\" r=\"2.5\"/>",
   departments: "<circle class=\"mass\" cx=\"7\" cy=\"7\" r=\"3\"/><circle class=\"mass\" cx=\"17\" cy=\"7\" r=\"3\"/><rect class=\"mass\" x=\"9\" y=\"16\" width=\"6\" height=\"5\" rx=\"2\"/><path class=\"detail\" d=\"M7 10v3h10v-3M12 13v3\"/>",
   orgChart: "<rect class=\"mass\" x=\"9\" y=\"3\" width=\"6\" height=\"5\" rx=\"2\"/><rect class=\"mass\" x=\"3\" y=\"16\" width=\"6\" height=\"5\" rx=\"2\"/><rect class=\"mass\" x=\"15\" y=\"16\" width=\"6\" height=\"5\" rx=\"2\"/><path class=\"detail\" d=\"M12 8v4M6 16v-4h12v4\"/>",
-  recruit: "<circle class=\"mass\" cx=\"9\" cy=\"8\" r=\"4\"/><path class=\"detail\" d=\"M3 21c0-4 2.5-6 6-6s6 2 6 6M18 8v6M15 11h6\"/><path class=\"fine\" d=\"M6 7a3 3 0 0 1 3-2\"/>",
+  recruit: "<circle class=\"mass\" cx=\"9.5\" cy=\"8\" r=\"4\"/><path class=\"detail\" d=\"M3 21c0-4 2.8-6.5 6.5-6.5 1 0 1.8.2 2.6.5\"/><circle class=\"detail\" cx=\"17\" cy=\"16.5\" r=\"3.2\"/><path class=\"detail\" d=\"m19.4 18.9 2.3 2.3\"/>",
   assets: "<path class=\"mass\" d=\"M4 3h10l4 4v5H4zM3 14l9-3 9 3-9 4z\"/><path class=\"detail\" d=\"M14 3v4h4M3 14v5l9 3 9-3v-5M12 18v4\"/><path class=\"fine\" d=\"M6 6h5\"/>",
   evaluation: "<rect class=\"mass\" x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"3\"/><path class=\"detail\" d=\"m12 8 1.5 3 3.5.5-2.5 2.4.6 3.5-3.1-1.7-3.1 1.7.6-3.5L7 11.5l3.5-.5z\"/><path class=\"fine\" d=\"M8 6h8\"/>",
   evalResult: "<rect class=\"mass\" x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"3\"/><path class=\"detail\" d=\"m7 17 3-4 3 2 4-6M7 8h5\"/><path class=\"fine\" d=\"M6 5h12\"/>",
@@ -161,20 +161,23 @@ export const NAV_ICON_BY_HREF: Record<string, NavIconKey> = {
  * (check-nav-icons.mjs) fails when two phone links end up with the same art.
  * Legacy /kpi and /performance stay off the phone tile list (match desktop); deep links still resolve via ICON_ALIAS.
  */
-export type PhoneIconKey = "menuGrid" | "dailyWorker" | "leaveOverview" | "profile";
+export type PhoneIconKey = "menuGrid" | "dailyWorker" | "leaveOverview" | "profile" | "addEmployee" | "ai";
 
 export const PHONE_ICON_ART: Record<PhoneIconKey, string> = {
   menuGrid: "<rect class=\"mass\" x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect class=\"mass\" x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect class=\"mass\" x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect class=\"detail\" x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"2\"/>",
   dailyWorker: "<circle class=\"mass\" cx=\"9\" cy=\"8\" r=\"3.5\"/><path class=\"detail\" d=\"M2.5 20c.4-3.6 2.8-5.5 6.5-5.5\"/><circle class=\"mass\" cx=\"17\" cy=\"16.5\" r=\"4.5\"/><path class=\"detail\" d=\"M17 14.2v2.5l1.6 1\"/>",
   leaveOverview: "<rect class=\"mass\" x=\"3.5\" y=\"4.5\" width=\"17\" height=\"16\" rx=\"3\"/><path class=\"detail\" d=\"M8 2.5v4M16 2.5v4M3.5 10h17M8 14.5h8\"/>",
   profile: "<circle class=\"mass\" cx=\"12\" cy=\"8\" r=\"4\"/><path class=\"detail\" d=\"M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5\"/>",
+  addEmployee: "<circle class=\"mass\" cx=\"9\" cy=\"8\" r=\"4\"/><path class=\"detail\" d=\"M3 21c0-4 2.5-6 6-6s6 2 6 6M18 8v6M15 11h6\"/>",
+  ai: "<path class=\"mass\" d=\"M4 5h16v11H11l-4 4v-4H4z\"/><path class=\"detail\" d=\"m12 7.5 1.2 2.8 2.8 1.2-2.8 1.2L12 15.5l-1.2-2.8L8 11.5l2.8-1.2z\"/>",
 };
 
-/** Phone-menu links (with their query) and the icon each gets. "Add employee" reuses the recruit icon: a person with a plus. */
+/** Phone-menu links (with their query) and the icon each gets. "Add employee" is a person with a plus; recruiting is a person with a magnifier. */
 export const PHONE_ICON_BY_HREF: Record<string, PhoneIconKey | NavIconKey> = {
+  "/ai": "ai",
   "/services?view=menu-settings": "menuGrid",
   "/employees?employmentType=DAILY_WORKER": "dailyWorker",
-  "/employees/new": "recruit",
+  "/employees/new": "addEmployee",
   "/leave?view=overview": "leaveOverview",
   "/profile": "profile",
 };

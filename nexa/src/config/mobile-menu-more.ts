@@ -1,5 +1,5 @@
 import {
-  RBell, RBuilding, RCalendarDays, RChart, RClipboardList, RFileCheck, RGauge, RHandHeart, RListChecks, RReceipt, RSprout, RTarget, RUsers,
+  RBell, RBuilding, RCalendarDays, RChart, RClipboardList, RFileCheck, RGauge, RHandHeart, RListChecks, RReceipt, RSprout, RTarget, RUsers, RUsersRound,
 } from "@/components/shared/real-icons";
 import type { MobileMenuGroup, MobileMenuItem } from "./mobile-menu";
 
@@ -11,7 +11,6 @@ import type { MobileMenuGroup, MobileMenuItem } from "./mobile-menu";
  * Left out on purpose:
  * - ประวัติสวัสดิการของฉัน: the สวัสดิการ tile already opens it (its link falls back to the same page and icon).
  * - สรุปผลประเมิน: its computer rule is "can read reports and is not HR", which the phone menu's plain permission check cannot say.
- * - สรรหาพนักงาน: its icon is the one เพิ่มพนักงาน already uses on the phone, and one icon means one thing. Add it with a picture of its own.
  * - สาขา, ศูนย์ต้นทุน, นำเข้าข้อมูล, บันทึกการใช้งานและการนำเข้า, การเชื่อมต่อระบบ: setup pages used on a computer. The บริการ page says so.
  *
  * The groups are keyed by title so this file never edits mobile-menu.ts.
@@ -35,6 +34,7 @@ export const MOBILE_MORE_ITEMS: Record<string, MobileMenuItem[]> = {
   พนักงานและองค์กร: [
     { id: "supervisors", label: "หัวหน้างาน", href: "/employees/supervisors", icon: RUsers, permission: "employee:read" },
     { id: "departments", label: "แผนกและตำแหน่ง", href: "/organization?tab=departments", icon: RBuilding, permission: "employee:read" },
+    { id: "recruit", label: "สรรหาพนักงาน", href: "/recruitment", icon: RUsersRound, permission: "recruitment:read" },
     { id: "assets", label: "เอกสารและทรัพย์สิน", href: "/assets", icon: RClipboardList, permission: "asset:read" },
   ],
   รายงานและอนุมัติ: [

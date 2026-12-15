@@ -22,7 +22,7 @@ const nav = noComments(read("../src/config/navigation.ts"));
 const navEntries = [...nav.matchAll(/label: "([^"]+)",\s*href: "([^"]+)",\s*icon: \w+,\s*permission: "([^"]+)"/g)].map(([, label, href, permission]) => ({ label, href, permission }));
 
 check("every added item is a page of the computer menu, with the same name and permission", () => {
-  assert.ok(extras.length >= 15, `expected the 15 added items, found ${extras.length}`);
+  assert.ok(extras.length >= 16, `expected the 16 added items, found ${extras.length}`);
   for (const e of extras) {
     const d = navEntries.find((x) => x.href === e.href);
     assert.ok(d, `${e.label}: ${e.href} is not in the computer menu`);
@@ -49,6 +49,15 @@ check("no added item repeats an id or a link of the phone menu, and none shares 
 check("the phone services page tells HR the five computer-only setup pages", () => {
   const view = read("../src/components/mobile/mobile-services-view.tsx");
   for (const t of ["สาขา", "ศูนย์ต้นทุน", "นำเข้าข้อมูล", "บันทึกการใช้งานและการนำเข้า", "การเชื่อมต่อระบบ"]) assert.ok(view.includes(t), `the note misses ${t}`);
+});
+check("the phone menu lists draw the blue line icons (the settings list too), and three icons keep their meaning", () => {
+  assert.match(read("../src/components/mobile/modules/hr-modules.tsx"), /MenuItemIcon/, "the settings list draws the dark illustrated icons again");
+  assert.match(read("../src/components/mobile/mobile-services-view.tsx"), /MenuItemIcon/, "the services list does not use the shared icon");
+  const art = read("../src/config/nav-icon-art.ts");
+  assert.doesNotMatch(art, /checkin: "[^\n]*m7\.5 12\.5 3 3 6-6/, "clock-in is a plain tick again, which reads as done");
+  assert.doesNotMatch(art, /leave: "<path class=\\"mass\\" d=\\"M4 3h11l4 4v14H4z/, "ask-for-leave is a sheet with a tiny palm again, which reads as an upload");
+  assert.doesNotMatch(art, /orgCalendar: "[^\n]*M4 21V7l8-4 8 4v14z/, "the organisation calendar is a building again");
+  assert.match(art, /"\/ai": "ai"/, "the AI shortcut has no icon of the set");
 });
 check("phone calendar shows status with an icon and a word, not a colour-only badge", () => {
   const cal = read("../src/components/mobile/mobile-calendar-view.tsx");

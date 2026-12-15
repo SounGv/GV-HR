@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/features/auth/auth-context";
 import { MOBILE_EMPLOYEE_GROUPS, MOBILE_HR_GROUPS } from "@/config/mobile-menu";
 import { withMoreItems } from "@/config/mobile-menu-more";
+import { MenuItemIcon } from "../menu-item-icon";
 import { MobileScreen } from "../mobile-screen";
 import { useMenuVisibility } from "../use-menu-visibility";
 import { MobileModuleCard } from "../mobile-ui";
@@ -65,11 +66,12 @@ export function MobileMenuSettingsModule() {
         </p>
         <MobileModuleCard className="divide-y divide-border p-0">
           {items.map((item) => {
-            const Icon = item.icon;
             const on = isVisible(item.id);
             return (
               <div key={item.id} className="flex items-center gap-3 px-3.5 py-3">
-                <Icon size={22} />
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-primary">
+                  <MenuItemIcon item={item} />
+                </span>
                 <span className="flex-1 text-sm font-medium text-foreground">{item.label}</span>
                 <MobileToggle checked={on} onChange={() => setItemVisible(item.id, !on)} />
               </div>

@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ChevronRight, Search, Users } from "lucide-react";
 
-import { NavIcon } from "@/components/shared/nav-icon";
-import { navIconArt } from "@/config/nav-icon-art";
 import { MOBILE_FAVORITE_IDS, type MobileMenuGroup, type MobileMenuItem } from "@/config/mobile-menu";
 import { useAuth } from "@/features/auth/auth-context";
 import { cn } from "@/lib/utils";
 
+import { MenuItemIcon } from "./menu-item-icon";
 import { MobileHeader } from "./mobile-header";
 import { useMobileMenuGroups } from "./use-mobile-menu-groups";
 
@@ -22,14 +21,10 @@ import { useMobileMenuGroups } from "./use-mobile-menu-groups";
 /** "เข้างาน / ออกงาน": keep the slash with the word before it, so a line break falls after it and never starts a line with "/". */
 const tidy = (label: string) => label.replace(" / ", " / ");
 
-function ItemIcon({ item, className }: { item: MobileMenuItem; className: string }) {
-  return navIconArt(item.href) ? <NavIcon href={item.href} className={className} /> : <item.icon size={22} />;
-}
-
 function IconBox({ item, small }: { item: MobileMenuItem; small?: boolean }) {
   return (
-    <span className={cn("flex shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-primary", small ? "size-8" : "size-9")}>
-      <ItemIcon item={item} className="size-5" />
+    <span className={cn("flex shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-primary", small ? "size-9" : "size-10")}>
+      <MenuItemIcon item={item} />
     </span>
   );
 }
