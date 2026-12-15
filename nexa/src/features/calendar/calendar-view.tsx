@@ -374,7 +374,7 @@ export function CalendarView() {
                               <span className="flex h-[26px] min-w-[26px] items-center justify-center rounded-full bg-primary px-1.5 text-primary-foreground">
                                 {c.day}
                               </span>
-                              <span className="text-xs font-semibold text-[#0d47a1] dark:text-primary">วันนี้</span>
+                              <span className="text-xs font-semibold text-bar dark:text-primary">วันนี้</span>
                             </>
                           ) : (
                             c.day

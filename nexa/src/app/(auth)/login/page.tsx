@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export default function LoginPage() {
   return (
     <div className="login-page min-h-dvh bg-white lg:grid lg:grid-cols-2">
-      <section className="flex min-h-[190px] flex-col items-center justify-center gap-2 bg-[#0d47a1] px-6 pt-[calc(env(safe-area-inset-top)+2rem)] pb-8 text-center text-white lg:min-h-dvh">
+      <section className="flex min-h-[190px] flex-col items-center justify-center gap-2 bg-bar px-6 pt-[calc(env(safe-area-inset-top)+2rem)] pb-8 text-center text-white lg:min-h-dvh">
         <p className="text-[44px] leading-[1.15] font-bold tracking-tight lg:text-[64px]">
           GV One
           <span className="mt-1 block text-xs font-medium tracking-[0.32em] text-white/85 lg:text-sm">GADGET VILLA</span>

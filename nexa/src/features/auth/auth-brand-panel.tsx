@@ -24,7 +24,7 @@ export function AuthBrandPanel({
   cornerLogo?: boolean;
 }) {
   return (
-    <div className="relative hidden flex-col justify-between overflow-hidden bg-[#0d47a1] dark:bg-[#0a2f6b] p-10 text-white lg:flex xl:p-14">
+    <div className="relative hidden flex-col justify-between overflow-hidden bg-bar p-10 text-white lg:flex xl:p-14">
       {/* ambient glow */}
 
       {cornerLogo ? (

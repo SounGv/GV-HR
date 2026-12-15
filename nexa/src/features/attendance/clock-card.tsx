@@ -382,7 +382,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
     : "--:--:--";
 
   return (
-    <section className="relative overflow-hidden rounded-lg bg-[#0d47a1] dark:bg-[#0a2f6b] p-6 text-white sm:p-8">
+    <section className="relative overflow-hidden rounded-lg bg-bar p-6 text-white sm:p-8">
 
       <button
         type="button"
@@ -499,7 +499,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
             ) : (
               <Button
                 size="lg"
-                className="h-14 flex-1 gap-2 rounded-lg bg-white text-base font-semibold text-[#0d47a1] hover:bg-[#e3f2fd] active:bg-[#bbdefb]"
+                className="h-14 flex-1 gap-2 rounded-lg bg-white text-base font-semibold text-bar hover:bg-[#e3f2fd] active:bg-[#bbdefb]"
                 disabled={checking}
                 onClick={startClockIn}
               >

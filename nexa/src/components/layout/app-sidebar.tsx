@@ -136,7 +136,7 @@ export function AppSidebar() {
           className={cn(
             "h-10 text-[14px] [&_svg]:size-4",
             active
-              ? "data-active:bg-[#e3f2fd] data-active:font-bold data-active:text-[#0d47a1]  data-active:hover:bg-[#e3f2fd] data-active:hover:text-[#0d47a1] dark:data-active:bg-[#0f2744] dark:data-active:text-[#90caf9] dark:data-active:hover:bg-[#0f2744]"
+              ? "data-active:bg-[#e3f2fd] data-active:font-bold data-active:text-bar  data-active:hover:bg-[#e3f2fd] data-active:hover:text-bar dark:data-active:bg-[#0f2744] dark:data-active:text-[#90caf9] dark:data-active:hover:bg-[#0f2744]"
               : "font-medium text-sidebar-foreground hover:text-sidebar-foreground",
           )}
           render={
@@ -290,7 +290,7 @@ function AiShortcut({ active, onClick }: { active: boolean; onClick: () => void 
           <Sparkles className="ai-shortcut-spark size-6 text-[#1976d2] group-data-[collapsible=icon]:size-5" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1 leading-snug group-data-[collapsible=icon]:hidden">
-          <b className="block text-[14px] font-bold text-[#0d47a1] dark:text-foreground">น้องวีบอท</b>
+          <b className="block text-[14px] font-bold text-bar dark:text-foreground">น้องวีบอท</b>
           <span className="block truncate text-xs text-muted-foreground">ถามได้ทุกเรื่องงาน HR</span>
         </span>
         <Sparkles className="size-4 shrink-0 text-[#1976d2] group-data-[collapsible=icon]:hidden" aria-hidden="true" />

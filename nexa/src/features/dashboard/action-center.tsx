@@ -94,7 +94,7 @@ export function ActionCenter({ data }: { data: DashboardActions }) {
           {tiles.length > 0 && (
             <Link
               href={goApproveHref(data, tiles)}
-              className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--flip7-teal-dark)] px-3.5 text-sm font-semibold text-white  transition-colors hover:bg-[#0d47a1]"
+              className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--flip7-teal-dark)] px-3.5 text-sm font-semibold text-white  transition-colors hover:bg-primary-hover"
             >
               ไปอนุมัติ <ArrowRight className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
             </Link>

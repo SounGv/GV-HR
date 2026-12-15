@@ -150,7 +150,7 @@ export function ReportMobileCards({
                         <span
                           className={
                             "size-2 rounded-full " +
-                            (tone === "positive" ? "bg-emerald-500" : tone === "negative" ? "bg-amber-500" : "bg-muted-foreground")
+                            (tone === "positive" ? "bg-success" : tone === "negative" ? "bg-warning" : "bg-muted-foreground")
                           }
                         />
                         {row[c.key]}

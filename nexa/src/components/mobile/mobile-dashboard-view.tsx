@@ -97,7 +97,7 @@ export function MobileDashboardView({
     <div className="gv-m gv-lg-bg min-h-full md:hidden">
       <h1 className="sr-only">หน้าหลัก</h1>
       {/* Header: the blue Favpo band with the greeting; the status card below is the one high-emphasis surface on the page. */}
-      <div className="mb-4 flex items-start justify-between gap-3 bg-[#0d47a1] px-4 pt-4 pb-5 text-white dark:bg-[#0a2f6b]">
+      <div className="mb-4 flex items-start justify-between gap-3 bg-bar px-4 pt-4 pb-5 text-white">
         <div className="min-w-0">
           <p className="text-xl font-bold">GV One</p>
           <p className="mt-2 truncate text-lg font-medium">

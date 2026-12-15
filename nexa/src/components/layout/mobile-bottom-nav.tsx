@@ -202,7 +202,7 @@ function NavTab({
       aria-current={active ? "page" : undefined}
       className={cn(
         "relative z-10 flex h-full flex-col items-center justify-center gap-0.5 transition-transform active:scale-[0.96]",
-        active ? "font-bold text-[#0d47a1] dark:text-[#90caf9]" : "text-muted-foreground",
+        active ? "font-bold text-bar-text" : "text-muted-foreground",
       )}
     >
       <span className="relative">

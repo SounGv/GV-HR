@@ -7,6 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-bar: var(--bar);
+  --color-bar-text: var(--bar-text);
+  --color-primary-hover: var(--primary-hover);
   --font-sans: var(--font-sans-thai), "Leelawadee UI", Tahoma, Thonburi, "Noto Sans Thai", system-ui, sans-serif;
   /* Times and codes use the same face (one typeface everywhere); callers add tabular-nums so digits still line up. */
   --font-mono: var(--font-sans-thai), ui-monospace, monospace;
@@ -187,6 +190,11 @@
      #1565c0 is 5.5:1. Volt lime stays an accent fill only. */
   --primary: #1976d2;
   --primary-foreground: #ffffff;
+  /* The deep blue of the top bar and the dark slab cards (--bar), blue text on a light surface (--bar-text) and the hover of a solid
+     primary button (--primary-hover). One value each, so a component never carries the hex. */
+  --bar: #0d47a1;
+  --bar-text: #0d47a1;
+  --primary-hover: #0d47a1;
   --secondary: #e3f2fd;
   --secondary-foreground: #0d47a1;
   --muted: #eceef0;
@@ -397,6 +405,9 @@
    charcoal on a dark background, unlike in light mode where charcoal is
    the primary button color). */
 .dark {
+  --bar: #0a2f6b;
+  --bar-text: #90caf9;
+  --primary-hover: #64b5f6;
   --gi-main: #64b5f6;
   --gi-soft: #0d47a1;
   --gi-deep: #90caf9;
@@ -610,7 +621,7 @@
   border-radius: 999px;
   font-weight: 700;
   background: var(--flip7-gold);
-  color: #0d47a1;
+  color: var(--bar);
   transition: transform 0.15s ease;
 }
 .theme-flip7 .flip7-pill-btn:hover {
@@ -677,7 +688,7 @@
   }}
 /* The one teal surface: hero, approvals, AI summary. */
 .gv-teal-surface {
-  background: #0d47a1;
+  background: var(--bar);
   color: #fff;
   box-shadow: none;
 }
@@ -878,7 +889,7 @@ button.gv-glass:hover {
 
 .login-page ::selection {
   background: #e3f2fd;
-  color: #0d47a1;
+  color: var(--bar);
 }
 .login-page input {
   caret-color: #1976d2;
@@ -985,7 +996,7 @@ button.gv-glass:hover {
   padding: 14px 18px 14px 14px;
   border-radius: 20px;
   color: #fff;
-  background: #0d47a1;
+  background: var(--bar);
   box-shadow: var(--ot-e3), inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -10px 24px -14px rgba(0, 0, 0, 0.45);
 }
 .gv-otree .ot-top .ot-av { border-radius: 999px; box-shadow: 0 0 0 3px #90caf9, 0 0 0 7px rgba(144, 202, 249, 0.3); }
@@ -1276,13 +1287,12 @@ body[data-vbot-busy] .ai-shortcut-spark { display: block; }
 }
 .gv-lg-top {
   /* The phone app bar is solid Favpo blue with white text; the buttons inside keep their own look. */
-  background: #0d47a1;
+  background: var(--bar);
   color: #ffffff;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border-bottom: 0;
 }
-.dark .gv-lg-top { background: #0a2f6b; }
 .gv-lg-card {
   background: var(--lg-card);
   border: 1px solid var(--lg-edge);

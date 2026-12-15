@@ -39,10 +39,10 @@ const STATUS_LABEL: Record<ScoreStatus, string> = {
 };
 
 const STATUS_COLOR: Record<ScoreStatus, string> = {
-  GOOD: "#22c55e",
-  NEEDS_IMPROVEMENT: "#f59e0b",
-  WATCH: "#f59e0b",
-  URGENT: "#e4573d",
+  GOOD: "var(--success)",
+  NEEDS_IMPROVEMENT: "var(--warning)",
+  WATCH: "var(--warning)",
+  URGENT: "var(--destructive)",
 };
 
 const STATUS_BADGE_CLASS: Record<ScoreStatus, string> = {
@@ -242,7 +242,7 @@ export function EvaluationDashboardView() {
                     <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} />
                     <YAxis type="category" dataKey="name" tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} width={180} />
                     <Tooltip cursor={{ fill: "var(--muted)", opacity: 0.4 }} contentStyle={tooltipStyle} formatter={(v) => [`${v}%`, "คะแนนเฉลี่ย"]} isAnimationActive={false} />
-                    <Bar dataKey="avgScore" radius={[0, 6, 6, 0]} maxBarSize={20} fill="#22c55e" isAnimationActive={false} />
+                    <Bar dataKey="avgScore" radius={[0, 6, 6, 0]} maxBarSize={20} fill="var(--success)" isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -258,7 +258,7 @@ export function EvaluationDashboardView() {
                     <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} />
                     <YAxis type="category" dataKey="label" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} width={180} />
                     <Tooltip cursor={{ fill: "var(--muted)", opacity: 0.4 }} contentStyle={tooltipStyle} formatter={(v, _n, p) => [`${v}% (พบ ${p.payload.mentions} ครั้ง)`, "คะแนนเฉลี่ย"]} isAnimationActive={false} />
-                    <Bar dataKey="avgScorePercent" radius={[0, 6, 6, 0]} maxBarSize={20} fill="#e4573d" isAnimationActive={false} />
+                    <Bar dataKey="avgScorePercent" radius={[0, 6, 6, 0]} maxBarSize={20} fill="var(--destructive)" isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               )}

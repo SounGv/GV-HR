@@ -19,7 +19,7 @@ export function Logo({
       role="img"
       aria-label="GV One"
       style={{ width: size, height: size, lineHeight: `${size}px`, fontSize: Math.round(size * 0.42) }}
-      className={cn("shrink-0 rounded-md bg-[#0d47a1] text-center font-bold tracking-tight text-white", className)}
+      className={cn("shrink-0 rounded-md bg-bar text-center font-bold tracking-tight text-white", className)}
     >
       GV
     </span>

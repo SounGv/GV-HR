@@ -571,7 +571,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
               type="submit"
               aria-label="ส่งคำถาม"
               disabled={chat.isPending || quick.isPending || (!input.trim() && !(canAttach && attach.files.length > 0))}
-              className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--flip7-teal-dark)] text-white transition-colors hover:bg-[#0d47a1] disabled:bg-muted disabled:text-muted-foreground"
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--flip7-teal-dark)] text-white transition-colors hover:bg-primary-hover disabled:bg-muted disabled:text-muted-foreground"
             >
               <ArrowUp className="size-4" strokeWidth={2.4} />
             </button>
@@ -615,7 +615,7 @@ export function AiWorkspace({ initialQuestion }: { initialQuestion?: string }) {
               {reportStep?.report && (
                 <Link
                   href={`/reports?view=${encodeURIComponent(reportStep.report.type)}`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--flip7-teal-dark)] px-3.5 text-sm font-semibold text-white  transition-colors hover:bg-[#0d47a1]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--flip7-teal-dark)] px-3.5 text-sm font-semibold text-white  transition-colors hover:bg-primary-hover"
                 >
                   เปิดรายงานเต็ม <ExternalLink className="size-3.5" aria-hidden="true" />
                 </Link>

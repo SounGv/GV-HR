@@ -475,7 +475,7 @@ function CameraStep({
             className="flex size-[78px] items-center justify-center rounded-full border-4 border-white bg-transparent transition active:scale-95 motion-reduce:active:scale-100 disabled:opacity-40"
             aria-label="ถ่ายรูป"
           >
-            <span className="flex size-[60px] items-center justify-center rounded-full bg-white text-[#1565c0]">
+            <span className="flex size-[60px] items-center justify-center rounded-full bg-white text-primary">
               <Camera className="size-7" />
             </span>
           </button>
@@ -521,7 +521,7 @@ function FullMapView({ geo, stepIndex, onClose, onNext, mode }: { geo: Geo; step
           <span
             className={cn(
               "flex size-10 shrink-0 items-center justify-center rounded-full text-white ",
-              warn ? "bg-[#b88200]" : "bg-[#1565c0]",
+              warn ? "bg-warning" : "bg-primary",
             )}
           >
             {warn ? <AlertTriangle className="size-5" /> : <CheckCircle2 className="size-5" />}
@@ -553,9 +553,9 @@ function FullMapView({ geo, stepIndex, onClose, onNext, mode }: { geo: Geo; step
 }
 
 const PRIMARY_BTN =
-  "rounded bg-primary text-base font-bold text-white transition hover:bg-[#1565c0] active:scale-[0.99] disabled:opacity-40 dark:bg-[#42a5f5] dark:text-[#06182c] dark:hover:bg-[#64b5f6]";
+  "rounded bg-primary text-base font-bold text-white transition hover:bg-primary-hover active:scale-[0.99] disabled:opacity-40 dark:bg-[#42a5f5] dark:text-[#06182c] dark:hover:bg-[#64b5f6]";
 const CAM_PRIMARY_BTN =
-  "rounded bg-white text-[#0d47a1] font-bold transition active:scale-95 motion-reduce:active:scale-100";
+  "rounded bg-white text-bar font-bold transition active:scale-95 motion-reduce:active:scale-100";
 
 function PreviewStep({ photo, onRetake, onConfirm }: { photo: string; onRetake: () => void; onConfirm: () => void }) {
   return (
@@ -652,7 +652,7 @@ function OffsiteStep({
       )}
       <div className="absolute inset-x-3.5 top-[calc(env(safe-area-inset-top)+0.625rem)]">
         <div className="gv-lg flex items-center gap-2.5 rounded-sm px-3.5 py-2">
-          <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[#b88200] text-white ">
+          <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-warning text-white ">
             <AlertTriangle className="size-[18px]" aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -691,7 +691,7 @@ function OffsiteStep({
           </>
         ) : (
           <>
-            <p className="text-base font-bold text-[#8a6100] dark:text-[#f5b700]">คุณยังไม่ได้รับสิทธิ์{actionLabel}นอกพื้นที่บริษัท</p>
+            <p className="text-base font-bold text-warning">คุณยังไม่ได้รับสิทธิ์{actionLabel}นอกพื้นที่บริษัท</p>
             <p className="mt-1 text-sm text-muted-foreground">สิทธิ์นี้ HR เป็นผู้ติ๊กให้เป็นรายคน หากจำเป็นต้องทำงานนอกสถานที่ ติดต่อ HR เพื่อขอสิทธิ์</p>
             <button type="button" onClick={onCancel} className={cn(PRIMARY_BTN, "mt-3 h-[54px] w-full")}>
               กลับหน้าหลัก
@@ -707,7 +707,7 @@ function ErrorStep({ message, onRetry, onCancel }: { message: string | null; onR
   return (
     <div role="alert" className="flex flex-1 items-center px-[18px] pb-16">
       <div className="gv-lg w-full rounded-lg px-[18px] py-6 text-center">
-        <span className="mx-auto flex size-[68px] items-center justify-center rounded-full bg-[#b42318] text-white ">
+        <span className="mx-auto flex size-[68px] items-center justify-center rounded-full bg-destructive text-white ">
           <X className="size-8" aria-hidden="true" />
         </span>
         <h2 className="mt-3 text-xl leading-snug font-bold">ลงเวลาไม่สำเร็จ</h2>
@@ -773,7 +773,7 @@ function SuccessStep({
           insets={{ top: 60, bottom: 400 }}
           className="absolute inset-0"
         >
-          <span className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 z-10 inline-flex min-h-[30px] items-center gap-1.5 rounded-sm bg-white/90 px-2.5 text-sm font-bold text-[#17774a] ">
+          <span className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 z-10 inline-flex min-h-[30px] items-center gap-1.5 rounded-sm bg-white/90 px-2.5 text-sm font-bold text-success ">
             <CheckCircle2 className="size-4" aria-hidden="true" /> บันทึกที่จุดนี้ {fmtTime(time)}
           </span>
         </TileMap>
@@ -783,7 +783,7 @@ function SuccessStep({
 
       <div className="gv-lg absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.875rem)] rounded-lg px-[18px] pt-5 pb-[18px]">
         <div className="flex items-center gap-3">
-          <span className="gv-confirm flex size-10 shrink-0 items-center justify-center rounded-full bg-[#1565c0] text-white ">
+          <span className="gv-confirm flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-white ">
             <CheckCircle2 className="size-5" />
           </span>
           <div className="min-w-0">
@@ -799,7 +799,7 @@ function SuccessStep({
           <p className="text-4xl leading-tight font-bold tabular-nums">
             {fmtTime(time)} <span className="text-base font-semibold">น.</span>
           </p>
-          {isLate && <span className="rounded-sm bg-[#f5b700]/25 px-3 py-1 text-sm font-bold text-[#8a6100] dark:text-[#f5b700]">มาสาย</span>}
+          {isLate && <span className="rounded-sm bg-warning/25 px-3 py-1 text-sm font-bold text-warning">มาสาย</span>}
         </div>
         <dl className="mt-3 grid grid-cols-3 rounded-md border border-[var(--lg-edge)] bg-[var(--lg-glass-strong)] py-2.5 text-center">
           <div>

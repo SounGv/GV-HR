@@ -17,10 +17,10 @@ const toneMap: Record<Tone, string> = {
 const edgeMap: Record<Tone, string> = {
   primary: "before:bg-primary",
   success: "before:bg-success",
-  warning: "before:bg-[#d97706]",
+  warning: "before:bg-warning",
   danger: "before:bg-destructive",
   info: "before:bg-info",
-  muted: "before:bg-[#94a3b8]",
+  muted: "before:bg-muted-foreground",
 };
 
 /** KPI stat card used across dashboards. `chart` renders an optional sparkline. */
