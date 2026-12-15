@@ -162,7 +162,7 @@ function ThinkingDots() {
       {[0, 150, 300].map((delay) => (
         <span
           key={delay}
-          className="size-1.5 animate-bounce rounded-full bg-primary motion-reduce:animate-pulse"
+          className="size-1.5 animate-pulse rounded-full bg-primary"
           style={{ animationDelay: `${delay}ms` }}
         />
       ))}

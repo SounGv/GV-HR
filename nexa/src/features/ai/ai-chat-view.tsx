@@ -309,7 +309,7 @@ export function AiChatView({
                 {[0, 150, 300].map((delay) => (
                   <span
                     key={delay}
-                    className="size-2 animate-bounce rounded-full bg-[var(--chat-teal-bright)] motion-reduce:animate-pulse"
+                    className="size-2 animate-pulse rounded-full bg-[var(--chat-teal-bright)]"
                     style={{ animationDelay: `${delay}ms` }}
                   />
                 ))}
