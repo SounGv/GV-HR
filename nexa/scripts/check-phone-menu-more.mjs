@@ -46,11 +46,17 @@ check("no added item repeats an id or a link of the phone menu, and none shares 
     seen.set(art, i.label);
   }
 });
-check("what an account sees follows its ticked permissions only (no hiding by role name or fixed list), and ตั้งค่าเมนูของฉัน sits in ผู้ช่วย", () => {
-  // Owner, 16 Dec 2026: "เห็นและเข้าถึงตามติ๊กสิทธิ์". A fixed hide list would ignore what HR ticks under บทบาทและสิทธิ์.
+check("the phone menu is split into the five role groups, each item in exactly one, and nothing is hidden by a fixed list", () => {
+  // Owner, 16 Dec 2026: "เห็นและเข้าถึงตามติ๊กสิทธิ์" and "แบ่งตามกลุ่มบทบาท". A fixed hide list would ignore what HR ticks under บทบาทและสิทธิ์.
   assert.doesNotMatch(more, /HIDDEN_IDS|isPlainEmployee|STAFF_PERMISSIONS/, "the phone menu hides items by a fixed list instead of by permission");
-  assert.match(more, /id !== "menusettings"/, "ตั้งค่าเมนูของฉัน stays in the ตั้งค่าระบบ group, which a plain employee then sees");
-  assert.match(more, /g\.title === "ผู้ช่วย" && settings/, "ตั้งค่าเมนูของฉัน is not moved into the ผู้ช่วย group");
+  const sections = [...more.matchAll(/title: "([^"]+)",\s*accent: "[^"]+",\s*ids: \[([^\]]*)\]/g)].map(([, title, ids]) => ({ title, ids: [...ids.matchAll(/"([^"]+)"/g)].map((m) => m[1]) }));
+  assert.deepEqual(sections.map((s) => s.title), ["งานของฉัน", "หัวหน้าและทีม", "งานบุคคล", "การเงิน", "ตั้งค่าระบบ"], "the role groups changed");
+  const placed = sections.flatMap((s) => s.ids);
+  assert.equal(new Set(placed).size, placed.length, "an item is listed in two role groups");
+  const known = new Set([...baseItems, ...extras].map((i) => i.id));
+  // An id may be listed before its menu item lands (คลิปสอนใช้งาน is on another branch of work), so only the other direction is checked.
+  for (const id of known) assert.ok(placed.includes(id), `${id} is in no role group (it would fall back to a default one)`);
+  assert.equal(sections[0].ids.includes("menusettings"), true, "ตั้งค่าเมนูของฉัน belongs to งานของฉัน, not to ตั้งค่าระบบ");
   // Every phone item and every added item is gated by a permission (the filter drops an item whose permission the account lacks).
   const all = [...base.matchAll(/id: "([^"]+)",[^}]*permission: "([^"]+)"/g)].map(([, id, permission]) => ({ id, permission }));
   assert.ok(all.length >= 25, "could not read the phone menu permissions");

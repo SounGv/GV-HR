@@ -8,7 +8,7 @@ import {
   MOBILE_HR_GROUPS,
   type MobileMenuGroup,
 } from "@/config/mobile-menu";
-import { phoneMenuZones } from "@/config/mobile-menu-more";
+import { phoneMenuSections } from "@/config/mobile-menu-more";
 import { useMenuVisibility } from "./use-menu-visibility";
 
 function filterGroups(
@@ -25,12 +25,8 @@ function filterGroups(
 }
 
 export interface MobileMenuGroups {
+  /** The role groups (งานของฉัน, หัวหน้าและทีม, งานบุคคล, การเงิน, ตั้งค่าระบบ) the account has at least one ticked permission item in. */
   groups: MobileMenuGroup[];
-  /** Index into `groups` where the HR/manager zone starts — used to draw a
-   * divider so those sections read as a distinct zone from the personal
-   * quick-menu above, without hiding anything the account already has
-   * permission to see. */
-  hrStartIndex: number;
 }
 
 /** Shared across the "บริการ" full-menu view and the Home quick-menu section. */
@@ -47,9 +43,6 @@ export function useMobileMenuGroups(): MobileMenuGroups {
   );
 
   return useMemo(() => {
-    const zones = phoneMenuZones(MOBILE_EMPLOYEE_GROUPS, MOBILE_HR_GROUPS);
-    const employee = filterGroups(zones.employee, canMenu, isVisible);
-    const hr = filterGroups(zones.hr, canMenu, isVisible);
-    return { groups: [...employee, ...hr], hrStartIndex: employee.length };
+    return { groups: filterGroups(phoneMenuSections(MOBILE_EMPLOYEE_GROUPS, MOBILE_HR_GROUPS), canMenu, isVisible) };
   }, [canMenu, isVisible]);
 }

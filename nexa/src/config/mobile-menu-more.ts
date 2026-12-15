@@ -57,17 +57,39 @@ export function withMoreItems(groups: MobileMenuGroup[]): MobileMenuGroup[] {
 }
 
 /**
- * The two zones of the phone menu with the extras merged in, and ตั้งค่าเมนูของฉัน (a personal setting every account has) moved from
- * "ตั้งค่าระบบ" into "ผู้ช่วย", so an employee no longer sees a group that sounds like system administration.
+ * The phone menu split by role group (owner approved mock-phone-menu-by-role-v1, 16 Dec 2026). The titles say whose work the pages are:
+ * งานของฉัน (every employee), หัวหน้าและทีม, งานบุคคล (HR), การเงิน, ตั้งค่าระบบ (admin), in the order of the real roles.
  *
- * What an account sees is decided only by the permissions ticked on its role (บทบาทและสิทธิ์): the caller keeps an item when the account
- * `can()` its permission, and drops a group left empty. Nothing here hides an item by role name or by a fixed list (owner, 16 Dec 2026:
- * "เห็นและเข้าถึงตามติ๊กสิทธิ์"). To take a page away from a role, untick its permission there.
+ * The section is a label only. What an account sees is decided by the permissions ticked on its role (บทบาทและสิทธิ์): the caller keeps
+ * an item when the account `can()` its permission and drops a section left empty, so nothing is hidden by role name or by a fixed list.
+ * To take a page away from a role, untick its permission there. An item that is not listed below goes to "งานของฉัน" if it came from the
+ * personal groups and to "งานบุคคล" if it came from the manager/HR groups, so a new menu item never disappears.
  */
-export function phoneMenuZones(employee: MobileMenuGroup[], hr: MobileMenuGroup[]): { employee: MobileMenuGroup[]; hr: MobileMenuGroup[] } {
-  const settings = hr.flatMap((g) => g.items).find((i) => i.id === "menusettings");
-  return {
-    employee: withMoreItems(employee).map((g) => (g.title === "ผู้ช่วย" && settings ? { ...g, items: [...g.items, settings] } : g)),
-    hr: withMoreItems(hr).map((g) => ({ ...g, items: g.items.filter((i) => i.id !== "menusettings") })),
+export const MENU_SECTIONS: { title: string; accent: string; ids: string[] }[] = [
+  {
+    title: "งานของฉัน",
+    accent: "#1976D2",
+    ids: ["ai", "clips", "announce", "menusettings", "checkin", "timeedit", "shift", "calendar", "holiday", "leave", "leavehistory", "overtime", "expense", "benefits", "benmedical", "benloans", "followup", "appraisal-tasks", "appraisal-results", "meeting", "training", "approvals"],
+  },
+  { title: "หัวหน้าและทีม", accent: "#6366F1", ids: ["emplist", "orgchart", "supervisors", "leaveall", "latedaily", "attendanceall", "leavereport", "export"] },
+  { title: "งานบุคคล", accent: "#EC4899", ids: ["dailyemp", "addemp", "departments", "recruit", "assets", "appraisal-rounds", "appraisalreport", "yearsetup", "entitlements"] },
+  { title: "การเงิน", accent: "#22A55B", ids: ["benreport"] },
+  { title: "ตั้งค่าระบบ", accent: "#64748B", ids: ["access", "orgsettings", "onsite"] },
+];
+
+/** The personal groups and the manager/HR groups, extras merged in, regrouped into MENU_SECTIONS (a section may come back empty). */
+export function phoneMenuSections(employee: MobileMenuGroup[], hr: MobileMenuGroup[]): MobileMenuGroup[] {
+  const sectionOf = new Map(MENU_SECTIONS.flatMap((s) => s.ids.map((id) => [id, s.title] as const)));
+  const placed = new Map<string, MobileMenuItem[]>(MENU_SECTIONS.map((s) => [s.title, []]));
+  const place = (items: MobileMenuItem[], fallback: string) => {
+    for (const item of items) placed.get(sectionOf.get(item.id) ?? fallback)?.push(item);
   };
+  place(withMoreItems(employee).flatMap((g) => g.items), "งานของฉัน");
+  place(withMoreItems(hr).flatMap((g) => g.items), "งานบุคคล");
+  // Keep each section in the order its ids are listed, so the menu reads the same on every phone.
+  return MENU_SECTIONS.map((s) => ({
+    title: s.title,
+    accent: s.accent,
+    items: (placed.get(s.title) ?? []).sort((a, b) => (s.ids.indexOf(a.id) + 1 || 999) - (s.ids.indexOf(b.id) + 1 || 999)),
+  }));
 }

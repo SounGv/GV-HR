@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ChevronRight, Search, Users } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 
 import { MOBILE_FAVORITE_IDS, type MobileMenuGroup, type MobileMenuItem } from "@/config/mobile-menu";
 import { useAuth } from "@/features/auth/auth-context";
@@ -15,7 +15,8 @@ import { useMobileMenuGroups } from "./use-mobile-menu-groups";
 /**
  * The phone "บริการ" page (mock-services-menu.html): a search box, the eight most used items as big buttons, then every group folded
  * so the page is about one screen long instead of 27 equal tiles. Which items appear still depends only on the account's permissions
- * and on the items the person hid in "ตั้งค่าเมนูของฉัน". The groups of managers and HR sit under their own divider, as before.
+ * and on the items the person hid in "ตั้งค่าเมนูของฉัน". The groups are the role groups of config/mobile-menu-more.ts (งานของฉัน, หัวหน้าและทีม,
+ * งานบุคคล, การเงิน, ตั้งค่าระบบ), so no separate divider is needed.
  */
 
 /** "เข้างาน / ออกงาน": keep the slash with the word before it, so a line break falls after it and never starts a line with "/". */
@@ -63,7 +64,7 @@ function Group({ group, open, onToggle, forced }: { group: MobileMenuGroup; open
 
 export function MobileServicesView({ title = "บริการ" }: { title?: string }) {
   const { can } = useAuth();
-  const { groups, hrStartIndex } = useMobileMenuGroups();
+  const { groups } = useMobileMenuGroups();
   const [query, setQuery] = useState("");
   const [openTitles, setOpenTitles] = useState<Set<string>>(() => new Set());
   const q = query.trim().toLowerCase();
@@ -76,8 +77,8 @@ export function MobileServicesView({ title = "บริการ" }: { title?: s
   const matched = useMemo(
     () =>
       groups
-        .map((g, index) => ({ group: { ...g, items: q ? g.items.filter((i) => i.label.toLowerCase().includes(q)) : g.items }, index }))
-        .filter(({ group }) => group.items.length > 0),
+        .map((g) => ({ ...g, items: q ? g.items.filter((i) => i.label.toLowerCase().includes(q)) : g.items }))
+        .filter((group) => group.items.length > 0),
     [groups, q],
   );
 
@@ -129,15 +130,8 @@ export function MobileServicesView({ title = "บริการ" }: { title?: s
           </>
         )}
 
-        {matched.map(({ group, index }, i) => (
+        {matched.map((group) => (
           <div key={group.title}>
-            {!q && index === hrStartIndex && i > 0 && (
-              <div className="mt-[18px] mb-1 flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                <Users className="size-3.5" aria-hidden="true" />
-                สำหรับหัวหน้างาน / ฝ่ายบุคคล
-                <span className="h-px flex-1 bg-border" />
-              </div>
-            )}
             <Group group={group} open={openTitles.has(group.title)} forced={!!q} onToggle={() => toggle(group.title)} />
           </div>
         ))}
