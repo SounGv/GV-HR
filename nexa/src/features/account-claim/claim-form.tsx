@@ -18,6 +18,7 @@ import type { ClaimResult } from "./claim-types";
 
 const FIELD =
   "h-12 rounded border border-[var(--lg-field)] !bg-white text-base text-[var(--login-text-primary)] placeholder:text-[var(--login-text-secondary)] focus-visible:border-[#1976d2] focus-visible:ring-[#1976d2]/25";
+const SECONDARY_BUTTON = "mt-3 h-12 w-full rounded border-[var(--lg-field)] !bg-white text-base !text-[var(--login-text-primary)]";
 const LABEL = "text-sm font-semibold text-[var(--login-text-primary)]";
 const HINT = "text-sm font-normal text-[var(--login-text-secondary)]";
 
@@ -92,11 +93,11 @@ export function ClaimForm() {
           nativeButton={false}
           variant="outline"
           size="lg"
-          className="mt-3 h-12 w-full rounded border-[var(--lg-field)] !bg-white text-base !text-[var(--login-text-primary)]"
+          className={SECONDARY_BUTTON}
         >
           ดูคลิปสอนเริ่มใช้งาน
         </Button>
-        <InstallButton className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded border border-[var(--lg-field)] bg-white text-base font-medium text-[var(--login-text-primary)]" />
+        <InstallButton className={SECONDARY_BUTTON} />
       </div>
     );
   }

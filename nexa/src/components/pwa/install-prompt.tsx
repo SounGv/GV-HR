@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { installKind, iosOutsideSafari, type InstallKind } from "@/components/pwa/install-kind";
 import { Logo } from "@/components/shared/logo";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -83,14 +84,25 @@ export function InstallPrompt() {
       setEventReady(true);
     };
     const onInstalled = () => {
+      manual.current = false;
       writeState({ never: true });
       setOpen(false);
     };
+    // A button asked for the sheet (InstallButton): show it whatever the page, even when "later" or "never" was chosen before.
+    const onAsk = () => {
+      const k = detectKind(installEvent.current !== null);
+      if (!k) return;
+      manual.current = true;
+      setKind(k);
+      setOpen(true);
+    };
     window.addEventListener("beforeinstallprompt", onReady);
     window.addEventListener("appinstalled", onInstalled);
+    window.addEventListener(OPEN_EVENT, onAsk);
     return () => {
       window.removeEventListener("beforeinstallprompt", onReady);
       window.removeEventListener("appinstalled", onInstalled);
+      window.removeEventListener(OPEN_EVENT, onAsk);
     };
   }, []);
 
@@ -119,21 +131,9 @@ export function InstallPrompt() {
     return () => window.clearTimeout(timer);
   }, [pathname, eventReady]);
 
-  useEffect(() => {
-    const onAsk = () => {
-      const k = detectKind(eventReady);
-      if (!k) return;
-      manual.current = true;
-      setKind(k);
-      setOpen(true);
-    };
-    window.addEventListener(OPEN_EVENT, onAsk);
-    return () => window.removeEventListener(OPEN_EVENT, onAsk);
-  }, [eventReady]);
-
   const later = useCallback(() => {
-    if (manual.current) manual.current = false;
-    else writeState({ until: Date.now() + LATER_DAYS * 86_400_000 });
+    if (!manual.current) writeState({ until: Date.now() + LATER_DAYS * 86_400_000 });
+    manual.current = false;
     setOpen(false);
   }, []);
   const never = useCallback(() => {
@@ -327,10 +327,10 @@ export function InstallButton({ className }: { className?: string }) {
   }, []);
   if (!show) return null;
   return (
-    <button type="button" className={className} onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}>
+    <Button type="button" variant="outline" size="lg" className={className} onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}>
       <Smartphone className="size-5" aria-hidden="true" />
       ติดตั้งไอคอนลงหน้าจอมือถือ
-    </button>
+    </Button>
   );
 }
 
