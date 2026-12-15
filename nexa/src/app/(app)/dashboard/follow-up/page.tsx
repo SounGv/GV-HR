@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { requirePagePermission } from "@/lib/auth/page-guard";
 import { can } from "@/lib/auth/rbac";
 import {
   getActionCenter,
@@ -87,6 +88,7 @@ function MyTile({
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function FollowUpPage({ searchParams }: { searchParams: Promise<{ dept?: string }> }) {
+  await requirePagePermission("dashboard:read");
   const user = await getCurrentUser();
   const { dept } = await searchParams;
   // Sequential, not Promise.all — connection_limit=1.

@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/features/auth/auth-context";
 import { MOBILE_EMPLOYEE_GROUPS, MOBILE_HR_GROUPS } from "@/config/mobile-menu";
-import { withMoreItems } from "@/config/mobile-menu-more";
+import { phoneMenuZones } from "@/config/mobile-menu-more";
 import { MenuItemIcon } from "../menu-item-icon";
 import { MobileScreen } from "../mobile-screen";
 import { useMenuVisibility } from "../use-menu-visibility";
@@ -50,13 +50,10 @@ export function MobileMenuSettingsModule() {
   const { can } = useAuth();
   const { isVisible, setItemVisible } = useMenuVisibility();
 
-  const items = useMemo(
-    () =>
-      [...withMoreItems(MOBILE_EMPLOYEE_GROUPS), ...withMoreItems(MOBILE_HR_GROUPS)]
-        .flatMap((group) => group.items)
-        .filter((item) => item.id !== "menusettings" && can(item.permission)),
-    [can],
-  );
+  const items = useMemo(() => {
+    const zones = phoneMenuZones(MOBILE_EMPLOYEE_GROUPS, MOBILE_HR_GROUPS);
+    return [...zones.employee, ...zones.hr].flatMap((group) => group.items).filter((item) => item.id !== "menusettings" && can(item.permission));
+  }, [can]);
 
   return (
     <MobileScreen title="ตั้งค่าเมนูของฉัน" backHref="/services" contentClassName="flex flex-col p-0">

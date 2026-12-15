@@ -5,6 +5,6 @@ import { MedicalClaimForm } from "@/features/expense/medical-claim-form";
 export const metadata: Metadata = { title: "ขอเบิกค่ารักษาพยาบาล" };
 
 export default async function NewMedicalClaimPage() {
-  await requirePagePermission("expense:read");
+  await requirePagePermission("expense:create");
   return <MedicalClaimForm />;
 }

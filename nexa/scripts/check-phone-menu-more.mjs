@@ -46,6 +46,23 @@ check("no added item repeats an id or a link of the phone menu, and none shares 
     seen.set(art, i.label);
   }
 });
+check("what an account sees follows its ticked permissions only (no hiding by role name or fixed list), and ตั้งค่าเมนูของฉัน sits in ผู้ช่วย", () => {
+  // Owner, 16 Dec 2026: "เห็นและเข้าถึงตามติ๊กสิทธิ์". A fixed hide list would ignore what HR ticks under บทบาทและสิทธิ์.
+  assert.doesNotMatch(more, /HIDDEN_IDS|isPlainEmployee|STAFF_PERMISSIONS/, "the phone menu hides items by a fixed list instead of by permission");
+  assert.match(more, /id !== "menusettings"/, "ตั้งค่าเมนูของฉัน stays in the ตั้งค่าระบบ group, which a plain employee then sees");
+  assert.match(more, /g\.title === "ผู้ช่วย" && settings/, "ตั้งค่าเมนูของฉัน is not moved into the ผู้ช่วย group");
+  // Every phone item and every added item is gated by a permission (the filter drops an item whose permission the account lacks).
+  const all = [...base.matchAll(/id: "([^"]+)",[^}]*permission: "([^"]+)"/g)].map(([, id, permission]) => ({ id, permission }));
+  assert.ok(all.length >= 25, "could not read the phone menu permissions");
+  for (const i of [...all, ...extras]) assert.match(i.permission, /^[a-z]+:[a-z]+$/, `${i.id}: no permission to tick`);
+  // The evaluation tiles follow the ticked "รอบประเมิน" permission, not the unrelated notification one.
+  for (const f of ["../src/config/mobile-menu.ts", "../src/config/navigation.ts", "../src/components/layout/mobile-bottom-nav.tsx"]) {
+    assert.doesNotMatch(noComments(read(f)), /notification:read/, `${f} still gates a page by notification:read`);
+  }
+  for (const f of ["../src/app/(app)/appraisal/tasks/page.tsx", "../src/app/(app)/appraisal/my-results/page.tsx", "../src/app/(app)/dashboard/follow-up/page.tsx"]) {
+    assert.match(read(f), /requirePagePermission\(/, `${f} opens for anyone signed in: guard it with its ticked permission`);
+  }
+});
 check("the phone services page tells HR the five computer-only setup pages", () => {
   const view = read("../src/components/mobile/mobile-services-view.tsx");
   for (const t of ["สาขา", "ศูนย์ต้นทุน", "นำเข้าข้อมูล", "บันทึกการใช้งานและการนำเข้า", "การเชื่อมต่อระบบ"]) assert.ok(view.includes(t), `the note misses ${t}`);

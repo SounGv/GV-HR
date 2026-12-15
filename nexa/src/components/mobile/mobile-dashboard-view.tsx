@@ -24,7 +24,7 @@ const QUICK_MENU = [
   // The attendance page lists the last 30 days of scans, with each day's in and out times.
   { id: "checkin", href: "/attendance", label: "ลงเวลาทำงาน", permission: "attendance:read" },
   { id: "timeedit", href: "/attendance/corrections/new", label: "แก้เวลาเข้า-ออกงาน", permission: "attendance:create" },
-  { id: "benefits", href: "/benefits/medical/new", label: "เบิกค่ารักษา", permission: "expense:read" },
+  { id: "benefits", href: "/benefits/medical/new", label: "เบิกค่ารักษา", permission: "expense:create" },
   { id: "shift", href: "/shifts", label: "กะการทำงาน", permission: "shift:read" },
   { id: "calendar", href: "/calendar", label: "ปฏิทินองค์กร", permission: "calendar:read" },
 ] as const;

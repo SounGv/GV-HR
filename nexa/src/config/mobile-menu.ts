@@ -66,8 +66,8 @@ export const MOBILE_EMPLOYEE_GROUPS: MobileMenuGroup[] = [
     title: "ประเมินและพัฒนา",
     accent: "#F5A524",
     items: [
-      { id: "appraisal-tasks", label: "งานประเมินของฉัน", href: "/appraisal/tasks", icon: RClipboardPen, permission: "notification:read" },
-      { id: "appraisal-results", label: "ผลประเมินของฉัน", href: "/appraisal/my-results", icon: RChart, permission: "notification:read" },
+      { id: "appraisal-tasks", label: "งานประเมินของฉัน", href: "/appraisal/tasks", icon: RClipboardPen, permission: "campaign:read" },
+      { id: "appraisal-results", label: "ผลประเมินของฉัน", href: "/appraisal/my-results", icon: RChart, permission: "campaign:read" },
       { id: "meeting", label: "นัดประชุม", href: "/meetings", icon: RVideo, permission: "meeting:read" },
     ],
   },

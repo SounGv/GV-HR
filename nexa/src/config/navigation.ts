@@ -125,7 +125,8 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "ต้องตามวันนี้",
         href: "/dashboard/follow-up",
         icon: ClipboardCheck,
-        permission: "leave:read",
+        // A page of the home ("หน้าหลัก") permission; the cards about other people inside it need approve/manage permissions of their own.
+        permission: "dashboard:read",
         ready: true,
         badgeKey: "pendingApprovals",
       },
@@ -155,8 +156,8 @@ export const NAV_GROUPS: NavGroup[] = [
       // and training. The old /performance and /kpi pages (2 old reviews, 6
       // goals, no rounds) stay reachable by address but leave the menu.
       { label: "จัดการประเมิน", href: "/appraisal", icon: Settings2, permission: "campaign:manage", ready: true },
-      { label: "งานประเมินของฉัน", href: "/appraisal/tasks", icon: ClipboardCheck, permission: "notification:read", ready: true, badgeKey: "pendingReviews" },
-      { label: "ผลประเมินของฉัน", href: "/appraisal/my-results", icon: ClipboardList, permission: "notification:read", ready: true },
+      { label: "งานประเมินของฉัน", href: "/appraisal/tasks", icon: ClipboardCheck, permission: "campaign:read", ready: true, badgeKey: "pendingReviews" },
+      { label: "ผลประเมินของฉัน", href: "/appraisal/my-results", icon: ClipboardList, permission: "campaign:read", ready: true },
       { label: "อบรมและพัฒนา", href: "/training", icon: GraduationCap, permission: "training:read", ready: true },
     ],
   },

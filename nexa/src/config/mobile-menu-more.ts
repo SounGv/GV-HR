@@ -24,7 +24,7 @@ export const MOBILE_MORE_ITEMS: Record<string, MobileMenuItem[]> = {
     { id: "latedaily", label: "ดูมาสาย / ขาดงานรายวัน", href: "/reports?view=attendance_daily", icon: RGauge, permission: "report:read" },
   ],
   การลาและคำขอ: [
-    { id: "followup", label: "ต้องตามวันนี้", href: "/dashboard/follow-up", icon: RTarget, permission: "leave:read" },
+    { id: "followup", label: "ต้องตามวันนี้", href: "/dashboard/follow-up", icon: RTarget, permission: "dashboard:read" },
     { id: "benmedical", label: "ค่ารักษาพยาบาล", href: "/benefits/medical", icon: RHandHeart, permission: "expense:read" },
     { id: "benloans", label: "กู้เงินบริษัท", href: "/benefits/loans", icon: RReceipt, permission: "expense:read" },
   ],
@@ -54,4 +54,20 @@ export function withMoreItems(groups: MobileMenuGroup[]): MobileMenuGroup[] {
     const more = MOBILE_MORE_ITEMS[g.title];
     return more ? { ...g, items: [...g.items, ...more.filter((m) => !g.items.some((i) => i.id === m.id || i.href === m.href))] } : g;
   });
+}
+
+/**
+ * The two zones of the phone menu with the extras merged in, and ตั้งค่าเมนูของฉัน (a personal setting every account has) moved from
+ * "ตั้งค่าระบบ" into "ผู้ช่วย", so an employee no longer sees a group that sounds like system administration.
+ *
+ * What an account sees is decided only by the permissions ticked on its role (บทบาทและสิทธิ์): the caller keeps an item when the account
+ * `can()` its permission, and drops a group left empty. Nothing here hides an item by role name or by a fixed list (owner, 16 Dec 2026:
+ * "เห็นและเข้าถึงตามติ๊กสิทธิ์"). To take a page away from a role, untick its permission there.
+ */
+export function phoneMenuZones(employee: MobileMenuGroup[], hr: MobileMenuGroup[]): { employee: MobileMenuGroup[]; hr: MobileMenuGroup[] } {
+  const settings = hr.flatMap((g) => g.items).find((i) => i.id === "menusettings");
+  return {
+    employee: withMoreItems(employee).map((g) => (g.title === "ผู้ช่วย" && settings ? { ...g, items: [...g.items, settings] } : g)),
+    hr: withMoreItems(hr).map((g) => ({ ...g, items: g.items.filter((i) => i.id !== "menusettings") })),
+  };
 }

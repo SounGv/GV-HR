@@ -47,8 +47,8 @@ export function useMobileTabs() {
     (correctionPendingQ.data?.data.length ?? 0);
 
   const pendingReviewCount = useMyPendingAppraisalTasks().items.length;
-  // Appraisal tasks/results are the live system; permission follows the same menu tiles (notification:read).
-  const canReview = can("notification:read") || pendingReviewCount > 0;
+  // Appraisal tasks/results are the live system; the tab follows the ticked "รอบประเมิน" permission, the same as the menu tiles.
+  const canReview = can("campaign:read");
   // With work waiting, the tab opens the to-do list; otherwise my published appraisal results (not the legacy /performance hub).
   const reviewHref = pendingReviewCount > 0 ? "/appraisal/tasks" : "/appraisal/my-results";
 
