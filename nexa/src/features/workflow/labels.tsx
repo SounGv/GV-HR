@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { StatusChip, type StatusTone } from "@/components/shared/status-chip";
 import type { RequestStatus, StepStatus } from "./types";
 
 export const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = {
@@ -8,25 +8,15 @@ export const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = {
   CANCELLED: "ยกเลิก",
 };
 
-const STATUS_STYLE: Record<RequestStatus, string> = {
-  PENDING: "bg-warning/10 text-warning",
-  APPROVED: "bg-success/10 text-success",
-  REJECTED: "bg-destructive/10 text-destructive",
-  CANCELLED: "bg-muted text-muted-foreground",
+const STATUS_TONE: Record<RequestStatus, StatusTone> = {
+  PENDING: "warning",
+  APPROVED: "success",
+  REJECTED: "danger",
+  CANCELLED: "neutral",
 };
 
 export function RequestStatusBadge({ status }: { status: RequestStatus }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium",
-        STATUS_STYLE[status],
-      )}
-    >
-      <span className="size-1.5 rounded-full bg-current" />
-      {REQUEST_STATUS_LABEL[status]}
-    </span>
-  );
+  return <StatusChip tone={STATUS_TONE[status]} label={REQUEST_STATUS_LABEL[status]} />;
 }
 
 export const STEP_STATUS_LABEL: Record<StepStatus, string> = {

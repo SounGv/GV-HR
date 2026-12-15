@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Lock } from "lucide-react";
 import { requirePagePermission } from "@/lib/auth/page-guard";
 import { PageHeaderBar } from "@/components/shared/page-header-bar";
 import { StatusChip, type StatusTone } from "@/components/shared/status-chip";
@@ -61,7 +61,13 @@ export default async function IntegrationDetailPage({
                     className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm"
                   >
                     <span>{f.label}</span>
-                    <span className="text-xs text-muted-foreground">{f.secret ? "🔒 secret" : "ค่า"}</span>
+                    <span className="text-xs text-muted-foreground">{f.secret ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Lock className="size-3.5" aria-hidden="true" /> ค่าลับ
+                      </span>
+                    ) : (
+                      "ค่า"
+                    )}</span>
                   </li>
                 ))}
               </ul>

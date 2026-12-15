@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CalendarDays, CircleX, Clock } from "lucide-react";
+import { StatusChip } from "@/components/shared/status-chip";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PhotoCell, type PhotoPreview } from "./report-photo-cell";
@@ -146,15 +147,11 @@ export function ReportMobileCards({
                     }
                     const tone = statusTone(String(row[c.key] ?? ""));
                     return (
-                      <span key={c.key} className="flex items-center gap-1.5 font-medium">
-                        <span
-                          className={
-                            "size-2 rounded-full " +
-                            (tone === "positive" ? "bg-success" : tone === "negative" ? "bg-warning" : "bg-muted-foreground")
-                          }
-                        />
-                        {row[c.key]}
-                      </span>
+                      <StatusChip
+                        key={c.key}
+                        tone={tone === "positive" ? "success" : tone === "negative" ? "warning" : "neutral"}
+                        label={row[c.key]}
+                      />
                     );
                   })}
                 </div>

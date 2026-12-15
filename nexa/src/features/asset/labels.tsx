@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { StatusChip, type StatusTone } from "@/components/shared/status-chip";
 import type { AssetStatus } from "./types";
 
 export const ASSET_STATUS_LABEL: Record<AssetStatus, string> = {
@@ -8,23 +8,13 @@ export const ASSET_STATUS_LABEL: Record<AssetStatus, string> = {
   RETIRED: "ปลดระวาง",
 };
 
-const STYLE: Record<AssetStatus, string> = {
-  AVAILABLE: "bg-success/10 text-success",
-  ASSIGNED: "bg-info/10 text-info",
-  REPAIR: "bg-warning/10 text-warning",
-  RETIRED: "bg-muted text-muted-foreground",
+const TONE: Record<AssetStatus, StatusTone> = {
+  AVAILABLE: "success",
+  ASSIGNED: "info",
+  REPAIR: "warning",
+  RETIRED: "neutral",
 };
 
 export function AssetStatusBadge({ status }: { status: AssetStatus }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium",
-        STYLE[status],
-      )}
-    >
-      <span className="size-1.5 rounded-full bg-current" />
-      {ASSET_STATUS_LABEL[status]}
-    </span>
-  );
+  return <StatusChip tone={TONE[status]} label={ASSET_STATUS_LABEL[status]} />;
 }

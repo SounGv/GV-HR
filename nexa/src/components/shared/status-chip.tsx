@@ -20,7 +20,8 @@ const TONE: Record<StatusTone, string> = {
   neutral: "border-border bg-surface-muted text-muted-foreground",
 };
 
-const TONE_ICON: Record<StatusTone, LucideIcon> = {
+/** Exported for the few chips that sit on a dark surface and draw their own colours (the clock card). */
+export const TONE_ICON: Record<StatusTone, LucideIcon> = {
   success: CircleCheck,
   warning: Clock,
   danger: CircleX,

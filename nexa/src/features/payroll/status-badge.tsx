@@ -1,22 +1,9 @@
-import { cn } from "@/lib/utils";
+import { StatusChip, type StatusTone } from "@/components/shared/status-chip";
 import type { PayrollStatus } from "./types";
 
 const LABEL: Record<PayrollStatus, string> = { DRAFT: "ฉบับร่าง", PAID: "จ่ายแล้ว" };
-const STYLE: Record<PayrollStatus, string> = {
-  DRAFT: "bg-warning/10 text-warning",
-  PAID: "bg-success/10 text-success",
-};
+const TONE: Record<PayrollStatus, StatusTone> = { DRAFT: "warning", PAID: "success" };
 
 export function PayrollStatusBadge({ status }: { status: PayrollStatus }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium",
-        STYLE[status],
-      )}
-    >
-      <span className="size-1.5 rounded-full bg-current" />
-      {LABEL[status]}
-    </span>
-  );
+  return <StatusChip tone={TONE[status]} label={LABEL[status]} />;
 }

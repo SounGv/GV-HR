@@ -14,9 +14,9 @@ import {
   Plug,
   type LucideIcon,
 } from "lucide-react";
+import { StatusChip } from "@/components/shared/status-chip";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
 import {
   INTEGRATIONS,
   CATEGORY_LABEL,
@@ -36,9 +36,9 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 const STATUS_META = {
-  connected: { label: "เชื่อมต่อแล้ว", cls: "bg-success/10 text-success" },
-  available: { label: "ยังไม่ได้เชื่อม", cls: "bg-muted text-muted-foreground" },
-  coming_soon: { label: "เร็วๆ นี้", cls: "bg-muted text-muted-foreground" },
+  connected: { label: "เชื่อมต่อแล้ว", tone: "success" },
+  available: { label: "ยังไม่ได้เชื่อม", tone: "neutral" },
+  coming_soon: { label: "เร็วๆ นี้", tone: "neutral" },
 } as const;
 
 const CATEGORY_ORDER: IntegrationCategory[] = ["erp", "productivity", "messaging", "storage", "api"];
@@ -110,10 +110,7 @@ export function IntegrationHub() {
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className={cn("inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium", st.cls)}>
-                        <span className="size-1.5 rounded-full bg-current" aria-hidden />
-                        {st.label}
-                      </span>
+                      <StatusChip tone={st.tone} label={st.label} />
                     </TableCell>
                     <TableCell className="text-center">
                       {i.status === "coming_soon" ? (

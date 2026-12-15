@@ -19,7 +19,7 @@ export function FollowCount() {
     return () => obs.disconnect();
   }, []);
   if (n === null) return null;
-  if (n === 0) return <p className="text-base font-semibold text-[#166534] dark:text-[#7ee2a3]">✓ วันนี้ไม่มีเรื่องที่ต้องตาม</p>;
+  if (n === 0) return <p className="text-base font-semibold text-success">✓ วันนี้ไม่มีเรื่องที่ต้องตาม</p>;
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-base font-semibold">
       <span>
