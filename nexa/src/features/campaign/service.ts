@@ -188,7 +188,7 @@ export async function getCampaign(companyId: string, id: string, session: Access
       participants: { select: participantSelect },
     },
   });
-  if (!campaign) throw NotFound("ไม่พบแคมเปญ");
+  if (!campaign) throw NotFound("ไม่พบรอบประเมิน");
 
   const hrLevel = isHrLevel(session);
   // Own record, direct reports (as their manager), or anyone the viewer was
@@ -350,7 +350,7 @@ export async function cloneCampaign(
       participants: { select: { employeeId: true, employee: { select: { managerId: true } } } },
     },
   });
-  if (!source) throw NotFound("ไม่พบแคมเปญต้นทาง");
+  if (!source) throw NotFound("ไม่พบรอบต้นทาง");
 
   let templateId: string | undefined;
   let competencies: { competencyId: string; weight: number }[] | undefined;
@@ -414,20 +414,20 @@ export async function updateCampaign(
     where: { id, companyId, deletedAt: null },
     select: { id: true, status: true, startDate: true, endDate: true },
   });
-  if (!existing) throw NotFound("ไม่พบแคมเปญ");
+  if (!existing) throw NotFound("ไม่พบรอบประเมิน");
 
   // Status only moves forward: DRAFT -> ACTIVE -> CLOSED -> ARCHIVED. Going
   // back would re-send every notification, re-stamp publishedAt, or let a
   // round with submitted evaluations be deleted as if it were a draft.
   if (input.status !== undefined && input.status !== existing.status) {
     if (!ALLOWED_STATUS_MOVES[existing.status]?.includes(input.status)) {
-      throw BadRequest("เปลี่ยนสถานะแคมเปญย้อนกลับหรือข้ามขั้นไม่ได้");
+      throw BadRequest("เปลี่ยนสถานะรอบประเมินย้อนกลับหรือข้ามขั้นไม่ได้");
     }
   }
   // Raters decide who must score and which rater is the official one, so they
   // are fixed once the round is open.
   if (input.raterTypes !== undefined && existing.status !== "DRAFT") {
-    throw BadRequest("แก้ไขทิศทางการประเมินได้เฉพาะแคมเปญที่ยังเป็นฉบับร่าง");
+    throw BadRequest("แก้ไขทิศทางการประเมินได้เฉพาะรอบที่ยังเป็นฉบับร่าง");
   }
   const effectiveStart = input.startDate ?? existing.startDate;
   const effectiveEnd = input.endDate ?? existing.endDate;
@@ -435,7 +435,7 @@ export async function updateCampaign(
 
   const changingCompetencies = input.competencies !== undefined;
   if (changingCompetencies && existing.status !== "DRAFT") {
-    throw BadRequest("แก้ไขชุดสมรรถนะได้เฉพาะแคมเปญที่ยังเป็นฉบับร่าง");
+    throw BadRequest("แก้ไขชุดสมรรถนะได้เฉพาะรอบที่ยังเป็นฉบับร่าง");
   }
 
   // The "ready to open" rule used to live only in the button (see
@@ -457,7 +457,7 @@ export async function updateCampaign(
       },
     });
     const readiness = evaluateCampaignReadiness(input.raterTypes ?? target?.raterTypes ?? [], target?.participants ?? []);
-    if (!readiness.participantsOk) throw BadRequest("กรุณาเพิ่มผู้เข้าร่วมก่อนเปิดใช้งานแคมเปญ");
+    if (!readiness.participantsOk) throw BadRequest("เพิ่มผู้เข้าร่วมก่อนเปิดรอบ");
     if (readiness.missingManagerRaterFor.length > 0) {
       const names = readiness.missingManagerRaterFor
         .slice(0, 5)
@@ -495,7 +495,7 @@ export async function updateCampaign(
         updatedById: session.sub,
       },
     });
-    if (updated === 0) throw Conflict("แคมเปญนี้ถูกเปลี่ยนสถานะไปแล้ว กรุณารีเฟรชหน้า");
+    if (updated === 0) throw Conflict("รอบนี้เปลี่ยนสถานะไปแล้ว รีเฟรชหน้าแล้วลองใหม่");
 
     if (changingCompetencies) {
       await tx.evaluationCampaignCompetency.deleteMany({ where: { campaignId: id } });
@@ -532,7 +532,7 @@ export async function updateCampaign(
         r.raterType === "SELF"
           ? {
               title: "มีแบบประเมินตนเองรอทำ",
-              body: `รอบประเมิน ${cycleLabel} — กรุณาเข้าไปประเมินตนเอง`,
+              body: `รอบประเมิน ${cycleLabel} — เข้าไปประเมินตนเอง`,
               category: "performance",
               link: `/performance/campaigns/${id}/participants/${r.participant.id}`,
             }
@@ -573,14 +573,14 @@ export async function deleteCampaign(companyId: string, session: AccessClaims, i
     where: { id, companyId, deletedAt: null },
     select: { id: true, status: true, name: true },
   });
-  if (!existing) throw NotFound("ไม่พบแคมเปญ");
-  if (existing.status !== "DRAFT") throw BadRequest("ลบได้เฉพาะแคมเปญที่ยังเป็นฉบับร่าง");
+  if (!existing) throw NotFound("ไม่พบรอบประเมิน");
+  if (existing.status !== "DRAFT") throw BadRequest("ลบได้เฉพาะรอบที่ยังเป็นฉบับร่าง");
 
   const { count } = await prisma.evaluationCampaign.updateMany({
     where: { id, companyId, deletedAt: null, status: "DRAFT" },
     data: { deletedAt: new Date(), updatedById: session.sub },
   });
-  if (count === 0) throw Conflict("แคมเปญนี้เปลี่ยนสถานะไปแล้ว ลบไม่ได้ กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("รอบนี้เปลี่ยนสถานะไปแล้ว ลบไม่ได้ รีเฟรชหน้าแล้วลองใหม่");
 
   await writeAudit({
     companyId,
@@ -690,7 +690,7 @@ export async function addParticipants(
     where: { id: campaignId, companyId, deletedAt: null },
     select: { id: true, name: true, cycle: true, status: true, raterTypes: true },
   });
-  if (!campaign) throw NotFound("ไม่พบแคมเปญ");
+  if (!campaign) throw NotFound("ไม่พบรอบประเมิน");
 
   const employees = await prisma.employee.findMany({
     where: { id: { in: input.employeeIds }, companyId, deletedAt: null },
@@ -719,7 +719,7 @@ export async function addParticipants(
           emp.id,
           {
             title: "มีแบบประเมินตนเองรอทำ",
-            body: `รอบประเมิน ${cycleLabel} — กรุณาเข้าไปประเมินตนเอง`,
+            body: `รอบประเมิน ${cycleLabel} — เข้าไปประเมินตนเอง`,
             category: "performance",
             link,
           },
@@ -1229,12 +1229,12 @@ export async function submitMyResponse(
     throw Forbidden("การประเมินนี้สรุปผลแล้ว ไม่สามารถแก้ไขคำตอบได้อีก");
   }
   if (participant.campaign.status === "CLOSED") {
-    throw Forbidden("แคมเปญนี้ปิดแล้ว ไม่สามารถส่งแบบประเมินได้อีก");
+    throw Forbidden("รอบนี้ปิดแล้ว ไม่สามารถส่งแบบประเมินได้อีก");
   }
   // Only an open (ACTIVE) round takes answers: a draft round has not been
   // announced yet and an archived one is over.
   if (participant.campaign.status !== "ACTIVE") {
-    throw Forbidden("แคมเปญนี้ยังไม่เปิดให้ส่งแบบประเมิน");
+    throw Forbidden("รอบนี้ยังไม่เปิดให้ส่งแบบประเมิน");
   }
   // The `status` field only flips to CLOSED via a manual HR action — nothing
   // auto-closes a campaign when its endDate passes, so that date must be
@@ -1268,7 +1268,7 @@ export async function submitMyResponse(
     // A blank value is not an answer.
     const answeredIds = new Set((input.answers ?? []).filter((a) => a.value.trim() !== "").map((a) => a.questionId));
     if (requiredIds.some((id) => !answeredIds.has(id))) {
-      throw BadRequest("กรุณาตอบคำถามที่บังคับตอบให้ครบทุกข้อ");
+      throw BadRequest("ตอบคำถามที่บังคับตอบให้ครบทุกข้อ");
     }
     // A value that is not one of the question's options would score nothing
     // and still count as answered.
@@ -1282,7 +1282,7 @@ export async function submitMyResponse(
     }
   } else {
     if (!input.scores || input.scores.length === 0) {
-      throw BadRequest("กรุณาให้คะแนนสมรรถนะอย่างน้อย 1 รายการ");
+      throw BadRequest("ให้คะแนนสมรรถนะอย่างน้อย 1 รายการ");
     }
     // Each score must belong to this campaign's competencies and stay within
     // that competency's own maximum.
@@ -1310,7 +1310,7 @@ export async function submitMyResponse(
       submittedAt: new Date(),
     },
   });
-  if (count === 0) throw Conflict("ส่งแบบประเมินนี้ไปแล้ว กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("ส่งแบบประเมินนี้ไปแล้ว รีเฟรชหน้าแล้วลองใหม่");
 
   // Recomputes the full weighted blend from every SUBMITTED response
   // (whichever rater type just submitted) — see computeAndStoreScore.
@@ -1366,8 +1366,8 @@ export async function saveDraftResponse(
   });
   if (!participant) throw NotFound("ไม่พบผู้เข้าร่วมการประเมิน");
   if (participant.finalizedAt) throw Forbidden("การประเมินนี้สรุปผลแล้ว ไม่สามารถแก้ไขคำตอบได้อีก");
-  if (participant.campaign.status === "CLOSED") throw Forbidden("แคมเปญนี้ปิดแล้ว ไม่สามารถบันทึกแบบร่างได้");
-  if (participant.campaign.status !== "ACTIVE") throw Forbidden("แคมเปญนี้ยังไม่เปิดให้ส่งแบบประเมิน");
+  if (participant.campaign.status === "CLOSED") throw Forbidden("รอบนี้ปิดแล้ว ไม่สามารถบันทึกแบบร่างได้");
+  if (participant.campaign.status !== "ACTIVE") throw Forbidden("รอบนี้ยังไม่เปิดให้ส่งแบบประเมิน");
   if (isPastDeadline(participant.campaign.endDate)) {
     throw Forbidden("พ้นกำหนดเวลาการประเมินแล้ว ไม่สามารถบันทึกแบบร่างได้");
   }
@@ -1472,7 +1472,7 @@ export async function approveReopen(
       reopenedById: session.sub,
     },
   });
-  if (count === 0) throw Conflict("แบบประเมินนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("แบบประเมินนี้มีคนอื่นดำเนินการไปแล้ว รีเฟรชหน้าแล้วลองใหม่");
 
   // When the scoring rater's response is reopened the stored score is stale:
   // clear it (as rejectParticipantResult does) so HR cannot finalize it while
@@ -1748,7 +1748,7 @@ export async function finalizeParticipant(
     where: { id: participantId, finalizedAt: null, overallScore: { not: null } },
     data: { finalizedAt: new Date() },
   });
-  if (count === 0) throw Conflict("ผลประเมินนี้สรุปผลไปแล้ว หรือคะแนนเพิ่งถูกตีกลับ กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("ผลประเมินนี้สรุปผลไปแล้ว หรือคะแนนเพิ่งถูกตีกลับ รีเฟรชหน้าแล้วลองใหม่");
 
   await maybeCreateImprovementPlan(companyId, participantId, session);
 
@@ -1762,7 +1762,7 @@ export async function finalizeParticipant(
     participant.employeeId,
     {
       title: "ผลประเมินของคุณพร้อมแล้ว",
-      body: "หัวหน้างานสรุปผลประเมินรอบนี้เรียบร้อยแล้ว กดดูรายละเอียดและรับทราบผลได้เลย",
+      body: "หัวหน้างานสรุปผลประเมินรอบนี้แล้ว กดดูรายละเอียดและรับทราบผลได้เลย",
       category: "performance",
       link: `/performance/campaigns/${participant.campaignId}/participants/${participantId}`,
     },
@@ -1800,7 +1800,7 @@ export async function rejectParticipantResult(
   meta?: Meta,
 ) {
   if (!isHrLevel(session)) throw Forbidden("ไม่อนุมัติผลได้เฉพาะ HR");
-  if (!note.trim()) throw BadRequest("กรุณาระบุเหตุผลที่ไม่อนุมัติ");
+  if (!note.trim()) throw BadRequest("ระบุเหตุผลที่ไม่อนุมัติ");
 
   const participant = await prisma.evaluationParticipant.findFirst({
     where: { id: participantId, campaign: { companyId, deletedAt: null } },
@@ -1831,7 +1831,7 @@ export async function rejectParticipantResult(
       reopenedById: session.sub,
     },
   });
-  if (count === 0) throw Conflict("แบบประเมินนี้ถูกดำเนินการไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (count === 0) throw Conflict("แบบประเมินนี้มีคนอื่นดำเนินการไปแล้ว รีเฟรชหน้าแล้วลองใหม่");
 
   await prisma.evaluationParticipant.update({
     where: { id: participantId },

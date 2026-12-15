@@ -49,7 +49,7 @@ export function KpiView() {
       toast.success("ลบเป้าหมายแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ลบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

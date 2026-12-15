@@ -14,15 +14,15 @@ const competencyWeightSchema = z.object({
 const INTERVAL_MONTHS = [1, 3, 6, 12] as const;
 
 const scheduleTemplateBaseSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อรอบอัตโนมัติ").max(160),
-  departmentId: z.string().uuid("กรุณาเลือกแผนก"),
+  name: z.string().trim().min(1, "ระบุชื่อรอบอัตโนมัติ").max(160),
+  departmentId: z.string().uuid("เลือกแผนก"),
   intervalMonths: z.coerce
     .number()
     .int()
     .refine((v) => (INTERVAL_MONTHS as readonly number[]).includes(v), "รอบไม่ถูกต้อง"),
   durationDays: z.coerce.number().int().min(1).max(90).default(14),
   raterTypes: raterTypesSchema.default(["SELF", "MANAGER"]),
-  nextRunAt: calendarDate({ message: "กรุณาเลือกวันที่เริ่มรอบแรก" }),
+  nextRunAt: calendarDate({ message: "เลือกวันที่เริ่มรอบแรก" }),
   active: z.boolean().optional(),
   // Mutually exclusive with `competencies` — a schedule either generates
   // legacy Competency-based campaigns or new Template-based ones.
@@ -32,7 +32,7 @@ const scheduleTemplateBaseSchema = z.object({
 
 export const scheduleTemplateCreateSchema = scheduleTemplateBaseSchema.refine(
   (v) => !!v.evaluationTemplateId || (v.competencies && v.competencies.length > 0),
-  { message: "ต้องเลือกแบบประเมิน (Template) หรือสมรรถนะอย่างน้อย 1 รายการ", path: ["competencies"] },
+  { message: "ต้องเลือกแบบประเมิน หรือสมรรถนะอย่างน้อย 1 รายการ", path: ["competencies"] },
 );
 export type ScheduleTemplateCreateInput = z.infer<typeof scheduleTemplateCreateSchema>;
 

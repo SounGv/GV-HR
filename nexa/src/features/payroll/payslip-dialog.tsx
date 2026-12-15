@@ -79,9 +79,9 @@ export function PayslipDialog({
         note: noteInput,
       });
       setSaved(res.data);
-      toast.success("บันทึกรายการเพิ่มเติมเรียบร้อย");
+      toast.success("บันทึกรายการเพิ่มเติมแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

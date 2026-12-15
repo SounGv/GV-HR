@@ -37,7 +37,7 @@ export function CloneCampaignDialog({
 
   async function submit() {
     if (!name.trim() || !cycle.trim() || !startDate || !endDate) {
-      toast.error("กรุณากรอกข้อมูลให้ครบ");
+      toast.error("กรอกข้อมูลให้ครบ");
       return;
     }
     try {
@@ -45,11 +45,11 @@ export function CloneCampaignDialog({
         campaignId,
         input: { name, cycle, startDate, endDate },
       });
-      toast.success("สร้างรอบใหม่จากรอบเดิมเรียบร้อย");
+      toast.success("สร้างรอบใหม่จากรอบเดิมแล้ว");
       setOpen(false);
       router.push(`/performance/campaigns/${res.data.id}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "สร้างรอบใหม่ไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "สร้างรอบใหม่ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

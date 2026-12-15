@@ -85,7 +85,7 @@ export function AiTemplateDesignerPanel({
 
   async function generateDraft() {
     if (needsTarget && !targetId) {
-      toast.error("กรุณาเลือกแผนกก่อน");
+      toast.error("เลือกแผนกก่อน");
       return;
     }
     try {
@@ -106,7 +106,7 @@ export function AiTemplateDesignerPanel({
       setDraft(res.data.draft);
       setFindings(res.data.findings);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

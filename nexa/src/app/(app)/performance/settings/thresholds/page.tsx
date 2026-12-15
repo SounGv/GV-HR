@@ -13,7 +13,7 @@ export default async function EvaluationThresholdsPage() {
     <div className="space-y-6">
       <PageHeader
         title="เกณฑ์คะแนนประเมินผล (ระบบเดิม)"
-        description="ใช้กับแคมเปญประเมินแบบเดิมเท่านั้น รอบประเมินใหม่ไม่ใช้ค่าในหน้านี้ ให้ตั้งที่เมนู ประเมิน แล้วเลือก ตั้งค่า"
+        description="ใช้กับรอบประเมินแบบเดิมเท่านั้น รอบประเมินใหม่ไม่ใช้ค่าในหน้านี้ ให้ตั้งที่เมนู ประเมิน แล้วเลือก ตั้งค่า"
       />
       <EvaluationThresholdsForm />
       <EvaluationRaterWeightsForm />

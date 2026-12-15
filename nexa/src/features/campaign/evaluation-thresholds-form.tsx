@@ -24,9 +24,9 @@ export function EvaluationThresholdsForm() {
   async function submit() {
     try {
       await updateMutation.mutateAsync(form);
-      toast.success("บันทึกเกณฑ์คะแนนเรียบร้อย");
+      toast.success("บันทึกเกณฑ์คะแนนแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

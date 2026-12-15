@@ -47,15 +47,15 @@ export function ParticipantList({
   async function finalize(participantId: string) {
     try {
       await finalizeMutation.mutateAsync(participantId);
-      toast.success("สรุปผลเรียบร้อย");
+      toast.success("สรุปผลแล้ว");
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "สรุปผลไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "สรุปผลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
   if (participants.length === 0) {
-    return <p className="text-sm text-muted-foreground">ยังไม่มีผู้เข้าร่วมในแคมเปญนี้</p>;
+    return <p className="text-sm text-muted-foreground">ยังไม่มีผู้เข้าร่วมในรอบนี้</p>;
   }
 
   return (
@@ -154,7 +154,7 @@ function RejectResultDialog({
   async function submit() {
     if (!participantId) return;
     if (!note.trim()) {
-      toast.error("กรุณาระบุเหตุผลที่ไม่อนุมัติ");
+      toast.error("ระบุเหตุผลที่ไม่อนุมัติ");
       return;
     }
     try {
@@ -164,7 +164,7 @@ function RejectResultDialog({
       onOpenChange(false);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -180,7 +180,7 @@ function RejectResultDialog({
           autoFocus
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="เช่น คะแนนไม่สอดคล้องกับพฤติกรรมที่ระบุ กรุณาทบทวนใหม่"
+          placeholder="เช่น คะแนนไม่สอดคล้องกับพฤติกรรมที่ระบุ ทบทวนใหม่"
         />
         <Button className="w-full" onClick={submit} disabled={rejectMutation.isPending}>
           {rejectMutation.isPending && <Loader2 className="size-4 animate-spin" />} ยืนยันไม่อนุมัติ

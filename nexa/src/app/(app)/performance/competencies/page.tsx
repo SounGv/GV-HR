@@ -10,7 +10,7 @@ export default async function CompetenciesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="เกณฑ์การประเมิน" description="จัดการหัวข้อ/ทักษะที่ใช้ประกอบแคมเปญประเมินผล" />
+      <PageHeader title="เกณฑ์การประเมิน" description="จัดการหัวข้อ/ทักษะที่ใช้ประกอบรอบประเมิน" />
       <CompetencyView />
     </div>
   );

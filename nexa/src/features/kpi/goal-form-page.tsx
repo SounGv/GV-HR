@@ -37,12 +37,12 @@ const FORM_ID = "goal-form";
 const LIST = "/kpi";
 
 const formSchema = z.object({
-  employeeId: z.string().uuid("กรุณาเลือกพนักงาน"),
+  employeeId: z.string().uuid("เลือกพนักงาน"),
   parentGoalId: z.string().uuid().optional(),
-  title: z.string().min(1, "กรุณาระบุชื่อเป้าหมาย"),
+  title: z.string().min(1, "ระบุชื่อเป้าหมาย"),
   description: z.string().optional(),
   type: z.enum(GOAL_TYPES),
-  cycle: z.string().min(1, "กรุณาระบุรอบ"),
+  cycle: z.string().min(1, "ระบุรอบ"),
   unit: z.string().min(1, "ระบุหน่วย"),
   targetValue: z.string().regex(/^\d+(\.\d+)?$/, "ตัวเลขเท่านั้น"),
   currentValue: z.string().regex(/^\d+(\.\d+)?$/, "ตัวเลขเท่านั้น"),
@@ -125,7 +125,7 @@ export function GoalFormPage({ goal, parentGoal }: { goal?: Goal; parentGoal?: P
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

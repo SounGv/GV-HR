@@ -21,7 +21,7 @@ async function notifyHrDraftCreated(companyId: string, campaignId: string, name:
   for (const m of managers) {
     await createNotification(companyId, m.id, {
       title: "ระบบสร้างรอบประเมินอัตโนมัติ รอเปิดใช้งาน",
-      body: `${name} · ผู้เข้าร่วม ${participantCount} คน — ตรวจความพร้อมแล้วกด “เปิดใช้งานแคมเปญ”`,
+      body: `${name} · ผู้เข้าร่วม ${participantCount} คน — ตรวจความพร้อมแล้วกด “เปิดรอบ”`,
       category: "performance",
       link: `/performance/campaigns/${campaignId}`,
     });

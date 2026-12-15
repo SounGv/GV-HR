@@ -45,8 +45,8 @@ function defaultCycle() {
 }
 
 const formSchema = z.object({
-  employeeId: z.string().uuid("กรุณาเลือกพนักงาน"),
-  cycle: z.string().min(1, "กรุณาระบุรอบการประเมิน"),
+  employeeId: z.string().uuid("เลือกพนักงาน"),
+  cycle: z.string().min(1, "ระบุรอบการประเมิน"),
   competencies: z.array(z.object({ name: z.string(), score: z.number().min(1, "1–5").max(5, "1–5") })),
   strengths: z.string().optional(),
   improvements: z.string().optional(),
@@ -130,14 +130,14 @@ export function ReviewFormPage({ review }: { review?: ReviewInit }) {
         const { employeeId: _drop, ...rest } = values;
         void _drop;
         await updateMut.mutateAsync(rest);
-        toast.success("บันทึกการประเมินเรียบร้อย");
+        toast.success("บันทึกการประเมินแล้ว");
       } else {
         await createMut.mutateAsync(values);
-        toast.success("สร้างการประเมินเรียบร้อย");
+        toast.success("สร้างการประเมินแล้ว");
       }
       router.push(LIST);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

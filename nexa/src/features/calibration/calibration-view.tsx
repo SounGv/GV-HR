@@ -71,7 +71,7 @@ function SessionList({ onSelect }: { onSelect: (id: string) => void }) {
       ) : isLoading ? (
         <TableLoadingState rows={3} />
       ) : sessions.length === 0 ? (
-        <EmptyState icon={Scale} title="ยังไม่มีรอบปรับเทียบ" description={canCreate ? "สร้างรอบแรกจากแคมเปญที่สรุปผลแล้ว" : "ยังไม่มีข้อมูล"} />
+        <EmptyState icon={Scale} title="ยังไม่มีรอบปรับเทียบ" description={canCreate ? "สร้างรอบแรกจากรอบที่สรุปผลแล้ว" : "ยังไม่มีข้อมูล"} />
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {sessions.map((s) => (
@@ -110,7 +110,7 @@ function CreateSessionDialog() {
 
   async function submit() {
     if (!campaignId || !name.trim()) {
-      toast.error("กรุณาเลือกแคมเปญและระบุชื่อรอบ");
+      toast.error("เลือกรอบประเมินและระบุชื่อรอบ");
       return;
     }
     try {
@@ -120,7 +120,7 @@ function CreateSessionDialog() {
       setCampaignId("");
       setName("");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "สร้างไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "สร้างไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -132,12 +132,12 @@ function CreateSessionDialog() {
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>สร้างรอบปรับเทียบ</DialogTitle>
-          <DialogDescription>ดึงผู้เข้าร่วมที่สรุปผลแล้วจากแคมเปญที่เลือกมาปรับเทียบคะแนนและกำหนดศักยภาพ</DialogDescription>
+          <DialogDescription>ดึงผู้เข้าร่วมที่สรุปผลแล้วจากรอบที่เลือกมาปรับเทียบคะแนนและกำหนดศักยภาพ</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <Select value={campaignId} onValueChange={(v) => setCampaignId(v ?? "")}>
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="เลือกแคมเปญ" />
+              <SelectValue placeholder="เลือกรอบประเมิน" />
             </SelectTrigger>
             <SelectContent>
               {campaigns.map((c) => (
@@ -170,7 +170,7 @@ function SessionDetail({ id, onBack }: { id: string; onBack: () => void }) {
       await completeMut.mutateAsync(id);
       toast.success("ปิดรอบปรับเทียบแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -225,7 +225,7 @@ function CampaignNineBoxPreview({ campaignId }: { campaignId: string }) {
 
   return (
     <Card className="gap-2 p-4">
-      <p className="text-sm font-medium text-foreground">9-Box ของแคมเปญนี้</p>
+      <p className="text-sm font-medium text-foreground">9-Box ของรอบนี้</p>
       <NineBoxGrid grid={grid} compact />
     </Card>
   );
@@ -253,7 +253,7 @@ function ParticipantRow({
 
   async function save() {
     if (canEditScore && delta && delta !== 0 && !note.trim()) {
-      toast.error("กรุณาระบุเหตุผลที่ปรับคะแนน");
+      toast.error("ระบุเหตุผลที่ปรับคะแนน");
       return;
     }
     try {
@@ -268,7 +268,7 @@ function ParticipantRow({
       });
       toast.success("บันทึกแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

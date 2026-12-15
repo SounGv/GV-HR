@@ -63,7 +63,7 @@ const QUESTION_TYPE_LABEL: Record<(typeof QUESTION_TYPES)[number], string> = {
 };
 
 const formSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อสมรรถนะ"),
+  name: z.string().trim().min(1, "ระบุชื่อสมรรถนะ"),
   description: z.string().optional(),
   exampleBehavior: z.string().optional(),
   categoryId: z.string(),
@@ -108,11 +108,11 @@ export function CompetencyFormPage({ competency }: { competency?: Competency }) 
     try {
       if (isEdit) {
         await updateMutation.mutateAsync(payload);
-        toast.success("บันทึกการแก้ไขเรียบร้อย");
+        toast.success("บันทึกการแก้ไขแล้ว");
         router.push(LIST);
       } else {
         await createMutation.mutateAsync(payload);
-        toast.success("เพิ่มสมรรถนะเรียบร้อย");
+        toast.success("เพิ่มสมรรถนะแล้ว");
         if (againRef.current) {
           form.reset({
             name: "",
@@ -131,7 +131,7 @@ export function CompetencyFormPage({ competency }: { competency?: Competency }) 
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -149,7 +149,7 @@ export function CompetencyFormPage({ competency }: { competency?: Competency }) 
       ]}
       backHref={LIST}
       title={isEdit ? "แก้ไขหัวข้อประเมิน" : "เพิ่มหัวข้อประเมิน"}
-      description="เกณฑ์การประเมินนี้ใช้ประกอบแคมเปญประเมินผล"
+      description="เกณฑ์การประเมินนี้ใช้ประกอบรอบประเมิน"
       formId={FORM_ID}
       pending={pending}
       onCancel={() => router.push(LIST)}
@@ -313,7 +313,7 @@ export function CompetencyFormPage({ competency }: { competency?: Competency }) 
               <FormItem className="flex flex-row items-center justify-between rounded-lg border border-border p-3">
                 <div className="space-y-0.5">
                   <FormLabel>เปิดใช้งาน</FormLabel>
-                  <FormDescription>ปิดไว้ถ้ายังไม่ต้องการให้เลือกใช้ในแคมเปญใหม่</FormDescription>
+                  <FormDescription>ปิดไว้ถ้ายังไม่ต้องการให้เลือกใช้ในรอบใหม่</FormDescription>
                 </div>
                 <FormControl>
                   <Switch checked={field.value} onCheckedChange={field.onChange} />

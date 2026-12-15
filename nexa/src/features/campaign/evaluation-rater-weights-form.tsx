@@ -39,9 +39,9 @@ export function EvaluationRaterWeightsForm() {
     }
     try {
       await updateMutation.mutateAsync(form);
-      toast.success("บันทึกน้ำหนักคะแนนเรียบร้อย");
+      toast.success("บันทึกน้ำหนักคะแนนแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

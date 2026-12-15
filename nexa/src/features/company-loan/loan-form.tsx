@@ -57,9 +57,9 @@ export function LoanForm() {
 
   return (
     <FormPageShell
-      breadcrumbs={[{ label: "เบิกจ่าย", href: "/expenses" }, { label: "สวัสดิการ", href: LIST }, { label: "ยื่นกู้เงินบริษัท" }]}
+      breadcrumbs={[{ label: "เบิกจ่าย", href: "/expenses" }, { label: "สวัสดิการ", href: LIST }, { label: "ขอกู้เงินบริษัท" }]}
       backHref={LIST}
-      title="ยื่นกู้เงินบริษัท"
+      title="ขอกู้เงินบริษัท"
       description="กู้ได้ปีละ 1 ครั้ง วงเงินสูงสุดไม่เกินเงินเดือนประจำของตนเอง"
       formId={FORM_ID}
       pending={createMut.isPending}
@@ -85,7 +85,7 @@ export function LoanForm() {
                   ? "ยังไม่มีสิทธิ์กู้เงินบริษัท ต้องผ่านทดลองงานและทำงานครบ 1 ปีก่อน"
                   : eligibility.usedThisYear
                     ? "ใช้สิทธิ์กู้เงินบริษัทของปีนี้ไปแล้ว"
-                    : "ระบบยังไม่มีเงินเดือนประจำของคุณ จึงยื่นกู้ไม่ได้ ถาม HR"}
+                    : "ระบบยังไม่มีเงินเดือนประจำของคุณ จึงขอกู้ไม่ได้ ถาม HR"}
               </p>
             )}
           </div>

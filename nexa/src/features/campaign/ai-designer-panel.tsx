@@ -56,7 +56,7 @@ export function AiDesignerPanel({
 
   async function generateDraft() {
     if (needsTarget && !targetId) {
-      toast.error("กรุณาเลือกเป้าหมายก่อน");
+      toast.error("เลือกเป้าหมายก่อน");
       return;
     }
     try {
@@ -73,7 +73,7 @@ export function AiDesignerPanel({
       setNotConfigured(false);
       setDraft(res.data.draft);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "สร้างเกณฑ์การประเมินไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "สร้างเกณฑ์การประเมินไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -97,7 +97,7 @@ export function AiDesignerPanel({
       toast.success("นำผลลัพธ์จาก AI มาใช้แล้ว");
       onClose();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "นำผลลัพธ์มาใช้ไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "นำผลลัพธ์มาใช้ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

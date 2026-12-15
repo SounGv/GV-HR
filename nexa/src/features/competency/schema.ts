@@ -13,7 +13,7 @@ const QUESTION_TYPES = [
 ] as const;
 
 export const competencyCreateSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อหัวข้อ").max(160),
+  name: z.string().trim().min(1, "ระบุชื่อหัวข้อ").max(160),
   description: z.string().trim().max(1000).optional(),
   exampleBehavior: z.string().trim().max(500).optional(),
   categoryId: z.string().uuid().optional().nullable(),

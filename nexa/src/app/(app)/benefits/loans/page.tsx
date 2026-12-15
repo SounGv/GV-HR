@@ -11,7 +11,7 @@ export default async function BenefitsLoansPage({ searchParams }: { searchParams
 
   return (
     <div className="space-y-6">
-      <PageHeader title="กู้เงินบริษัท" description="ยื่นกู้ ติดตามสถานะ และประวัติการกู้เงินบริษัท" />
+      <PageHeader title="กู้เงินบริษัท" description="ขอกู้ ติดตามสถานะ และประวัติการกู้เงินบริษัท" />
       <LoanView defaultTab={view === "approvals" ? "approvals" : "me"} />
     </div>
   );

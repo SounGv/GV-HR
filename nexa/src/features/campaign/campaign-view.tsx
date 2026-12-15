@@ -42,7 +42,7 @@ export function CampaignView() {
       toast.success("ลบรอบประเมินฉบับร่างแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ลบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -87,8 +87,8 @@ export function CampaignView() {
       ) : campaigns.length === 0 ? (
         <EmptyState
           icon={Target}
-          title="ยังไม่มีแคมเปญประเมินผล"
-          description={canManage ? "สร้างแคมเปญแรก หรือให้ AI ออกแบบให้" : "ยังไม่มีข้อมูล"}
+          title="ยังไม่มีรอบประเมิน"
+          description={canManage ? "สร้างรอบแรก หรือให้ AI ออกแบบให้" : "ยังไม่มีข้อมูล"}
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

@@ -11,8 +11,8 @@ export const competencySchema = z.object({
 });
 
 export const reviewCreateSchema = z.object({
-  employeeId: z.string().uuid("กรุณาเลือกพนักงาน"),
-  cycle: z.string().trim().min(1, "กรุณาระบุรอบการประเมิน").max(40),
+  employeeId: z.string().uuid("เลือกพนักงาน"),
+  cycle: z.string().trim().min(1, "ระบุรอบการประเมิน").max(40),
   competencies: z.array(competencySchema).min(1, "ต้องมีอย่างน้อย 1 หัวข้อ"),
   strengths: optionalText,
   improvements: optionalText,

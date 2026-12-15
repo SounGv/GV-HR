@@ -17,14 +17,14 @@ const optionalText = z.preprocess(
 );
 
 export const goalCreateSchema = z.object({
-  employeeId: z.string().uuid("กรุณาเลือกพนักงาน"),
+  employeeId: z.string().uuid("เลือกพนักงาน"),
   // Set only when creating a Key Result under an existing OKR Objective —
   // the service then forces employeeId to match the parent's owner.
   parentGoalId: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.string().uuid().optional()),
-  title: z.string().trim().min(1, "กรุณาระบุชื่อเป้าหมาย").max(200),
+  title: z.string().trim().min(1, "ระบุชื่อเป้าหมาย").max(200),
   description: optionalText,
   type: z.enum(GOAL_TYPES).default("KPI"),
-  cycle: z.string().trim().min(1, "กรุณาระบุรอบ").max(40),
+  cycle: z.string().trim().min(1, "ระบุรอบ").max(40),
   unit: z.string().trim().min(1).max(20).default("%"),
   targetValue: z.coerce.number().positive("เป้าหมายต้องมากกว่า 0"),
   currentValue: z.coerce.number().min(0).default(0),

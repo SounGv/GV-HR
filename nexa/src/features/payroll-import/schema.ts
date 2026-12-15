@@ -3,9 +3,9 @@ import { z } from "zod";
 const periodRe = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export const payrollImportRowSchema = z.object({
-  employeeCode: z.string().trim().min(1, "กรุณาระบุรหัสพนักงาน").max(20),
+  employeeCode: z.string().trim().min(1, "ระบุรหัสพนักงาน").max(20),
   period: z.string().trim().regex(periodRe, "งวดต้องเป็นรูปแบบ YYYY-MM"),
-  label: z.string().trim().min(1, "กรุณาระบุรายการ").max(100),
+  label: z.string().trim().min(1, "ระบุรายการ").max(100),
   type: z.enum(["earning", "deduction"], { message: "ประเภทต้องเป็น earning หรือ deduction" }),
   // A blank cell must be an error, not 0 (0 would wipe an existing line of the same label).
   amount: z.preprocess(

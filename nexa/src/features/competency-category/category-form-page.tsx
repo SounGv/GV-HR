@@ -25,7 +25,7 @@ const FORM_ID = "competency-category-form";
 const LIST = "/performance/competencies";
 
 const formSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อหมวดหมู่"),
+  name: z.string().trim().min(1, "ระบุชื่อหมวดหมู่"),
   order: z.string(),
 });
 type FormSchema = z.infer<typeof formSchema>;
@@ -50,14 +50,14 @@ export function CompetencyCategoryFormPage({ category }: { category?: Competency
     try {
       if (isEdit) {
         await updateMutation.mutateAsync(payload);
-        toast.success("บันทึกการแก้ไขเรียบร้อย");
+        toast.success("บันทึกการแก้ไขแล้ว");
       } else {
         await createMutation.mutateAsync(payload);
-        toast.success("เพิ่มหมวดหมู่เรียบร้อย");
+        toast.success("เพิ่มหมวดหมู่แล้ว");
       }
       router.push(LIST);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

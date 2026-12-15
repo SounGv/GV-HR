@@ -11,7 +11,7 @@ const NON_SCORING_ANSWER_TYPES = new Set(["LONG_TEXT", "SHORT_TEXT", "FILE_EVIDE
 
 const questionSchema = z
   .object({
-    text: z.string().trim().min(1, "กรุณาระบุคำถาม").max(500),
+    text: z.string().trim().min(1, "ระบุคำถาม").max(500),
     helpText: z.string().trim().max(500).optional(),
     answerType: z.enum(ANSWER_TYPES),
     options: z.array(optionSchema).max(20).optional(),
@@ -40,7 +40,7 @@ const questionSchema = z
   });
 
 const sectionSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อหมวด").max(200),
+  name: z.string().trim().min(1, "ระบุชื่อหมวด").max(200),
   order: z.coerce.number().int().min(0).default(0),
   questions: z.array(questionSchema).min(1, "ต้องมีอย่างน้อย 1 ข้อย่อยต่อหมวด"),
 });
@@ -73,7 +73,7 @@ const DUPLICATE_MESSAGE = { message: "มีคำถามซ้ำกันใ
 
 export const templateCreateSchema = z
   .object({
-    name: z.string().trim().min(1, "กรุณาระบุชื่อแบบประเมิน").max(200),
+    name: z.string().trim().min(1, "ระบุชื่อแบบประเมิน").max(200),
     description: z.string().trim().max(1000).optional(),
     evaluationType: z.string().trim().max(60).optional(),
     departmentId: z.string().uuid().optional(),

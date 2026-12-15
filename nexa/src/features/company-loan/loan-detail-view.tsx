@@ -89,7 +89,7 @@ export function LoanDetailView({ loanId }: { loanId: string }) {
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <InfoRow icon={UserRound} label="พนักงาน" value={employeeName} />
-            <InfoRow icon={CalendarDays} label="วันที่ยื่น" value={formatDate(loan.createdAt)} />
+            <InfoRow icon={CalendarDays} label="วันที่ขอ" value={formatDate(loan.createdAt)} />
             <InfoRow icon={Coins} label="จำนวนเงินกู้" value={formatCurrency(loan.amount)} />
             <InfoRow icon={Landmark} label="เงินเดือน ณ วันที่กู้" value={formatCurrency(loan.salarySnapshot)} />
             <InfoRow label="จำนวนงวดผ่อน" value={`${loan.installmentCount} งวด`} />

@@ -50,13 +50,13 @@ export function BenefitsHubView() {
               ใช้ไปแล้ว {medical.approved.toLocaleString()} บาท
               {medical.pending > 0 && <> · รออนุมัติ {medical.pending.toLocaleString()} บาท</>}
             </p>
-            <p className="text-base font-semibold text-primary">เหลือ {medical.remaining.toLocaleString()} บาทที่ยื่นได้</p>
+            <p className="text-base font-semibold text-primary">เหลือ {medical.remaining.toLocaleString()} บาทที่เบิกได้</p>
           </div>
         )}
 
         <div className="flex gap-2">
           <Button className="h-[52px] flex-1 text-base" render={<Link href="/benefits/medical/new" />}>
-            ยื่นเบิกค่ารักษา
+            ขอเบิกค่ารักษา
           </Button>
           <Button variant="outline" className="h-[52px] flex-1 text-base" render={<Link href="/benefits/medical" />}>
             ดูประวัติ
@@ -94,7 +94,7 @@ export function BenefitsHubView() {
         )}
 
         <Button className="h-[52px] w-full text-base" render={<Link href="/benefits/loans/new" />}>
-          ยื่นกู้เงินบริษัท
+          ขอกู้เงินบริษัท
         </Button>
       </Card>
 

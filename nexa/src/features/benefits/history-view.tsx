@@ -80,7 +80,7 @@ export function BenefitsHistoryView() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>วันที่ยื่น</TableHead>
+                <TableHead>วันที่ขอ</TableHead>
                 <TableHead className="w-full">คำขอ</TableHead>
                 <TableHead className="text-right">วงเงินกู้</TableHead>
                 <TableHead className="text-center">งวด</TableHead>

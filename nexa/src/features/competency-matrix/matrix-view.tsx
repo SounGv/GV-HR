@@ -44,7 +44,7 @@ export function CompetencyMatrixView() {
       );
       toast.success("บันทึกระดับที่ต้องการของตำแหน่งนี้แล้ว");
     } catch {
-      toast.error("บันทึกไม่สำเร็จ");
+      toast.error("บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

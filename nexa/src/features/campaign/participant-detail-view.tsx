@@ -163,10 +163,10 @@ export function ParticipantDetailView({ participantId }: { participantId: string
               evidenceUrls: evidenceUrls.length > 0 ? evidenceUrls : undefined,
             },
       );
-      toast.success("บันทึกแบบประเมินเรียบร้อย");
+      toast.success("บันทึกแบบประเมินแล้ว");
       refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -191,7 +191,7 @@ export function ParticipantDetailView({ participantId }: { participantId: string
       );
       toast.success("บันทึกแบบร่างแล้ว — กลับมาทำต่อได้ทีหลัง");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกแบบร่างไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกแบบร่างไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -201,7 +201,7 @@ export function ParticipantDetailView({ participantId }: { participantId: string
       toast.success("รับทราบผลประเมินแล้ว");
       refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "รับทราบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "รับทราบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -213,7 +213,7 @@ export function ParticipantDetailView({ participantId }: { participantId: string
       setReopenTarget(null);
       refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งคำขอไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ส่งคำขอไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -223,7 +223,7 @@ export function ParticipantDetailView({ participantId }: { participantId: string
       toast.success("เปิดแก้ไขใหม่แล้ว");
       refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "อนุมัติไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "อนุมัติไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -240,7 +240,7 @@ export function ParticipantDetailView({ participantId }: { participantId: string
       const res = await sendChat([{ role: "user", content: prompt }]);
       setAiText(res.data.reply);
     } catch {
-      setAiText("ขออภัย ไม่สามารถวิเคราะห์ผลประเมินได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง");
+      setAiText("วิเคราะห์ผลประเมินไม่ได้ตอนนี้ ลองใหม่อีกครั้ง");
     } finally {
       setAiLoading(false);
     }
@@ -250,7 +250,7 @@ export function ParticipantDetailView({ participantId }: { participantId: string
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
-          <BackLink href={`/performance/campaigns/${participant.campaign.id}`}>กลับไปแคมเปญ</BackLink>
+          <BackLink href={`/performance/campaigns/${participant.campaign.id}`}>กลับไปรอบประเมิน</BackLink>
           <h1 className="text-xl font-semibold text-foreground">
             {displayName(participant.employee)}
           </h1>
@@ -628,7 +628,7 @@ function InviteRaterCard({
 
   async function submit() {
     if (selected.length === 0) {
-      toast.error("กรุณาเลือกพนักงานอย่างน้อย 1 คน");
+      toast.error("เลือกพนักงานอย่างน้อย 1 คน");
       return;
     }
     try {
@@ -641,7 +641,7 @@ function InviteRaterCard({
       setOpen(false);
       setSelected([]);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "เชิญไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "เชิญไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -737,7 +737,7 @@ function ResponseCard({
       await removeMutation.mutateAsync(response.id);
       toast.success("ยกเลิกผู้ประเมินแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ยกเลิกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

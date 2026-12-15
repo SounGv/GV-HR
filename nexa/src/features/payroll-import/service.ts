@@ -59,7 +59,7 @@ export async function importPayrollAdjustments(
       select: { id: true, status: true, manualAdjustments: true, note: true },
     });
     if (!record) {
-      errors.push({ row: 0, code: g.employeeCode, message: `ยังไม่ได้ออกรอบเงินเดือนงวด ${g.period} ให้พนักงานคนนี้ — กรุณาออกรอบก่อน` });
+      errors.push({ row: 0, code: g.employeeCode, message: `ยังไม่ได้ออกรอบเงินเดือนงวด ${g.period} ให้พนักงานคนนี้ — ออกรอบก่อน` });
       continue;
     }
     if (record.status === "PAID") {

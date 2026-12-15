@@ -35,10 +35,10 @@ export function TemplateListView() {
     if (!deleteTarget) return;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      toast.success("ลบแบบประเมินเรียบร้อย");
+      toast.success("ลบแบบประเมินแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ลบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -103,7 +103,7 @@ function TemplateRow({
       await updateMutation.mutateAsync({ status });
       toast.success(`เปลี่ยนสถานะเป็น "${STATUS_LABEL[status]}" แล้ว`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "เปลี่ยนสถานะไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "เปลี่ยนสถานะไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

@@ -520,7 +520,7 @@ export async function executeTool(
       case "web_search": {
         if (!can(session.perms, "ai:read")) return deny("ai:read");
         const query = String(input.query ?? "").trim();
-        if (!query) return "กรุณาระบุคำค้นหา";
+        if (!query) return "ระบุคำค้นหา";
         return searchWeb(query);
       }
 
@@ -544,7 +544,7 @@ export async function executeTool(
           base = Number(emp.baseSalary);
           who = fullName(emp.firstName, emp.lastName);
         }
-        if (base == null) return "กรุณาระบุพนักงาน (employee) หรือเงินเดือนฐาน (baseSalary)";
+        if (base == null) return "ระบุพนักงาน (employee) หรือเงินเดือนฐาน (baseSalary)";
         const comp = computePayroll({
           baseSalary: base,
           allowances: num(input.allowances),

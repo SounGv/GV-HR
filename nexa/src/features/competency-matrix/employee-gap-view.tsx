@@ -34,7 +34,7 @@ export function EmployeeCompetencyGapView({ employeeId, canEdit }: { employeeId:
       );
       toast.success("บันทึกระดับสมรรถนะของพนักงานแล้ว");
     } catch {
-      toast.error("บันทึกไม่สำเร็จ");
+      toast.error("บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

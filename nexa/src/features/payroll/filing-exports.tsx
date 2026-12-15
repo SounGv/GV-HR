@@ -61,7 +61,7 @@ export function PayrollFilingExports({ records, period }: { records: PayrollReco
       await downloadSheet(body, header, "โอนเงินเดือน", `bank-transfer_${period}.xlsx`);
       toast.success(
         missingBank.length > 0
-          ? `ดาวน์โหลดแล้ว — แต่มี ${missingBank.length} คนไม่มีข้อมูลธนาคาร กรุณาตรวจสอบก่อนโอน`
+          ? `ดาวน์โหลดแล้ว — แต่มี ${missingBank.length} คนไม่มีข้อมูลธนาคาร ตรวจสอบก่อนโอน`
           : "ดาวน์โหลดไฟล์โอนเงินเดือนแล้ว",
       );
       setPendingNotice("bank");

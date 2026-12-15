@@ -43,19 +43,19 @@ export function CompetencyView() {
     if (!deleteTarget) return;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      toast.success("ลบหัวข้อเรียบร้อย");
+      toast.success("ลบหัวข้อแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ลบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
   async function duplicate(c: Competency) {
     try {
       await duplicateMutation.mutateAsync(c.id);
-      toast.success(`คัดลอก "${c.name}" เรียบร้อย`);
+      toast.success(`คัดลอก "${c.name}" แล้ว`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "คัดลอกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "คัดลอกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -63,7 +63,7 @@ export function CompetencyView() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          คลังคำถามกลาง — ใช้สร้างแบบประเมิน/แคมเปญได้ซ้ำ ไม่ต้องสร้างหัวข้อใหม่ทุกครั้ง
+          คลังคำถามกลาง — ใช้สร้างแบบประเมิน/รอบประเมินได้ซ้ำ ไม่ต้องสร้างหัวข้อใหม่ทุกครั้ง
         </p>
         {canManage && (
           <div className="flex gap-2">
@@ -98,7 +98,7 @@ export function CompetencyView() {
         <EmptyState
           icon={Sparkles}
           title="ยังไม่มีหัวข้อในคลังคำถาม"
-          description={canManage ? "เพิ่มหัวข้อแรก หรือให้ AI ออกแบบให้ตอนสร้างแคมเปญ" : "ยังไม่มีข้อมูล"}
+          description={canManage ? "เพิ่มหัวข้อแรก หรือให้ AI ออกแบบให้ตอนสร้างรอบประเมิน" : "ยังไม่มีข้อมูล"}
         />
       ) : (
         <div className="space-y-4">
@@ -198,10 +198,10 @@ function CategoryManagementPanel() {
     if (!deleteTarget) return;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      toast.success("ลบหมวดหมู่เรียบร้อย — สมรรถนะที่เคยอยู่ในหมวดนี้ย้ายไปกลุ่ม \"ไม่มีหมวดหมู่\"");
+      toast.success("ลบหมวดหมู่แล้ว — สมรรถนะที่เคยอยู่ในหมวดนี้ย้ายไปกลุ่ม \"ไม่มีหมวดหมู่\"");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ลบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

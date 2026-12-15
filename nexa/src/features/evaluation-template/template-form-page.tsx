@@ -24,7 +24,7 @@ const FORM_ID = "evaluation-template-form";
 const LIST = "/performance/templates";
 
 const formSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อแบบประเมิน"),
+  name: z.string().trim().min(1, "ระบุชื่อแบบประเมิน"),
   description: z.string().trim().max(1000).optional(),
 });
 type FormSchema = z.infer<typeof formSchema>;
@@ -81,7 +81,7 @@ export function TemplateFormPage({ template }: { template?: TemplateDetail }) {
     }
     for (const s of sections) {
       if (!s.name.trim()) {
-        toast.error("กรุณาระบุชื่อหมวดให้ครบทุกหมวด");
+        toast.error("ระบุชื่อหมวดให้ครบทุกหมวด");
         return;
       }
       if (s.questions.length === 0) {
@@ -90,7 +90,7 @@ export function TemplateFormPage({ template }: { template?: TemplateDetail }) {
       }
       for (const q of s.questions) {
         if (!q.text.trim()) {
-          toast.error("กรุณาระบุคำถามให้ครบทุกข้อ");
+          toast.error("ระบุคำถามให้ครบทุกข้อ");
           return;
         }
         if (!NON_SCORING_TYPES.has(q.answerType) && (!q.options || q.options.length < 2 || q.options.some((o) => !o.label.trim()))) {
@@ -111,15 +111,15 @@ export function TemplateFormPage({ template }: { template?: TemplateDetail }) {
     try {
       if (isEdit) {
         await updateMutation.mutateAsync(payload);
-        toast.success("บันทึกการแก้ไขเรียบร้อย");
+        toast.success("บันทึกการแก้ไขแล้ว");
         router.push(LIST);
       } else {
         const res = await createMutation.mutateAsync(payload);
-        toast.success("สร้างแบบประเมินเรียบร้อย (ฉบับร่าง)");
+        toast.success("สร้างแบบประเมินแล้ว (ฉบับร่าง)");
         router.push(`/performance/templates/${res.data.id}/edit`);
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

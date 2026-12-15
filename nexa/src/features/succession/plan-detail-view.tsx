@@ -81,7 +81,7 @@ function CandidateRow({
     try {
       await updateMutation.mutateAsync({ id: candidate.id, input: { readiness } });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -91,7 +91,7 @@ function CandidateRow({
       toast.success("ลบผู้สืบทอดแล้ว");
       setConfirmRemove(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ลบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -153,7 +153,7 @@ function AddCandidateDialog({ planId, existingIds }: { planId: string; existingI
 
   async function submit() {
     if (!employeeId) {
-      toast.error("กรุณาเลือกพนักงาน");
+      toast.error("เลือกพนักงาน");
       return;
     }
     try {
@@ -163,7 +163,7 @@ function AddCandidateDialog({ planId, existingIds }: { planId: string; existingI
       setEmployeeId("");
       setNote("");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "เพิ่มไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "เพิ่มไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

@@ -51,7 +51,7 @@ export function SessionListView() {
       await revokeMut.mutateAsync(row.id);
       toast.success("ออกจากระบบอุปกรณ์นั้นแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -61,7 +61,7 @@ export function SessionListView() {
       toast.success("ออกจากระบบอุปกรณ์อื่นทั้งหมดแล้ว");
       setConfirmOthersOpen(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

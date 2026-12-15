@@ -16,12 +16,12 @@ export const payrollListQuerySchema = z.object({
 export type PayrollListQuery = z.infer<typeof payrollListQuerySchema>;
 
 export const sendPayslipEmailSchema = z.object({
-  payrollRecordIds: z.array(z.string().uuid()).min(1, "กรุณาเลือกอย่างน้อย 1 รายการ"),
+  payrollRecordIds: z.array(z.string().uuid()).min(1, "เลือกอย่างน้อย 1 รายการ"),
 });
 export type SendPayslipEmailInput = z.infer<typeof sendPayslipEmailSchema>;
 
 const lineItemSchema = z.object({
-  label: z.string().trim().min(1, "กรุณาระบุรายการ").max(100),
+  label: z.string().trim().min(1, "ระบุรายการ").max(100),
   amount: z.coerce.number().min(0, "ต้องไม่ติดลบ").max(10_000_000, "จำนวนเงินสูงเกินไป ตรวจจำนวนเลขศูนย์อีกครั้ง"),
 });
 

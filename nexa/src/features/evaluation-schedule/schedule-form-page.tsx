@@ -53,11 +53,11 @@ const INTERVAL_OPTIONS = [
 ];
 
 const formSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อรอบอัตโนมัติ"),
-  departmentId: z.string().min(1, "กรุณาเลือกแผนก"),
+  name: z.string().trim().min(1, "ระบุชื่อรอบอัตโนมัติ"),
+  departmentId: z.string().min(1, "เลือกแผนก"),
   intervalMonths: z.string().min(1),
   durationDays: z.string().min(1),
-  nextRunAt: z.string().min(1, "กรุณาเลือกวันที่เริ่มรอบแรก"),
+  nextRunAt: z.string().min(1, "เลือกวันที่เริ่มรอบแรก"),
   active: z.boolean(),
 });
 type FormSchema = z.infer<typeof formSchema>;
@@ -120,16 +120,16 @@ export function ScheduleTemplateFormPage({ template }: { template?: ScheduleTemp
 
   async function onSubmit(values: FormSchema) {
     if (useEvalTemplate && !evaluationTemplateId) {
-      toast.error("กรุณาเลือกแบบประเมิน (Template)");
+      toast.error("เลือกแบบประเมิน");
       return;
     }
     const competencyList = Object.entries(selected).map(([competencyId, weight]) => ({ competencyId, weight }));
     if (!useEvalTemplate && competencyList.length === 0) {
-      toast.error("กรุณาเลือกสมรรถนะอย่างน้อย 1 รายการ");
+      toast.error("เลือกสมรรถนะอย่างน้อย 1 รายการ");
       return;
     }
     if (raterTypes.length === 0) {
-      toast.error("กรุณาเลือกทิศทางการประเมินอย่างน้อย 1 แบบ");
+      toast.error("เลือกทิศทางการประเมินอย่างน้อย 1 แบบ");
       return;
     }
     const payload = {
@@ -145,14 +145,14 @@ export function ScheduleTemplateFormPage({ template }: { template?: ScheduleTemp
     try {
       if (isEdit) {
         await updateMutation.mutateAsync(payload);
-        toast.success("บันทึกการแก้ไขเรียบร้อย");
+        toast.success("บันทึกการแก้ไขแล้ว");
       } else {
         await createMutation.mutateAsync(payload);
-        toast.success("สร้างรอบอัตโนมัติเรียบร้อย");
+        toast.success("สร้างรอบอัตโนมัติแล้ว");
       }
       router.push(LIST);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -167,7 +167,7 @@ export function ScheduleTemplateFormPage({ template }: { template?: ScheduleTemp
       ]}
       backHref={LIST}
       title={isEdit ? "แก้ไขรอบอัตโนมัติ" : "สร้างรอบประเมินอัตโนมัติ"}
-      description="ระบบจะสร้างแคมเปญประเมินผลใหม่ให้อัตโนมัติตามรอบที่กำหนด (เริ่มต้นเป็นฉบับร่างเสมอ ให้ HR ตรวจสอบก่อนเปิดใช้งาน)"
+      description="ระบบจะสร้างรอบประเมินใหม่ให้อัตโนมัติตามรอบที่กำหนด (เริ่มต้นเป็นฉบับร่างเสมอ ให้ HR ตรวจสอบก่อนเปิดใช้งาน)"
       formId={FORM_ID}
       pending={pending}
       onCancel={() => router.push(LIST)}
@@ -290,7 +290,7 @@ export function ScheduleTemplateFormPage({ template }: { template?: ScheduleTemp
               <FormItem className="flex flex-row items-center justify-between rounded-lg border border-border p-3">
                 <div className="space-y-0.5">
                   <FormLabel>เปิดใช้งาน</FormLabel>
-                  <FormDescription>ปิดไว้เพื่อหยุดสร้างแคมเปญใหม่ชั่วคราว โดยไม่ต้องลบรอบนี้</FormDescription>
+                  <FormDescription>ปิดไว้เพื่อหยุดสร้างรอบใหม่ชั่วคราว โดยไม่ต้องลบรอบนี้</FormDescription>
                 </div>
                 <FormControl>
                   <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -301,10 +301,10 @@ export function ScheduleTemplateFormPage({ template }: { template?: ScheduleTemp
 
           <Card className="flex-row items-center justify-between gap-2 p-4">
             <div className="space-y-0.5">
-              <p className="text-sm font-medium text-foreground">ใช้แบบประเมิน (Template) แทนสมรรถนะ</p>
+              <p className="text-sm font-medium text-foreground">ใช้แบบประเมิน แทนสมรรถนะ</p>
               <p className="text-xs text-muted-foreground">เลือกแบบประเมินที่สร้างไว้ในหน้า “แบบประเมิน” แทนการเลือกสมรรถนะรายข้อ</p>
             </div>
-            <Switch aria-label="ใช้แบบประเมิน (Template) แทนสมรรถนะ" checked={useEvalTemplate} onCheckedChange={setUseEvalTemplate} />
+            <Switch aria-label="ใช้แบบประเมิน แทนสมรรถนะ" checked={useEvalTemplate} onCheckedChange={setUseEvalTemplate} />
           </Card>
 
           {useEvalTemplate ? (

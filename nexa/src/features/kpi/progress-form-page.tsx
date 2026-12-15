@@ -25,7 +25,7 @@ import type { Goal } from "./types";
 const FORM_ID = "goal-progress-form";
 
 const formSchema = z.object({
-  currentValue: z.string().regex(/^\d+(\.\d+)?$/, "กรุณากรอกตัวเลข"),
+  currentValue: z.string().regex(/^\d+(\.\d+)?$/, "กรอกตัวเลข"),
 });
 type FormSchema = z.infer<typeof formSchema>;
 
@@ -45,7 +45,7 @@ export function GoalProgressFormPage({ goal }: { goal: Goal }) {
       toast.success("อัปเดตความคืบหน้าแล้ว");
       router.push(listHref);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "อัปเดตไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "อัปเดตไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

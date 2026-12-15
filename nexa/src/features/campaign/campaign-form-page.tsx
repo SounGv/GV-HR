@@ -35,8 +35,8 @@ import type { CampaignDetail, RaterType } from "./types";
 const RATER_TYPE_OPTIONS: { value: RaterType; label: string }[] = [
   { value: "SELF", label: "ตนเองประเมิน" },
   { value: "MANAGER", label: "หัวหน้างานประเมิน" },
-  { value: "PEER", label: "เพื่อนร่วมงานประเมิน (Peer)" },
-  { value: "UPWARD", label: "ผู้ใต้บังคับบัญชาประเมิน (Upward)" },
+  { value: "PEER", label: "เพื่อนร่วมงานประเมิน" },
+  { value: "UPWARD", label: "ลูกน้องประเมินหัวหน้า" },
   { value: "HR_EXEC", label: "HR / ผู้บริหารประเมิน" },
 ];
 
@@ -44,10 +44,10 @@ const FORM_ID = "campaign-form";
 const LIST = "/performance";
 
 const formSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อแคมเปญ"),
-  cycle: z.string().trim().min(1, "กรุณาระบุรอบการประเมิน"),
-  startDate: z.string().min(1, "กรุณาเลือกวันที่เริ่ม"),
-  endDate: z.string().min(1, "กรุณาเลือกวันที่สิ้นสุด"),
+  name: z.string().trim().min(1, "ระบุชื่อรอบประเมิน"),
+  cycle: z.string().trim().min(1, "ระบุรอบการประเมิน"),
+  startDate: z.string().min(1, "เลือกวันที่เริ่ม"),
+  endDate: z.string().min(1, "เลือกวันที่สิ้นสุด"),
 });
 type FormSchema = z.infer<typeof formSchema>;
 
@@ -128,7 +128,7 @@ export function CampaignFormPage({ campaign }: { campaign?: CampaignDetail }) {
 
   async function onSubmit(values: FormSchema) {
     if (raterTypes.length === 0) {
-      toast.error("กรุณาเลือกทิศทางการประเมินอย่างน้อย 1 แบบ");
+      toast.error("เลือกทิศทางการประเมินอย่างน้อย 1 แบบ");
       return;
     }
 
@@ -137,29 +137,29 @@ export function CampaignFormPage({ campaign }: { campaign?: CampaignDetail }) {
       // name/cycle/dates/rater types here, never the template/competencies.
       try {
         await updateMutation.mutateAsync({ ...values, raterTypes });
-        toast.success("บันทึกการแก้ไขเรียบร้อย");
+        toast.success("บันทึกการแก้ไขแล้ว");
         router.push(`/performance/campaigns/${campaign.id}`);
       } catch (err) {
-        toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+        toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
       }
       return;
     }
 
     if (!isEdit && useEvalTemplate && !templateId) {
-      toast.error("กรุณาเลือกแบบประเมิน (Template)");
+      toast.error("เลือกแบบประเมิน");
       return;
     }
 
     const competencyList = Object.entries(selected).map(([competencyId, weight]) => ({ competencyId, weight }));
     if (!(!isEdit && useEvalTemplate) && competencyList.length === 0) {
-      toast.error("กรุณาเลือกสมรรถนะอย่างน้อย 1 รายการ");
+      toast.error("เลือกสมรรถนะอย่างน้อย 1 รายการ");
       return;
     }
 
     try {
       if (isEdit) {
         await updateMutation.mutateAsync({ ...values, raterTypes, competencies: competencyList });
-        toast.success("บันทึกการแก้ไขเรียบร้อย");
+        toast.success("บันทึกการแก้ไขแล้ว");
         router.push(`/performance/campaigns/${campaign.id}`);
       } else {
         const res = await createMutation.mutateAsync({
@@ -169,21 +169,21 @@ export function CampaignFormPage({ campaign }: { campaign?: CampaignDetail }) {
           aiGenerated,
           aiRationale: aiRationale || undefined,
         });
-        toast.success("สร้างแคมเปญเรียบร้อย");
+        toast.success("สร้างรอบประเมินแล้ว");
         router.push(`/performance/campaigns/${res.data.id}`);
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
-  const actions: FormFooterAction[] = [{ label: isEdit ? "บันทึก" : "สร้างแคมเปญ", primary: true }];
+  const actions: FormFooterAction[] = [{ label: isEdit ? "บันทึก" : "สร้างรอบประเมิน", primary: true }];
 
   return (
     <FormPageShell
-      breadcrumbs={[{ label: "ประเมินผล", href: LIST }, { label: isEdit ? "แก้ไขแคมเปญ" : "สร้างแคมเปญ" }]}
+      breadcrumbs={[{ label: "ประเมินผล", href: LIST }, { label: isEdit ? "แก้ไขรอบประเมิน" : "สร้างรอบประเมิน" }]}
       backHref={isEdit ? `/performance/campaigns/${campaign.id}` : LIST}
-      title={isEdit ? "แก้ไขแคมเปญ" : "สร้างแคมเปญประเมินผล"}
+      title={isEdit ? "แก้ไขรอบประเมิน" : "สร้างรอบประเมิน"}
       description="กำหนดสมรรถนะและน้ำหนักคะแนนสำหรับรอบการประเมินนี้"
       formId={FORM_ID}
       pending={pending}
@@ -198,7 +198,7 @@ export function CampaignFormPage({ campaign }: { campaign?: CampaignDetail }) {
               name="name"
               render={({ field }) => (
                 <FormItem className="col-span-2">
-                  <FormLabel>ชื่อแคมเปญ</FormLabel>
+                  <FormLabel>ชื่อรอบประเมิน</FormLabel>
                   <FormControl>
                     <Input placeholder="เช่น ประเมินผลงาน H1/2569" {...field} />
                   </FormControl>
@@ -264,23 +264,23 @@ export function CampaignFormPage({ campaign }: { campaign?: CampaignDetail }) {
               ))}
             </div>
             <p className="text-xs text-muted-foreground">
-              เลือกได้หลายแบบ — ตนเองและหัวหน้างานจะถูกเพิ่มอัตโนมัติเมื่อเพิ่มผู้เข้าร่วม ส่วน Peer/Upward ต้องเชิญเป็นรายบุคคลในหน้ารายละเอียดผู้เข้าร่วม
+              เลือกได้หลายแบบ — ตนเองและหัวหน้างานจะถูกเพิ่มอัตโนมัติเมื่อเพิ่มผู้เข้าร่วม ส่วนเพื่อนร่วมงานและลูกน้องประเมินหัวหน้าต้องเชิญเป็นรายบุคคลในหน้ารายละเอียดผู้เข้าร่วม
             </p>
           </Card>
 
           {isTemplateBased ? (
             <Card className="border-primary/30 bg-primary/5 p-4 text-sm text-foreground">
-              แคมเปญนี้ใช้แบบประเมิน (Template) — เลือก/เปลี่ยนแบบประเมินได้เฉพาะตอนสร้างแคมเปญเท่านั้น
+              รอบนี้ใช้แบบประเมิน — เลือก/เปลี่ยนแบบประเมินได้เฉพาะตอนสร้างรอบประเมินเท่านั้น
             </Card>
           ) : (
             <>
               {!isEdit && (
                 <Card className="flex-row items-center justify-between gap-2 p-4">
                   <div className="space-y-0.5">
-                    <p className="text-sm font-medium text-foreground">ใช้แบบประเมิน (Template) แทนสมรรถนะ</p>
+                    <p className="text-sm font-medium text-foreground">ใช้แบบประเมิน แทนสมรรถนะ</p>
                     <p className="text-xs text-muted-foreground">เลือกแบบประเมินที่สร้างไว้ในหน้า “แบบประเมิน” แทนการเลือกสมรรถนะรายข้อ</p>
                   </div>
-                  <Switch aria-label="ใช้แบบประเมิน (Template) แทนสมรรถนะ" checked={useEvalTemplate} onCheckedChange={setUseEvalTemplate} />
+                  <Switch aria-label="ใช้แบบประเมิน แทนสมรรถนะ" checked={useEvalTemplate} onCheckedChange={setUseEvalTemplate} />
                 </Card>
               )}
 
@@ -332,8 +332,8 @@ export function CampaignFormPage({ campaign }: { campaign?: CampaignDetail }) {
                     )}
                     {Object.keys(selected).length === 0 && (
                       <p className="rounded-lg bg-destructive-muted px-3 py-2 text-xs font-medium text-destructive">
-                        ยังไม่ได้เลือกสมรรถนะ — ต้องเลือกอย่างน้อย 1 รายการก่อนจึงจะสร้างแคมเปญได้ (ถ้าใช้ AI ออกแบบให้ อย่าลืมกด
-                        &ldquo;ใช้ผลลัพธ์นี้&rdquo; ก่อนกด &ldquo;สร้างแคมเปญ&rdquo;)
+                        ยังไม่ได้เลือกสมรรถนะ — ต้องเลือกอย่างน้อย 1 รายการก่อนจึงจะสร้างรอบประเมินได้ (ถ้าใช้ AI ออกแบบให้ อย่าลืมกด
+                        &ldquo;ใช้ผลลัพธ์นี้&rdquo; ก่อนกด &ldquo;สร้างรอบประเมิน&rdquo;)
                       </p>
                     )}
                     {competencies.length === 0 ? (

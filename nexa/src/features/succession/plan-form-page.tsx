@@ -34,7 +34,7 @@ export function SuccessionPlanFormPage({ plan }: { plan?: SuccessionPlanDetail }
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!positionId) {
-      toast.error("กรุณาเลือกตำแหน่งงาน");
+      toast.error("เลือกตำแหน่งงาน");
       return;
     }
     try {
@@ -43,7 +43,7 @@ export function SuccessionPlanFormPage({ plan }: { plan?: SuccessionPlanDetail }
           incumbentEmployeeId: incumbentId || undefined,
           notes: notes.trim() || undefined,
         });
-        toast.success("บันทึกการแก้ไขเรียบร้อย");
+        toast.success("บันทึกการแก้ไขแล้ว");
         router.push(`/performance/succession/${plan.id}`);
       } else {
         const res = await createMutation.mutateAsync({
@@ -51,11 +51,11 @@ export function SuccessionPlanFormPage({ plan }: { plan?: SuccessionPlanDetail }
           incumbentEmployeeId: incumbentId || undefined,
           notes: notes.trim() || undefined,
         });
-        toast.success("สร้างแผนสืบทอดตำแหน่งเรียบร้อย");
+        toast.success("สร้างแผนสืบทอดตำแหน่งแล้ว");
         router.push(`/performance/succession/${res.data.id}`);
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

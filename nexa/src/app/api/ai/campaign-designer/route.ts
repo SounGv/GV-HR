@@ -52,7 +52,7 @@ type DesignerDraft = {
 
 async function buildContext(companyId: string, scope: string, targetId?: string) {
   if (scope === "employee") {
-    if (!targetId) throw BadRequest("กรุณาเลือกพนักงาน");
+    if (!targetId) throw BadRequest("เลือกพนักงาน");
     const emp = await prisma.employee.findFirst({
       where: { id: targetId, companyId, deletedAt: null },
       select: {
@@ -79,7 +79,7 @@ async function buildContext(companyId: string, scope: string, targetId?: string)
 
   if (scope === "team") {
     const managerId = targetId;
-    if (!managerId) throw BadRequest("กรุณาเลือกหัวหน้าทีม");
+    if (!managerId) throw BadRequest("เลือกหัวหน้าทีม");
     const manager = await prisma.employee.findFirst({
       where: { id: managerId, companyId, deletedAt: null },
       select: { firstName: true, lastName: true },
@@ -104,7 +104,7 @@ async function buildContext(companyId: string, scope: string, targetId?: string)
 
   if (scope === "department") {
     const departmentId = targetId;
-    if (!departmentId) throw BadRequest("กรุณาเลือกแผนก");
+    if (!departmentId) throw BadRequest("เลือกแผนก");
     const dept = await prisma.department.findFirst({
       where: { id: departmentId, companyId, deletedAt: null },
       select: { name: true },
@@ -142,7 +142,7 @@ export async function POST(request: NextRequest) {
     }
 
     const system =
-      "คุณคือผู้เชี่ยวชาญด้าน HR ที่ออกแบบเกณฑ์การประเมินผลงาน (competency) สำหรับแคมเปญประเมินผล " +
+      "คุณคือผู้เชี่ยวชาญด้าน HR ที่ออกแบบเกณฑ์การประเมินผลงาน (competency) สำหรับรอบประเมิน " +
       "สร้างหัวข้อประเมินที่วัดผลได้จริง เจาะจงกับขอบเขตที่ระบุ หลีกเลี่ยงหัวข้อกว้าง ๆ ที่ใช้ไม่ได้จริง ตอบเป็นภาษาไทย";
 
     const userPrompt = [

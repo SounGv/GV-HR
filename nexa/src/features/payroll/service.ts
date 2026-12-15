@@ -850,7 +850,7 @@ export async function updatePayrollAdjustments(
       updatedById: session.sub,
     },
   });
-  if (written === 0) throw Conflict("รายการนี้ถูกจ่ายแล้วหรือถูกเปลี่ยนโดยผู้อื่น กรุณารีเฟรชหน้า");
+  if (written === 0) throw Conflict("รายการนี้จ่ายแล้วหรือมีคนอื่นเปลี่ยนไปแล้ว รีเฟรชหน้าแล้วลองใหม่");
   const updated = await prisma.payrollRecord.findFirstOrThrow({
     where: { id: record.id },
     select: recordWithEmployeeSelect,
@@ -938,7 +938,7 @@ export async function markPaid(
 
   if (currentOtSum !== storedOtSum || currentLoanSum !== storedLoanSum) {
     throw BadRequest(
-      "ยอด OT หรือเงินกู้ที่ยังไม่จ่ายมีการเปลี่ยนแปลงหลังจากคำนวณสลิปนี้ครั้งล่าสุด กรุณาคำนวณเงินเดือนงวดนี้ใหม่ก่อนกดจ่าย",
+      "ยอด OT หรือเงินกู้ที่ยังไม่จ่ายมีการเปลี่ยนแปลงหลังจากคำนวณสลิปนี้ครั้งล่าสุด คำนวณเงินเดือนงวดนี้ใหม่ก่อนกดจ่าย",
     );
   }
 
@@ -958,7 +958,7 @@ export async function markPaid(
       where: { id, companyId, status: { not: "PAID" } },
       data: { status: "PAID", paidAt, updatedById: session.sub },
     });
-    if (count === 0) throw Conflict("รายการนี้ถูกจ่ายไปแล้วโดยผู้อื่น กรุณารีเฟรชหน้า");
+    if (count === 0) throw Conflict("รายการนี้มีคนอื่นจ่ายไปแล้ว รีเฟรชหน้าแล้วลองใหม่");
 
     await tx.overtimeRequest.updateMany({
       where: { companyId, employeeId: record.employeeId, status: "APPROVED", paidAt: null, date: { gte: from, lt: to } },
@@ -978,7 +978,7 @@ export async function markPaid(
         data: { repaidAmount: { increment: installment }, updatedById: session.sub },
       });
       if (loanCount === 0) {
-        throw Conflict("ยอดผ่อนชำระเงินกู้เปลี่ยนระหว่างจ่ายเงินเดือน กรุณารีเฟรชแล้วคำนวณงวดนี้ใหม่ก่อนกดจ่าย");
+        throw Conflict("ยอดผ่อนชำระเงินกู้เปลี่ยนระหว่างจ่ายเงินเดือน รีเฟรชแล้วคำนวณงวดนี้ใหม่ก่อนกดจ่าย");
       }
     }
   });

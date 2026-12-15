@@ -205,7 +205,7 @@ function PayrollAdmin({ canPay }: { canPay: boolean }) {
       const res = await generateMut.mutateAsync(period);
       toast.success(`ออกรอบเงินเดือน ${res.data.periodLabel} แล้ว (${res.data.count} คน)`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ออกรอบเงินเดือนไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ออกรอบเงินเดือนไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -215,7 +215,7 @@ function PayrollAdmin({ canPay }: { canPay: boolean }) {
       toast.success(`ปิดงวด ${period} แล้ว — จะประมวลผลหรือแก้ไขรายการในงวดนี้ไม่ได้อีก`);
       setConfirmClose(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ปิดงวดไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ปิดงวดไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -224,7 +224,7 @@ function PayrollAdmin({ canPay }: { canPay: boolean }) {
       await payMut.mutateAsync(id);
       toast.success("ทำเครื่องหมายจ่ายแล้ว");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ดำเนินการไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -238,7 +238,7 @@ function PayrollAdmin({ canPay }: { canPay: boolean }) {
       }
       setSelectedIds(new Set());
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ส่งอีเมลไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ส่งอีเมลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -440,7 +440,7 @@ function EmployeeEmailCell({ employeeId, email }: { employeeId: string; email: s
 
   async function save() {
     if (!draft.trim()) {
-      toast.error("กรุณาระบุอีเมล");
+      toast.error("ระบุอีเมล");
       return;
     }
     try {
@@ -449,7 +449,7 @@ function EmployeeEmailCell({ employeeId, email }: { employeeId: string; email: s
       toast.success("บันทึกอีเมลแล้ว");
       setEditing(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "บันทึกไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 

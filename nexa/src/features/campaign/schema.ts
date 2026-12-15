@@ -29,10 +29,10 @@ const raterTypesSchema = z
   .min(1, "ต้องเลือกทิศทางการประเมินอย่างน้อย 1 แบบ");
 
 const campaignCreateBaseSchema = z.object({
-  name: z.string().trim().min(1, "กรุณาระบุชื่อแคมเปญ").max(200),
-  cycle: z.string().trim().min(1, "กรุณาระบุรอบการประเมิน").max(40),
-  startDate: calendarDate({ message: "กรุณาเลือกวันที่เริ่ม" }),
-  endDate: calendarDate({ message: "กรุณาเลือกวันที่สิ้นสุด" }),
+  name: z.string().trim().min(1, "ระบุชื่อรอบประเมิน").max(200),
+  cycle: z.string().trim().min(1, "ระบุรอบการประเมิน").max(40),
+  startDate: calendarDate({ message: "เลือกวันที่เริ่ม" }),
+  endDate: calendarDate({ message: "เลือกวันที่สิ้นสุด" }),
   acknowledgeDueDate: optionalCalendarDate,
   followUpDate: optionalCalendarDate,
   raterTypes: raterTypesSchema.default(["SELF", "MANAGER"]),
@@ -49,7 +49,7 @@ const campaignCreateBaseSchema = z.object({
 
 export const campaignCreateSchema = campaignCreateBaseSchema
   .refine((v) => !!v.templateId || (v.competencies && v.competencies.length > 0), {
-    message: "ต้องเลือกแบบประเมิน (Template) หรือสมรรถนะอย่างน้อย 1 รายการ",
+    message: "ต้องเลือกแบบประเมิน หรือสมรรถนะอย่างน้อย 1 รายการ",
     path: ["competencies"],
   })
   .refine((v) => v.endDate >= v.startDate, endNotBeforeStart);
@@ -76,10 +76,10 @@ export type CampaignListQuery = z.infer<typeof campaignListQuerySchema>;
 /** "สร้างรอบใหม่จากรอบเดิม" — see cloneCampaign in service.ts. */
 export const cloneCampaignSchema = z
   .object({
-    name: z.string().trim().min(1, "กรุณาระบุชื่อรอบใหม่").max(200),
-    cycle: z.string().trim().min(1, "กรุณาระบุรอบการประเมิน").max(40),
-    startDate: calendarDate({ message: "กรุณาเลือกวันที่เริ่ม" }),
-    endDate: calendarDate({ message: "กรุณาเลือกวันที่สิ้นสุด" }),
+    name: z.string().trim().min(1, "ระบุชื่อรอบใหม่").max(200),
+    cycle: z.string().trim().min(1, "ระบุรอบการประเมิน").max(40),
+    startDate: calendarDate({ message: "เลือกวันที่เริ่ม" }),
+    endDate: calendarDate({ message: "เลือกวันที่สิ้นสุด" }),
     acknowledgeDueDate: optionalCalendarDate,
     followUpDate: optionalCalendarDate,
     // Which of the source campaign's competency categories to bring along —
@@ -129,7 +129,7 @@ export const evaluationRaterWeightsSchema = z
 export type EvaluationRaterWeightsInput = z.infer<typeof evaluationRaterWeightsSchema>;
 
 export const addParticipantsSchema = z.object({
-  employeeIds: z.array(z.string().uuid()).min(1, "กรุณาเลือกพนักงานอย่างน้อย 1 คน"),
+  employeeIds: z.array(z.string().uuid()).min(1, "เลือกพนักงานอย่างน้อย 1 คน"),
 });
 export type AddParticipantsInput = z.infer<typeof addParticipantsSchema>;
 
@@ -148,7 +148,7 @@ export const submitResponseSchema = z
     evidenceUrls: z.array(campaignEvidenceUrl).max(3, "แนบหลักฐานได้สูงสุด 3 ไฟล์").optional(),
   })
   .refine((v) => (v.scores && v.scores.length > 0) || (v.answers && v.answers.length > 0), {
-    message: "กรุณาตอบคำถามอย่างน้อย 1 ข้อ",
+    message: "ตอบคำถามอย่างน้อย 1 ข้อ",
     path: ["answers"],
   });
 export type SubmitResponseInput = z.infer<typeof submitResponseSchema>;
@@ -166,18 +166,18 @@ export const saveDraftSchema = z.object({
 export type SaveDraftInput = z.infer<typeof saveDraftSchema>;
 
 export const requestReopenSchema = z.object({
-  note: z.string().trim().min(1, "กรุณาระบุเหตุผลที่ต้องการแก้ไข").max(500),
+  note: z.string().trim().min(1, "ระบุเหตุผลที่ต้องการแก้ไข").max(500),
 });
 export type RequestReopenInput = z.infer<typeof requestReopenSchema>;
 
 export const rejectResultSchema = z.object({
-  note: z.string().trim().min(1, "กรุณาระบุเหตุผลที่ไม่อนุมัติ").max(500),
+  note: z.string().trim().min(1, "ระบุเหตุผลที่ไม่อนุมัติ").max(500),
 });
 export type RejectResultInput = z.infer<typeof rejectResultSchema>;
 
 export const inviteRaterSchema = z.object({
   raterType: z.enum(["PEER", "UPWARD", "HR_EXEC"]),
-  raterEmployeeIds: z.array(z.string().uuid()).min(1, "กรุณาเลือกผู้ประเมินอย่างน้อย 1 คน"),
+  raterEmployeeIds: z.array(z.string().uuid()).min(1, "เลือกผู้ประเมินอย่างน้อย 1 คน"),
 });
 export type InviteRaterInput = z.infer<typeof inviteRaterSchema>;
 

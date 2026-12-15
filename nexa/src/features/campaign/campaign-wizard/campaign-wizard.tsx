@@ -22,8 +22,8 @@ import { AiReviewStep, PreviewStep, QuestionsStep, TemplateSelectStep, emptyTemp
 const RATER_OPTIONS: { value: RaterType; label: string; hint: string }[] = [
   { value: "SELF", label: "ตนเองประเมิน", hint: "พนักงานประเมินตนเอง" },
   { value: "MANAGER", label: "หัวหน้างานประเมิน", hint: "ประเมินอัตโนมัติตามสายบังคับบัญชา" },
-  { value: "PEER", label: "เพื่อนร่วมงานประเมิน (Peer)", hint: "เชิญเพิ่มทีหลังเป็นรายบุคคล" },
-  { value: "UPWARD", label: "ผู้ใต้บังคับบัญชาประเมิน (Upward)", hint: "สร้างงานให้ลูกทีมอัตโนมัติตามสายบังคับบัญชา" },
+  { value: "PEER", label: "เพื่อนร่วมงานประเมิน", hint: "เชิญเพิ่มทีหลังเป็นรายบุคคล" },
+  { value: "UPWARD", label: "ลูกน้องประเมินหัวหน้า", hint: "สร้างงานให้ลูกทีมอัตโนมัติตามสายบังคับบัญชา" },
   { value: "HR_EXEC", label: "HR / ผู้บริหารประเมิน", hint: "เชิญเพิ่มทีหลังเป็นรายบุคคล" },
 ];
 
@@ -96,7 +96,7 @@ export function CampaignWizard() {
 
   function next() {
     if (!canAdvance()) {
-      toast.error("กรุณากรอกข้อมูลในขั้นตอนนี้ให้ครบก่อน");
+      toast.error("กรอกข้อมูลในขั้นตอนนี้ให้ครบก่อน");
       return;
     }
     setStepIndex((i) => Math.min(i + 1, steps.length - 1));
@@ -145,10 +145,10 @@ export function CampaignWizard() {
       // DRAFT→ACTIVE transition notifies every rater in one pass.
       await updateCampaignApi(campaignId, { status: "ACTIVE" });
 
-      toast.success("สร้างรอบประเมินเรียบร้อยแล้ว");
+      toast.success("สร้างรอบประเมินแล้ว");
       router.push(`/performance/campaigns/${campaignId}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "สร้างรอบประเมินไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "สร้างรอบประเมินไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     } finally {
       setPublishing(false);
     }

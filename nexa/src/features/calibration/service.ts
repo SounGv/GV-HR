@@ -99,7 +99,7 @@ export async function createSession(
     where: { id: input.campaignId, companyId, deletedAt: null },
     select: { id: true },
   });
-  if (!campaign) throw NotFound("ไม่พบแคมเปญ");
+  if (!campaign) throw NotFound("ไม่พบรอบประเมิน");
 
   // One calibration session per campaign: a second one would re-assign every
   // finalized participant and reset the calibrated scores of the first back to
@@ -108,13 +108,13 @@ export async function createSession(
     where: { companyId, campaignId: input.campaignId },
     select: { id: true },
   });
-  if (existingSession) throw BadRequest("แคมเปญนี้มีรอบปรับเทียบอยู่แล้ว");
+  if (existingSession) throw BadRequest("รอบนี้มีรอบปรับเทียบอยู่แล้ว");
 
   const finalizedCount = await prisma.evaluationParticipant.count({
     where: { campaignId: input.campaignId, finalizedAt: { not: null } },
   });
   if (finalizedCount === 0) {
-    throw BadRequest("แคมเปญนี้ยังไม่มีผู้เข้าร่วมที่สรุปผลแล้ว");
+    throw BadRequest("รอบนี้ยังไม่มีผู้เข้าร่วมที่สรุปผลแล้ว");
   }
 
   // One UPDATE for every finalized participant (a loop of single updates on

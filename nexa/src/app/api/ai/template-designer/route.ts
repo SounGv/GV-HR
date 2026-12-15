@@ -105,7 +105,7 @@ type CritiqueDraft = DesignerDraft & { findings: string[] };
 
 async function buildContext(companyId: string, scope: "department" | "company", targetId?: string) {
   if (scope === "department") {
-    if (!targetId) throw BadRequest("กรุณาเลือกแผนก");
+    if (!targetId) throw BadRequest("เลือกแผนก");
     const dept = await prisma.department.findFirst({
       where: { id: targetId, companyId, deletedAt: null },
       select: { name: true },

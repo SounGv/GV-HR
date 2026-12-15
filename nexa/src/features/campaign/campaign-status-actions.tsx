@@ -37,7 +37,7 @@ export function CampaignStatusActions({
 
   async function activate() {
     if (participantCount === 0) {
-      toast.error("กรุณาเพิ่มผู้เข้าร่วมก่อนเปิดใช้งานแคมเปญ");
+      toast.error("เพิ่มผู้เข้าร่วมก่อนเปิดรอบ");
       return;
     }
     if (readinessBlockers.length > 0) {
@@ -46,21 +46,21 @@ export function CampaignStatusActions({
     }
     try {
       await updateMutation.mutateAsync({ status: "ACTIVE" });
-      toast.success("เปิดใช้งานแคมเปญแล้ว — ผู้ประเมินจะเห็นงานที่ต้องทำทันที");
+      toast.success("เปิดรอบแล้ว — ผู้ประเมินจะเห็นงานที่ต้องทำทันที");
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "เปิดใช้งานไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "เปิดใช้งานไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
   async function close() {
     try {
       await updateMutation.mutateAsync({ status: "CLOSED" });
-      toast.success("ปิดแคมเปญแล้ว");
+      toast.success("ปิดรอบแล้ว");
       setCloseOpen(false);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ปิดแคมเปญไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ปิดรอบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -74,7 +74,7 @@ export function CampaignStatusActions({
         title={blocked ? `ยังไม่พร้อม: ${readinessBlockers.join(", ")}` : undefined}
       >
         {updateMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : <PlayCircle className="size-4" />}
-        เปิดใช้งานแคมเปญ
+        เปิดรอบ
       </Button>
     );
   }
@@ -83,14 +83,14 @@ export function CampaignStatusActions({
     return (
       <>
         <Button size="sm" variant="outline" onClick={() => setCloseOpen(true)}>
-          <Lock className="size-4" /> ปิดแคมเปญ
+          <Lock className="size-4" /> ปิดรอบ
         </Button>
         <ConfirmDialog
           open={closeOpen}
           onOpenChange={setCloseOpen}
-          title="ปิดแคมเปญนี้?"
+          title="ปิดรอบนี้?"
           description="ผู้ประเมินที่ยังไม่ส่งแบบประเมินจะไม่สามารถส่งได้อีก และงานนี้จะหายไปจากรายการที่ต้องทำของทุกคน"
-          confirmLabel="ปิดแคมเปญ"
+          confirmLabel="ปิดรอบ"
           destructive
           loading={updateMutation.isPending}
           onConfirm={close}

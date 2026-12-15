@@ -37,10 +37,10 @@ export function ScheduleTemplateListView() {
     if (!deleteTarget) return;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      toast.success("ลบรอบอัตโนมัติเรียบร้อย");
+      toast.success("ลบรอบอัตโนมัติแล้ว");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "ลบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -50,7 +50,7 @@ export function ScheduleTemplateListView() {
         breadcrumbs={[{ label: "ประเมินผล", href: "/performance" }, { label: "รอบอัตโนมัติ" }]}
         backHref="/performance"
         title="รอบประเมินอัตโนมัติ"
-        description="ระบบจะสร้างแคมเปญประเมินผลใหม่ให้อัตโนมัติตามรอบที่กำหนด (เริ่มต้นเป็นฉบับร่างเสมอ)"
+        description="ระบบจะสร้างรอบประเมินใหม่ให้อัตโนมัติตามรอบที่กำหนด (เริ่มต้นเป็นฉบับร่างเสมอ)"
         actions={
           canManage ? (
             <Button render={<Link href="/performance/campaigns/schedules/new" />}>
@@ -119,7 +119,7 @@ export function ScheduleTemplateListView() {
                   href={`/performance/campaigns/${t.lastGeneratedCampaign.id}`}
                   className="text-sm text-primary hover:underline"
                 >
-                  แคมเปญล่าสุดที่สร้าง: {t.lastGeneratedCampaign.name}
+                  รอบล่าสุดที่สร้าง: {t.lastGeneratedCampaign.name}
                 </Link>
               )}
             </Card>
@@ -131,7 +131,7 @@ export function ScheduleTemplateListView() {
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         title="ยืนยันการลบรอบอัตโนมัติ"
-        description={deleteTarget ? `ต้องการลบ "${deleteTarget.name}" ใช่หรือไม่? แคมเปญที่เคยสร้างไว้จะไม่ถูกลบ` : undefined}
+        description={deleteTarget ? `ต้องการลบ "${deleteTarget.name}" ใช่หรือไม่? รอบที่เคยสร้างไว้จะไม่ถูกลบ` : undefined}
         destructive
         confirmLabel="ลบ"
         loading={deleteMutation.isPending}

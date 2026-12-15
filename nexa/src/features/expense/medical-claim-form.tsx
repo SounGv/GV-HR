@@ -105,9 +105,9 @@ export function MedicalClaimForm() {
 
   return (
     <FormPageShell
-      breadcrumbs={[{ label: "เบิกจ่าย", href: "/expenses" }, { label: "สวัสดิการ", href: LIST }, { label: "ยื่นเบิกค่ารักษาพยาบาล" }]}
+      breadcrumbs={[{ label: "เบิกจ่าย", href: "/expenses" }, { label: "สวัสดิการ", href: LIST }, { label: "ขอเบิกค่ารักษาพยาบาล" }]}
       backHref={LIST}
-      title="ยื่นเบิกค่ารักษาพยาบาล"
+      title="ขอเบิกค่ารักษาพยาบาล"
       description="วงเงินคงเหลือคำนวณจากยอดที่อนุมัติ/รออนุมัติแล้วในปีนี้"
       formId={FORM_ID}
       pending={createMut.isPending}
@@ -126,7 +126,7 @@ export function MedicalClaimForm() {
               <SummaryStat label="วงเงินทั้งหมด" value={`${summary.cap.toLocaleString()} บาท`} />
               <SummaryStat label="อนุมัติแล้ว" value={`${summary.approved.toLocaleString()} บาท`} />
               <SummaryStat label="รออนุมัติ" value={`${summary.pending.toLocaleString()} บาท`} />
-              <SummaryStat label="คงเหลือยื่นได้" value={`${summary.remaining.toLocaleString()} บาท`} highlight />
+              <SummaryStat label="คงเหลือที่เบิกได้" value={`${summary.remaining.toLocaleString()} บาท`} highlight />
             </div>
             {!summary.eligible && (
               <p className="text-sm font-medium text-destructive">

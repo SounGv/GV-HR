@@ -104,7 +104,7 @@ function MyLoans() {
         <h2 className="text-sm font-semibold text-foreground">ประวัติการกู้เงินบริษัท</h2>
         {hasEmployee && (
           <Button size="sm" render={<Link href="/benefits/loans/new" />}>
-            <Plus className="size-4" /> ยื่นกู้เงินบริษัท
+            <Plus className="size-4" /> ขอกู้เงินบริษัท
           </Button>
         )}
       </div>
@@ -116,12 +116,12 @@ function MyLoans() {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : loans.length === 0 ? (
-        <EmptyState icon={Landmark} title="ยังไม่มีคำขอกู้เงินบริษัท" description="กด ยื่นกู้เงินบริษัท ด้านบนเพื่อเริ่ม" />
+        <EmptyState icon={Landmark} title="ยังไม่มีคำขอกู้เงินบริษัท" description="กด ขอกู้เงินบริษัท ด้านบนเพื่อเริ่ม" />
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>วันที่ยื่น</TableHead>
+              <TableHead>วันที่ขอ</TableHead>
               <TableHead className="w-full">คำขอ</TableHead>
               <TableHead className="text-right">วงเงินกู้</TableHead>
               <TableHead className="text-center">งวด</TableHead>
@@ -195,7 +195,7 @@ function Approvals() {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>วันที่ยื่น</TableHead>
+          <TableHead>วันที่ขอ</TableHead>
           <TableHead className="w-full">ผู้ขอ</TableHead>
           <TableHead className="text-right">วงเงินกู้</TableHead>
           <TableHead className="text-center">งวด</TableHead>
@@ -256,7 +256,7 @@ function ToPay() {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>วันที่ยื่น</TableHead>
+          <TableHead>วันที่ขอ</TableHead>
           <TableHead className="w-full">ผู้ขอ</TableHead>
           <TableHead className="text-right">วงเงินกู้</TableHead>
           <TableHead className="text-center">งวด</TableHead>

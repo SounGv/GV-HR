@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const calibrationSessionCreateSchema = z.object({
   campaignId: z.string().uuid(),
-  name: z.string().trim().min(1, "กรุณาระบุชื่อรอบปรับเทียบ").max(200),
+  name: z.string().trim().min(1, "ระบุชื่อรอบปรับเทียบ").max(200),
 });
 export type CalibrationSessionCreateInput = z.infer<typeof calibrationSessionCreateSchema>;
 

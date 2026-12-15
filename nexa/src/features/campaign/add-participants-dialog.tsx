@@ -38,7 +38,7 @@ export function AddParticipantsDialog({
 
   async function submit() {
     if (selected.length === 0) {
-      toast.error("กรุณาเลือกพนักงานอย่างน้อย 1 คน");
+      toast.error("เลือกพนักงานอย่างน้อย 1 คน");
       return;
     }
     try {
@@ -47,7 +47,7 @@ export function AddParticipantsDialog({
       setSelected([]);
       setOpen(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "เพิ่มผู้เข้าร่วมไม่สำเร็จ");
+      toast.error(err instanceof ApiError ? err.message : "เพิ่มผู้เข้าร่วมไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
     }
   }
 
@@ -60,7 +60,7 @@ export function AddParticipantsDialog({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>เพิ่มผู้เข้าร่วมการประเมิน</DialogTitle>
-            <DialogDescription>เลือกพนักงานที่จะเข้าร่วมแคมเปญนี้ — ระบบจะสร้างแบบประเมินตนเองและแบบประเมินโดยหัวหน้างานให้อัตโนมัติ</DialogDescription>
+            <DialogDescription>เลือกพนักงานที่จะเข้าร่วมรอบนี้ — ระบบจะสร้างแบบประเมินตนเองและแบบประเมินโดยหัวหน้างานให้อัตโนมัติ</DialogDescription>
           </DialogHeader>
           <EmployeeCheckboxList
             candidates={candidates}

@@ -57,7 +57,7 @@ export function MedicalClaimsView() {
             <Stethoscope className="size-5 text-primary" /> วงเงินค่ารักษาพยาบาลปีนี้
           </p>
           <p className="text-sm text-muted-foreground">
-            คงเหลือยื่นได้ <span className="text-lg font-semibold text-primary">{summary.remaining.toLocaleString()}</span> จาก{" "}
+            คงเหลือที่เบิกได้ <span className="text-lg font-semibold text-primary">{summary.remaining.toLocaleString()}</span> จาก{" "}
             {summary.cap.toLocaleString()} บาท (อนุมัติแล้ว {summary.approved.toLocaleString()} · รออนุมัติ {summary.pending.toLocaleString()})
           </p>
         </Card>
@@ -122,7 +122,7 @@ function MyClaims() {
         <h2 className="text-sm font-semibold text-foreground">ประวัติการเบิกค่ารักษาพยาบาล</h2>
         {hasEmployee && (
           <Button size="sm" render={<Link href="/benefits/medical/new" />}>
-            <Plus className="size-4" /> ยื่นเบิกค่ารักษา
+            <Plus className="size-4" /> ขอเบิกค่ารักษา
           </Button>
         )}
       </div>
@@ -134,7 +134,7 @@ function MyClaims() {
       ) : isLoading ? (
         <TableLoadingState rows={4} />
       ) : claims.length === 0 ? (
-        <EmptyState icon={Stethoscope} title="ยังไม่มีรายการเบิกค่ารักษาพยาบาล" description="กด ยื่นเบิกค่ารักษา ด้านบนเพื่อเริ่ม" />
+        <EmptyState icon={Stethoscope} title="ยังไม่มีรายการเบิกค่ารักษาพยาบาล" description="กด ขอเบิกค่ารักษา ด้านบนเพื่อเริ่ม" />
       ) : (
         <Table>
           <TableHeader>

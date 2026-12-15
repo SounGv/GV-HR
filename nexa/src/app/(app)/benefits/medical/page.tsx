@@ -10,7 +10,7 @@ export default async function BenefitsMedicalPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="ค่ารักษาพยาบาล" description="ยื่นเบิก ติดตามวงเงิน และประวัติการเบิกค่ารักษาพยาบาล" />
+      <PageHeader title="ค่ารักษาพยาบาล" description="ขอเบิก ติดตามวงเงิน และประวัติการเบิกค่ารักษาพยาบาล" />
       <MedicalClaimsView />
     </div>
   );
