@@ -14,7 +14,7 @@ const HUB_TITLE = "รายงานและวิเคราะห์ทั�
  * report's own name stays on the report card below the filters (and on the Excel sheet and PDF).
  */
 const MENU_TITLE: Partial<Record<ReportType, string>> = {
-  attendance: "สรุปการเข้างานรายเดือน",
+  attendance: "สรุปการลงเวลารายเดือน",
   attendance_daily: "ดูมาสาย / ขาดงานรายวัน",
   leave: "รายงานการลา",
 };

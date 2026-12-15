@@ -199,7 +199,7 @@ export function resolveMobileRoute(pathname: string, searchParams?: URLSearchPar
   }
 
   if (pathname === "/reports" && searchParams?.get("view") === "attendance") {
-    return { title: "เข้างานทั้งบริษัท", backHref: "/services" };
+    return { title: "สรุปการลงเวลารายเดือน", backHref: "/services" };
   }
 
   const exact = EXACT[pathname];

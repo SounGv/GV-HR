@@ -67,7 +67,7 @@ const SECTION_OF_HREF: Record<string, string> = {
 export const MAX_FLAT_TABS = 6;
 
 /** Entries that point at one page with a different `?tab=` each become a single tab (the page has its own tabs). */
-const MERGE: Record<string, string> = { "/organization": "แผนกและโครงสร้างองค์กร" };
+const MERGE: Record<string, string> = { "/organization": "แผนกและผังองค์กร" };
 
 export interface SearchLike {
   get(key: string): string | null;

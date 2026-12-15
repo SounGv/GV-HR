@@ -37,7 +37,7 @@ export default async function LeavePage({
   if (isApprovals) {
     return (
       <div className="space-y-6 p-4 md:p-0">
-        <PageHeader title="ประวัติการลา" description="ขอลา ดูวันลาคงเหลือ และอนุมัติคำขอของทีม" />
+        <PageHeader title="รอคุณอนุมัติ" description="ขอลา ดูวันลาคงเหลือ และอนุมัติคำขอของทีม" />
         <LeaveView defaultTab="approvals" />
       </div>
     );

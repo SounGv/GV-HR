@@ -43,7 +43,7 @@ export const MOBILE_EMPLOYEE_GROUPS: MobileMenuGroup[] = [
     title: "เวลาทำงาน",
     accent: "#3B82F6",
     items: [
-      { id: "checkin", label: "เข้างาน / ออกงาน", href: "/attendance", icon: RScan, permission: "attendance:read" },
+      { id: "checkin", label: "ลงเวลาทำงาน", href: "/attendance", icon: RScan, permission: "attendance:read" },
       { id: "timeedit", label: "แก้เวลาเข้า-ออกงาน", href: "/attendance/corrections/new", icon: RClock, permission: "attendance:create" },
       { id: "shift", label: "กะการทำงาน", href: "/shifts", icon: RCalendarClock, permission: "shift:read" },
       { id: "calendar", label: "ปฏิทินองค์กร", href: "/calendar", icon: RCalendarDays, permission: "calendar:read" },
@@ -104,9 +104,9 @@ export const MOBILE_HR_GROUPS: MobileMenuGroup[] = [
     accent: "#EC4899",
     items: [
       { id: "approvals", label: "เวิร์กโฟลว์อนุมัติ", href: "/workflows?tab=inbox", icon: RFileCheck, permission: "workflow:read" },
-      { id: "attendanceall", label: "เข้างานทั้งบริษัท", href: "/reports?view=attendance", icon: RBuilding, permission: "report:read" },
+      { id: "attendanceall", label: "สรุปการลงเวลารายเดือน", href: "/reports?view=attendance", icon: RBuilding, permission: "report:read" },
       { id: "leaveall", label: "วันลาพนักงาน", href: "/leave?view=overview", icon: RCalendarRange, permission: "leave:approve" },
-      { id: "export", label: "ส่งออกรายงาน", href: "/reports", icon: RDownload, permission: "report:read" },
+      { id: "export", label: "รายงานและวิเคราะห์ทั้งหมด", href: "/reports", icon: RDownload, permission: "report:read" },
     ],
   },
   {

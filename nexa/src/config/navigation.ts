@@ -103,7 +103,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: GvTimeIcon,
     chipColor: "#1976d2",
     items: [
-      { label: "เข้างาน / ออกงาน", href: "/attendance", icon: ScanLine, permission: "attendance:read", ready: true },
+      { label: "ลงเวลาทำงาน", href: "/attendance", icon: ScanLine, permission: "attendance:read", ready: true },
       { label: "แก้เวลาเข้า-ออกงาน", href: "/attendance/corrections", icon: PencilLine, permission: "attendance:read", ready: true },
       { label: "กะการทำงาน", href: "/shifts", icon: CalendarClock, permission: "shift:read", ready: true },
       { label: "วันหยุด", href: "/holidays", icon: CalendarCheck, permission: "holiday:read", ready: true },
@@ -119,10 +119,10 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "ประวัติการลา", href: "/leave", icon: ClipboardList, permission: "leave:read", ready: true },
       { label: "OT", href: "/overtime", icon: Timer, permission: "overtime:read", ready: true },
       {
-        // Multi-kind board (leave/OT/correction/expense/loan/workflow). Named apart from
-        // each module's own "รอคุณอนุมัติ" tab so a leave-only empty queue is not confused
+        // Multi-kind board (approvals first, then what is due today). It carries the page's own name, ต้องตามวันนี้,
+        // and stays apart from each module's "รอคุณอนุมัติ" tab so a leave-only empty queue is not confused
         // with the badge total that still includes OT and the rest.
-        label: "รวมรออนุมัติ",
+        label: "ต้องตามวันนี้",
         href: "/dashboard/follow-up",
         icon: ClipboardCheck,
         permission: "leave:read",
@@ -170,7 +170,7 @@ export const NAV_GROUPS: NavGroup[] = [
     chipColor: "#1976d2",
     items: [
       { label: "ประวัติสวัสดิการของฉัน", href: "/benefits/history", icon: History, permission: "expense:read", ready: true },
-      { label: "เบิกจ่ายทั่วไป", href: "/expenses", icon: ReceiptText, permission: "expense:read", ready: true },
+      { label: "เบิกค่าใช้จ่าย", href: "/expenses", icon: ReceiptText, permission: "expense:read", ready: true },
       { label: "ค่ารักษาพยาบาล", href: "/benefits/medical", icon: Stethoscope, permission: "expense:read", ready: true },
       { label: "กู้เงินบริษัท", href: "/benefits/loans", icon: Landmark, permission: "expense:read", ready: true },
       { label: "รายงานสวัสดิการ", href: "/benefits/report", icon: BarChart3, permission: "expense:approve", ready: true },
@@ -181,7 +181,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: GvReportIcon,
     chipColor: "#1976d2",
     items: [
-      { label: "สรุปการเข้างานรายเดือน", href: "/reports?view=attendance", icon: BarChart3, permission: "report:read", ready: true },
+      { label: "สรุปการลงเวลารายเดือน", href: "/reports?view=attendance", icon: BarChart3, permission: "report:read", ready: true },
       { label: "รายงานการลา", href: "/reports?view=leave", icon: BarChart3, permission: "report:read", ready: true },
       // One evaluation report per person (30 Nov 2026): HR, who can open รายงานประเมิน, no longer also gets สรุปผลประเมิน beside it;
       // people who read reports but are not HR keep สรุปผลประเมิน, which shows them what it always did (nobody sees more than before).

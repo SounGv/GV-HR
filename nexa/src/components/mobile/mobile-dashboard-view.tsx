@@ -21,7 +21,7 @@ const QUICK_MENU = [
   { id: "leave", href: "/leave/new", label: "ขอลา", permission: "leave:create" },
   { id: "overtime", href: "/overtime/new", label: "ขอ OT", permission: "overtime:create" },
   // The attendance page lists the last 30 days of scans, with each day's in and out times.
-  { id: "checkin", href: "/attendance", label: "เข้างาน / ออกงาน", permission: "attendance:read" },
+  { id: "checkin", href: "/attendance", label: "ลงเวลาทำงาน", permission: "attendance:read" },
   { id: "timeedit", href: "/attendance/corrections/new", label: "แก้เวลาเข้า-ออกงาน", permission: "attendance:create" },
   { id: "benefits", href: "/benefits/medical/new", label: "เบิกค่ารักษา", permission: "expense:read" },
   { id: "shift", href: "/shifts", label: "กะการทำงาน", permission: "shift:read" },

@@ -13,8 +13,8 @@ const check = (name, fn) => {
 const it = (label, href, permission = "x:read", extra = {}) => ({ label, href, permission, ...extra });
 const GROUPS = [
   { label: "ภาพรวม", items: [it("หน้าหลัก", "/dashboard"), it("AI Assistant", "/ai", "ai:read", { opensAiPanel: true, featured: true }), it("แจ้งเตือน", "/notifications", "x:read", { badgeKey: "unreadNotifications" })] },
-  { label: "เวลาทำงาน", items: [it("เข้างาน / ออกงาน", "/attendance"), it("แก้เวลาเข้า-ออกงาน", "/attendance/corrections"), it("กะการทำงาน", "/shifts"), it("มาสาย / ขาดงาน", "/reports?view=attendance_daily")] },
-  { label: "การลาและคำขอ", items: [it("รวมรออนุมัติ", "/dashboard/follow-up", "x:read", { badgeKey: "pendingApprovals" }), it("ประวัติการลา", "/leave")] },
+  { label: "เวลาทำงาน", items: [it("ลงเวลาทำงาน", "/attendance"), it("แก้เวลาเข้า-ออกงาน", "/attendance/corrections"), it("กะการทำงาน", "/shifts"), it("มาสาย / ขาดงาน", "/reports?view=attendance_daily")] },
+  { label: "การลาและคำขอ", items: [it("ต้องตามวันนี้", "/dashboard/follow-up", "x:read", { badgeKey: "pendingApprovals" }), it("ประวัติการลา", "/leave")] },
   { label: "พนักงาน", items: [it("รายชื่อพนักงาน", "/employees", "employee:read"), it("แผนกและตำแหน่ง", "/organization?tab=departments", "employee:read"), it("ผังองค์กร", "/organization?tab=chart", "employee:read")] },
   { label: "ประเมินและพัฒนา", items: [it("งานประเมินของฉัน", "/appraisal/tasks", "n:read", { badgeKey: "pendingReviews" }), it("ผลประเมินของฉัน", "/appraisal/my-results", "n:read"), it("จัดการประเมิน", "/appraisal", "campaign:manage"), it("อบรมและพัฒนา", "/training", "training:read")] },
   { label: "รายงานและสื่อสาร", items: [it("รายงานการลา", "/reports?view=leave"), it("รายงานและวิเคราะห์ทั้งหมด", "/reports"), it("ประกาศและแจ้งเตือน", "/announcements")] },
@@ -28,7 +28,7 @@ const at = (pathname, canSee = all, search = {}) => resolveSection(GROUPS, canSe
 check("a page shows the tabs of its own group, with the right one active", () => {
   const s = at("/attendance/corrections");
   assert.equal(s.group, "เวลาทำงาน");
-  assert.deepEqual(s.tabs.map((t) => t.label), ["เข้างาน / ออกงาน", "แก้เวลาเข้า-ออกงาน", "กะการทำงาน", "มาสาย / ขาดงาน"]);
+  assert.deepEqual(s.tabs.map((t) => t.label), ["ลงเวลาทำงาน", "แก้เวลาเข้า-ออกงาน", "กะการทำงาน", "มาสาย / ขาดงาน"]);
   assert.equal(s.activeHref, "/attendance/corrections", "not /attendance, which also starts the same");
 });
 check("a detail page keeps its list's tab active", () => {
@@ -45,7 +45,7 @@ check("the evaluation entry opens into its own pages, each with its permission",
 });
 check("two entries for one page with different ?tab= become one tab", () => {
   const s = at("/organization", all, { tab: "chart" });
-  assert.deepEqual(s.tabs.map((t) => t.label), ["รายชื่อพนักงาน", "แผนกและโครงสร้างองค์กร"]);
+  assert.deepEqual(s.tabs.map((t) => t.label), ["รายชื่อพนักงาน", "แผนกและผังองค์กร"]);
   assert.equal(s.activeHref, "/organization");
 });
 check("report views are different tabs of one page; an unknown view falls back to the plain report tab", () => {

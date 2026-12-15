@@ -62,4 +62,24 @@ check("น้องวีบอท is reachable from the phone menu under the sa
   assert.match(routes, /"\/ai": \{ title: "น้องวีบอท"/);
 });
 
+check("15 Dec 2026: pages named in the audit keep one name across the side menu, the phone menu and the phone header", () => {
+  assert.equal(labelOf(nav, "/attendance"), "ลงเวลาทำงาน");
+  assert.equal(labelOf(mobile, "/attendance"), "ลงเวลาทำงาน");
+  assert.equal(labelOf(nav, "/expenses"), "เบิกค่าใช้จ่าย");
+  assert.match(routes, /"\/expenses": \{ title: "เบิกค่าใช้จ่าย"/);
+  assert.equal(labelOf(mobile, "/expenses/new"), "เบิกค่าใช้จ่าย");
+  assert.match(nav, /label: "ต้องตามวันนี้",\s*href: "\/dashboard\/follow-up"/, "the board is named after its own page title, not รวมรออนุมัติ");
+  assert.match(routes, /"\/dashboard\/follow-up": \{ title: "ต้องตามวันนี้"/);
+  const monthly = labelOf(nav, "/reports?view=attendance");
+  assert.equal(monthly, "สรุปการลงเวลารายเดือน");
+  assert.equal(labelOf(mobile, "/reports?view=attendance"), monthly);
+  assert.match(routes, new RegExp(`return \\{ title: "${monthly}", backHref: "/services" \\}`));
+  assert.equal(labelOf(mobile, "/reports"), labelOf(nav, "/reports"));
+});
+check("retired names stay out of the menus (เข้างาน / ออกงาน as a page name, รวมรออนุมัติ, ส่งออกรายงาน, เข้างานทั้งบริษัท)", () => {
+  for (const old of ["เข้างาน / ออกงาน", "รวมรออนุมัติ", "เบิกจ่ายทั่วไป", "ส่งออกรายงาน", "เข้างานทั้งบริษัท"]) {
+    assert.ok(!nav.includes(`label: "${old}"`) && !mobile.includes(`label: "${old}"`), `${old} is back in a menu`);
+  }
+});
+
 console.log(`\n${n} checks passed`);

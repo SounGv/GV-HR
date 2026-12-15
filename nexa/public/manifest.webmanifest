@@ -28,8 +28,8 @@
   ],
   "shortcuts": [
     {
-      "name": "เข้างาน / ออกงาน",
-      "short_name": "เข้า-ออกงาน",
+      "name": "ลงเวลาทำงาน",
+      "short_name": "ลงเวลา",
       "url": "/attendance",
       "description": "ลงเวลาเข้า-ออกงานอย่างรวดเร็ว"
     },

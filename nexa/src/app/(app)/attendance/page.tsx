@@ -11,7 +11,7 @@ import { AttendanceQuickActions } from "@/features/attendance/quick-actions";
 import { AttendanceHistory } from "@/features/attendance/attendance-history";
 import { RecognitionTiles } from "@/features/recognition/recognition-tiles";
 
-export const metadata: Metadata = { title: "เข้างาน / ออกงาน" };
+export const metadata: Metadata = { title: "ลงเวลาทำงาน" };
 
 export default async function AttendancePage() {
   await requirePagePermission("attendance:read");
@@ -25,12 +25,12 @@ export default async function AttendancePage() {
     return (
       <>
         <MobileOnly>
-          <MobileScreen title="เข้างาน / ออกงาน" backHref="/dashboard" contentClassName="p-4">
+          <MobileScreen title="ลงเวลาทำงาน" backHref="/dashboard" contentClassName="p-4">
             {state}
           </MobileScreen>
         </MobileOnly>
         <DesktopOnly className="space-y-6">
-          <PageHeader title="เข้างาน / ออกงาน" description="ลงเวลาเข้า-ออกงาน และดูประวัติเวลาทำงานของคุณ" />
+          <PageHeader title="ลงเวลาทำงาน" description="ลงเวลาเข้า-ออกงาน และดูประวัติเวลาทำงานของคุณ" />
           {state}
         </DesktopOnly>
       </>
@@ -44,7 +44,7 @@ export default async function AttendancePage() {
       </MobileOnly>
       <DesktopOnly className="space-y-6">
         <PageHeader
-          title="เข้างาน / ออกงาน"
+          title="ลงเวลาทำงาน"
           description="ลงเวลาเข้า-ออกงาน และดูประวัติเวลาทำงานของคุณ"
         />
         {/* WFH counts as clocking in outside the area: only people with attendance:offsite get the switch. */}
