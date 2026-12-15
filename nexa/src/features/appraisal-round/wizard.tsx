@@ -78,6 +78,14 @@ const PRESET_TEXT: Record<PresetKey, { name: string; hint: string }> = {
   UP: { name: "ลูกน้องประเมินหัวหน้า", hint: "เลือกหัวหน้าเป็นผู้ถูกประเมินในขั้นก่อนหน้า ลูกทีมของแต่ละคนเป็นผู้ประเมิน" },
 };
 const DEFAULT_WEIGHTS = PRESET_WEIGHTS;
+/** The order raters are listed in everywhere: the preset cards, the pick-your-own boxes and the match table. */
+const CUSTOM_ORDER: readonly RaterType[] = ["MANAGER", "SELF", "PEER", "SUBORDINATE"];
+const CUSTOM_LABEL: Record<RaterType, string> = {
+  MANAGER: "หัวหน้า (หัวหน้าประเมินลูกน้อง)",
+  SELF: "ตนเอง",
+  PEER: "เพื่อนร่วมงาน",
+  SUBORDINATE: "ลูกน้อง (ลูกน้องประเมินหัวหน้า)",
+};
 const CHECK_STEP = { form: 0, people: 1, raters: 2, schedule: 0 } as const;
 const CHECK_NAME = {
   form: "แบบประเมิน",
@@ -226,6 +234,15 @@ export function Wizard({ round }: { round: RoundDetail }) {
     if (await flush({ raterTypes: types, perspectiveWeights: weights })) update({ types, weights });
   }
 
+  /** Hand-picked rater types are saved at once too. Weights are cleared (equal) because they only mean something for the old set. */
+  async function pickTypes(types: RaterType[]) {
+    if (types.length === 0) {
+      update({ types, weights: {} });
+      return;
+    }
+    if (await flush({ raterTypes: types, perspectiveWeights: {} })) update({ types, weights: {} });
+  }
+
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
   const sendsNow = !!round.startIso && round.startIso <= today;
 
@@ -280,6 +297,7 @@ export function Wizard({ round }: { round: RoundDetail }) {
               draft={draft}
               update={update}
               pickPreset={pickPreset}
+              pickTypes={pickTypes}
               saving={save.isPending}
             />
           )}
@@ -1112,15 +1130,23 @@ function StepRaters({
   draft,
   update,
   pickPreset,
+  pickTypes,
   saving,
 }: {
   round: RoundDetail;
   draft: Draft;
   update: (p: Partial<Draft>) => void;
   pickPreset: (k: PresetKey) => void;
+  pickTypes: (types: RaterType[]) => void;
   saving: boolean;
 }) {
-  const active = PRESET_KEYS.find((k) => sameSet(PRESETS[k], draft.types));
+  const presetMatch = PRESET_KEYS.find((k) => sameSet(PRESETS[k], draft.types));
+  // "เลือกเอง" stays open once pressed, so ticking a set that happens to equal a preset does not make the boxes jump away.
+  const [customOpen, setCustomOpen] = useState(false);
+  const custom = customOpen || (draft.types.length > 0 && !presetMatch);
+  const active = custom ? undefined : presetMatch;
+  const toggleType = (t: RaterType, on: boolean) =>
+    pickTypes(CUSTOM_ORDER.filter((x) => (x === t ? on : draft.types.includes(x))));
   const total = perspectiveTotal(draft.types, draft.weights);
   const m = round.matching;
   const typesSaved = round.raterTypes;
@@ -1149,7 +1175,7 @@ function StepRaters({
       <div
         role="group"
         aria-label="รูปแบบการประเมิน"
-        className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-3 2xl:grid-cols-5"
+        className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-3"
       >
         {PRESET_KEYS.map((k) => (
           <button
@@ -1157,7 +1183,10 @@ function StepRaters({
             type="button"
             aria-pressed={active === k}
             disabled={saving}
-            onClick={() => active !== k && pickPreset(k)}
+            onClick={() => {
+              setCustomOpen(false);
+              if (active !== k) pickPreset(k);
+            }}
             className={cn(
               "relative rounded-lg border-[1.5px] p-3.5 pb-3 text-left transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-px disabled:cursor-wait",
               active === k
@@ -1182,7 +1211,63 @@ function StepRaters({
             </span>
           </button>
         ))}
+        <button
+          type="button"
+          aria-pressed={custom}
+          disabled={saving}
+          onClick={() => setCustomOpen(true)}
+          className={cn(
+            "relative rounded-lg border-[1.5px] border-dashed p-3.5 pb-3 text-left transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-px disabled:cursor-wait",
+            custom ? "border-ring bg-accent" : "border-border bg-card hover:border-ring/50",
+          )}
+        >
+          <span className="text-2xl font-bold tracking-tight">เลือกเอง</span>
+          <span className="ml-1.5 text-sm font-bold text-primary">ติ๊กประเภทผู้ประเมิน</span>
+          <span className="my-1.5 block text-sm">
+            ผู้ประเมิน: {custom && draft.types.length > 0 ? CUSTOM_ORDER.filter((x) => draft.types.includes(x)).map((x) => RATER_LABEL[x]).join(" · ") : "ติ๊กเอง"}
+          </span>
+          <span className="text-muted-foreground block min-h-[34px] text-sm leading-snug">
+            ใช้เมื่อแบบสำเร็จรูปไม่ตรง เช่น หัวหน้าและลูกน้องประเมินกันในรอบเดียว
+          </span>
+        </button>
       </div>
+
+      {custom && (
+        <div className="border-primary mt-3 rounded-lg border-[1.5px] bg-card px-4 py-3.5">
+          <p className="text-base font-bold">เลือกว่าใครเป็นผู้ประเมิน</p>
+          <p className="text-muted-foreground text-sm">ติ๊กได้หลายข้อ อย่างน้อย 1 ข้อ ระบบจับคู่จากผังองค์กรให้ทันที</p>
+          <div role="group" aria-label="ประเภทผู้ประเมิน" className="mt-3 flex flex-wrap gap-2.5">
+            {CUSTOM_ORDER.map((t) => {
+              const on = draft.types.includes(t);
+              return (
+                <label
+                  key={t}
+                  className={cn(
+                    "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border-[1.5px] px-3.5 py-1.5 text-base",
+                    on ? "border-ring bg-accent font-bold" : "border-border bg-card",
+                    saving && "cursor-wait opacity-70",
+                  )}
+                >
+                  <Checkbox checked={on} disabled={saving} onCheckedChange={(c) => toggleType(t, c === true)} />
+                  {CUSTOM_LABEL[t]}
+                </label>
+              );
+            })}
+          </div>
+          {draft.types.length === 0 ? (
+            <p role="alert" className="mt-3 flex gap-2 text-sm text-status-late-fg">
+              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> ติ๊กผู้ประเมินอย่างน้อย 1 ข้อ ถ้ายังไม่เลือก เปิดรอบไม่ได้
+            </p>
+          ) : (
+            draft.types.includes("MANAGER") &&
+            draft.types.includes("SUBORDINATE") && (
+              <p className="bg-muted text-muted-foreground mt-3 rounded-lg px-3.5 py-2.5 text-sm">
+                คนที่เป็นทั้งลูกน้องและหัวหน้าจะได้ใบประเมินทั้งสองทาง ถ้าไม่ตั้งน้ำหนัก ทุกมุมมองนับเท่ากัน (ตั้งน้ำหนักได้ที่ “น้ำหนักคะแนนแต่ละมุมมอง” ด้านล่าง ต้องรวม 100% และให้ HR ยืนยัน)
+              </p>
+            )
+          )}
+        </div>
+      )}
 
       {active === "UP" && (
         <p className="bg-muted text-muted-foreground mt-3 rounded-lg px-3.5 py-2.5 text-sm">
