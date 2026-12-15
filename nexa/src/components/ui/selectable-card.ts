@@ -17,15 +17,11 @@ export const selectableCard = cva(
     "relative flex w-full gap-3 rounded-lg border-[1.5px] border-border bg-card text-left",
     "transition-[border-color,box-shadow,background-color,opacity,scale] duration-(--dur-fast) ease-(--ease-out-soft)",
     "hover:border-ring/50 active:scale-[0.985] disabled:pointer-events-none disabled:opacity-60",
-    "aria-checked:ring-1 aria-checked:ring-inset",
+    "aria-checked:border-primary aria-checked:ring-1 aria-checked:ring-inset aria-checked:ring-primary",
     focusOutline,
   ],
   {
     variants: {
-      tone: {
-        default: "aria-checked:border-primary aria-checked:ring-primary",
-        danger: "aria-checked:border-destructive aria-checked:ring-destructive",
-      },
       size: {
         /** One line of text: answer options. */
         md: "min-h-12 items-center px-3.5 py-2 text-sm",
@@ -35,7 +31,7 @@ export const selectableCard = cva(
       /** Tint the picked card's background as well (answer options, where the indicator is small). */
       tint: { none: "", soft: "aria-checked:bg-accent" },
     },
-    defaultVariants: { tone: "default", size: "md", tint: "none" },
+    defaultVariants: { size: "md", tint: "none" },
   },
 );
 

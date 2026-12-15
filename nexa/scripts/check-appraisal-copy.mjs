@@ -87,6 +87,12 @@ check("rater sheet shows the scale labels but not the report bands (Favpo keeps 
   assert.doesNotMatch(form, /text-\[13px\]/);
 });
 
+check("score choices are one colour whatever the score (no red for 1, no blue for the top score)", () => {
+  const form = read("src/features/appraisal-round/task-form.tsx");
+  assert.match(form, /export const SCORE_CHIP = /);
+  assert.doesNotMatch(form, /scoreTone|tone: low|r\.score === 1/);
+});
+
 check("report legends say แถบคะแนนรวม for ดี/ปกติ/ควรดู", () => {
   assert.match(read("src/features/appraisal-round/detail-report-exec.tsx"), /แถบคะแนนรวม:/);
   assert.match(read("src/features/appraisal-round/detail-report-overview.tsx"), /คนละอย่างกับชื่อระดับในใบให้คะแนน/);

@@ -73,12 +73,11 @@ type Save = {
   isPending: boolean;
 };
 
-/** Score chip colour: the lowest score warns, the highest is teal, the rest neutral (also used by the form builder). */
-export function scoreTone(score: number, max: number) {
-  if (score === 1) return "bg-status-absent-bg text-status-absent-fg";
-  if (score === max) return "bg-accent text-accent-foreground";
-  return "bg-muted text-foreground";
-}
+/**
+ * Score chips are one neutral colour, whatever the score. Red for the lowest or blue for the highest would nudge the rater
+ * before they choose, and red is kept for statuses (always with an icon and a word), which a score is not.
+ */
+export const SCORE_CHIP = "bg-muted text-foreground";
 
 /** A scale longer than this is answered with a number grid instead of one row per score. */
 const COMPACT_ABOVE = 5;
@@ -502,9 +501,7 @@ export function TaskForm({
                           ? x.required
                             ? "border border-dashed border-status-late-border bg-status-late-bg text-status-late-fg"
                             : "border-border text-muted-foreground border border-dashed"
-                          : x.answerType === "RATING"
-                            ? scoreTone(v as number, task.ratingMax)
-                            : "bg-muted text-foreground",
+                          : SCORE_CHIP,
                       )}
                     >
                       {!done ? (
@@ -774,7 +771,6 @@ export function QuestionStep({
           >
             {[...rubric].reverse().map((r, ri) => {
               const on = value === r.score;
-              const low = r.score === 1;
               return (
                 <button
                   key={r.score}
@@ -794,12 +790,8 @@ export function QuestionStep({
                     "min-h-12 rounded-sm border-2 text-xl font-bold tabular-nums transition-colors disabled:opacity-60",
                     focusOutline,
                     on
-                      ? low
-                        ? "border-destructive bg-destructive text-destructive-foreground"
-                        : "border-primary bg-primary text-primary-foreground"
-                      : low
-                        ? "border-border bg-status-absent-bg text-status-absent-fg"
-                        : "border-border bg-card text-foreground",
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground",
                   )}
                 >
                   {r.score}
@@ -845,7 +837,6 @@ export function QuestionStep({
           {rubric.map((r, ri) => {
             const on = value === r.score;
             const desc = own.get(r.score) ?? r.desc;
-            const low = r.score === 1;
             return (
               <button
                 key={r.score}
@@ -863,21 +854,14 @@ export function QuestionStep({
                 }}
                 // Not dimmed after a pick: a choice that can still be tapped keeps its full contrast (WCAG 1.4.11);
                 // the chosen card is told apart by its border, the filled check and the word "เลือกแล้ว".
-                className={selectableCard({ size: "lg", tone: low ? "danger" : "default" })}
+                className={selectableCard({ size: "lg" })}
               >
                 <ScoreIcon score={r.score} max={ratingMax} small={ratingMax > 3} picked={on} />
                 <span className="min-w-0 flex-1">
                   <b className="flex items-center gap-2 text-base leading-snug">
                     {r.label}
                     {on && (
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-sm px-2 text-xs leading-relaxed font-bold",
-                          low
-                            ? "bg-status-absent-bg text-status-absent-fg"
-                            : "bg-accent text-accent-foreground",
-                        )}
-                      >
+                      <span className="bg-accent text-accent-foreground inline-flex items-center gap-1 rounded-sm px-2 text-xs leading-relaxed font-bold">
                         <Check className="size-3" aria-hidden="true" />
                         เลือกแล้ว
                       </span>
@@ -902,11 +886,7 @@ export function QuestionStep({
                   aria-hidden="true"
                   className={cn(
                     "mt-0.5 flex size-[26px] shrink-0 items-center justify-center rounded-full border-2 transition-colors",
-                    on
-                      ? low
-                        ? "border-destructive bg-destructive text-destructive-foreground"
-                        : "border-primary bg-primary text-primary-foreground"
-                      : "border-border-interactive bg-card",
+                    on ? "border-primary bg-primary text-primary-foreground" : "border-border-interactive bg-card",
                   )}
                 >
                   {on && <Check className="size-4" strokeWidth={3.4} />}

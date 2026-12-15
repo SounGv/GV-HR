@@ -37,7 +37,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/features/auth/auth-context";
-import { QuestionStep, scoreTone } from "@/features/appraisal-round/task-form";
+import { QuestionStep, SCORE_CHIP } from "@/features/appraisal-round/task-form";
 import { useUnsavedNavigationGuard } from "@/hooks/use-unsaved-navigation-guard";
 import type { AnswerValue, SnapQuestion } from "@/features/appraisal-round/answers";
 import { ApiError } from "@/lib/api/client";
@@ -1300,7 +1300,7 @@ function TopicEditor({
                   <span
                     className={cn(
                       "flex size-9 items-center justify-center rounded-lg text-base font-bold",
-                      scoreTone(l.score, labels.length),
+                      SCORE_CHIP,
                     )}
                   >
                     {l.score}
@@ -1450,7 +1450,7 @@ function ScaleCard({
             <span
               className={cn(
                 "flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold",
-                scoreTone(l.score, labels.length),
+                SCORE_CHIP,
               )}
             >
               {l.score}
