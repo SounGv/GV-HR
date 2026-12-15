@@ -73,9 +73,20 @@ export function useCreateRound() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: (name: string) => createRound(name), onSuccess: invalidate });
 }
+/**
+ * Saving a draft only changes this round, so only its detail is fetched again before the save counts as done. Everything else
+ * under the round keys is marked stale and refreshes the next time it is shown: waiting on all of it (the candidate list
+ * included) after every click made each save take several seconds longer.
+ */
 export function useSaveRound(id: string) {
-  const invalidate = useInvalidate();
-  return useMutation({ mutationFn: (input: RoundSavePayload) => saveRound(id, input), onSuccess: invalidate });
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: RoundSavePayload) => saveRound(id, input),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: appraisalRoundKeys.all, refetchType: "none" });
+      await qc.refetchQueries({ queryKey: appraisalRoundKeys.detail(id) });
+    },
+  });
 }
 export function useOpenRound(id: string) {
   const invalidate = useInvalidate();

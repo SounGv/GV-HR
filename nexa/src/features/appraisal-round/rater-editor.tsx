@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Pencil, Plus, TriangleAlert, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils";
 import { CrossTeamDialog } from "./cross-team-dialog";
 import { useCandidates, useSaveRound } from "./hooks";
 import { parsePairLines, type PairProblemKind } from "./pair-import";
-import { addPair, removePair, type RaterPairOverrides, type RaterType } from "./rules";
+import { PairPickerBody, PairPickerDialog, PickerShell } from "./pair-picker";
+import { MAX_LOAD, addManyPairs, addPair, removeManyPairs, raterLoads, removePair, rowPairs, type Match, type RaterPairOverrides, type RaterType } from "./rules";
 import { RATER_LABEL, type MatchRow, type RoundDetail } from "./types";
 
 const PROBLEM_TEXT: Record<PairProblemKind, string> = {
@@ -43,6 +44,7 @@ export function RaterPairsPanel({ round }: { round: RoundDetail }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [crossing, setCrossing] = useState(false);
+  const [adding, setAdding] = useState<{ id: string; name: string } | null>(null);
   const [clearing, setClearing] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [q, setQ] = useState("");
@@ -75,16 +77,47 @@ export function RaterPairsPanel({ round }: { round: RoundDetail }) {
     return [...by.values()].filter((g) => !term || g.name.includes(term)).sort((a, b) => a.name.localeCompare(b.name, "th"));
   }, [m.rows, dept, q]);
   const raterOpen = byRater.find((g) => g.id === raterSel) ?? byRater[0];
+  // Workload as the server counts it: every pair of the round, the rater's own SELF pair left out, whatever the filters show.
+  const loads = useMemo(() => raterLoads(m.rows), [m.rows]);
 
-  async function apply(next: RaterPairOverrides, done: string) {
+  // The newest saved overrides, read when an undo is pressed (the page may have changed since the toast appeared).
+  const ovRef = useRef(ov);
+  useEffect(() => {
+    ovRef.current = ov;
+  }, [ov]);
+
+  async function persist(next: RaterPairOverrides) {
     try {
       await save.mutateAsync({ raterPairs: next.add.length || next.remove.length || next.manualPeers ? next : null });
-      toast.success(done);
       return true;
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : failText("บันทึก"));
       return false;
     }
+  }
+
+  async function apply(next: RaterPairOverrides, done: string) {
+    if (!(await persist(next))) return false;
+    toast.success(done);
+    return true;
+  }
+
+  /** One save for a whole picked batch, with an "ยกเลิก" for 10 seconds that takes out just the pairs this batch added. */
+  async function addBatch(pairs: Match[]) {
+    const { overrides, added } = addManyPairs(ovRef.current, pairs, rowPairs(m.rows));
+    if (added.length === 0) {
+      toast.info("ทุกคู่ที่เลือกมีอยู่แล้ว ไม่มีคู่ใหม่ให้เพิ่ม");
+      return false;
+    }
+    if (!(await persist(overrides))) return false;
+    toast.success(`เพิ่ม ${added.length} คู่แล้ว`, {
+      duration: 10_000,
+      action: {
+        label: "ยกเลิก",
+        onClick: () => void apply(removeManyPairs(ovRef.current, added), `ยกเลิกการเพิ่ม ${added.length} คู่แล้ว`),
+      },
+    });
+    return true;
   }
 
   const handCount = ov.add.length + ov.remove.length;
@@ -187,6 +220,20 @@ export function RaterPairsPanel({ round }: { round: RoundDetail }) {
           </div>
           <div className="overflow-x-auto rounded-sm">
             {raterOpen ? (
+              <>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm tabular-nums">
+                  <b>คนที่ {raterOpen.name} ต้องประเมิน</b> {loads.get(raterOpen.id) ?? 0} คน
+                  {(loads.get(raterOpen.id) ?? 0) > MAX_LOAD && (
+                    <span className="text-status-late-fg ml-2 inline-flex items-center gap-1 font-semibold">
+                      <TriangleAlert className="size-4" aria-hidden="true" /> เกินเกณฑ์ {MAX_LOAD} คน
+                    </span>
+                  )}
+                </p>
+                <Button className="h-11 md:h-9" disabled={save.isPending} onClick={() => setAdding({ id: raterOpen.id, name: raterOpen.name })}>
+                  <Plus className="size-4" aria-hidden="true" /> เพิ่มคนให้ประเมิน
+                </Button>
+              </div>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -223,6 +270,7 @@ export function RaterPairsPanel({ round }: { round: RoundDetail }) {
                   ))}
                 </TableBody>
               </Table>
+              </>
             ) : (
               <p className="text-muted-foreground rounded-sm border border-border px-3 py-6 text-center text-sm">เลือกผู้ประเมินทางซ้ายเพื่อดูว่าต้องประเมินใครบ้าง</p>
             )}
@@ -301,7 +349,8 @@ export function RaterPairsPanel({ round }: { round: RoundDetail }) {
         </Button>
       )}
 
-      {editRow && <EditRatersDialog round={round} row={editRow} ov={ov} apply={apply} busy={save.isPending} onClose={() => setEditing(null)} />}
+      {editRow && <EditRatersDialog round={round} row={editRow} ov={ov} apply={apply} onAdd={addBatch} busy={save.isPending} onClose={() => setEditing(null)} />}
+      {adding && <PairPickerDialog round={round} subject={{ id: adding.id, name: adding.name, direction: "ratees" }} busy={save.isPending} onAdd={addBatch} onClose={() => setAdding(null)} />}
       {importing && <ImportPairsDialog round={round} ov={ov} apply={apply} busy={save.isPending} onClose={() => setImporting(false)} />}
       {crossing && <CrossTeamDialog round={round} ov={ov} apply={apply} busy={save.isPending} onClose={() => setCrossing(false)} />}
       <ConfirmDialog
@@ -338,7 +387,7 @@ function RaterChips({
           key={`${x.id}-${x.type}`}
           className={cn("inline-flex items-center gap-1 rounded-sm border px-2.5 py-px text-sm", x.manual ? "border-primary bg-accent" : "border-border bg-card")}
         >
-          <span className="text-muted-foreground text-xs">{RATER_LABEL[x.type]}</span>
+          <span className="text-muted-foreground text-sm">{RATER_LABEL[x.type]}</span>
           <span>{x.id === row.employeeId ? "ตนเอง" : x.name}</span>
           {(x.manual || !onlyManual) && (
             <button
@@ -362,6 +411,7 @@ function EditRatersDialog({
   row,
   ov,
   apply,
+  onAdd,
   busy,
   onClose,
 }: {
@@ -369,87 +419,27 @@ function EditRatersDialog({
   row: MatchRow;
   ov: RaterPairOverrides;
   apply: (next: RaterPairOverrides, done: string) => Promise<boolean>;
+  onAdd: (pairs: Match[]) => Promise<boolean>;
   busy: boolean;
   onClose: () => void;
 }) {
-  const { data } = useCandidates();
-  const cands = useMemo(() => data?.data ?? [], [data]);
-  const [type, setType] = useState<RaterType>(round.raterTypes.includes("MANAGER") ? "MANAGER" : (round.raterTypes[0] ?? "MANAGER"));
-  const [term, setTerm] = useState("");
-  const found = useMemo(() => {
-    const t = term.trim();
-    if (!t) return [];
-    return cands.filter((c) => c.id !== row.employeeId && c.name.includes(t) && !row.raters.some((x) => x.id === c.id && x.type === type)).slice(0, 8);
-  }, [cands, term, row.employeeId, row.raters, type]);
-
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <PickerShell>
         <DialogHeader>
           <DialogTitle>ผู้ประเมินของ {row.name}</DialogTitle>
-          <DialogDescription>เพิ่มหรือตัดผู้ประเมินได้ทุกคนในบริษัท ไม่จำกัดฝ่าย การเปลี่ยนบันทึกทันที</DialogDescription>
+          <DialogDescription>ตัดผู้ประเมินได้ด้วยปุ่ม ✕ ส่วนการเพิ่ม ติ๊กได้หลายคนข้ามฝ่ายได้ แล้วกดเพิ่มครั้งเดียว การเปลี่ยนบันทึกทันที</DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
+        <div className="max-h-32 shrink-0 overflow-y-auto">
+          <p className="mb-1.5 text-sm font-semibold">ผู้ประเมินตอนนี้ {row.raters.length} คน</p>
           {row.raters.length === 0 ? (
             <p className="text-muted-foreground text-sm">ยังไม่มีผู้ประเมิน</p>
           ) : (
             <RaterChips row={row} busy={busy} onRemove={(x) => apply(removePair(ov, { participantId: row.employeeId, raterId: x.id, raterType: x.type }), "ตัดผู้ประเมินออกแล้ว")} />
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            <Input className="h-11 min-w-[180px] flex-1 md:h-9" placeholder="ค้นหาชื่อพนักงาน" aria-label="ค้นหาผู้ประเมิน" value={term} onChange={(e) => setTerm(e.target.value)} />
-            <Select value={type} onValueChange={(v) => v && setType(v as RaterType)}>
-              <SelectTrigger className="h-11 w-[150px] md:h-9" aria-label="ประเภทผู้ประเมิน">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {round.raterTypes.map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {RATER_LABEL[t]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <p className="text-muted-foreground text-xs">ประเภทต้องเป็นประเภทที่รอบนี้เลือกไว้ น้ำหนักคะแนนใช้ตามประเภท</p>
-          {type === "SELF" ? (
-            <Button
-              className="h-11 md:h-9"
-              disabled={busy || row.raters.some((x) => x.type === "SELF")}
-              onClick={() => apply(addPair(ov, { participantId: row.employeeId, raterId: row.employeeId, raterType: "SELF" }), "เพิ่มผู้ประเมินแล้ว")}
-            >
-              <Plus className="size-4" aria-hidden="true" /> ให้ประเมินตนเอง
-            </Button>
-          ) : (
-            <ul className="divide-border divide-y">
-              {found.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-2 py-1.5">
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <PersonAvatar name={c.name} gender={c.gender} seed={c.id} src={c.avatarUrl} />
-                    <span className="min-w-0 text-sm">
-                      {c.name}
-                      <span className="text-muted-foreground block text-xs">{c.department}</span>
-                    </span>
-                  </span>
-                  <Button
-                    variant="outline"
-                    className="h-11 md:h-8"
-                    disabled={busy}
-                    onClick={() => apply(addPair(ov, { participantId: row.employeeId, raterId: c.id, raterType: type }), "เพิ่มผู้ประเมินแล้ว")}
-                  >
-                    <Plus className="size-4" aria-hidden="true" /> เพิ่ม
-                  </Button>
-                </li>
-              ))}
-              {term.trim() && found.length === 0 && <li className="text-muted-foreground py-2 text-sm">ไม่พบชื่อที่ยังไม่ได้เป็นผู้ประเมินประเภทนี้</li>}
-            </ul>
-          )}
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            ปิด
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+        <PairPickerBody round={round} subject={{ id: row.employeeId, name: row.name, direction: "raters" }} busy={busy} onAdd={onAdd} onClose={onClose} />
+      </PickerShell>
     </Dialog>
   );
 }

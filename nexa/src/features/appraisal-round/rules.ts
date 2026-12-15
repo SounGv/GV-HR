@@ -120,11 +120,16 @@ export function matchRaters(
     if (count === 0) exceptions.push({ kind: "NO_RATER", employeeId: pid });
   }
 
-  const load = new Map<string, number>();
-  for (const m of matches) if (m.raterId !== m.participantId) load.set(m.raterId, (load.get(m.raterId) ?? 0) + 1);
-  for (const [raterId, n] of load) if (n > MAX_LOAD) exceptions.push({ kind: "OVERLOADED", employeeId: raterId, detail: n });
+  for (const [raterId, n] of loadsOf(matches)) if (n > MAX_LOAD) exceptions.push({ kind: "OVERLOADED", employeeId: raterId, detail: n });
 
   return { matches, exceptions };
+}
+
+/** A rater's workload in the unit the server uses for OVERLOADED: one per (person rated, type), a person's own SELF pair excluded. */
+export function loadsOf(matches: readonly Match[]): Map<string, number> {
+  const load = new Map<string, number>();
+  for (const m of matches) if (m.raterId !== m.participantId) load.set(m.raterId, (load.get(m.raterId) ?? 0) + 1);
+  return load;
 }
 
 /** What HR set by hand on top of the org-chart matching: pairs to add and pairs to take out. `participantId` is the person being rated. */
@@ -140,7 +145,7 @@ export function autoRaterTypes(types: readonly RaterType[], overrides: RaterPair
   return overrides?.manualPeers ? types.filter((t) => t !== "PEER") : types;
 }
 
-const pairKey = (m: Match) => `${m.participantId}|${m.raterId}|${m.raterType}`;
+export const pairKey = (m: Match) => `${m.participantId}|${m.raterId}|${m.raterType}`;
 
 /** A well-formed overrides object from whatever was stored (anything else means "nothing set by hand"). */
 export function readOverrides(raw: unknown): RaterPairOverrides {
@@ -173,6 +178,80 @@ export function removePair(ov: RaterPairOverrides, m: Match): RaterPairOverrides
   if (ov.add.some((x) => pairKey(x) === k)) return { ...ov, add: ov.add.filter((x) => pairKey(x) !== k) };
   if (ov.remove.some((x) => pairKey(x) === k)) return ov;
   return { ...ov, remove: [...ov.remove, m] };
+}
+
+/**
+ * Adds many pairs in one go. Pairs that repeat inside the list, or are already in the final list (`existing`: the
+ * org-chart pairs plus the hand-set ones), are skipped so the stored overrides stay small and the "hand-set" tag stays
+ * honest. `added` is exactly what changed, so an undo can take out just those pairs.
+ */
+export function addManyPairs(
+  ov: RaterPairOverrides,
+  pairs: readonly Match[],
+  existing: readonly Match[] = [],
+): { overrides: RaterPairOverrides; added: Match[] } {
+  const have = new Set(existing.map(pairKey));
+  const added: Match[] = [];
+  let overrides = ov;
+  for (const m of pairs) {
+    const k = pairKey(m);
+    if (have.has(k)) continue;
+    have.add(k);
+    const next = addPair(overrides, m);
+    if (next !== overrides) {
+      overrides = next;
+      added.push(m);
+    }
+  }
+  return { overrides, added };
+}
+
+/** The overrides after HR takes out many pairs at once. The inverse of `addManyPairs` for the pairs it reported as `added`. */
+export function removeManyPairs(ov: RaterPairOverrides, pairs: readonly Match[]): RaterPairOverrides {
+  return pairs.reduce((acc, m) => removePair(acc, m), ov);
+}
+
+/** One person being rated and the raters they have now (the shape of a matching row). */
+export interface LoadRow {
+  employeeId: string;
+  raters: readonly { id: string; type: RaterType }[];
+}
+
+/** Every pair in the matching rows, as `Match` objects. */
+export function rowPairs(rows: readonly LoadRow[]): Match[] {
+  return rows.flatMap((row) => row.raters.map((r) => ({ participantId: row.employeeId, raterId: r.id, raterType: r.type })));
+}
+
+export interface LoadAfter {
+  raterId: string;
+  before: number;
+  after: number;
+  over: boolean;
+}
+
+/** Every rater's workload as it stands in `rows`. */
+export function raterLoads(rows: readonly LoadRow[]): Map<string, number> {
+  return loadsOf(rowPairs(rows));
+}
+
+/** For every rater named in `adds`: their workload now, with the new pairs, and whether it passes MAX_LOAD. Pairs already in `rows` count once. */
+export function workloadAfter(rows: readonly LoadRow[], adds: readonly Match[]): LoadAfter[] {
+  const current = rowPairs(rows);
+  const load = loadsOf(current);
+  const have = new Set(current.map(pairKey));
+  const extra = new Map<string, number>();
+  for (const m of adds) {
+    const k = pairKey(m);
+    if (have.has(k)) continue;
+    have.add(k);
+    if (m.raterId !== m.participantId) extra.set(m.raterId, (extra.get(m.raterId) ?? 0) + 1);
+  }
+  const ids = new Set(adds.map((m) => m.raterId));
+  return [...ids].map((raterId) => {
+    const before = load.get(raterId) ?? 0;
+    const after = before + (extra.get(raterId) ?? 0);
+    return { raterId, before, after, over: after > MAX_LOAD };
+  });
 }
 
 export interface OverrideContext {
@@ -227,9 +306,7 @@ export function applyRaterOverrides(
     if (ctx.types.includes("PEER") && !mine.some((m) => m.raterType === "PEER")) exceptions.push({ kind: "NO_PEERS", employeeId: pid });
     if (mine.length === 0) exceptions.push({ kind: "NO_RATER", employeeId: pid });
   }
-  const load = new Map<string, number>();
-  for (const m of matches) if (m.raterId !== m.participantId) load.set(m.raterId, (load.get(m.raterId) ?? 0) + 1);
-  for (const [raterId, n] of load) if (n > MAX_LOAD) exceptions.push({ kind: "OVERLOADED", employeeId: raterId, detail: n });
+  for (const [raterId, n] of loadsOf(matches)) if (n > MAX_LOAD) exceptions.push({ kind: "OVERLOADED", employeeId: raterId, detail: n });
   return { matches, exceptions, ignored };
 }
 

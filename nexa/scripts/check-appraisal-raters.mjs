@@ -1,7 +1,7 @@
 // Checks hand-set rater pairs: how they sit on top of the org-chart matching, and how a pasted list is read.
 // Run: node --experimental-strip-types scripts/check-appraisal-raters.mjs
 import assert from "node:assert/strict";
-import { MAX_LOAD, addPair, applyRaterOverrides, autoRaterTypes, matchRaters, readOverrides, removePair } from "../src/features/appraisal-round/rules.ts";
+import { MAX_LOAD, addManyPairs, addPair, applyRaterOverrides, autoRaterTypes, matchRaters, readOverrides, removeManyPairs, removePair, workloadAfter } from "../src/features/appraisal-round/rules.ts";
 import { parsePairLines } from "../src/features/appraisal-round/pair-import.ts";
 
 let n = 0;
@@ -110,6 +110,69 @@ check("adding the same pair twice, or removing the same automatic pair twice, is
   assert.equal(addPair(once, m).add.length, 1);
   const gone = removePair({ add: [], remove: [] }, m);
   assert.equal(removePair(gone, m).remove.length, 1);
+});
+
+const mk = (p, r, t = "MANAGER") => ({ participantId: p, raterId: r, raterType: t });
+
+check("addManyPairs: an empty list changes nothing and returns the same object", () => {
+  const ov = { add: [], remove: [] };
+  const out = addManyPairs(ov, []);
+  assert.equal(out.overrides, ov);
+  assert.deepEqual(out.added, []);
+});
+
+check("addManyPairs skips repeats inside the list and pairs the matching already has", () => {
+  const out = addManyPairs({ add: [], remove: [] }, [mk("a", "c"), mk("a", "c"), mk("b", "c"), mk("a", "boss")], [mk("a", "boss")]);
+  assert.deepEqual(out.overrides.add, [mk("a", "c"), mk("b", "c")]);
+  assert.deepEqual(out.added, [mk("a", "c"), mk("b", "c")]);
+});
+
+check("addManyPairs brings back a pair HR had taken out, and reports it as added", () => {
+  const out = addManyPairs({ add: [], remove: [mk("a", "boss")] }, [mk("a", "boss"), mk("b", "boss")]);
+  assert.deepEqual(out.overrides.remove, []);
+  assert.deepEqual(out.overrides.add, [mk("b", "boss")]);
+  assert.equal(out.added.length, 2);
+});
+
+check("undo of a batch: removeManyPairs on what was added restores the earlier overrides, keeping pairs saved in between", () => {
+  const before = { add: [mk("x", "y")], remove: [mk("a", "boss")] };
+  const batch = addManyPairs(before, [mk("a", "boss"), mk("a", "c"), mk("b", "c")]);
+  const latest = { ...batch.overrides, add: [...batch.overrides.add, mk("z", "y")] }; // another admin saved meanwhile
+  const undone = removeManyPairs(latest, batch.added);
+  assert.deepEqual(undone.remove, before.remove);
+  assert.deepEqual(undone.add, [mk("x", "y"), mk("z", "y")]);
+});
+
+check("addManyPairs keeps manualPeers", () => {
+  const out = addManyPairs({ add: [], remove: [], manualPeers: true }, [mk("a", "c", "PEER")]);
+  assert.equal(out.overrides.manualPeers, true);
+});
+
+const loadRows = (n, raterId) =>
+  Array.from({ length: n }, (_, i) => ({ employeeId: `p${i}`, raters: [{ id: raterId, type: "MANAGER" }] }));
+
+check("workloadAfter: exactly MAX_LOAD is fine, one more is over", () => {
+  const rows = loadRows(MAX_LOAD - 1, "r");
+  assert.equal(workloadAfter(rows, [mk("n1", "r")])[0].over, false);
+  const two = workloadAfter(rows, [mk("n1", "r"), mk("n2", "r")]);
+  assert.equal(two[0].over, true);
+  assert.deepEqual(two[0], { raterId: "r", before: MAX_LOAD - 1, after: MAX_LOAD + 1, over: true });
+});
+
+check("workloadAfter: pairs already in the list and repeats count once; own SELF pair never counts", () => {
+  const rows = [{ employeeId: "p0", raters: [{ id: "r", type: "MANAGER" }] }];
+  const out = workloadAfter(rows, [mk("p0", "r"), mk("p1", "r"), mk("p1", "r"), mk("r", "r", "SELF")]);
+  assert.deepEqual(out, [{ raterId: "r", before: 1, after: 2, over: false }]);
+});
+
+check("workloadAfter: a person who is both MANAGER and PEER of someone counts twice, like the server", () => {
+  const rows = [{ employeeId: "p0", raters: [{ id: "r", type: "MANAGER" }] }];
+  assert.equal(workloadAfter(rows, [mk("p0", "r", "PEER")])[0].after, 2);
+});
+
+check("workloadAfter: one entry per rater, each with its own count", () => {
+  const out = workloadAfter([], [mk("p0", "r1"), mk("p1", "r1"), mk("p0", "r2")]);
+  assert.deepEqual(out.map((x) => [x.raterId, x.after]), [["r1", 2], ["r2", 1]]);
 });
 
 const people = [
