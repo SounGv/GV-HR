@@ -90,7 +90,7 @@ export function KpiView() {
                 <TableCell className="text-center tabular-nums">{p.indicators.length}</TableCell>
                 <TableCell className="text-center tabular-nums">{p.bands.length}</TableCell>
                 <TableCell className="text-center">
-                  <Button variant="ghost" size="icon" className="size-9" aria-label={`เปิดโปรไฟล์ ${p.name}`} onClick={() => setSelected(p.id)}>
+                  <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`เปิดโปรไฟล์ ${p.name}`} onClick={() => setSelected(p.id)}>
                     <Pencil className="size-4" />
                   </Button>
                 </TableCell>

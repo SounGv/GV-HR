@@ -147,12 +147,12 @@ export function RoundListView() {
                 <TableCell className="text-center">
                   <div className="flex items-center justify-center gap-1">
                     {can("campaign:create") && (
-                      <Button variant="ghost" size="icon" className="size-9" aria-label={`สร้างรอบใหม่จาก ${r.name}`} disabled={clone.isPending} onClick={() => copyRound(r)}>
+                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`สร้างรอบใหม่จาก ${r.name}`} disabled={clone.isPending} onClick={() => copyRound(r)}>
                         <Copy className="size-4" />
                       </Button>
                     )}
                     {can("campaign:delete") && r.status === "DRAFT" && (
-                      <Button variant="ghost" size="icon" className="size-9" aria-label={`ลบฉบับร่าง ${r.name}`} onClick={() => setTarget(r)}>
+                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`ลบฉบับร่าง ${r.name}`} onClick={() => setTarget(r)}>
                         <Trash2 className="size-4" />
                       </Button>
                     )}

@@ -258,7 +258,7 @@ export function RaterPairsPanel({ round }: { round: RoundDetail }) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="size-9"
+                          className="size-11 md:size-9"
                           disabled={save.isPending}
                           aria-label={`ตัด ${raterOpen.name} ออกจากผู้ประเมินของ ${row.name}`}
                           onClick={() => apply(removePair(ov, { participantId: row.employeeId, raterId: rater.id, raterType: rater.type }), "ตัดผู้ประเมินออกแล้ว")}
@@ -323,7 +323,7 @@ export function RaterPairsPanel({ round }: { round: RoundDetail }) {
                     <Button
                       variant={none ? "default" : "ghost"}
                       size="icon"
-                      className="size-9"
+                      className="size-11 md:size-9"
                       aria-label={`${none ? "เพิ่ม" : "แก้"}ผู้ประเมินของ ${r.name}`}
                       onClick={() => setEditing(r.employeeId)}
                     >

@@ -108,11 +108,11 @@ export function FormListView() {
                 </TableCell>
                 <TableCell className="text-center">
                   <div className="flex items-center justify-center gap-1">
-                    <Button variant="ghost" size="icon" className="size-9" aria-label={`เปิดแบบประเมิน ${f.name}`} render={<Link href={`/appraisal/forms/${f.id}`} />}>
+                    <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`เปิดแบบประเมิน ${f.name}`} render={<Link href={`/appraisal/forms/${f.id}`} />}>
                       <Pencil className="size-4" />
                     </Button>
                     {canDelete && f.status === "DRAFT" && (
-                      <Button variant="ghost" size="icon" className="size-9" aria-label={`ลบฉบับร่าง ${f.name}`} onClick={() => setTarget(f)}>
+                      <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`ลบฉบับร่าง ${f.name}`} onClick={() => setTarget(f)}>
                         <Trash2 className="size-4" />
                       </Button>
                     )}

@@ -29,6 +29,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { getCurrentPosition, distanceMeters } from "@/lib/geolocation";
+import { isVagueFix } from "@/lib/geo";
 import { isPhoneWidth } from "@/lib/viewport";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
@@ -446,6 +447,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
           hasGeofence={hasGeofence}
           distance={gpsDistance}
           accuracy={gpsCoords?.accuracy}
+          radius={branch?.radiusMeters}
           inRadius={gpsInRadius}
           onRetry={primeGps}
           showMap={showMap}
@@ -761,6 +763,7 @@ function GpsStatusChip({
   hasGeofence,
   distance,
   accuracy,
+  radius,
   inRadius,
   onRetry,
   showMap,
@@ -770,6 +773,7 @@ function GpsStatusChip({
   hasGeofence: boolean;
   distance: number | null;
   accuracy?: number;
+  radius?: number | null;
   inRadius: boolean | null;
   onRetry: () => void;
   showMap: boolean;
@@ -817,17 +821,26 @@ function GpsStatusChip({
     );
   }
 
+  // Inside the fence but the fix is loose: say so, as the phone does. Display only; the server decides the geofence.
+  const unclear = inRadius === true && isVagueFix(accuracy, radius);
+  const warn = !inRadius || unclear;
+  const where = unclear ? "ตำแหน่งยังไม่ชัด" : `GPS พร้อม · ${inRadius ? "ในพื้นที่" : "นอกพื้นที่"}`;
+
   return (
     <div className="relative mt-3 space-y-1.5">
       <div
         className={cn(
           "flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs",
-          inRadius ? "bg-white/10 text-white" : "bg-warning text-warning-foreground",
+          warn ? "bg-warning text-warning-foreground" : "bg-white/10 text-white",
         )}
       >
         <span className="flex items-center gap-2">
-          <MapPinned className="size-3.5 shrink-0" />
-          GPS พร้อม · {inRadius ? "ในพื้นที่" : "นอกพื้นที่"} · ห่าง {Math.round(distance ?? 0).toLocaleString()} เมตร
+          {warn ? (
+            <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <MapPinned className="size-3.5 shrink-0" aria-hidden="true" />
+          )}
+          {where} · ห่าง {Math.round(distance ?? 0).toLocaleString()} เมตร
           {accuracy != null && ` (±${Math.round(accuracy)} เมตร)`}
         </span>
         <button type="button" onClick={onToggleMap} className="shrink-0 font-medium underline-offset-2 hover:underline">

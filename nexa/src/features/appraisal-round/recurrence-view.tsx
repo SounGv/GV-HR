@@ -181,13 +181,13 @@ export function RecurrenceView() {
                 </TableCell>
                 <TableCell className="text-center">
                   <div className="flex items-center justify-center gap-1">
-                    <Button variant="ghost" size="icon" className="size-9" aria-label={`แก้ไข ${r.name}`} onClick={() => setEditing({ id: r.id, body: toBody(r) })}>
+                    <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`แก้ไข ${r.name}`} onClick={() => setEditing({ id: r.id, body: toBody(r) })}>
                       <Pencil className="size-4" />
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => toggle(r)} disabled={actions.update.isPending}>
                       {r.enabled ? "หยุดชั่วคราว" : "เปิดใช้อีกครั้ง"}
                     </Button>
-                    <Button variant="ghost" size="icon" className="size-9" aria-label={`ลบ ${r.name}`} onClick={() => setRemoving(r)}>
+                    <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`ลบ ${r.name}`} onClick={() => setRemoving(r)}>
                       <Trash2 className="size-4" />
                     </Button>
                   </div>
