@@ -26,6 +26,8 @@ const LATER_DAYS = 7;
 const SHOW_ON = new Set(["/login", "/dashboard"]);
 /** A page's own "put it on the home screen" button asks for the sheet with this event (see InstallButton). */
 const OPEN_EVENT = "gv-install-open";
+/** The sheet is made for phones: its backdrop and panel carry `md:hidden`, which is this width. */
+const WIDE_SCREEN = "(min-width: 768px)";
 
 type Kind = InstallKind;
 
@@ -91,7 +93,7 @@ export function InstallPrompt() {
     // A button asked for the sheet (InstallButton): show it whatever the page, even when "later" or "never" was chosen before.
     const onAsk = () => {
       const k = detectKind(installEvent.current !== null);
-      if (!k) return;
+      if (!k || window.matchMedia(WIDE_SCREEN).matches) return;
       manual.current = true;
       setKind(k);
       setOpen(true);
@@ -167,7 +169,8 @@ export function InstallPrompt() {
 
   // While the sheet is open: the page behind does not scroll, Escape means "later", and Tab stays inside the sheet.
   useEffect(() => {
-    if (!open) return;
+    // From 768px up the sheet is not drawn (md:hidden), so there is nothing to hold the page behind.
+    if (!open || window.matchMedia(WIDE_SCREEN).matches) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
@@ -321,15 +324,15 @@ export function InstallPrompt() {
  * one-time password must not be covered). Shown only on a phone that has not installed the app; nothing on a computer.
  */
 export function InstallButton({ className }: { className?: string }) {
-  const [show, setShow] = useState(false);
+  const [kind, setKind] = useState<Kind | null>(null);
   useEffect(() => {
-    setShow(detectKind(false) !== null);
+    setKind(detectKind(false));
   }, []);
-  if (!show) return null;
+  if (!kind) return null;
   return (
-    <Button type="button" variant="outline" size="lg" className={className} onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}>
+    <Button type="button" variant="outline" size="lg" className={cn("md:hidden", className)} onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}>
       <Smartphone className="size-5" aria-hidden="true" />
-      ติดตั้งไอคอนลงหน้าจอมือถือ
+      {kind === "ios" || kind === "ios-chrome" ? "เพิ่ม GV One ลงหน้าจอโฮม" : "ติดตั้ง GV One ไว้บนหน้าจอ"}
     </Button>
   );
 }
