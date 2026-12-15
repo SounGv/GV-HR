@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Camera, Check, CheckCircle2, Loader2, MapPin, Maximize2, RotateCcw, SwitchCamera, X, Zap, ZapOff } from "lucide-react";
 import { TileMap, type LatLng } from "@/components/shared/tile-map";
+import { StatusChip } from "@/components/shared/status-chip";
 import { cn } from "@/lib/utils";
 import { getCurrentPosition, distanceMeters } from "@/lib/geolocation";
+import { isVagueFix } from "@/lib/geo";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
 import { useCameraStream, type CameraFacing } from "@/features/attendance/use-camera-stream";
@@ -245,7 +247,7 @@ export function MobileCheckinFlow({
       className={cn(
         // Above the phone tab bar (z-40) and the iOS status strip (z-60). data-gv-fullscreen also hides the tab bar via CSS.
         "fixed inset-0 z-[70] flex flex-col overflow-hidden pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:hidden",
-        onCamera ? "bg-[#0b1414] text-white" : "gv-lg-bg gv-login-scope text-foreground",
+        onCamera ? "bg-black text-white" : "gv-lg-bg gv-login-scope text-foreground",
       )}
     >
       {(onCamera || step === "processing" || step === "error") && (
@@ -370,6 +372,17 @@ function mapProps(geo: Geo) {
   };
 }
 
+/** Whole metres in Thai digits grouping, e.g. 1,250. */
+const fmtM = (n: number) => Math.round(n).toLocaleString("th-TH");
+
+/** One line for the camera chip: how far, inside or outside, how sure the fix is. */
+function cameraChipText(geo: Geo, vague: boolean): string {
+  if (!geo.me) return geo.gpsError ? "หาตำแหน่งไม่ได้" : "กำลังหาตำแหน่ง…";
+  if (geo.distance == null || geo.radius == null) return "GPS พร้อม";
+  const accText = geo.me.accuracy != null ? ` (±${fmtM(geo.me.accuracy)} ม.)` : "";
+  return `ห่าง ${fmtM(geo.distance)} ม. ${geo.distance <= geo.radius ? "ในพื้นที่" : "นอกพื้นที่"}${accText}${vague ? " สัญญาณไม่ชัด" : ""}`;
+}
+
 function CameraStep({
   videoRef,
   ready,
@@ -399,6 +412,8 @@ function CameraStep({
   geo: Geo;
   onOpenMap: () => void;
 }) {
+  const inside = geo.distance != null && geo.radius != null ? geo.distance <= geo.radius : null;
+  const vague = isVagueFix(geo.me?.accuracy, geo.radius);
   return (
     <div className="absolute inset-0 overflow-hidden">
       <video ref={videoRef} playsInline muted className={cn("absolute inset-0 size-full object-cover", facing === "user" && "-scale-x-100")} />
@@ -409,7 +424,7 @@ function CameraStep({
       )}
       {error && (
         <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
-          <AlertTriangle className="size-8 text-amber-300" aria-hidden="true" />
+          <AlertTriangle className="size-8 text-white" aria-hidden="true" />
           <p className="text-sm text-slate-200">{errorMessage ?? "เปิดกล้องไม่ได้"}</p>
           <button type="button" onClick={onSkip} className="mt-2 min-h-11 px-3 text-sm text-slate-300 underline underline-offset-2">
             ข้ามขั้นตอนถ่ายรูปแล้วลงเวลาต่อ
@@ -431,23 +446,17 @@ function CameraStep({
         aria-label="กลับไปดูแผนที่"
         className={cn(CAM_GLASS, "absolute top-[calc(env(safe-area-inset-top)+4.75rem)] left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-sm px-4 text-sm font-semibold active:scale-95")}
       >
-        {geo.distance != null && geo.radius != null ? (
-          geo.distance <= geo.radius ? (
-            <CheckCircle2 className="size-4 text-[#9ff0d3]" aria-hidden="true" />
+        {inside != null ? (
+          inside && !vague ? (
+            <CheckCircle2 className="size-4" aria-hidden="true" />
           ) : (
-            <AlertTriangle className="size-4 text-[#ffd37a]" aria-hidden="true" />
+            <AlertTriangle className="size-4" aria-hidden="true" />
           )
         ) : (
           <MapPin className="size-4" aria-hidden="true" />
         )}
         <span role="status" aria-live="polite">
-          {geo.me
-            ? geo.distance != null && geo.radius != null
-              ? `ห่าง ${Math.round(geo.distance).toLocaleString("th-TH")} ม. ${geo.distance <= geo.radius ? "ในพื้นที่" : "นอกพื้นที่"}`
-              : "GPS พร้อม"
-            : geo.gpsError
-              ? "หาตำแหน่งไม่ได้"
-              : "กำลังหาตำแหน่ง…"}
+          {cameraChipText(geo, vague)}
         </span>
         <Maximize2 className="size-4 opacity-80" aria-hidden="true" />
       </button>
@@ -488,11 +497,21 @@ function CameraStep({
   );
 }
 
+/** The headline over the map: where the person stands, or why that is not known yet. */
+function mapTitle(geo: Geo, inside: boolean | null, vague: boolean): string {
+  if (!geo.me) return geo.gpsError ? "หาตำแหน่งไม่ได้" : "กำลังหาตำแหน่ง…";
+  if (inside === false) return "อยู่นอกพื้นที่ทำงาน";
+  if (inside) return vague ? "ตำแหน่งยังไม่ชัด" : "อยู่ในพื้นที่ทำงาน";
+  return "ได้ตำแหน่งแล้ว";
+}
+
 /** First screen of check-in: the whole map (drag to move, plus and minus to zoom), where the person is against the branch circle, and one button to take the photo. */
 function FullMapView({ geo, stepIndex, onClose, onNext, mode }: { geo: Geo; stepIndex: number; onClose: () => void; onNext: () => void; mode: "in" | "out" }) {
   const mp = mapProps(geo);
   const inside = geo.distance != null && geo.radius != null ? geo.distance <= geo.radius : null;
-  const warn = inside === false || !!geo.gpsError;
+  const acc = geo.me?.accuracy;
+  const vague = isVagueFix(acc, geo.radius);
+  const warn = inside === false || !!geo.gpsError || vague;
   return (
     <div className="absolute inset-0 text-foreground">
       {mp.center ? (
@@ -528,15 +547,25 @@ function FullMapView({ geo, stepIndex, onClose, onNext, mode }: { geo: Geo; step
           </span>
           <div className="min-w-0" role="status" aria-live="polite">
             <p className="text-lg leading-snug font-bold">
-              {geo.me ? (inside === false ? "อยู่นอกพื้นที่ทำงาน" : inside ? "อยู่ในพื้นที่ทำงาน" : "ได้ตำแหน่งแล้ว") : geo.gpsError ? "หาตำแหน่งไม่ได้" : "กำลังหาตำแหน่ง…"}
+              {mapTitle(geo, inside, vague)}
             </p>
             <p className="text-sm text-muted-foreground">
               {geo.branchName ?? "ไม่ระบุสำนักงาน"}
-              {geo.distance != null ? ` · ห่าง ${Math.round(geo.distance).toLocaleString("th-TH")} เมตร` : ""}
-              {geo.radius != null ? ` · รัศมี ${Math.round(geo.radius).toLocaleString("th-TH")} ม.` : ""}
+              {geo.distance != null ? ` · ห่าง ${fmtM(geo.distance)} เมตร` : ""}
+              {geo.radius != null ? ` · รัศมี ${fmtM(geo.radius)} ม.` : ""}
             </p>
           </div>
         </div>
+        {acc != null && (
+          <p className="mt-2 flex items-start gap-1.5 text-sm text-muted-foreground">
+            {vague ? <AlertTriangle className="mt-1 size-4 shrink-0 text-warning" aria-hidden="true" /> : <MapPin className="mt-1 size-4 shrink-0" aria-hidden="true" />}
+            <span>
+              {vague
+                ? `สัญญาณ GPS ไม่ชัด (คลาดได้ ±${fmtM(acc)} เมตร) ลองเดินใกล้หน้าต่างหรือที่โล่ง แล้วรอสักครู่ ตำแหน่งจะแม่นขึ้น`
+                : `ความแม่นยำ ±${fmtM(acc)} เมตร`}
+            </span>
+          </p>
+        )}
         {(inside === false || geo.gpsError) && (
           <p className="mt-2 text-sm text-muted-foreground">
             {geo.gpsError
@@ -799,7 +828,7 @@ function SuccessStep({
           <p className="text-4xl leading-tight font-bold tabular-nums">
             {fmtTime(time)} <span className="text-base font-semibold">น.</span>
           </p>
-          {isLate && <span className="rounded-sm bg-warning/25 px-3 py-1 text-sm font-bold text-warning">มาสาย</span>}
+          {isLate && <StatusChip tone="warning" label="มาสาย" className="px-3 py-1 text-sm" />}
         </div>
         <dl className="mt-3 grid grid-cols-3 rounded-md border border-[var(--lg-edge)] bg-[var(--lg-glass-strong)] py-2.5 text-center">
           <div>

@@ -93,6 +93,22 @@ export function draftStatus(submit: boolean, answered: number): "SUBMITTED" | "I
   return answered > 0 ? "IN_PROGRESS" : "PENDING";
 }
 
+/** Each question this rater still has to answer: its place in the visible list (0-based) and the Thai label. */
+function missingItems(
+  questions: readonly SnapQuestion[],
+  raterType: string,
+  answers: readonly Answer[],
+  opts: { noteAtLowest?: boolean },
+): { index: number; label: string }[] {
+  const byId = new Map(answers.map((a) => [a.questionId, a]));
+  return visibleQuestions(questions, raterType).flatMap((q, index) => {
+    const n = index + 1;
+    if (q.required && !byId.has(q.id)) return [{ index, label: `ข้อ ${n}` }];
+    if (needsNote(q, byId.get(q.id), !!opts.noteAtLowest)) return [{ index, label: `ข้อ ${n} (ต้องมีตัวอย่าง)` }];
+    return [];
+  });
+}
+
 /** What is still missing before this rater can submit (empty = ready). */
 export function unansweredRequired(
   questions: readonly SnapQuestion[],
@@ -100,14 +116,17 @@ export function unansweredRequired(
   answers: readonly Answer[],
   opts: { noteAtLowest?: boolean } = {},
 ): string[] {
-  const byId = new Map(answers.map((a) => [a.questionId, a]));
-  return visibleQuestions(questions, raterType)
-    .map((q, i) => ({ q, n: i + 1 }))
-    .flatMap(({ q, n }) => {
-      if (q.required && !byId.has(q.id)) return [`ข้อ ${n}`];
-      if (needsNote(q, byId.get(q.id), !!opts.noteAtLowest)) return [`ข้อ ${n} (ต้องมีตัวอย่าง)`];
-      return [];
-    });
+  return missingItems(questions, raterType, answers, opts).map((m) => m.label);
+}
+
+/** Where the first missing question sits in the visible list (0-based), or null when the sheet is ready to send. */
+export function firstMissingIndex(
+  questions: readonly SnapQuestion[],
+  raterType: string,
+  answers: readonly Answer[],
+  opts: { noteAtLowest?: boolean } = {},
+): number | null {
+  return missingItems(questions, raterType, answers, opts)[0]?.index ?? null;
 }
 
 /** ["ข้อ 2", "ข้อ 3", "ข้อ 5 (ต้องมีตัวอย่าง)"] → "ข้อ 2 3 และ 5 (ต้องมีตัวอย่าง)" for a Thai sentence. */

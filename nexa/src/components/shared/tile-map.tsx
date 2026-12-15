@@ -48,7 +48,8 @@ export function TileMap({
   fitPoints?: LatLng[];
   fence?: { at: LatLng; radius: number; outside?: boolean };
   pin?: LatLng;
-  me?: LatLng;
+  /** The person. `accuracy` is how many metres the phone says it may be off; it is drawn as a ring around the dot. */
+  me?: LatLng & { accuracy?: number };
   line?: [LatLng, LatLng];
   /** Pixels at the top and bottom that a header or a sheet covers; the subject is kept in the part that stays visible. */
   insets?: { top: number; bottom: number };
@@ -123,11 +124,13 @@ export function TileMap({
   const lineB = line ? at(line[1]) : null;
   const pinAt = pin ? at(pin) : null;
   const meAt = me ? at(me) : null;
+  /** Diameter of the ring that shows how far off the phone's fix may be; nothing when the phone did not report it. */
+  const accuracyBox = me?.accuracy ? (2 * me.accuracy) / metresPerPixel(me.lat, z) : 0;
 
   return (
     <div
       ref={box}
-      className={cn("relative isolate overflow-hidden bg-[#dfe9e6] dark:bg-[#1b2524]", interactive && "touch-none", className)}
+      className={cn("relative isolate overflow-hidden bg-surface-muted", interactive && "touch-none", className)}
       onPointerDown={
         interactive
           ? (e) => {
@@ -170,14 +173,14 @@ export function TileMap({
           <span
             className={cn(
               "absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2",
-              fence?.outside ? "border-dashed border-[#b42318] bg-[#b42318]/10" : "border-[#1976d2] bg-[#1976d2]/15",
+              fence?.outside ? "border-dashed border-destructive bg-destructive/10" : "border-primary bg-primary/15",
             )}
             style={{ left: fenceBox.x, top: fenceBox.y, width: fenceSize, height: fenceSize }}
           />
         )}
         {lineA && lineB && (
           <span
-            className="absolute h-[3px] origin-left rounded-full bg-[#b42318]/90"
+            className="absolute h-[3px] origin-left rounded-full bg-destructive/90"
             style={{
               left: lineA.x,
               top: lineA.y,
@@ -188,25 +191,29 @@ export function TileMap({
         )}
         {pinAt && (
           <svg viewBox="0 0 24 24" className="absolute size-[30px] -translate-x-1/2 -translate-y-full drop-shadow-md" style={{ left: pinAt.x, top: pinAt.y }} aria-hidden="true">
-            <path d="M12 22s7.5-6.4 7.5-12A7.5 7.5 0 0 0 4.5 10c0 5.6 7.5 12 7.5 12Z" fill="#1565c0" stroke="#fff" strokeWidth="1.6" />
-            <circle cx="12" cy="10" r="3" fill="#fff" />
+            <path d="M12 22s7.5-6.4 7.5-12A7.5 7.5 0 0 0 4.5 10c0 5.6 7.5 12 7.5 12Z" className="fill-primary stroke-white" strokeWidth="1.6" />
+            <circle cx="12" cy="10" r="3" className="fill-white" />
           </svg>
         )}
+        {meAt && accuracyBox > 0 && (
+          <span
+            className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-foreground/50 bg-foreground/5"
+            style={{ left: meAt.x, top: meAt.y, width: accuracyBox, height: accuracyBox }}
+          />
+        )}
         {meAt && (
-          <span className="absolute size-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#1565c0] " style={{ left: meAt.x, top: meAt.y }}>
-            <span className="absolute -inset-3.5 animate-ping rounded-full bg-[#1565c0]/25 motion-reduce:animate-none" />
-          </span>
+          <span className="absolute size-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-primary" style={{ left: meAt.x, top: meAt.y }} />
         )}
       </div>
 
       {children}
 
       {interactive && (
-        <div onPointerDown={(e) => e.stopPropagation()} className="absolute top-[40%] right-3.5 z-10 flex flex-col overflow-hidden rounded-full bg-white/90 text-[#1565c0] ">
+        <div onPointerDown={(e) => e.stopPropagation()} className="absolute top-[40%] right-3.5 z-10 flex flex-col overflow-hidden rounded-full border border-border bg-card text-primary">
           <button type="button" onClick={() => changeZoom(1)} className="flex size-11 items-center justify-center" aria-label="ขยายแผนที่">
             <Plus className="size-5" />
           </button>
-          <button type="button" onClick={() => changeZoom(-1)} className="flex size-11 items-center justify-center border-t border-black/10" aria-label="ย่อแผนที่">
+          <button type="button" onClick={() => changeZoom(-1)} className="flex size-11 items-center justify-center border-t border-border" aria-label="ย่อแผนที่">
             <Minus className="size-5" />
           </button>
         </div>
@@ -217,7 +224,7 @@ export function TileMap({
         target="_blank"
         rel="noreferrer"
         style={{ bottom: insetBottom + 6 }}
-        className="absolute right-2 z-10 rounded-md bg-white/80 px-1.5 py-px text-xs text-[#333]"
+        className="absolute right-2 z-10 rounded-md bg-card/90 px-1.5 py-px text-xs text-foreground"
       >
         © OpenStreetMap
       </a>

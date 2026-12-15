@@ -35,6 +35,14 @@ export function checkGeofence(
   return { distance, withinRadius: distance <= branch.radiusMeters };
 }
 
+/**
+ * The phone's fix is too loose to trust an inside/outside answer: it may be off by more than half the branch radius.
+ * Display only (the phone says "signal unclear"); the server's geofence decision does not use it.
+ */
+export function isVagueFix(accuracyMeters: number | null | undefined, radiusMeters: number | null | undefined): boolean {
+  return accuracyMeters != null && radiusMeters != null && accuracyMeters > radiusMeters / 2;
+}
+
 /** Valid finite latitude/longitude. */
 export function isValidCoord(lat: unknown, lng: unknown): lat is number {
   return (

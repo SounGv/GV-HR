@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import jsQR from "jsqr";
 import {
   LogIn,
@@ -25,6 +24,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TileMap } from "@/components/shared/tile-map";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -61,11 +61,6 @@ interface Coords {
 }
 
 type GpsStatus = "locating" | "ready" | "denied" | "error";
-
-const GeofenceMap = dynamic(() => import("./geofence-map").then((m) => m.GeofenceMap), {
-  ssr: false,
-  loading: () => <div className="h-44 w-full animate-pulse rounded-lg bg-white/5" />,
-});
 
 /**
  * `canWfh`: the viewer holds `attendance:offsite`. WFH counts as clocking in
@@ -179,6 +174,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
   const hasOut = !!record?.clockOutAt;
   const onBreak = !!record?.breakStartAt && !record?.breakEndAt;
   const hasGeofence = branch?.lat != null && branch?.lng != null && branch?.radiusMeters != null;
+  const branchAt = hasGeofence ? { lat: branch!.lat!, lng: branch!.lng! } : null;
   const effectiveMode = hasIn ? record?.workMode ?? mode : mode;
 
   const gpsDistance =
@@ -462,14 +458,16 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
         </p>
       )}
 
-      {showMap && hasGeofence && gpsCoords && (
+      {showMap && branchAt && gpsCoords && (
         <div className="relative mt-3">
-          <GeofenceMap
-            branchLat={branch!.lat!}
-            branchLng={branch!.lng!}
-            radiusMeters={branch!.radiusMeters!}
-            userLat={gpsCoords.lat}
-            userLng={gpsCoords.lng}
+          <TileMap
+            center={branchAt}
+            fitPoints={[branchAt, gpsCoords]}
+            fence={{ at: branchAt, radius: branch!.radiusMeters!, outside: gpsInRadius === false }}
+            pin={branchAt}
+            me={gpsCoords}
+            interactive
+            className="h-56 w-full rounded-lg"
           />
         </div>
       )}
@@ -499,7 +497,7 @@ export function ClockCard({ canWfh = false }: { canWfh?: boolean }) {
             ) : (
               <Button
                 size="lg"
-                className="h-14 flex-1 gap-2 rounded-lg bg-white text-base font-semibold text-bar hover:bg-[#e3f2fd] active:bg-[#bbdefb]"
+                className="h-14 flex-1 gap-2 rounded-lg bg-white text-base font-semibold text-bar hover:bg-white/90 active:bg-white/80"
                 disabled={checking}
                 onClick={startClockIn}
               >

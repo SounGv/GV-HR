@@ -6,6 +6,8 @@ import {
   ArrowRight,
   Check,
   ChevronLeft,
+  Cloud,
+  CloudOff,
   Info,
   Lock,
   PencilLine,
@@ -26,8 +28,10 @@ import { rubricFor } from "@/features/appraisal-form/rating-labels";
 import { ApiError } from "@/lib/api/client";
 import { arrowSelect } from "@/lib/arrow-select";
 import { cn } from "@/lib/utils";
+import { Spinner } from "@/components/shared/spinner";
 import {
   NOTE_MAX,
+  firstMissingIndex,
   joinMissing,
   needsNote,
   unansweredRequired,
@@ -165,9 +169,9 @@ export function TaskForm({
   const isDirty = () => editVersion.current !== savedVersion.current;
 
   const list = toList(values, notes);
-  const missing = unansweredRequired(questions, task.raterType, list as never, {
-    noteAtLowest: task.noteAtLowest,
-  });
+  const missingOpts = { noteAtLowest: task.noteAtLowest };
+  const missing = unansweredRequired(questions, task.raterType, list as never, missingOpts);
+  const firstMissing = firstMissingIndex(questions, task.raterType, list as never, missingOpts);
 
   function setValuesNow(next: Values) {
     editVersion.current++;
@@ -292,8 +296,8 @@ export function TaskForm({
     <div ref={topRef} className="relative isolate mx-auto max-w-2xl scroll-mt-4 space-y-4 pb-28 md:pb-4">
       {/* Header: who, as whom, progress per question, save state (a flat card). */}
       <section className="gv-frost rounded-lg p-3.5 sm:p-5" aria-label="งานประเมิน">
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="min-w-[10rem] flex-1">
             <h1 className="text-base leading-snug font-bold text-balance break-words">
               ประเมิน {task.personName}
             </h1>
@@ -307,31 +311,32 @@ export function TaskForm({
               type="button"
               onClick={saveNow}
               className={cn(
-                "relative flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-destructive-muted px-2.5 text-xs font-bold text-destructive before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']",
+                "flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-destructive-muted px-3 text-sm font-bold text-destructive",
                 focusOutline,
               )}
             >
-              <span className="size-1.5 rounded-full bg-destructive" aria-hidden="true" />
+              <CloudOff className="size-4" aria-hidden="true" />
               ยังไม่บันทึก กด ลองใหม่
             </button>
           ) : (
             !locked && (
               <span
-                className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs tabular-nums"
+                className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-sm tabular-nums"
                 aria-live="polite"
               >
-                <span
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    save.isPending ? "bg-status-late-dot" : "bg-status-normal-dot",
-                  )}
-                  aria-hidden="true"
-                />
-                {save.isPending
-                  ? "กำลังบันทึก"
-                  : savedAt
-                    ? `บันทึกแล้ว ${savedAt}`
-                    : "บันทึกอัตโนมัติ"}
+                {save.isPending ? (
+                  <>
+                    <Spinner className="motion-reduce:animate-none" /> กำลังบันทึก
+                  </>
+                ) : savedAt ? (
+                  <>
+                    <Check className="text-success size-4" aria-hidden="true" /> บันทึกแล้ว {savedAt}
+                  </>
+                ) : (
+                  <>
+                    <Cloud className="size-4" aria-hidden="true" /> บันทึกอัตโนมัติ
+                  </>
+                )}
               </span>
             )
           )}
@@ -386,9 +391,6 @@ export function TaskForm({
             <h2 className="text-foreground mb-2 px-0.5 text-sm font-bold text-balance">
               คะแนนในใบ (สเกล 1–{task.ratingMax}) หมายถึง
             </h2>
-            <p className="text-muted-foreground mb-2 px-0.5 text-sm">
-              ชื่อระดับในใบนี้คนละอย่างกับแถบรายงาน ดี/ปกติ/ควรดู ที่ตัดจากเปอร์เซ็นต์รวม ≥90 / 80
-            </p>
             <ul className="border-border bg-card overflow-hidden rounded-lg border">
               {rubric.map((r) => {
                 const words = startDesc.get(r.score) ?? r.desc;
@@ -603,13 +605,19 @@ export function TaskForm({
               >
                 <ChevronLeft className="size-4" aria-hidden="true" /> ข้อก่อน
               </Button>
-              <Button
-                className="h-12 flex-1 font-bold"
-                disabled={save.isPending || missing.length > 0}
-                onClick={() => setConfirm(true)}
-              >
-                <Send className="size-4" aria-hidden="true" /> ส่งผลประเมิน
-              </Button>
+              {missing.length > 0 ? (
+                // The reason sits on the button itself and a tap goes to the first open question, as "ข้อถัดไป" does.
+                <Button
+                  className="h-auto min-h-12 flex-1 py-2 font-bold leading-snug whitespace-normal"
+                  onClick={() => go("q", firstMissing ?? 0)}
+                >
+                  ตอบ{missing[0]} ก่อนส่ง <ArrowRight className="size-4" aria-hidden="true" />
+                </Button>
+              ) : (
+                <Button className="h-12 flex-1 font-bold" disabled={save.isPending} onClick={() => setConfirm(true)}>
+                  <Send className="size-4" aria-hidden="true" /> ส่งผลประเมิน
+                </Button>
+              )}
             </>
           )}
           {view === "review" && locked && (
@@ -853,10 +861,9 @@ export function QuestionStep({
                   if (on && onClear && e.detail > 0) onClear();
                   else onValue(r.score);
                 }}
-                className={cn(
-                  selectableCard({ size: "lg", tone: low ? "danger" : "default" }),
-                  picked && !on && "opacity-85",
-                )}
+                // Not dimmed after a pick: a choice that can still be tapped keeps its full contrast (WCAG 1.4.11);
+                // the chosen card is told apart by its border, the filled check and the word "เลือกแล้ว".
+                className={selectableCard({ size: "lg", tone: low ? "danger" : "default" })}
               >
                 <ScoreIcon score={r.score} max={ratingMax} small={ratingMax > 3} picked={on} />
                 <span className="min-w-0 flex-1">

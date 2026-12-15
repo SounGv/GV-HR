@@ -79,10 +79,11 @@ check("delta copy uses จุด (percentage points)", () => {
   assert.match(read("src/features/appraisal-round/detail-report-svg.tsx"), /\{num\(Math\.abs\(d\)\)\} จุด/);
 });
 
-check("rater sheet distinguishes scale labels from report bands", () => {
+check("rater sheet shows the scale labels but not the report bands (Favpo keeps grades out of the rater's view)", () => {
   const form = read("src/features/appraisal-round/task-form.tsx");
   assert.match(form, /คะแนนในใบ \(สเกล 1–\{task\.ratingMax\}\) หมายถึง/);
-  assert.match(form, /คนละอย่างกับแถบรายงาน ดี\/ปกติ\/ควรดู/);
+  assert.doesNotMatch(form, /ดี\/ปกติ\/ควรดู/);
+  assert.doesNotMatch(form, /≥ ?90/);
   assert.doesNotMatch(form, /text-\[13px\]/);
 });
 

@@ -194,7 +194,7 @@ function MobileCheckinCardForEmployee() {
             <button
               type="button"
               onClick={() => setFlowMode(hasIn ? "out" : "in")}
-              className="flex h-13 w-full items-center justify-center gap-2 rounded bg-primary text-base font-semibold text-primary-foreground hover:bg-[#1565c0] active:scale-[0.99] dark:hover:bg-primary/85"
+              className="flex h-13 w-full items-center justify-center gap-2 rounded bg-primary text-base font-semibold text-primary-foreground hover:bg-primary-hover active:scale-[0.99] dark:hover:bg-primary/85"
             >
               {effectiveWfh && !hasIn ? <Home className="size-5" /> : <Camera className="size-5" />}
               {hasIn ? "ลงเวลาออกงาน" : effectiveWfh ? "ลงเวลาเข้างาน (WFH)" : "ลงเวลาเข้างาน"}
