@@ -141,6 +141,11 @@ export function PairPickerBody({
     () => pool.filter((c) => sel.has(c.id) && !takenIds.has(c.id)),
     [pool, sel, takenIds],
   );
+  // Emptying the picks closes the phone's review area, so it does not pop open again on the next tick.
+  useEffect(() => {
+    if (picked.length === 0) setReview(false);
+  }, [picked.length]);
+
   const pairs = useMemo(
     () => picked.map((c) => pairFor(subject, c.id, type)),
     [picked, subject, type],
@@ -151,7 +156,8 @@ export function PairPickerBody({
     [all, subject],
   );
   const over = useMemo(
-    () => workloadAfter(round.matching.rows, pairs).filter((w) => w.over),
+    // Only raters this batch really adds to; a SELF pick leaves the load as it was.
+    () => workloadAfter(round.matching.rows, pairs).filter((w) => w.over && w.after > w.before),
     [round.matching.rows, pairs],
   );
 
@@ -501,7 +507,7 @@ export function PairPickerBody({
             <button
               type="button"
               aria-expanded={review}
-              aria-controls="pk-review"
+              aria-controls={review ? "pk-review" : undefined}
               onClick={() => setReview((v) => !v)}
               className="inline-flex min-h-11 items-center gap-1 font-bold md:hidden"
             >
@@ -528,8 +534,11 @@ export function PairPickerBody({
                   เกินเกณฑ์ {MAX_LOAD} คน
                   {over.length > 1 ? ` และอีก ${over.length - 1} คน` : ""}
                 </b>
-                <span className="text-muted-foreground block max-sm:hidden">
-                  บันทึกได้ตามปกติ ระบบแค่เตือน HR เป็นคนตัดสิน
+                <span className="text-muted-foreground block">
+                  <span className="sm:hidden">บันทึกได้ตามปกติ</span>
+                  <span className="max-sm:hidden">
+                    บันทึกได้ตามปกติ ระบบแค่เตือน HR เป็นคนตัดสิน
+                  </span>
                 </span>
               </span>
             </span>
