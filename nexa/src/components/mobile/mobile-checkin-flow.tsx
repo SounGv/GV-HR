@@ -33,6 +33,20 @@ const STEPS = [
   { key: "save", label: "บันทึก" },
 ] as const;
 
+/** Height of what the person sees right now (follows the browser bars and the keyboard); undefined where the browser has no visualViewport. */
+function useVisibleHeight(): number | undefined {
+  const [height, setHeight] = useState<number>();
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => setHeight(Math.round(vv.height));
+    update();
+    vv.addEventListener("resize", update);
+    return () => vv.removeEventListener("resize", update);
+  }, []);
+  return height;
+}
+
 /**
  * Full-screen check-in/out wizard for phones — the ONLY way employees check
  * in/out on mobile. Reuses the exact same data layer as the desktop
@@ -53,6 +67,7 @@ export function MobileCheckinFlow({
   onDone: () => void;
 }) {
   const { can } = useAuth();
+  const visibleHeight = useVisibleHeight();
   const { data: todayData } = useToday();
   const clockIn = useClockIn();
   const clockOut = useClockOut();
@@ -247,9 +262,12 @@ export function MobileCheckinFlow({
   return (
     <div
       data-gv-fullscreen
+      // On some Android phones `bottom: 0` stops about 22px short of the screen's bottom and the page behind shows through (the "เมนูด่วน"
+      // strip in the owner's screenshots, 16 Dec 2026). The visual viewport is what the person actually sees, so its height wins when known.
+      style={visibleHeight ? { height: visibleHeight } : undefined}
       className={cn(
         // Above the phone tab bar (z-40) and the iOS status strip (z-60). data-gv-fullscreen also hides the tab bar via CSS.
-        "fixed inset-0 z-[70] flex flex-col overflow-hidden pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:hidden",
+        "fixed inset-x-0 top-0 bottom-0 z-[70] flex flex-col overflow-hidden pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:hidden",
         onCamera ? "bg-black text-white" : "gv-lg-bg gv-login-scope text-foreground",
       )}
     >
