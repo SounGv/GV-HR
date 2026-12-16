@@ -23,7 +23,6 @@
 //     (its sheet page shows them empty); their per-sheet percent is kept in scoreBreakdown.sheets.
 // A rounds listed in hide= is written already soft-deleted (deletedAt set): kept in the database, restorable, out of every screen and report.
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { prisma as real } from "@real/prisma";
 import { calculateRound, getRoundResults, listMyResults } from "@/features/appraisal-round/results-service";
