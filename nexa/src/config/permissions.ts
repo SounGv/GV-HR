@@ -110,6 +110,8 @@ export const SELF_SERVICE_PERMISSIONS: string[] = [
   "dashboard:read",
   "attendance:read",
   "attendance:create",
+  // Owner, 16 Dec 2026: everyone may clock in and out away from the office (needs a reason) and start WFH.
+  "attendance:offsite",
   "recognition:read",
   "leave:read",
   "leave:create",
