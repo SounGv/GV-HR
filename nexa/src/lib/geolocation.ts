@@ -1,3 +1,5 @@
+import { locationDeniedHelp } from "./permission-help";
+
 /** Great-circle distance in meters between two lat/lng points (haversine). */
 export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6_371_000;
@@ -48,9 +50,7 @@ export function getCurrentPosition(
         clearTimeout(hardTimeout);
         // features/attendance/clock-card.tsx tells "denied" apart by the word "อนุญาต": keep it only in the first message.
         const msg =
-          err.code === err.PERMISSION_DENIED
-            ? "ยังไม่ได้อนุญาตตำแหน่ง เปิดในตั้งค่าเบราว์เซอร์ แล้วกด ลองใหม่"
-            : "หาตำแหน่งไม่เจอ ไปที่โล่งหรือเปิด GPS แล้วกด ลองใหม่";
+          err.code === err.PERMISSION_DENIED ? locationDeniedHelp() : "หาตำแหน่งไม่เจอ ไปที่โล่งหรือเปิด GPS แล้วกด ลองใหม่";
         reject(new Error(msg));
       },
       { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 0, ...options },

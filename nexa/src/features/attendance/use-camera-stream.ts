@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { cameraDeniedHelp } from "@/lib/permission-help";
 
 export type CameraFacing = "user" | "environment";
 
@@ -86,7 +87,7 @@ export function useCameraStream(active: boolean, facing: CameraFacing, options?:
         const name = e instanceof DOMException ? e.name : "";
         setErrorMessage(
           name === "NotAllowedError" || name === "PermissionDeniedError"
-            ? "ยังไม่อนุญาตให้ใช้กล้อง เปิดสิทธิ์กล้องให้เว็บนี้ในตั้งค่าเบราว์เซอร์ (ไอคอนแม่กุญแจข้างช่องที่อยู่เว็บ) แล้วเปิดหน้านี้ใหม่"
+            ? cameraDeniedHelp()
             : name === "NotFoundError"
               ? "ไม่พบกล้องบนอุปกรณ์นี้"
               : "เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่ แล้วปิดหน้านี้และเปิดใหม่",
