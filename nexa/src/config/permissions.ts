@@ -110,6 +110,8 @@ export const SELF_SERVICE_PERMISSIONS: string[] = [
   "dashboard:read",
   "attendance:read",
   "attendance:create",
+  // Everyone may clock in outside the branch area (with a reason) or as WFH (owner, 16 Dec 2026).
+  "attendance:offsite",
   "recognition:read",
   "leave:read",
   "leave:create",
