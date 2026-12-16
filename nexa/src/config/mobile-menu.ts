@@ -56,7 +56,7 @@ export const MOBILE_EMPLOYEE_GROUPS: MobileMenuGroup[] = [
       { id: "leave", label: "ขอลา", href: "/leave/new", icon: RPalm, permission: "leave:create" },
       { id: "leavehistory", label: "ประวัติการลา", href: "/leave", icon: RListChecks, permission: "leave:read" },
       { id: "overtime", label: "ขอ OT", href: "/overtime/new", icon: RTimer, permission: "overtime:create" },
-      { id: "expense", label: "เบิกค่าใช้จ่าย", href: "/expenses/new", icon: RReceipt, permission: "expense:read" },
+      { id: "expense", label: "เบิกค่าใช้จ่าย", href: "/expenses/new", icon: RReceipt, permission: "expense:create" },
       { id: "benefits", label: "สวัสดิการ", href: "/benefits", icon: RHandHeart, permission: "expense:read" },
     ],
   },
