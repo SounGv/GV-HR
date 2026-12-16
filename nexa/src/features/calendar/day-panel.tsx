@@ -10,14 +10,21 @@ import type { CalendarDayAttendance, CalendarDayPerson, CalendarItem } from "./t
 const SHOWN: TodayStatus[] = ["ABSENT", "ON_LEAVE", "LATE"];
 
 /**
- * Solid fills for the three head-count statuses, shared by the calendar cell chips, the key line and the day tiles.
- * Strong text on a solid colour (not a tint); the word is always printed next to it, so colour is never the only signal.
- * The arbitrary blue has its own dark counterpart because no theme token is dark enough for white text.
+ * Light fills for the three head-count statuses, shared by the calendar cell chips, the key line and the day tiles.
+ * Tinted background, dark status text and a thicker coloured left edge, all from the `--status-*` tokens, so a month full of
+ * chips stays easy on the eyes. The icon and the word are always printed next to it, so colour is never the only signal.
  */
-export const SOLID_STATUS: Record<"ABSENT" | "ON_LEAVE" | "LATE", string> = {
-  ABSENT: "border-destructive bg-destructive text-destructive-foreground",
-  ON_LEAVE: "border-[#1565c0] bg-[#1565c0] text-white dark:border-[#7fb2f5] dark:bg-[#7fb2f5] dark:text-[#0b1a2e]",
-  LATE: "border-status-late-dot bg-status-late-dot text-[#3a2a00]",
+export const SOFT_STATUS: Record<"ABSENT" | "ON_LEAVE" | "LATE", string> = {
+  ABSENT: "border-status-absent-border border-l-status-absent-dot bg-status-absent-bg text-status-absent-fg",
+  ON_LEAVE: "border-status-leave-border border-l-status-leave-dot bg-status-leave-bg text-status-leave-fg",
+  LATE: "border-status-late-border border-l-status-late-dot bg-status-late-bg text-status-late-fg",
+};
+
+/** Same edge colours on a white tile: the count tiles beside the calendar. */
+const TILE_STATUS: Record<"ABSENT" | "ON_LEAVE" | "LATE", string> = {
+  ABSENT: "border-status-absent-border border-l-status-absent-dot bg-card text-status-absent-fg",
+  ON_LEAVE: "border-status-leave-border border-l-status-leave-dot bg-card text-status-leave-fg",
+  LATE: "border-status-late-border border-l-status-late-dot bg-card text-status-late-fg",
 };
 
 /** First letter of a Thai or Latin name for the avatar circle, skipping leading vowels that are not a letter on their own. */
@@ -76,7 +83,7 @@ export function DayPanel({
   day: CalendarDayAttendance | null | undefined;
   /** Approved leave on that day from the month list (the only data everyone may see). */
   leaveItems: CalendarItem[];
-  /** Desktop calendar look: solid tiles for counts above zero and an avatar before each name. Off for the phone calendar. */
+  /** Desktop calendar look: edged tiles for counts above zero and an avatar before each name. Off for the phone calendar. */
   solid?: boolean;
 }) {
   const leaveNames = [...new Set(leaveItems.map(leaveName))];
@@ -109,13 +116,13 @@ function CountTile({ status, count, solid }: { status: TodayStatus; count: numbe
   const meta = STATUS_META[status];
   const Icon = meta.icon;
   if (solid) {
-    // Solid when there are people, plain white when zero so the empty tiles do not compete with the full ones.
+    // Coloured edge and text when there are people, plain when zero so the empty tiles do not compete with the full ones.
     const filled = count > 0 && (status === "ABSENT" || status === "ON_LEAVE" || status === "LATE");
     return (
       <div
         className={cn(
           "rounded-lg border px-2.5 py-2",
-          filled ? SOLID_STATUS[status as "ABSENT" | "ON_LEAVE" | "LATE"] : "border-border bg-card text-foreground",
+          filled ? cn("border-l-4", TILE_STATUS[status as "ABSENT" | "ON_LEAVE" | "LATE"]) : "border-border bg-card text-foreground",
         )}
       >
         <div className="flex items-center gap-1.5 text-sm font-semibold">
