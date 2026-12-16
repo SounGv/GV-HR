@@ -19,6 +19,7 @@ import { dayKindOf, isPaidByDay, netWorkedHours } from "./worked-time";
 import { absentDays, employedDays, leaveCover, workingDays } from "./work-days";
 import { formatLateTime } from "./late-time";
 import { summarizeRound, type ScoredPerson } from "./result-insights";
+import { attendanceNoteText } from "@/features/attendance/note-text";
 
 const GOAL_STATUS_LABEL: Record<string, string> = {
   NOT_STARTED: "ยังไม่เริ่ม",
@@ -437,6 +438,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         status: true,
         workMode: true,
         note: true,
+        clockOutNote: true,
         clockInBranchId: true,
         clockInDistance: true,
         // No clockInPhotoUrl / clockOutPhotoUrl here: each is an inline base64
@@ -649,7 +651,9 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         statusKey: status as string,
         workMode: WORK_MODE_LABEL[r.workMode] ?? r.workMode,
         workModeKey: r.workMode as string,
-        note: r.note ?? "-",
+        note: attendanceNoteText(r.note, r.clockOutNote, " / ") ?? "-",
+        // "1" when the clock-out happened outside the geofence (quick filter "ออกงานนอกพื้นที่").
+        outsideOutKey: r.clockOutNote ? "1" : "",
         editor: r.updatedById ? editorNameById.get(r.updatedById) ?? "-" : "-",
         location: r.clockInBranchId ? branchName.get(r.clockInBranchId) ?? "-" : "-",
         distance: r.clockInDistance != null ? Math.round(r.clockInDistance) : "-",
@@ -745,6 +749,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         workMode: blank,
         workModeKey: blank,
         note,
+        outsideOutKey: "",
         editor: blank,
         location: blank,
         distance: blank,

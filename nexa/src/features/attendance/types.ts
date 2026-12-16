@@ -27,6 +27,8 @@ export interface AttendanceRecord {
   earlyLeaveOut: boolean;
   status: AttendanceStatus;
   note: string | null;
+  /** Off-site clock-out: distance and the employee's optional reason. */
+  clockOutNote: string | null;
   employee?: {
     id: string;
     employeeCode: string;

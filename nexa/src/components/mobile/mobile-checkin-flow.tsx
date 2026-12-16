@@ -58,11 +58,14 @@ function useVisibleHeight(): number | undefined {
 export function MobileCheckinFlow({
   mode,
   skipCapture,
+  wfhNote,
   onClose,
   onDone,
 }: {
   mode: "in" | "out";
   skipCapture?: boolean;
+  /** WFH clock-in only: the employee's optional note, typed on the card before the flow opens. */
+  wfhNote?: string;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -79,7 +82,8 @@ export function MobileCheckinFlow({
   const [torchSupported, setTorchSupported] = useState(false);
   const [coords, setCoords] = useState<Coords | null>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
-  const [offsiteInfo, setOffsiteInfo] = useState<{ distance: number; branchName: string | null; permitted: boolean } | null>(null);
+  // `optional`: an off-site clock-out, which is never refused; the reason is only for HR to read.
+  const [offsiteInfo, setOffsiteInfo] = useState<{ distance: number; branchName: string | null; permitted: boolean; optional?: boolean } | null>(null);
   const [offsiteReason, setOffsiteReason] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [resultRecord, setResultRecord] = useState<{
@@ -201,7 +205,7 @@ export function MobileCheckinFlow({
       lng: point?.lng,
       accuracy: point?.accuracy,
       photo: photo ?? undefined,
-      offsiteReason: reason,
+      offsiteReason: reason ?? (skipCapture && mode === "in" ? wfhNote : undefined),
       workMode: skipCapture ? ("WFH" as const) : undefined,
       device: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 380) : undefined,
     };
@@ -242,8 +246,24 @@ export function MobileCheckinFlow({
   }
 
   function confirmOffsite() {
-    if (!offsiteReason.trim()) return;
-    submit(offsiteReason.trim());
+    const reason = offsiteReason.trim();
+    if (offsiteInfo?.optional) {
+      submit(reason || undefined);
+      return;
+    }
+    if (!reason) return;
+    submit(reason);
+  }
+
+  // Clocking out outside the area is allowed (people leave for a customer or a job outside). When the phone already
+  // knows it is outside, show the distance and an optional note for HR first; the server records the distance either way.
+  function confirmCapture() {
+    if (mode === "out" && !skipCapture && distance != null && geo.radius != null && distance > geo.radius) {
+      setOffsiteInfo({ distance: Math.round(distance), branchName: geo.branchName, permitted: true, optional: true });
+      setStep("offsite");
+      return;
+    }
+    void submit();
   }
 
   const title = mode === "in" ? "ลงเวลาเข้างาน" : "ลงเวลาออกงาน";
@@ -292,13 +312,13 @@ export function MobileCheckinFlow({
           torchSupported={torchSupported}
           onToggleTorch={toggleTorch}
           onCapture={capture}
-          onSkip={() => submit()}
+          onSkip={confirmCapture}
           geo={geo}
           onOpenMap={() => setStep("map")}
         />
       )}
 
-      {step === "preview" && photo && <PreviewStep photo={photo} onRetake={() => setStep("camera")} onConfirm={() => submit()} />}
+      {step === "preview" && photo && <PreviewStep photo={photo} onRetake={() => setStep("camera")} onConfirm={confirmCapture} />}
 
       {step === "processing" && <ProcessingStep stage={saveStage} hasPhoto={!!photo} />}
 
@@ -714,7 +734,7 @@ function OffsiteStep({
   pending,
   actionLabel,
 }: {
-  info: { distance: number; branchName: string | null; permitted: boolean };
+  info: { distance: number; branchName: string | null; permitted: boolean; optional?: boolean };
   geo: Geo;
   /** "ลงเวลาเข้างาน" or "ลงเวลาออกงาน", for the confirm button. */
   actionLabel: string;
@@ -750,8 +770,15 @@ function OffsiteStep({
       <div className="gv-lg absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.875rem)] rounded-lg px-[18px] pt-4 pb-[18px]">
         {info.permitted ? (
           <>
+            {info.optional && <p className="mb-2 text-sm text-muted-foreground">ลงเวลาออกงานได้ตามปกติ บอก HR ได้ว่าออกไปทำอะไร</p>}
             <label htmlFor="offsite-reason" className="text-sm font-bold">
-              เหตุผลที่อยู่นอกพื้นที่ (จำเป็น)
+              {info.optional ? (
+                <>
+                  หมายเหตุ <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
+                </>
+              ) : (
+                "เหตุผลที่อยู่นอกพื้นที่ (จำเป็น)"
+              )}
             </label>
             <textarea
               id="offsite-reason"
@@ -766,7 +793,7 @@ function OffsiteStep({
               <button type="button" onClick={onCancel} className="h-[54px] rounded border-[1.5px] border-[var(--lg-field)] bg-[var(--lg-in)] text-base font-bold text-foreground">
                 ยกเลิก
               </button>
-              <button type="button" onClick={onConfirm} disabled={!reason.trim() || pending} className={cn(PRIMARY_BTN, "flex h-[54px] items-center justify-center gap-2 text-base")}>
+              <button type="button" onClick={onConfirm} disabled={(!info.optional && !reason.trim()) || pending} className={cn(PRIMARY_BTN, "flex h-[54px] items-center justify-center gap-2 text-base")}>
                 {pending ? <Loader2 className="size-4 animate-spin motion-reduce:animate-[spin_2.5s_linear_infinite]" /> : <Check className="size-4" />} ยืนยัน{actionLabel}
               </button>
             </div>

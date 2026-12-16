@@ -30,6 +30,7 @@ export const QUICK_FILTERS: Partial<Record<string, QuickFilterGroup[]>> = {
         { key: "late", label: "มาสาย", test: (r) => r.statusKey === "LATE" || positive(r.lateMinutes) },
         { key: "early", label: "ออกก่อนเวลา", test: (r) => positive(r.earlyMinutes) },
         { key: "outside", label: "ลงเวลานอกสถานที่", test: (r) => r.workModeKey === "OUTSIDE" },
+        { key: "outside_out", label: "ออกงานนอกพื้นที่", test: (r) => r.outsideOutKey === "1" },
         { key: "wfh", label: "WFH", test: (r) => r.workModeKey === "WFH" },
       ],
     },

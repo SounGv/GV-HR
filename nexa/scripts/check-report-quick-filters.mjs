@@ -14,7 +14,7 @@ const check = (name, fn) => {
 const daily = [
   { id: 1, statusKey: "LATE", lateMinutes: 4, earlyMinutes: "-", workModeKey: "ONSITE" },
   { id: 2, statusKey: "PRESENT", lateMinutes: "-", earlyMinutes: 30, workModeKey: "ONSITE" },
-  { id: 3, statusKey: "PRESENT", lateMinutes: "-", earlyMinutes: "-", workModeKey: "OUTSIDE" },
+  { id: 3, statusKey: "PRESENT", lateMinutes: "-", earlyMinutes: "-", workModeKey: "OUTSIDE", outsideOutKey: "1" },
   { id: 4, statusKey: "LATE", lateMinutes: 12, earlyMinutes: "-", workModeKey: "WFH" },
   { id: 5, statusKey: "ON_LEAVE", lateMinutes: "-", earlyMinutes: "-", workModeKey: "-" },
 ];
@@ -26,6 +26,7 @@ check("daily chips: late, early, off-site, WFH pick the right rows", () => {
   assert.deepEqual(ids(applyQuickFilters(dailyGroups, { show: "early" }, daily)), [2]);
   assert.deepEqual(ids(applyQuickFilters(dailyGroups, { show: "outside" }, daily)), [3]);
   assert.deepEqual(ids(applyQuickFilters(dailyGroups, { show: "wfh" }, daily)), [4]);
+  assert.deepEqual(ids(applyQuickFilters(dailyGroups, { show: "outside_out" }, daily)), [3]);
 });
 check("no chip chosen shows every row", () => {
   assert.equal(applyQuickFilters(dailyGroups, {}, daily).length, daily.length);
