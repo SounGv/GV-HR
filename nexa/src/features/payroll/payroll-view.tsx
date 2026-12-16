@@ -95,7 +95,7 @@ function MyPayslips() {
                 <CircleDollarSign className="size-6 text-primary" />
               </span>
               <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-300">
                   รายได้สุทธิล่าสุด · {latest.periodLabel}
                 </p>
                 <p className="mt-0.5 text-4xl font-semibold tracking-tight tabular-nums">
