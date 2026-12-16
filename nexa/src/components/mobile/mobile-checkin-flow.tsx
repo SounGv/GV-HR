@@ -13,6 +13,7 @@ import { failText } from "@/lib/fail-text";
 import { useCameraStream, type CameraFacing } from "@/features/attendance/use-camera-stream";
 import { useClockIn, useClockOut, useToday } from "@/features/attendance/hooks";
 import { useBackButton } from "@/hooks/use-back-button";
+import { useAuth } from "@/features/auth/auth-context";
 
 type Step = "map" | "camera" | "preview" | "processing" | "offsite" | "success" | "error";
 
@@ -51,6 +52,7 @@ export function MobileCheckinFlow({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const { can } = useAuth();
   const { data: todayData } = useToday();
   const clockIn = useClockIn();
   const clockOut = useClockOut();
@@ -256,7 +258,9 @@ export function MobileCheckinFlow({
       )}
 
       {/* First screen: the whole map and one button. The camera only opens (and asks for permission) when the person presses it. */}
-      {step === "map" && <FullMapView geo={geo} stepIndex={activeStepIndex} onClose={onClose} onNext={() => setStep("camera")} mode={mode} />}
+      {step === "map" && (
+        <FullMapView geo={geo} stepIndex={activeStepIndex} onClose={onClose} onNext={() => setStep("camera")} mode={mode} canOffsite={can("attendance:offsite")} />
+      )}
 
       {step === "camera" && (
         <CameraStep
@@ -507,12 +511,30 @@ function mapTitle(geo: Geo, inside: boolean | null, vague: boolean): string {
 }
 
 /** First screen of check-in: the whole map (drag to move, plus and minus to zoom), where the person is against the branch circle, and one button to take the photo. */
-function FullMapView({ geo, stepIndex, onClose, onNext, mode }: { geo: Geo; stepIndex: number; onClose: () => void; onNext: () => void; mode: "in" | "out" }) {
+function FullMapView({
+  geo,
+  stepIndex,
+  onClose,
+  onNext,
+  mode,
+  canOffsite,
+}: {
+  geo: Geo;
+  stepIndex: number;
+  onClose: () => void;
+  onNext: () => void;
+  mode: "in" | "out";
+  /** The account holds `attendance:offsite` (ticked on its role, or granted by HR). */
+  canOffsite: boolean;
+}) {
   const mp = mapProps(geo);
   const inside = geo.distance != null && geo.radius != null ? geo.distance <= geo.radius : null;
   const acc = geo.me?.accuracy;
   const vague = isVagueFix(acc, geo.radius);
   const warn = inside === false || !!geo.gpsError || vague;
+  // Clock-in outside the circle without the permission is refused by the server, so say so before the photo. Clock-out is never refused
+  // (service.ts: the distance is only recorded). A vague fix may be GPS drift, so it never blocks.
+  const blocked = mode === "in" && inside === false && !vague && !canOffsite;
   return (
     <div className="absolute inset-0 text-foreground">
       {mp.center ? (
@@ -571,10 +593,22 @@ function FullMapView({ geo, stepIndex, onClose, onNext, mode }: { geo: Geo; step
           <p className="mt-2 text-sm text-muted-foreground">
             {geo.gpsError
               ? "ถ่ายรูปต่อได้ ระบบจะลองหาตำแหน่งอีกครั้งตอนบันทึก"
-              : "ถ่ายรูปต่อได้ ถ้าคุณมีสิทธิ์ลงเวลานอกพื้นที่ ระบบจะให้กรอกเหตุผลหลังถ่ายรูป"}
+              : mode === "out"
+                ? "ลงเวลาออกงานได้ ระบบจะบันทึกระยะที่ห่างจากสำนักงานไว้"
+                : blocked
+                  ? "ลงเวลานอกพื้นที่ไม่ได้ เดินเข้าพื้นที่ทำงานก่อน หรือแจ้ง HR ขอสิทธิ์ลงเวลานอกพื้นที่"
+                  : canOffsite
+                    ? "ถ่ายรูปต่อได้ ระบบจะให้กรอกเหตุผลหลังถ่ายรูป"
+                    : "ตำแหน่งยังไม่ชัด ถ่ายรูปต่อได้ ถ้ายังอยู่นอกพื้นที่ ระบบจะไม่รับการลงเวลา"}
           </p>
         )}
-        <button type="button" onClick={onNext} autoFocus className={cn(PRIMARY_BTN, "mt-3 flex h-[56px] w-full items-center justify-center gap-2.5 text-lg")}>
+        <button
+          type="button"
+          onClick={onNext}
+          autoFocus
+          disabled={blocked}
+          className={cn(PRIMARY_BTN, "mt-3 flex h-[56px] w-full items-center justify-center gap-2.5 text-lg disabled:opacity-50")}
+        >
           <Camera className="size-6" aria-hidden="true" /> {mode === "in" ? "ถ่ายรูปลงเวลาเข้างาน" : "ถ่ายรูปลงเวลาออกงาน"}
         </button>
       </div>
