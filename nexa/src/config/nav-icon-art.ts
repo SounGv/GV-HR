@@ -16,6 +16,7 @@ export type NavIconKey =
   | "announce"
   | "meeting"
   | "guide"
+  | "clips"
   | "checkin"
   | "correction"
   | "shift"
@@ -64,6 +65,7 @@ export const NAV_ICON_ART: Record<NavIconKey, string> = {
   announce: "<path class=\"mass\" d=\"m3 10 17-5v13L3 14z\"/><path class=\"detail\" d=\"M3 10v4M8 15l1.5 5H6l-1-5M20 9c2 1 2 3 0 5\"/><path class=\"fine\" d=\"m6 10 11-3\"/>",
   meeting: "<circle class=\"mass\" cx=\"8\" cy=\"9\" r=\"4\"/><circle class=\"mass\" cx=\"16.5\" cy=\"10\" r=\"3.4\"/><path class=\"detail\" d=\"M2.5 21c.3-4 2.4-6.3 5.5-6.3 2.3 0 4.1 1.2 5 3.4M13 20h6l2.5 2v-7h-7\"/><path class=\"fine\" d=\"M16 17h3M16 19h2\"/>",
   guide: "<path class=\"mass\" d=\"M3 4.5h6a3 3 0 0 1 3 3V21a3 3 0 0 0-3-3H3zM21 4.5h-6a3 3 0 0 0-3 3V21a3 3 0 0 1 3-3h6z\"/><path class=\"detail\" d=\"M12 7.5V21M6 9h3M15 9h3\"/><path class=\"fine\" d=\"M6 12h3M15 12h3\"/>",
+  clips: "<rect class=\"mass\" x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path class=\"detail\" d=\"m10.5 9.5 4 2.5-4 2.5z\"/><path class=\"fine\" d=\"M5.5 7.5h3\"/>",
   checkin: "<circle class=\"mass\" cx=\"15\" cy=\"12\" r=\"7\"/><path class=\"detail\" d=\"M15 8.5V12l2.3 1.4M5 12h4m0 0-1.8-1.8M9 12l-1.8 1.8M2.5 8.5v7\"/>",
   correction: "<path class=\"mass\" d=\"m4 20 1-5L16 4a2.5 2.5 0 0 1 3.5 3.5l-11 11z\"/><path class=\"detail\" d=\"m14 6 4 4M4 20l4.5-1.5\"/><path class=\"fine\" d=\"m7 15 8-8\"/>",
   shift: "<circle class=\"mass\" cx=\"10\" cy=\"11\" r=\"7.5\"/><path class=\"detail\" d=\"M10 7v4l3 2M15 17h6m0 0-2.5-2.5M21 17l-2.5 2.5M9 21H3m0 0 2.5-2.5M3 21l2.5 2.5\"/><path class=\"fine\" d=\"M5.5 6.5A7 7 0 0 1 10 4\"/>",
@@ -113,6 +115,7 @@ export const NAV_ICON_BY_HREF: Record<string, NavIconKey> = {
   "/announcements": "announce",
   "/meetings": "meeting",
   "/help": "guide",
+  "/help/clips": "clips",
   "/attendance": "checkin",
   "/attendance/corrections": "correction",
   "/shifts": "shift",

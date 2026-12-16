@@ -37,6 +37,7 @@ export const MOBILE_EMPLOYEE_GROUPS: MobileMenuGroup[] = [
     accent: "#0D47A1",
     items: [
       { id: "ai", label: "น้องวีบอท", href: "/ai", icon: RStar, permission: "ai:read" },
+      { id: "clips", label: "คลิปสอนใช้งาน", href: "/help/clips", icon: RVideo, permission: "dashboard:read" },
     ],
   },
   {

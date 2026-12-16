@@ -79,6 +79,7 @@ const EXACT: Record<string, MobileRouteMeta> = {
   "/benefits/history": { title: "ประวัติสวัสดิการ", backHref: "/benefits" },
   "/benefits/report": { title: "รายงานสวัสดิการ", backHref: "/benefits" },
   "/help": { title: "คู่มือการใช้งาน", backHref: "/services" },
+  "/help/clips": { title: "คลิปสอนใช้งาน", backHref: "/services" },
   "/import": { title: "นำเข้าข้อมูล", backHref: "/services" },
   "/notifications/new": { title: "ส่งการแจ้งเตือน", backHref: "/notifications" },
   "/performance/competencies/matrix": { title: "เมทริกซ์สมรรถนะ", backHref: "/performance/competencies" },
