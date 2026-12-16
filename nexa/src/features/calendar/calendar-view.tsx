@@ -12,11 +12,12 @@ import { ErrorState } from "@/components/shared/states";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/auth-context";
+import { STATUS_META } from "@/features/attendance-status/status-meta";
 import { cn } from "@/lib/utils";
 import { failText } from "@/lib/fail-text";
 
 import { showsLeaveCount } from "./attendance-activity";
-import { DayPanel, dayLabel, SOLID_STATUS } from "./day-panel";
+import { DayPanel, dayLabel, SOFT_STATUS } from "./day-panel";
 import { useMonth, useDeleteEvent, useDayAttendance, useMonthCounts } from "./hooks";
 import type { CalendarItem, CalendarSource, MyDayStatus } from "./types";
 
@@ -26,22 +27,22 @@ const THAI_MONTHS = [
 ];
 const WEEKDAYS = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 
-// Favpo draws every event as a solid blue bar; a holiday is a plain grey one. The kind is read from the legend and the words in the bar.
+// Every event is a light blue bar with dark blue words (a solid bar was too loud next to the status chips); a holiday is a plain grey one. The kind is read from the legend and the words in the bar.
 const SOURCE_STYLE: Record<CalendarSource, string> = {
   holiday: "border border-border bg-muted text-foreground",
-  leave: "bg-primary text-primary-foreground",
-  training: "bg-primary text-primary-foreground",
-  event: "bg-primary text-primary-foreground",
-  evaluation: "bg-primary text-primary-foreground",
-  meeting: "bg-primary text-primary-foreground",
+  leave: "border border-primary/25 bg-primary/10 text-bar dark:text-primary",
+  training: "border border-primary/25 bg-primary/10 text-bar dark:text-primary",
+  event: "border border-primary/25 bg-primary/10 text-bar dark:text-primary",
+  evaluation: "border border-primary/25 bg-primary/10 text-bar dark:text-primary",
+  meeting: "border border-primary/25 bg-primary/10 text-bar dark:text-primary",
 };
 const SOURCE_DOT: Record<CalendarSource, string> = {
   holiday: "border border-border bg-muted",
-  leave: "bg-primary",
-  training: "bg-primary",
-  event: "bg-primary",
-  evaluation: "bg-primary",
-  meeting: "bg-primary",
+  leave: "border border-primary/40 bg-primary/15",
+  training: "border border-primary/40 bg-primary/15",
+  event: "border border-primary/40 bg-primary/15",
+  evaluation: "border border-primary/40 bg-primary/15",
+  meeting: "border border-primary/40 bg-primary/15",
 };
 const SOURCE_LABEL: Record<CalendarSource, string> = {
   holiday: "วันหยุด",
@@ -304,7 +305,7 @@ export function CalendarView() {
                   ] as const
                 ).map(([st, label]) => (
                   <span key={st} className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-                    <span className={cn("size-3 rounded-[3px] border", SOLID_STATUS[st])} aria-hidden="true" />
+                    <span className={cn("size-3 rounded-[3px] border border-l-[3px]", SOFT_STATUS[st])} aria-hidden="true" />
                     {label}
                   </span>
                 ))}
@@ -383,19 +384,25 @@ export function CalendarView() {
                         <div className="flex flex-col gap-[3px]">
                           {chips
                             .filter((chip) => chip.n > 0)
-                            .map((chip) => (
+                            .map((chip) => {
+                              const ChipIcon = STATUS_META[chip.status].icon;
+                              return (
                               <span
                                 key={chip.status}
                                 className={cn(
-                                  "flex h-[21px] items-center justify-between rounded-md border px-[7px] text-[12.5px] font-semibold whitespace-nowrap sm:h-[26px] sm:text-sm",
-                                  SOLID_STATUS[chip.status],
+                                  "flex h-[21px] items-center justify-between rounded-md border border-l-[3px] px-[6px] text-[12.5px] font-semibold whitespace-nowrap sm:h-[26px] sm:text-sm",
+                                  SOFT_STATUS[chip.status],
                                 )}
                                 title={`${chip.label} ${chip.n} คน`}
                               >
-                                <span>{chip.short}</span>
+                                <span className="flex items-center gap-1">
+                                  <ChipIcon className="hidden size-3.5 shrink-0 sm:block" aria-hidden="true" />
+                                  {chip.short}
+                                </span>
                                 <b className="font-bold tabular-nums">{chip.n}</b>
                               </span>
-                            ))}
+                              );
+                            })}
                         </div>
                         <div className="flex flex-col gap-0.5 overflow-hidden">
                           {dayItems.slice(0, 2).map((it) => (
