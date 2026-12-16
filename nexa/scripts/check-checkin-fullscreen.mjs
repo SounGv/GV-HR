@@ -18,5 +18,9 @@ assert.match(nav, /data-slot="mobile-bottom-nav"/);
 const css = read("src/app/globals.css");
 assert.match(css, /body:has\(\[data-gv-fullscreen\]\)/);
 assert.match(css, /\[data-slot="mobile-bottom-nav"\]/);
+// The home page must not show in a strip below the layer on Android (owner's screenshots, 16 Dec 2026).
+assert.match(flow, /data-gv-dark=\{onCamera/);
+assert.match(css, /\[data-gv-fullscreen\] \{\s*box-shadow: 0 0 0 100vmax var\(--lg-bg1\)/);
+assert.match(css, /\[data-gv-fullscreen\]\[data-gv-dark\] \{\s*box-shadow: 0 0 0 100vmax black/);
 
 console.log("checkin-fullscreen check ok");

@@ -1391,6 +1391,15 @@ body[data-vbot-busy] .ai-shortcut-spark { display: block; }
   body:has([data-gv-fullscreen]) [data-slot="mobile-bottom-nav"] {
     display: none;
   }
+  /* Some Android phones show a strip below the layer's bottom edge (the gesture bar area under an edge-to-edge page), where the home page
+     behind read through. A spread shadow in the layer's own colour paints past every edge, so whatever the browser shows there matches the
+     layer. The shadow is outside the box, so the layer's overflow-hidden does not clip it and nothing inside moves. */
+  [data-gv-fullscreen] {
+    box-shadow: 0 0 0 100vmax var(--lg-bg1);
+  }
+  [data-gv-fullscreen][data-gv-dark] {
+    box-shadow: 0 0 0 100vmax black;
+  }
 }
 
 /* Phone forms: plain fields (native selects, date and time boxes, text boxes) copied with `h-8` were 32px tall, too small to tap. Fields
