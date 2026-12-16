@@ -342,7 +342,7 @@ function FlowHeader({ title, stepIndex, dark, onClose }: { title: string; stepIn
       <div className="min-w-0 flex-1">
         <p className="truncate text-lg leading-snug font-bold">{title}</p>
         <p className={cn("text-sm", dark ? "text-white/85" : "text-muted-foreground")}>
-          ขั้นที่ {stepIndex + 1} จาก {STEPS.length} {STEPS[stepIndex].label}
+          ขั้นที่ {stepIndex + 1} จาก {STEPS.length}: {STEPS[stepIndex].label}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
@@ -527,7 +527,7 @@ function FullMapView({ geo, stepIndex, onClose, onNext, mode }: { geo: Geo; step
         <div className="min-w-0 flex-1">
           <p className="text-base leading-snug font-bold">ตำแหน่งของคุณ</p>
           <p className="text-sm text-muted-foreground">
-            ขั้นที่ {stepIndex + 1} จาก {STEPS.length} {STEPS[stepIndex].label}
+            ขั้นที่ {stepIndex + 1} จาก {STEPS.length}: {STEPS[stepIndex].label}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
