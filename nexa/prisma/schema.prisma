@@ -995,6 +995,10 @@ model AttendanceRecord {
 
   status AttendanceStatus @default(PRESENT)
   note   String?
+  // Set by the server when the clock-out point is outside the branch geofence:
+  // "นอกพื้นที่ (ห่าง N ม.)" plus the employee's optional reason. Clock-out is
+  // never blocked for being off-site; this only tells HR where and why.
+  clockOutNote String?
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

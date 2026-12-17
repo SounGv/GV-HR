@@ -41,6 +41,7 @@ const recordSelect = {
   earlyLeaveOut: true,
   status: true,
   note: true,
+  clockOutNote: true,
 } satisfies Prisma.AttendanceRecordSelect;
 
 const recordWithEmployeeSelect = {
@@ -197,6 +198,19 @@ function resolveOffsite(
   return `ทำงานนอกสถานที่ (ห่าง ${distance} ม.): ${trimmed}`;
 }
 
+/**
+ * Clock-out is never refused for being off-site (people leave for a customer or a
+ * job outside), but HR should see it: outside the geofence the record gets the
+ * distance plus the employee's optional reason. Inside, nothing is stored even if
+ * a reason was sent.
+ */
+export function offsiteClockOutNote(outside: boolean, distance: number | null, reason: string | null | undefined): string | null {
+  if (!outside) return null;
+  const head = `นอกพื้นที่ (ห่าง ${Math.round(distance ?? 0)} ม.)`;
+  const trimmed = reason?.trim();
+  return trimmed ? `${head}: ${trimmed}` : head;
+}
+
 export async function getToday(companyId: string, session: AccessClaims) {
   const employeeId = requireEmployeeId(session);
   const { dateUTC } = bangkokParts();
@@ -251,8 +265,8 @@ export async function clockIn(
   // WFH counts as clocking in outside the area (owner, 5 Dec 2026), so it needs
   // `attendance:offsite` like any off-site clock-in, and is refused the same way
   // (403 with details.offsite/permitted:false) when that permission is missing.
-  // With the permission it stays a declared exception: no distance check and no
-  // off-site reason.
+  // With the permission it stays a declared exception: no distance check, and
+  // the reason field is optional (HR asked for a place to say why, 16 Dec 2026).
   if (isWfh && !qrVerified && !can(session.perms, "attendance:offsite")) {
     throw new AppError(
       "FORBIDDEN",
@@ -272,6 +286,10 @@ export async function clockIn(
   // being outside the geofence with a declared reason, not the ONSITE/WFH
   // toggle they picked before attempting to clock in.
   const resolvedWorkMode = offsiteNote ? "OUTSIDE" : input.workMode ?? "ONSITE";
+  // A WFH day may carry the employee's own note; it goes where the off-site
+  // reason would, since WFH and OUTSIDE never apply to the same clock-in.
+  const wfhNote = isWfh && !qrVerified ? input.offsiteReason?.trim() || null : null;
+  const clockInNote = offsiteNote ?? wfhNote;
 
   const bp = bangkokParts();
   const now = new Date();
@@ -300,7 +318,7 @@ export async function clockIn(
       clockInBranchId: employee.branch?.id ?? qrBranchId,
       clockInViaQr: qrVerified,
       workMode: resolvedWorkMode,
-      ...(offsiteNote ? { note: offsiteNote } : {}),
+      ...(clockInNote ? { note: clockInNote } : {}),
       status,
       updatedById: session.sub,
     },
@@ -326,7 +344,7 @@ export async function clockIn(
           clockInBranchId: employee.branch?.id ?? qrBranchId,
           clockInViaQr: qrVerified,
           workMode: resolvedWorkMode,
-          note: offsiteNote,
+          note: clockInNote,
           status,
           createdById: session.sub,
           updatedById: session.sub,
@@ -396,6 +414,7 @@ export async function clockOut(
   // skip it entirely for a day declared as WFH at clock-in, or when the branch
   // QR was scanned (physical presence already proven).
   let distance: number | null = null;
+  let outside = false;
   if (
     existing.workMode !== "WFH" &&
     !qrVerified &&
@@ -405,15 +424,18 @@ export async function clockOut(
     employee.branch.lng != null &&
     employee.branch.radiusMeters != null
   ) {
-    distance = checkGeofence(
+    const fence = checkGeofence(
       { lat: input.lat, lng: input.lng },
       {
         lat: employee.branch.lat,
         lng: employee.branch.lng,
         radiusMeters: employee.branch.radiusMeters,
       },
-    ).distance;
+    );
+    distance = fence.distance;
+    outside = !fence.withinRadius;
   }
+  const clockOutNote = offsiteClockOutNote(outside, distance, input.offsiteReason);
 
   // Guarded write: a double tap or retry must not overwrite the first clock-out's time, photo and place.
   // Early leave is measured from the start of the work date so an overnight shift or OT past midnight is not "early".
@@ -429,6 +451,7 @@ export async function clockOut(
       clockOutPhotoUrl: input.photo ?? null,
       clockOutDevice: input.device ?? null,
       clockOutViaQr: qrVerified,
+      clockOutNote,
       moodOut: input.mood ?? undefined,
       earlyLeaveOut: isEarlyLeaveElapsed(minutesSinceWorkDate(now, existing.workDate), shift, EARLY_LEAVE_GRACE_MIN),
       updatedById: session.sub,

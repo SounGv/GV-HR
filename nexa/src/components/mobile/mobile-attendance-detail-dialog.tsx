@@ -11,6 +11,7 @@ import {
 import { AttendanceStatusBadge, WORK_MODE_LABEL } from "@/features/attendance/status-badge";
 import { attendancePhotoUrl } from "@/features/attendance/photo-url";
 import type { AttendanceRecord } from "@/features/attendance/types";
+import { attendanceNoteText } from "@/features/attendance/note-text";
 
 function fmtDate(iso: string) {
   return new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
@@ -115,10 +116,10 @@ export function MobileAttendanceDetailDialog({
               />
             </div>
 
-            {record.note && (
+            {(record.note || record.clockOutNote) && (
               <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm">
                 <StickyNote className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                <p className="whitespace-pre-line text-foreground">{record.note}</p>
+                <p className="whitespace-pre-line text-foreground">{attendanceNoteText(record.note, record.clockOutNote)}</p>
               </div>
             )}
           </>

@@ -60,6 +60,7 @@ function MobileCheckinCardForEmployee() {
   const { data, isLoading, isError, refetch } = useToday();
   const [flowMode, setFlowMode] = useState<"in" | "out" | null>(null);
   const [workMode, setWorkMode] = useState<"ONSITE" | "WFH">("ONSITE");
+  const [wfhNote, setWfhNote] = useState("");
   const [now, setNow] = useState<Date | null>(null);
   const [gpsReady, setGpsReady] = useState(false);
   const [distance, setDistance] = useState<number | null>(null);
@@ -163,6 +164,23 @@ function MobileCheckinCardForEmployee() {
           </div>
         )}
 
+        {canWfh && !isLoading && !hasIn && !hasOut && !isError && workMode === "WFH" && (
+          <div className="relative mt-3">
+            <label htmlFor="wfh-note" className="text-sm font-bold">
+              หมายเหตุ <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
+            </label>
+            <textarea
+              id="wfh-note"
+              rows={2}
+              maxLength={500}
+              value={wfhNote}
+              onChange={(e) => setWfhNote(e.target.value)}
+              placeholder="เช่น รอช่างมาซ่อมที่บ้าน / ประชุมออนไลน์ทั้งวัน"
+              className="mt-1.5 w-full rounded-md border-[1.5px] border-[var(--lg-field)] bg-[var(--lg-in)] p-3 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            />
+          </div>
+        )}
+
         <div className="relative mt-4 border-t border-[var(--lg-edge)] pt-4">
           <div className={cn("grid gap-3", showDistance ? "grid-cols-2" : "grid-cols-1")}>
             <div>
@@ -240,6 +258,7 @@ function MobileCheckinCardForEmployee() {
         <MobileCheckinFlow
           mode={flowMode}
           skipCapture={flowMode === "in" ? effectiveWfh : isWfh}
+          wfhNote={flowMode === "in" && effectiveWfh ? wfhNote.trim() || undefined : undefined}
           onClose={() => setFlowMode(null)}
           onDone={() => {
             setFlowMode(null);
