@@ -14,8 +14,9 @@ import { useCameraStream, type CameraFacing } from "@/features/attendance/use-ca
 import { useClockIn, useClockOut, useToday } from "@/features/attendance/hooks";
 import { useBackButton } from "@/hooks/use-back-button";
 import { useAuth } from "@/features/auth/auth-context";
+import type { AttendanceMood } from "@/features/attendance/types";
 
-type Step = "map" | "camera" | "preview" | "processing" | "offsite" | "success" | "error";
+type Step = "mood" | "map" | "camera" | "preview" | "processing" | "offsite" | "success" | "error";
 
 interface Coords {
   lat: number;
@@ -25,6 +26,14 @@ interface Coords {
 
 /** Longest side of the saved photo; sharp enough to read, small enough to keep each photo near 150 KB. */
 const PHOTO_MAX_SIDE = 1280;
+
+/** Mood is asked once, when clocking out (the only time the system stores it). Four faces keep the tiles big enough to tap. */
+const MOOD_CHOICES: { value: AttendanceMood; emoji: string; label: string }[] = [
+  { value: "TERRIBLE", emoji: "😣", label: "แย่มาก" },
+  { value: "BAD", emoji: "🙁", label: "ไม่ค่อยดี" },
+  { value: "OK", emoji: "🙂", label: "เฉยๆ" },
+  { value: "GOOD", emoji: "😊", label: "ดี" },
+];
 
 const STEPS = [
   { key: "map", label: "ตำแหน่ง" },
@@ -53,7 +62,7 @@ function useVisibleHeight(): number | undefined {
  * ClockCard (useClockIn/useClockOut, useCameraStream, getCurrentPosition,
  * ApiError.details.offsite handling) so the underlying business logic and
  * API are unchanged; only the presentation is mobile-specific — one linear
- * camera → confirm → GPS/save → success flow, no break/mood/QR controls.
+ * camera → confirm → GPS/save → success flow, no break/QR controls. Clocking out opens with a skippable mood question.
  */
 export function MobileCheckinFlow({
   mode,
@@ -75,7 +84,8 @@ export function MobileCheckinFlow({
   const clockIn = useClockIn();
   const clockOut = useClockOut();
 
-  const [step, setStep] = useState<Step>(skipCapture ? "processing" : "map");
+  const [step, setStep] = useState<Step>(mode === "out" ? "mood" : skipCapture ? "processing" : "map");
+  const [mood, setMood] = useState<AttendanceMood | undefined>(undefined);
   const [saveStage, setSaveStage] = useState<"gps" | "save">("gps");
   const [photo, setPhoto] = useState<string | null>(null);
   const [torchOn, setTorchOn] = useState(false);
@@ -138,7 +148,7 @@ export function MobileCheckinFlow({
 
   // Working from home has no photo or location step: record the time as soon as the wizard opens.
   useEffect(() => {
-    if (skipCapture) void submit();
+    if (skipCapture && mode === "in") void submit();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [skipCapture]);
 
@@ -181,7 +191,14 @@ export function MobileCheckinFlow({
     setStep("preview");
   }
 
-  async function submit(reason?: string) {
+  /** Leaving the mood screen (a pick, or "ข้าม" with none): working from home saves straight away, otherwise on to the map. */
+  function afterMood(picked?: AttendanceMood) {
+    setMood(picked);
+    if (skipCapture) void submit(undefined, picked);
+    else setStep("map");
+  }
+
+  async function submit(reason?: string, pickedMood?: AttendanceMood) {
     if (submittingRef.current) return;
     submittingRef.current = true;
     setStep("processing");
@@ -206,6 +223,7 @@ export function MobileCheckinFlow({
       accuracy: point?.accuracy,
       photo: photo ?? undefined,
       offsiteReason: reason ?? (skipCapture && mode === "in" ? wfhNote : undefined),
+      mood: mode === "out" ? (pickedMood ?? mood) : undefined,
       workMode: skipCapture ? ("WFH" as const) : undefined,
       device: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 380) : undefined,
     };
@@ -297,6 +315,8 @@ export function MobileCheckinFlow({
       {(onCamera || step === "processing" || step === "error") && (
         <FlowHeader title={title} stepIndex={activeStepIndex} dark={onCamera} onClose={onClose} />
       )}
+
+      {step === "mood" && <MoodStep onPick={afterMood} onClose={onClose} />}
 
       {/* First screen: the whole map and one button. The camera only opens (and asks for permission) when the person presses it. */}
       {step === "map" && (
@@ -651,6 +671,49 @@ function FullMapView({
           className={cn(PRIMARY_BTN, "mt-3 flex h-[56px] w-full items-center justify-center gap-2.5 text-lg disabled:opacity-50")}
         >
           <Camera className="size-6" aria-hidden="true" /> {mode === "in" ? "ถ่ายรูปลงเวลาเข้างาน" : "ถ่ายรูปลงเวลาออกงาน"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function MoodStep({ onPick, onClose }: { onPick: (m?: AttendanceMood) => void; onClose: () => void }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),12px)] pb-2">
+        <p className="text-base font-bold">ลงเวลาออกงาน</p>
+        <button type="button" onClick={onClose} aria-label="ปิด" className={cn("flex size-11 items-center justify-center rounded-full", focusOutline)}>
+          <X className="size-6" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-4">
+        <h2 className="mt-4 text-2xl leading-snug font-bold">วันนี้เป็นอย่างไรบ้าง</h2>
+        <p className="mt-1 text-base text-muted-foreground">เลือกหนึ่งอย่าง หรือกดข้ามได้</p>
+        <div role="group" aria-label="อารมณ์วันนี้" className="mt-6 grid grid-cols-2 gap-3">
+          {MOOD_CHOICES.map((m) => (
+            <button
+              key={m.value}
+              type="button"
+              onClick={() => onPick(m.value)}
+              className={cn(
+                "flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border-2 border-[color:var(--field-border)] bg-card px-2 py-4 text-foreground transition active:scale-[0.98] active:bg-muted motion-reduce:active:scale-100",
+                focusOutline,
+              )}
+            >
+              <span className="text-4xl leading-none" aria-hidden="true">{m.emoji}</span>
+              <span className="text-base font-semibold">{m.label}</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-4 text-sm text-muted-foreground">ใช้ดูภาพรวมความรู้สึกของทีม ไม่ได้ใช้ประเมินผลงาน</p>
+      </div>
+      <div className="px-4 pt-2 pb-[max(env(safe-area-inset-bottom),16px)]">
+        <button
+          type="button"
+          onClick={() => onPick(undefined)}
+          className={cn("min-h-12 w-full rounded border-2 border-[color:var(--field-border)] bg-card text-base font-semibold text-foreground active:bg-muted", focusOutline)}
+        >
+          ข้าม
         </button>
       </div>
     </div>
