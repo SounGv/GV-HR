@@ -262,8 +262,11 @@ export function MobileCheckinFlow({
   return (
     <div
       data-gv-fullscreen
+      // Tells globals.css to paint the area past the layer's edges black on the camera steps, the layer's page colour otherwise.
+      data-gv-dark={onCamera || undefined}
       // On some Android phones `bottom: 0` stops about 22px short of the screen's bottom and the page behind shows through (the "เมนูด่วน"
       // strip in the owner's screenshots, 16 Dec 2026). The visual viewport is what the person actually sees, so its height wins when known.
+      // globals.css also paints past the layer's edges in its own colour, so if a gap is left the home page cannot show in it.
       style={visibleHeight ? { height: visibleHeight } : undefined}
       className={cn(
         // Above the phone tab bar (z-40) and the iOS status strip (z-60). data-gv-fullscreen also hides the tab bar via CSS.
