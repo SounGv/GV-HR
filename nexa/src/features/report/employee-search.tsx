@@ -67,6 +67,8 @@ export function EmployeeSearch({
             onKeyDown={(e) => {
               if (e.key === "Enter" && shown[0]) {
                 e.preventDefault();
+                // Enter that confirms an IME candidate (Japanese, Chinese, Korean, or a Thai keyboard layout using one) must not pick a result.
+                if (e.nativeEvent.isComposing) return;
                 pick(shown[0].value);
               } else if (e.key === "Escape") setOpen(false);
             }}
