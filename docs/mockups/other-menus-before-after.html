@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตัวอย่างก่อน/หลัง เมนูอื่นๆ บนมือถือ (ร่าง)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f7f7f7;--card:#fff;--fg:#212529;--muted:#eceef0;--muted-fg:#4d555e;--primary:#1976d2;--bar:#0d47a1;--accent:#e3f2fd;--accent-fg:#0d47a1;--border:#dee2e6;--bs:#6b7680}
+  *{box-sizing:border-box}
+  body{margin:0;background:#dfe3e8;color:var(--fg);font-family:"IBM Plex Sans Thai",system-ui,sans-serif;line-height:1.6}
+  header.doc{max-width:1200px;margin:0 auto;padding:20px 24px 0} header.doc h1{margin:0;font-size:20px} header.doc p{margin:4px 0 0;font-size:14px;color:var(--muted-fg)}
+  .badge{display:inline-block;background:#fff4d6;color:#8a6100;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:600;margin-right:6px}
+  h2.sec{max-width:1200px;margin:22px auto 0;padding:0 24px;font-size:18px;line-height:1.4} p.why{max-width:1200px;margin:2px auto 0;padding:0 24px;font-size:14px;color:var(--muted-fg)}
+  .rail{display:flex;gap:36px;justify-content:center;padding:14px 24px 8px;flex-wrap:wrap}
+  figure{margin:0;width:360px} figcaption{font-size:14px;margin-bottom:8px;color:var(--muted-fg)} figcaption b{display:block;font-size:16px;color:var(--fg)}
+  .phone{width:360px;height:560px;border-radius:24px;background:var(--bg);overflow:hidden;box-shadow:0 0 0 8px #1b1e21,0 10px 26px rgba(0,0,0,.25);display:flex;flex-direction:column}
+  .appbar{height:52px;background:var(--bar);color:#fff;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:18px;font-weight:700;flex:0 0 auto}
+  .body{padding:16px;overflow:hidden;flex:1}
+  .card{background:#fff;border:1px solid var(--border);border-radius:10px}
+  /* 1 สิทธิ์ */
+  .perm-h{font-size:14px;font-weight:700;margin:0 0 6px}
+  .b-perm{display:flex;gap:6px;flex-wrap:wrap;padding:10px;font-size:14px}
+  .b-perm label{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 4px}
+  .b-perm i{width:16px;height:16px;border:1.5px solid var(--bs);border-radius:3px;background:#fff;display:inline-block}
+  .b-perm i.on{background:var(--primary);border-color:var(--primary)}
+  .a-perm{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+  .a-perm label{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:2px solid var(--bs);border-radius:10px;font-size:16px;font-weight:600;background:#fff}
+  .a-perm i{width:24px;height:24px;border:2px solid var(--bs);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
+  .a-perm label.on{background:var(--accent);border-color:var(--bar);color:var(--accent-fg)} .a-perm label.on i{background:var(--primary);border-color:var(--bar)}
+  /* 2 สวิตช์ */
+  .row{display:flex;align-items:center;gap:12px;padding:0 14px;border-top:1px solid var(--border);background:#fff}
+  .row:first-child{border-top:0}
+  .ic{width:36px;height:36px;border-radius:10px;background:var(--accent);flex:0 0 auto}
+  .sw{border-radius:999px;position:relative;flex:0 0 auto}
+  .b-row{min-height:52px} .b-row .sw{width:38px;height:22px;background:var(--primary)} .b-row .sw::after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .b-row .lab{font-size:14px;flex:1}
+  .a-row{min-height:64px} .a-row .lab{font-size:16px;font-weight:600;flex:1;line-height:1.35} .a-row .lab small{display:block;font-weight:400;font-size:14px;color:var(--muted-fg)}
+  .a-row .sw{width:56px;height:32px;background:var(--primary);border:2px solid var(--bar)} .a-row .sw::after{content:"✓";font-size:14px;color:var(--primary);text-align:center;line-height:24px;position:absolute;right:2px;top:2px;width:24px;height:24px;border-radius:50%;background:#fff;font-weight:700}
+  .a-row .sw.off{background:#fff;border-color:var(--bs)} .a-row .sw.off::after{content:"";left:2px;right:auto;background:var(--bs)}
+  /* 3 แท็บ */
+  .b-tabs{display:flex;gap:4px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:4px;font-size:12px}
+  .b-tabs span{flex:1;text-align:center;padding:8px 2px;border-radius:6px;color:var(--muted-fg)} .b-tabs .on{background:var(--accent);color:var(--accent-fg);font-weight:600}
+  .b-chip{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:6px;font-size:12px;margin-right:6px;border:1px solid var(--border);background:#fff} .b-chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .a-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .a-tabs span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:4px 6px;border-radius:10px;border:2px solid var(--bs);background:#fff;font-size:14px;font-weight:600;line-height:1.3}
+  .a-tabs .on{background:var(--primary);border-color:var(--bar);color:#fff}
+  .a-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .a-seg span{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;border:2px solid var(--bs);background:#fff;font-size:14px;font-weight:600} .a-seg .on{background:var(--primary);border-color:var(--bar);color:#fff}
+  .mx-h,.mx-r{display:flex;align-items:center;gap:2px;margin-bottom:2px} .mx-h b{width:32px;text-align:center;font-size:12px;color:var(--muted-fg)}
+  .mx-n{width:92px;font-size:12px;flex:0 0 auto;line-height:1.3} .mx-r i{width:32px;height:32px;border:1px solid var(--bs);border-radius:4px;background:#fff;display:inline-block} .mx-r i.on{background:var(--primary);border-color:var(--bar)}
+  .st{min-height:64px} .st .lab{font-size:16px;font-weight:600;flex:1}
+  .stp{display:inline-flex;align-items:center;gap:6px} .stp button{width:48px;height:48px;border-radius:10px;border:2px solid var(--bs);background:#fff;font-size:22px;font-weight:700;color:var(--fg);font-family:inherit} .stp b{width:28px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;background:var(--accent);color:var(--accent-fg);border-radius:4px;font-size:12px;padding:2px 8px;margin-right:6px;line-height:18px} .tag2{font-size:14px;padding:4px 12px;line-height:1.5;border-radius:999px}
+  .av2{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto}
+  .note{max-width:1200px;margin:0 auto;padding:8px 24px 28px;font-size:14px;color:var(--muted-fg)} .note h2{font-size:16px;color:var(--fg);margin:12px 0 4px} .note ul{margin:4px 0;padding-left:20px}
+  table{border-collapse:collapse;font-size:14px} td,th{border-top:1px solid #c6ccd2;padding:4px 10px 4px 0;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<header class="doc"><h1><span class="badge">ตัวอย่าง</span>เมนูอื่นๆ บนมือถือ: ก่อน และ หลัง</h1>
+<p>จากการตรวจทั้ง 42 เมนูบนระบบจริงที่ความกว้าง 390px พบ 3 แพตเทิร์นที่ควรปรับ ภาพ "ก่อน" วาดตามหน้าจริงที่เปิดดู ชื่อและข้อมูลในภาพเป็นข้อมูลสมมติ</p></header>
+
+<h2 class="sec">1 · ช่องติ๊กสิทธิ์ (ผู้ดูแลระบบ)</h2>
+<p class="why">เมนู "ผู้ดูแลระบบ" มีช่องติ๊ก 236 ช่อง กล่อง 16px พื้นที่แตะกว้าง 30px สูง 44px แต่ละแถวเรียงชิดกัน 5 ช่อง</p>
+<div class="rail">
+<figure><figcaption><b>ก่อน</b>กล่อง 16px แตะพลาดง่าย ติดกัน 5 ช่อง</figcaption>
+ <div class="phone"><div class="appbar">← ผู้ดูแลระบบ</div><div class="body">
+  <p class="perm-h">หน้างาน (ตัวอย่าง)</p><div class="card b-perm"><label><i class="on"></i>ดู</label><label><i></i>เพิ่ม</label><label><i></i>แก้ไข</label><label><i></i>ลบ</label><label><i></i>ส่งออก</label></div>
+  <p class="perm-h" style="margin-top:14px">หน้าอื่น (ตัวอย่าง)</p><div class="card b-perm"><label><i class="on"></i>ดู</label><label><i class="on"></i>เพิ่ม</label><label><i></i>แก้ไข</label><label><i></i>ลบ</label><label><i></i>ส่งออก</label></div></div></div></figure>
+<figure><figcaption><b>หลัง</b>ปุ่มเลือกสูง 48px ติ๊กแล้วเปลี่ยนสีพร้อมเครื่องหมายถูก</figcaption>
+ <div class="phone"><div class="appbar">← ผู้ดูแลระบบ</div><div class="body">
+  <p class="perm-h">หน้างาน (ตัวอย่าง)</p><div class="card a-perm"><label class="on"><i>✓</i>ดู</label><label><i></i>เพิ่ม</label><label><i></i>แก้ไข</label><label><i></i>ลบ</label><label><i></i>ส่งออก</label></div>
+  <p class="perm-h" style="margin-top:14px">หน้าอื่น (ตัวอย่าง)</p><div class="card a-perm"><label class="on"><i>✓</i>ดู</label><label class="on"><i>✓</i>เพิ่ม</label><label><i></i>แก้ไข</label><label><i></i>ลบ</label><label><i></i>ส่งออก</label></div></div></div></figure>
+</div>
+
+<h2 class="sec">2 · สวิตช์เปิด/ปิด (ตั้งค่าเมนูของฉัน, ข้อมูลบริษัท)</h2>
+<p class="why">สวิตช์กว้าง 38px สูง 22px (เกณฑ์ขั้นต่ำ 44px) เมนูตั้งค่ามี 41 สวิตช์ต่อหน้า ตัวหนังสือชื่อเมนูเล็ก และสถานะเปิดปิดต่างกันแค่สี</p>
+<div class="rail">
+<figure><figcaption><b>ก่อน</b>สวิตช์ 38×22 ชื่อ 14px</figcaption>
+ <div class="phone"><div class="appbar">← ตั้งค่าเมนูของฉัน</div><div class="body" style="padding:12px 16px"><div class="card" style="overflow:hidden">
+  <div class="row b-row"><span class="ic"></span><span class="lab">น้องวีบอท</span><span class="sw"></span></div>
+  <div class="row b-row"><span class="ic"></span><span class="lab">ประกาศและแจ้งเตือน</span><span class="sw"></span></div>
+  <div class="row b-row"><span class="ic"></span><span class="lab">ลงเวลาทำงาน</span><span class="sw"></span></div>
+  <div class="row b-row"><span class="ic"></span><span class="lab">ขอ OT</span><span class="sw"></span></div></div></div></div></figure>
+<figure><figcaption><b>หลัง</b>สวิตช์ 56×32 แตะได้ทั้งแถว มีเครื่องหมายบอกสถานะ</figcaption>
+ <div class="phone"><div class="appbar">← ตั้งค่าเมนูของฉัน</div><div class="body" style="padding:12px 16px"><div class="card" style="overflow:hidden">
+  <div class="row a-row"><span class="ic"></span><span class="lab">น้องวีบอท<small>แสดงที่หน้าหลัก</small></span><span class="sw"></span></div>
+  <div class="row a-row"><span class="ic"></span><span class="lab">ประกาศและแจ้งเตือน<small>แสดงที่หน้าหลัก</small></span><span class="sw"></span></div>
+  <div class="row a-row"><span class="ic"></span><span class="lab">ลงเวลาทำงาน<small>ซ่อนจากหน้าหลัก</small></span><span class="sw off"></span></div>
+  <div class="row a-row"><span class="ic"></span><span class="lab">ขอ OT<small>แสดงที่หน้าหลัก</small></span><span class="sw"></span></div></div></div></div></figure>
+</div>
+
+<h2 class="sec">3 · แท็บและตัวกรองสลับ (ผังองค์กร, แผนกและตำแหน่ง)</h2>
+<p class="why">แท็บที่เลือกเป็นฟ้าอ่อนบนขาว (ต่างสีน้อย) ตัวหนังสือ 12px ตัวกรอง "ทั้งบริษัท / รายฝ่าย" สูง 34px</p>
+<div class="rail">
+<figure><figcaption><b>ก่อน</b>แท็บเลือกเป็นฟ้าอ่อน ตัวกรองสูง 34px</figcaption>
+ <div class="phone"><div class="appbar">← ผังองค์กร</div><div class="body">
+  <div class="b-tabs"><span>ฝ่าย / แผนก</span><span>ตำแหน่ง / ระดับ</span><span class="on">ผังองค์กร</span></div>
+  <div style="margin-top:14px"><span class="b-chip on">ทั้งบริษัท</span><span class="b-chip">รายฝ่าย (คนในฝ่าย)</span></div></div></div></figure>
+<figure><figcaption><b>หลัง</b>ตัวที่เลือกเป็นน้ำเงินทึบ ปุ่มสูง 44 ถึง 48px</figcaption>
+ <div class="phone"><div class="appbar">← ผังองค์กร</div><div class="body">
+  <div class="a-tabs"><span>ฝ่าย / แผนก</span><span>ตำแหน่ง / ระดับ</span><span class="on">ผังองค์กร</span></div>
+  <div class="a-seg"><span class="on">ทั้งบริษัท</span><span>รายฝ่าย</span></div></div></div></figure>
+</div>
+
+<h2 class="sec">4 · ตารางเลือกระดับ (เมทริกซ์สมรรถนะ)</h2>
+<p class="why">ตารางตำแหน่ง × สมรรถนะ มี 312 ช่อง กว้าง 32px สูง 32px บนจอ 390px ต้องเลื่อนตารางไปมา ช่องติดกัน แตะพลาดแล้วไม่รู้ว่าเปลี่ยนช่องไหน</p>
+<div class="rail">
+<figure><figcaption><b>ก่อน</b>ตารางกว้าง เลื่อนข้าง ช่อง 32px</figcaption>
+ <div class="phone"><div class="appbar">← เมทริกซ์สมรรถนะ</div><div class="body" style="padding:12px 16px">
+  <div class="card" style="padding:8px;overflow:hidden"><div class="mx-h"><span class="mx-n"></span><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b></div>
+   <div class="mx-r"><span class="mx-n">การสื่อสาร</span><i></i><i></i><i class="on"></i><i></i><i></i></div>
+   <div class="mx-r"><span class="mx-n">การทำงานเป็นทีม</span><i></i><i class="on"></i><i></i><i></i><i></i></div>
+   <div class="mx-r"><span class="mx-n">การแก้ปัญหา</span><i></i><i></i><i></i><i class="on"></i><i></i></div>
+   <div class="mx-r"><span class="mx-n">ภาวะผู้นำ</span><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
+  <p style="font-size:14px;color:var(--muted-fg);margin:8px 0 0">(ตัวอย่าง: ในระบบจริงยังมีคอลัมน์อีกหลายตำแหน่งให้เลื่อนไปทางขวา)</p></div></div></figure>
+<figure><figcaption><b>หลัง</b>เลือกตำแหน่งก่อน แล้วปรับระดับทีละสมรรถนะด้วยปุ่ม − +</figcaption>
+ <div class="phone"><div class="appbar">← เมทริกซ์สมรรถนะ</div><div class="body" style="padding:12px 16px">
+  <label style="font-size:14px;font-weight:600">ตำแหน่ง</label>
+  <div class="card" style="min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:16px;font-weight:600;border:2px solid var(--bs);margin:4px 0 12px">ตำแหน่งตัวอย่าง <span>⌄</span></div>
+  <div class="card" style="overflow:hidden">
+   <div class="row st"><span class="lab">การสื่อสาร</span><span class="stp"><button type="button">−</button><b>3</b><button type="button">+</button></span></div>
+   <div class="row st"><span class="lab">การทำงานเป็นทีม</span><span class="stp"><button type="button">−</button><b>2</b><button type="button">+</button></span></div>
+   <div class="row st"><span class="lab">การแก้ปัญหา</span><span class="stp"><button type="button">−</button><b>4</b><button type="button">+</button></span></div>
+   <div class="row st"><span class="lab">ภาวะผู้นำ</span><span class="stp"><button type="button">−</button><b>1</b><button type="button">+</button></span></div></div></div></div></figure>
+</div>
+
+<h2 class="sec">5 · ลิงก์และปุ่มข้อความเล็ก</h2>
+<p class="why">ชื่อผู้สมัครในหน้างานสรรหาเป็นลิงก์สูง 17px, "กลับรายการ" สูง 22px (ซ้ำกับลูกศรย้อนกลับบนแถบหัว), ชิปสรุปในรายงานประเมินสูง 22px</p>
+<div class="rail">
+<figure><figcaption><b>ก่อน</b>ลิงก์ตัวหนังสือ สูง 17 ถึง 22px</figcaption>
+ <div class="phone"><div class="appbar">← รายละเอียดงาน</div><div class="body" style="padding:12px 16px">
+  <p style="font-size:14px;color:var(--primary);margin:0 0 12px;text-decoration:underline">← กลับรายการ</p>
+  <div class="card" style="padding:12px 14px"><div style="font-size:14px;font-weight:700;margin-bottom:6px">ผู้สมัคร (ตัวอย่าง)</div>
+   <div style="font-size:14px;color:var(--primary);line-height:17px;padding:6px 0;border-top:1px solid var(--border)">ผู้สมัคร ก ตัวอย่าง</div>
+   <div style="font-size:14px;color:var(--primary);line-height:17px;padding:6px 0;border-top:1px solid var(--border)">ผู้สมัคร ข ตัวอย่าง</div>
+   <div style="font-size:14px;color:var(--primary);line-height:17px;padding:6px 0;border-top:1px solid var(--border)">ผู้สมัคร ค ตัวอย่าง</div></div>
+  <div style="margin-top:14px"><span class="tag">9 คน</span><span class="tag">5 แผนก</span></div></div></div></figure>
+<figure><figcaption><b>หลัง</b>แถวแตะได้สูง 56px ซ่อน "กลับรายการ" บนมือถือ ชิปเป็นป้ายอ่านอย่างเดียว</figcaption>
+ <div class="phone"><div class="appbar">← รายละเอียดงาน</div><div class="body" style="padding:12px 16px">
+  <div class="card" style="overflow:hidden"><div style="font-size:14px;font-weight:700;padding:12px 14px 6px">ผู้สมัคร (ตัวอย่าง)</div>
+   <div class="row" style="min-height:56px;border-top:1px solid var(--border)"><span class="av2">ก</span><span style="flex:1;font-size:16px;font-weight:600">ผู้สมัคร ก ตัวอย่าง<small style="display:block;font-weight:400;font-size:14px;color:var(--muted-fg)">รอสัมภาษณ์</small></span><span style="color:var(--bs);font-size:20px">›</span></div>
+   <div class="row" style="min-height:56px;border-top:1px solid var(--border)"><span class="av2">ข</span><span style="flex:1;font-size:16px;font-weight:600">ผู้สมัคร ข ตัวอย่าง<small style="display:block;font-weight:400;font-size:14px;color:var(--muted-fg)">ผ่านแล้ว</small></span><span style="color:var(--bs);font-size:20px">›</span></div>
+   <div class="row" style="min-height:56px;border-top:1px solid var(--border)"><span class="av2">ค</span><span style="flex:1;font-size:16px;font-weight:600">ผู้สมัคร ค ตัวอย่าง<small style="display:block;font-weight:400;font-size:14px;color:var(--muted-fg)">ใหม่</small></span><span style="color:var(--bs);font-size:20px">›</span></div></div>
+  <div style="margin-top:14px"><span class="tag tag2">9 คน</span><span class="tag tag2">5 แผนก</span></div></div></div></figure>
+</div>
+
+<div class="note">
+  <h2>ผลตรวจทั้ง 42 เมนู (ระบบจริง 390px, อ่านอย่างเดียว)</h2>
+  <table>
+   <tr><th>รายการตรวจ</th><th>ผล</th></tr>
+   <tr><td>ล้นแนวนอน</td><td>0 หน้า</td></tr>
+   <tr><td>ตัวอักษรต่ำกว่า 12px</td><td>0 หน้า</td></tr>
+   <tr><td>ข้อความสีต่ำกว่า 4.5 ต่อ 1</td><td>0 หน้า (ตรวจจากสีคำนวณจริงของทุกข้อความที่เห็น)</td></tr>
+   <tr><td>ปุ่มหรือช่องแตะเล็กกว่า 40px</td><td>เด่น 3 หน้า: ผู้ดูแลระบบ (ช่องติ๊ก 236 ช่อง), ตั้งค่าเมนูของฉัน (สวิตช์ 41 ตัว), ผังองค์กร (ตัวกรอง 34px) ส่วนอีก ~10 หน้ามี 1 ถึง 3 จุด</td></tr>
+   <tr><td>ไม่มีสิทธิ์เปิด</td><td>1 หน้า (สิทธิ์ลารายคน)</td></tr>
+  </table>
+  <h2>ที่ต้องให้ผู้ใช้จริงตัดสิน</h2>
+  <ul><li>ช่องติ๊กสิทธิ์ผู้ดูแลระบบ: ปุ่มใหญ่ 2 คอลัมน์ทำให้หน้ายาวขึ้น ยอมได้ไหม (ผู้ดูแลระบบน่าจะทำบนคอมพิวเตอร์เป็นหลัก)</li><li>ข้อความรองใต้ชื่อเมนูในหน้าตั้งค่า ("แสดงที่หน้าหลัก") จำเป็นหรือไม่</li></ul>
+</div>
+</body>
+</html>
