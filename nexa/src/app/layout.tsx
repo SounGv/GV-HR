@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Roboto } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AppProviders } from "@/providers";
 import { PwaRegister } from "@/components/pwa/pwa-register";
@@ -12,16 +12,20 @@ import { appBaseUrl } from "@/lib/app-url";
  * text uses the device's own Thai font through the fallback list in
  * globals.css (Leelawadee UI on Windows, Thonburi on Apple, Noto Sans Thai on
  * Android); its look therefore varies a little by device. Before this the app
- * used Anuphan for both scripts.
+ * used Anuphan for both scripts. The Roboto files live in src/app/fonts (next/font/local) so
+ * the build no longer depends on Google Fonts answering.
  *
  * The next/font class (which defines `--font-sans-thai`) must sit on <html>, not
  * <body>: globals.css reads the variable from `:root`, and a variable that
  * only exists on a descendant is invalid there, which silently dropped the
  * whole stack to the browser's serif default. */
-const sansThai = Roboto({
+const sansThai = localFont({
   variable: "--font-sans-thai",
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
+  src: [
+    { path: "./fonts/roboto-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/roboto-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/roboto-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
   display: "swap",
 });
 

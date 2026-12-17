@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect } from "react";
-import { Roboto } from "next/font/google";
+import localFont from "next/font/local";
 import { reportBrowserError } from "@/lib/system-alert/report-browser-error";
 
-const roboto = Roboto({ subsets: ["latin"], weight: ["400", "700"], display: "swap" });
+const roboto = localFont({
+  src: [
+    { path: "./fonts/roboto-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/roboto-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+  display: "swap",
+});
 
 /**
  * Root error boundary — catches errors thrown in the root/app layout that the
