@@ -35,12 +35,8 @@ const MOOD_CHOICES: { value: AttendanceMood; emoji: string; label: string }[] = 
   { value: "GOOD", emoji: "😊", label: "ดี" },
 ];
 
-const STEPS = [
-  { key: "map", label: "ตำแหน่ง" },
-  { key: "camera", label: "ถ่ายรูป" },
-  { key: "preview", label: "ยืนยัน" },
-  { key: "save", label: "บันทึก" },
-] as const;
+/** After the shutter the photo shows for this long and is then used on its own; touching the photo holds it, "ถ่ายใหม่" retakes. Saves a tap on every good photo. */
+const AUTO_CONFIRM_SECONDS = 4;
 
 /** Height of what the person sees right now (follows the browser bars and the keyboard); undefined where the browser has no visualViewport. */
 function useVisibleHeight(): number | undefined {
@@ -62,7 +58,7 @@ function useVisibleHeight(): number | undefined {
  * ClockCard (useClockIn/useClockOut, useCameraStream, getCurrentPosition,
  * ApiError.details.offsite handling) so the underlying business logic and
  * API are unchanged; only the presentation is mobile-specific — one linear
- * camera → confirm → GPS/save → success flow, no break/QR controls. Clocking out opens with a skippable mood question.
+ * map (mood and the off-site note live on it) → camera → photo (used on its own after 3 s) → GPS/save → success, no break/QR controls.
  */
 export function MobileCheckinFlow({
   mode,
@@ -84,7 +80,8 @@ export function MobileCheckinFlow({
   const clockIn = useClockIn();
   const clockOut = useClockOut();
 
-  const [step, setStep] = useState<Step>(mode === "out" ? "mood" : skipCapture ? "processing" : "map");
+  // Phone check-in is one screen (map + mood + one button). Only working-from-home clock-out has no map, so it keeps the mood screen.
+  const [step, setStep] = useState<Step>(skipCapture ? (mode === "out" ? "mood" : "processing") : "map");
   const [mood, setMood] = useState<AttendanceMood | undefined>(undefined);
   const [saveStage, setSaveStage] = useState<"gps" | "save">("gps");
   const [photo, setPhoto] = useState<string | null>(null);
@@ -194,8 +191,7 @@ export function MobileCheckinFlow({
   /** Leaving the mood screen (a pick, or "ข้าม" with none): working from home saves straight away, otherwise on to the map. */
   function afterMood(picked?: AttendanceMood) {
     setMood(picked);
-    if (skipCapture) void submit(undefined, picked);
-    else setStep("map");
+    void submit(undefined, picked);
   }
 
   async function submit(reason?: string, pickedMood?: AttendanceMood) {
@@ -273,19 +269,16 @@ export function MobileCheckinFlow({
     submit(reason);
   }
 
-  // Clocking out outside the area is allowed (people leave for a customer or a job outside). When the phone already
-  // knows it is outside, show the distance and an optional note for HR first; the server records the distance either way.
+  // Clocking out outside the area is allowed (people leave for a customer or a job outside). The optional note for HR is typed
+  // on the map screen, so saving goes straight through; the server records the distance either way.
   function confirmCapture() {
-    if (mode === "out" && !skipCapture && distance != null && geo.radius != null && distance > geo.radius) {
-      setOffsiteInfo({ distance: Math.round(distance), branchName: geo.branchName, permitted: true, optional: true });
-      setStep("offsite");
-      return;
-    }
-    void submit();
+    // Only an off-site note is sent: the box is shown only outside the area, so one typed before the fix moved inside is dropped.
+    const outside = distance != null && geo.radius != null && distance > geo.radius;
+    const note = mode === "out" && outside ? offsiteReason.trim() : "";
+    void submit(note || undefined);
   }
 
   const title = mode === "in" ? "ลงเวลาเข้างาน" : "ลงเวลาออกงาน";
-  const activeStepIndex = step === "map" ? 0 : step === "camera" ? 1 : step === "preview" ? 2 : 3;
   const onCamera = step === "camera" || step === "preview";
   const distance = coords && hasGeofence ? distanceMeters(coords.lat, coords.lng, branch!.lat!, branch!.lng!) : null;
   const geo: Geo = {
@@ -313,14 +306,25 @@ export function MobileCheckinFlow({
       )}
     >
       {(onCamera || step === "processing" || step === "error") && (
-        <FlowHeader title={title} stepIndex={activeStepIndex} dark={onCamera} onClose={onClose} />
+        <FlowHeader title={title} dark={onCamera} onClose={onClose} />
       )}
 
       {step === "mood" && <MoodStep onPick={afterMood} onClose={onClose} />}
 
-      {/* First screen: the whole map and one button. The camera only opens (and asks for permission) when the person presses it. */}
+      {/* First screen: the whole map, the mood (clock-out only) and one button. The camera only opens (and asks for permission) when the person presses it. */}
       {step === "map" && (
-        <FullMapView geo={geo} stepIndex={activeStepIndex} onClose={onClose} onNext={() => setStep("camera")} mode={mode} canOffsite={can("attendance:offsite")} />
+        <FullMapView
+          geo={geo}
+          title={title}
+          onClose={onClose}
+          onNext={() => setStep("camera")}
+          mode={mode}
+          canOffsite={can("attendance:offsite")}
+          mood={mood}
+          onMoodChange={setMood}
+          note={offsiteReason}
+          onNoteChange={setOffsiteReason}
+        />
       )}
 
       {step === "camera" && (
@@ -359,7 +363,7 @@ export function MobileCheckinFlow({
       )}
 
       {step === "error" && (
-        <ErrorStep message={submitError} onRetry={() => (skipCapture ? void submit() : setStep(photo ? "preview" : "camera"))} onCancel={onClose} />
+        <ErrorStep message={submitError} onRetry={() => (skipCapture || photo ? confirmCapture() : setStep("camera"))} onCancel={onClose} />
       )}
 
       {step === "success" && (
@@ -388,7 +392,7 @@ interface Geo {
 
 const CAM_GLASS = "gv-lg-cam";
 
-function FlowHeader({ title, stepIndex, dark, onClose }: { title: string; stepIndex: number; dark: boolean; onClose: () => void }) {
+function FlowHeader({ title, dark, onClose }: { title: string; dark: boolean; onClose: () => void }) {
   return (
     <div
       className={cn(
@@ -406,21 +410,6 @@ function FlowHeader({ title, stepIndex, dark, onClose }: { title: string; stepIn
       </button>
       <div className="min-w-0 flex-1">
         <p className="truncate text-lg leading-snug font-bold">{title}</p>
-        <p className={cn("text-sm", dark ? "text-white/85" : "text-muted-foreground")}>
-          ขั้นที่ {stepIndex + 1} จาก {STEPS.length}: {STEPS[stepIndex].label}
-        </p>
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-        {STEPS.map((s, i) => (
-          <span
-            key={s.key}
-            className={cn(
-              "h-1.5 rounded-full transition-[width,background-color]",
-              i === stepIndex ? "w-[30px]" : "w-[18px]",
-              i <= stepIndex ? (dark ? "bg-[#90caf9]" : "bg-primary") : dark ? "bg-white/35" : "bg-foreground/20",
-            )}
-          />
-        ))}
       </div>
     </div>
   );
@@ -574,20 +563,30 @@ function mapTitle(geo: Geo, inside: boolean | null, vague: boolean): string {
 /** First screen of check-in: the whole map (drag to move, plus and minus to zoom), where the person is against the branch circle, and one button to take the photo. */
 function FullMapView({
   geo,
-  stepIndex,
+  title,
   onClose,
   onNext,
   mode,
   canOffsite,
+  mood,
+  onMoodChange,
+  note,
+  onNoteChange,
 }: {
   geo: Geo;
-  stepIndex: number;
+  title: string;
   onClose: () => void;
   onNext: () => void;
   mode: "in" | "out";
   /** The account holds `attendance:offsite` (ticked on its role, or granted by HR). */
   canOffsite: boolean;
+  mood: AttendanceMood | undefined;
+  onMoodChange: (m: AttendanceMood | undefined) => void;
+  /** Clock-out outside the area: the optional note for HR, typed here instead of on a screen of its own. */
+  note: string;
+  onNoteChange: (v: string) => void;
 }) {
+  const [noteOpen, setNoteOpen] = useState(note.length > 0);
   const mp = mapProps(geo);
   const inside = geo.distance != null && geo.radius != null ? geo.distance <= geo.radius : null;
   const acc = geo.me?.accuracy;
@@ -599,7 +598,7 @@ function FullMapView({
   return (
     <div className="absolute inset-0 text-foreground">
       {mp.center ? (
-        <TileMap center={mp.center} zoom={18} fitPoints={mp.fitPoints} fence={mp.fence} pin={mp.pin} me={mp.me} insets={{ top: 80, bottom: 320 }} interactive className="absolute inset-0" />
+        <TileMap center={mp.center} zoom={18} fitPoints={mp.fitPoints} fence={mp.fence} pin={mp.pin} me={mp.me} insets={{ top: 80, bottom: mode === "out" ? 420 : 320 }} interactive className="absolute inset-0" />
       ) : (
         <div className="absolute inset-0 gv-lg-bg" />
       )}
@@ -607,19 +606,9 @@ function FullMapView({
         <button type="button" onClick={onClose} aria-label="ยกเลิก" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--lg-glass-strong)] active:scale-95">
           <X className="size-5" />
         </button>
-        <div className="min-w-0 flex-1">
-          <p className="text-base leading-snug font-bold">ตำแหน่งของคุณ</p>
-          <p className="text-sm text-muted-foreground">
-            ขั้นที่ {stepIndex + 1} จาก {STEPS.length}: {STEPS[stepIndex].label}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-          {STEPS.map((s, i) => (
-            <span key={s.key} className={cn("h-1.5 rounded-full", i === stepIndex ? "w-[26px]" : "w-4", i <= stepIndex ? "bg-primary" : "bg-foreground/20")} />
-          ))}
-        </div>
+        <p className="min-w-0 flex-1 truncate text-lg leading-snug font-bold">{title}</p>
       </div>
-      <div className="gv-lg absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.875rem)] z-10 rounded-lg px-[18px] pt-4 pb-[18px]">
+      <div className="gv-lg absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.875rem)] z-10 max-h-[calc(100%-7rem)] overflow-y-auto overscroll-contain rounded-lg px-[18px] pt-4 pb-[18px]">
         <div className="flex items-center gap-3">
           <span
             className={cn(
@@ -662,6 +651,61 @@ function FullMapView({
                     ? "ถ่ายรูปต่อได้ ระบบจะให้กรอกเหตุผลหลังถ่ายรูป"
                     : "ตำแหน่งยังไม่ชัด ถ่ายรูปต่อได้ ถ้ายังอยู่นอกพื้นที่ ระบบจะไม่รับการลงเวลา"}
           </p>
+        )}
+        {mode === "out" && (
+          <div className="mt-3">
+            <p id="mood-label" className="text-sm font-semibold">
+              วันนี้เป็นอย่างไรบ้าง <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
+            </p>
+            <div role="group" aria-labelledby="mood-label" className="mt-1.5 grid grid-cols-4 gap-2">
+              {MOOD_CHOICES.map((m) => {
+                const on = mood === m.value;
+                return (
+                  <button
+                    key={m.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => onMoodChange(on ? undefined : m.value)}
+                    className={cn(
+                      "flex min-h-14 flex-col items-center justify-center rounded-lg border-2 px-1 py-1.5 text-foreground transition active:scale-[0.96] motion-reduce:active:scale-100",
+                      on ? "border-bar bg-primary/15 font-bold" : "border-[color:var(--field-border)] bg-card",
+                      focusOutline,
+                    )}
+                  >
+                    <span className="text-2xl leading-none" aria-hidden="true">{m.emoji}</span>
+                    <span className="mt-0.5 text-sm leading-tight">{m.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {mode === "out" && inside === false && (
+          <div className="mt-3">
+            {noteOpen ? (
+              <label className="block text-sm font-semibold">
+                หมายเหตุ <span className="font-normal text-muted-foreground">(ไม่บังคับ บอก HR ว่าออกไปทำอะไร)</span>
+                <textarea
+                  value={note}
+                  onChange={(e) => onNoteChange(e.target.value)}
+                  rows={2}
+                  maxLength={300}
+                  name="clock-out-note"
+                  autoComplete="off"
+                  placeholder="เช่น ไปพบลูกค้า / ปฏิบัติงานนอกสถานที่…"
+                  className={cn("mt-1 w-full rounded-lg border-2 border-[color:var(--field-border)] bg-card p-2 text-base font-normal text-foreground", focusOutline)}
+                />
+              </label>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setNoteOpen(true)}
+                className={cn("min-h-11 rounded-full border-2 border-[color:var(--field-border)] bg-card px-4 text-sm font-semibold text-foreground", focusOutline)}
+              >
+                + เพิ่มหมายเหตุ (ไม่บังคับ)
+              </button>
+            )}
+          </div>
         )}
         <button
           type="button"
@@ -726,14 +770,32 @@ const CAM_PRIMARY_BTN =
   "rounded bg-white text-bar font-bold transition active:scale-95 motion-reduce:active:scale-100";
 
 function PreviewStep({ photo, onRetake, onConfirm }: { photo: string; onRetake: () => void; onConfirm: () => void }) {
+  // The photo is used by itself after a few seconds (no extra tap for a good one); "ถ่ายใหม่" is the only way to stop it.
+  const [left, setLeft] = useState(AUTO_CONFIRM_SECONDS);
+  const [held, setHeld] = useState(false);
+  const confirmRef = useRef(onConfirm);
+  confirmRef.current = onConfirm;
+  useEffect(() => {
+    if (held) return;
+    if (left <= 0) {
+      confirmRef.current();
+      return;
+    }
+    const t = window.setTimeout(() => setLeft((n) => n - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [left, held]);
   return (
-    <div className="absolute inset-0 overflow-hidden">
+    <div className="absolute inset-0 overflow-hidden" onPointerDown={() => setHeld(true)}>
       {/* The saved photo has the same shape as the camera view, so it fills the screen edge to edge with nothing cut off. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={photo} alt="รูปถ่ายยืนยันตัวตน" className="absolute inset-0 size-full object-cover" />
 
       <div className={cn(CAM_GLASS, "absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.875rem)] rounded-lg px-4 pt-3.5 pb-4")}>
-        <p className="mb-3 text-center text-base font-semibold text-white">ตรวจรูปให้ชัดก่อนยืนยัน</p>
+        {/* The spoken line is fixed; only the sighted countdown changes, so a screen reader is not interrupted every second. */}
+        <p className="mb-3 text-center text-base font-semibold text-white">
+          <span className="sr-only" role="status">รูปชัดไหม ถ้าไม่ชัดกด ถ่ายใหม่ ไม่เช่นนั้นระบบจะบันทึกให้เอง หรือแตะรูปเพื่อหยุดนับ</span>
+          <span aria-hidden="true">{held ? "หยุดนับแล้ว กด ใช้รูปนี้ เมื่อพร้อม" : left > 0 ? `รูปชัดไหม จะบันทึกใน ${left} วินาที (แตะรูปเพื่อหยุด)` : "กำลังบันทึก"}</span>
+        </p>
         <div className="flex gap-2.5">
           <button
             type="button"

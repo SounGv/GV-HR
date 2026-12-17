@@ -45,7 +45,10 @@ const flow = read("src/components/mobile/mobile-checkin-flow.tsx");
 const card = read("src/components/mobile/mobile-checkin-card.tsx");
 check("phone: off-site clock-out asks for an optional note, WFH card has a note field", () => {
   assert.match(flow, /function confirmCapture\(\)/);
-  assert.match(flow, /optional: true/);
+  // The off-site clock-out note is typed on the map screen and sent as the reason on save (no screen of its own).
+  assert.match(flow, /const note = mode === "out" && outside \? offsiteReason\.trim\(\) : "";/);
+  assert.match(flow, /void submit\(note \|\| undefined\);/);
+  assert.match(flow, /onNoteChange=\{setOffsiteReason\}/);
   assert.match(flow, /disabled=\{\(!info\.optional && !reason\.trim\(\)\) \|\| pending\}/);
   assert.match(card, /id="wfh-note"/);
   assert.match(card, /wfhNote=\{/);

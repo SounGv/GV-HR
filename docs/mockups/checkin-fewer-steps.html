@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ลงเวลา: ลดขั้นตอน (ตัวอย่างเพื่อให้ตัดสินใจ)</title>
+<style>
+:root{--primary:#1976d2;--bar:#0d47a1;--fg:#1b1f23;--muted:#5b636b;--card:#fff;--bg:#f4f6f8;--ok:#1b5e20;--warn-bg:#fff4d6;--warn-fg:#7a4b00;--line:#c9d0d6}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif;background:var(--bg);color:var(--fg);padding:20px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:28px 0 6px}p.n{color:var(--muted);margin:0 0 12px;font-size:14px}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.ph{width:250px;height:520px;border-radius:26px;border:6px solid #222;background:#fff;overflow:hidden;position:relative;flex:none}
+.cap{width:250px;font-size:14px;margin-top:6px}.cap b{display:block}
+.map{position:absolute;inset:0;background:linear-gradient(135deg,#dfe7d6 0 30%,#e9e6dc 30% 55%,#d9e2ea 55%);}
+.map:after{content:"";position:absolute;left:105px;top:150px;width:22px;height:22px;border-radius:50%;background:var(--primary);border:3px solid #fff;box-shadow:0 0 0 22px rgba(25,118,210,.18)}
+.top{position:absolute;left:10px;right:10px;top:10px;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px;box-shadow:0 1px 4px #0003}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;background:#fff;border-radius:14px;padding:12px;box-shadow:0 2px 10px #0004}
+.st{display:flex;gap:10px;align-items:center;font-weight:700}.dot{width:34px;height:34px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;flex:none}
+.dot.w{background:#8a5a00}.sub{font-weight:400;color:var(--muted);font-size:13px}
+.btn{display:block;width:100%;min-height:52px;margin-top:10px;border:0;border-radius:10px;background:var(--primary);color:#fff;font:700 16px/1.3 inherit;font-family:inherit;padding:0 12px}
+.btn.w{background:#8a5a00}
+.chip{display:inline-block;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;margin-top:8px;min-height:36px}
+.ta{border:1.5px solid #8b939c;border-radius:8px;height:46px;margin-top:8px;padding:6px 8px;font-size:13px;color:var(--muted)}
+.cam{position:absolute;inset:0;background:#777}.shut{position:absolute;bottom:26px;left:50%;margin-left:-32px;width:64px;height:64px;border-radius:50%;background:#fff;border:5px solid #ccc}
+.ok{position:absolute;left:0;right:0;top:0;bottom:0;background:#fff}
+.hdr{background:var(--bar);color:#fff;padding:14px;font-weight:700}
+.moods{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.moods span{border:1.5px solid var(--line);border-radius:10px;text-align:center;padding:8px 0;font-size:22px;min-height:48px}
+.big{font-size:34px;font-weight:800;margin:8px 0 0}
+table{border-collapse:collapse;background:#fff;font-size:15px}td,th{border:1px solid var(--line);padding:8px 12px;text-align:left}
+.rec{background:#e8f1fb;border:1px solid #9cc3ea;border-radius:10px;padding:12px;max-width:760px}
+</style></head><body>
+<h1>ลงเวลา: ลดขั้นตอนให้เหลือกดน้อยที่สุด</h1>
+<p class="n">ตัวอย่างเพื่อให้ตัดสินใจ ข้อมูลทั้งหมดเป็นของสมมติ ยังไม่ได้แก้โค้ด</p>
+
+<h2>ตอนนี้ (ออกงานนอกพื้นที่): กด 6 ครั้ง ผ่าน 5 หน้าจอ</h2>
+<p class="n">เมนูลงเวลา → ถามอารมณ์ → แผนที่ "ถ่ายรูป" → ชัตเตอร์ → "ใช้รูปนี้" → หมายเหตุ+ "ยืนยัน" → สำเร็จ</p>
+
+<h2>ใหม่: กด 3 ครั้ง ผ่าน 3 หน้าจอ (ในพื้นที่ก็ 3 ครั้งเท่ากัน)</h2>
+<div class="row">
+ <div><div class="ph"><div class="map"></div><div class="top">✕ ลงเวลาออกงาน</div>
+  <div class="sheet"><div class="st"><span class="dot w">!</span><div>อยู่นอกพื้นที่ทำงาน<div class="sub">สำนักงานใหญ่ · ห่าง 781 ม.</div></div></div>
+  <div class="moods" style="margin-top:6px"><span>😞</span><span>😕</span><span style="background:#fde7a8;border-color:#c98a00">🙂</span><span>😄</span></div>
+  <div class="sub" style="margin-top:2px">วันนี้เป็นอย่างไร: เลือก "พอใช้" ไว้ให้แล้ว แตะเปลี่ยนได้</div>
+  <div class="chip">＋ เพิ่มหมายเหตุ (ไม่บังคับ)</div>
+  <button class="btn w">📷 ถ่ายรูปและลงเวลาออกงาน</button></div></div>
+  <div class="cap"><b>① แผนที่ + ปุ่มเดียว (กดครั้งที่ 1)</b>สถานะ ระยะ อารมณ์ (เลือกไว้ให้แล้ว) หมายเหตุ อยู่หน้าเดียวแบบ Favpo ไม่ต้องมีหน้ายืนยันแยก ไม่มีแถบ "ขั้นที่ x จาก 4"</div></div>
+ <div><div class="ph"><div class="cam"></div><div class="top" style="background:#0009;color:#fff">ถ่ายรูปหน้าตรง</div><div class="shut"></div></div>
+  <div class="cap"><b>② กล้อง กดชัตเตอร์ (ครั้งที่ 2)</b>ถ่ายแล้วบันทึกทันที ไม่มีหน้า "ใช้รูปนี้"</div></div>
+ <div><div class="ph"><div class="ok"><div class="hdr">ลงเวลาออกงานแล้ว</div><div style="padding:14px">
+  <div class="sub">17 ธ.ค. 2569 · นอกพื้นที่ 781 ม.</div><div class="big">20:43 น.</div>
+  <div class="sub" style="margin-top:6px">เข้า 18:08 · ทำงาน 2 ชม. 36 นาที</div>
+  <div class="chip" style="margin-top:12px">↻ ถ่ายรูปใหม่</div>
+  <button class="btn" style="margin-top:14px">กลับหน้าหลัก</button></div></div></div>
+  <div class="cap"><b>③ สำเร็จ (ครั้งที่ 3 คือกลับหน้าหลัก)</b>ไม่มีหน้าอารมณ์แยกอีกแล้ว</div></div>
+</div>
+
+<h2>เปรียบเทียบ</h2>
+<table><tr><th></th><th>ตอนนี้</th><th>ใหม่</th></tr>
+<tr><td>จำนวนกด (ออกงานนอกพื้นที่)</td><td>6</td><td>3</td></tr>
+<tr><td>หน้าจอ</td><td>5</td><td>3</td></tr>
+<tr><td>หน้ายืนยันรูป</td><td>มี</td><td>ไม่มี (ถ่ายใหม่ได้จากหน้าสำเร็จ)</td></tr>
+<tr><td>หมายเหตุนอกพื้นที่</td><td>หน้าแยก</td><td>ในแผ่นเดียวกับปุ่ม</td></tr>
+<tr><td>อารมณ์ตอนออกงาน</td><td>หน้าแยกก่อนแผนที่</td><td>แถวบนหน้าแผนที่ เลือก "พอใช้" ไว้ให้ ไม่แตะก็ได้</td></tr></table>
+
+<h2>ที่ต้องให้ผู้ใช้จริงตัดสิน</h2>
+<div class="rec"><ol>
+<li><b>ตัดหน้า "ใช้รูปนี้"</b> เร็วขึ้น แต่รูปเสีย (มืด เบลอ) ต้องกด "ถ่ายรูปใหม่" ทีหลัง ต้องตรวจว่าระบบแทนรูปเดิมได้ไหม ถ้าไม่ได้ จะเลือกเก็บหน้ายืนยันไว้แบบนับถอยหลัง 3 วินาทีแล้วใช้รูปอัตโนมัติ</li>
+<li><b>อารมณ์อยู่หน้าเดียวกับปุ่ม และเลือกค่าเริ่มต้นไว้</b> เหมือน Favpo แต่ถ้าเลือกไว้ให้ ทุกคนที่ไม่แตะจะถูกบันทึกเป็น "พอใช้" ข้อมูลอารมณ์อาจเอียง ทางเลือกคือไม่เลือกไว้ แต่ปุ่มกดได้เลย (ไม่นับเป็นข้อมูล) ต้องให้ HR ตัดสิน และต้องแก้ PR 27 ส่วนนี้</li>
+<li>ปุ่มเดียว "ถ่ายรูปและลงเวลา" ถ้าผู้ใช้ไม่เห็นว่าจะบันทึกทันทีหลังชัตเตอร์ อาจงง ต้องทดสอบกับพนักงานจริง</li></ol></div>
+</body></html>
