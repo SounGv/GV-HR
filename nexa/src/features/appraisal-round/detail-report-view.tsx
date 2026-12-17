@@ -511,6 +511,7 @@ function PersonHeader({ p, d }: { p: DetailPerson; d?: DetailPersonView }) {
   const deptDiff = d && d.total !== null && d.deptAvg !== null ? Math.round((d.total - d.deptAvg) * 10) / 10 : null;
   const limits = useFlagLimits();
   const copyTalk = async () => {
+    if (!d) return; // the history behind the reasons arrives with the person's detail
     const note = talkText({ name: p.name, score: p.total, prev: p.prev, raters: p.raters, reasons: personReasons(p, d?.history.me ?? [], limits) });
     try {
       await navigator.clipboard.writeText(note);
@@ -537,8 +538,8 @@ function PersonHeader({ p, d }: { p: DetailPerson; d?: DetailPersonView }) {
         <span className="text-sm text-muted-foreground">ความน่าเชื่อถือของคะแนน</span>
         <ReliabilityChip raters={p.raters} range={p.raterRange} />
         <span className="text-xs text-muted-foreground">ผู้ประเมิน {p.raters} คน{p.raterRange !== null ? ` ให้คะแนนห่างกัน ${fmt(p.raterRange)} จุด` : ""}</span>
-        <Button variant="outline" className="ml-auto h-11 md:h-9" onClick={copyTalk}>
-          คัดลอกหัวข้อคุย 1:1
+        <Button variant="outline" className="ml-auto h-11 md:h-9" onClick={copyTalk} disabled={!d}>
+          {d ? "คัดลอกหัวข้อคุย 1:1" : "กำลังโหลดข้อมูล…"}
         </Button>
       </div>
     </Card>

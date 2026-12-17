@@ -18,14 +18,14 @@ export function ShareSummary({ data, group, onPicture }: { data: DetailOverview;
   const [open, setOpen] = useState(false);
   const [showPercent, setShowPercent] = useState(true);
   const [showDelta, setShowDelta] = useState(true);
-  const first = data.history.rounds[0]?.label;
   const last = data.history.rounds[data.history.rounds.length - 1]?.label;
   const text = useMemo(() => {
     const scores = data.people.map((p) => p.total);
     const avg = scores.length ? scores.reduce((s, v) => s + v, 0) / scores.length : null;
     const deltas = data.people.map((p) => p.delta).filter((v): v is number => v !== null);
     const avgDelta = deltas.length ? deltas.reduce((s, v) => s + v, 0) / deltas.length : null;
-    const period = first && last && first !== last ? `${first} – ${last}` : (last ?? data.roundName);
+    // The figures are those of the chosen round (the last of the history), so the heading names that round, never the whole history.
+    const period = last ?? data.roundName;
     return summaryText({
       title: `สรุปประเมิน ${period} · ${group}`,
       avg,
@@ -35,7 +35,7 @@ export function ShareSummary({ data, group, onPicture }: { data: DetailOverview;
       showPercent,
       showDelta,
     });
-  }, [data, group, first, last, showPercent, showDelta]);
+  }, [data, group, last, showPercent, showDelta]);
 
   const copy = async () => {
     try {
