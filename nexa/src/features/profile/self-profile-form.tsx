@@ -163,7 +163,7 @@ export function SelfProfileForm() {
               {profile.position?.title ?? "-"}
               {profile.department ? ` · ${profile.department.name}` : ""}
             </p>
-            <p className="mt-0.5 text-xs text-slate-400">รหัสพนักงาน {profile.employeeCode}</p>
+            <p className="mt-0.5 text-xs text-slate-300">รหัสพนักงาน {profile.employeeCode}</p>
           </div>
         </div>
       </Card>

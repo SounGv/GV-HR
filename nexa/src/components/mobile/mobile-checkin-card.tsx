@@ -134,27 +134,32 @@ function MobileCheckinCardForEmployee() {
         </p>
 
         {canWfh && !isLoading && !hasIn && !hasOut && !isError && (
-          <div className="relative mt-4 flex rounded-lg bg-muted/60 p-1">
-            <button
-              type="button"
-              onClick={() => setWorkMode("ONSITE")}
-              className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-medium transition",
-                workMode === "ONSITE" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
-              )}
-            >
-              <Building2 className="size-3.5" /> สำนักงาน
-            </button>
-            <button
-              type="button"
-              onClick={() => setWorkMode("WFH")}
-              className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-medium transition",
-                workMode === "WFH" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
-              )}
-            >
-              <Home className="size-3.5" /> WFH
-            </button>
+          <div className="relative mt-4">
+            <p className="mb-1.5 text-sm text-muted-foreground">วันนี้ทำงานที่ไหน (แตะเพื่อเลือก)</p>
+            <div role="group" aria-label="เลือกที่ทำงานวันนี้" className="flex gap-1 rounded-xl border border-border bg-muted p-1">
+              <button
+                type="button"
+                aria-pressed={workMode === "ONSITE"}
+                onClick={() => setWorkMode("ONSITE")}
+                className={cn(
+                  "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-semibold transition",
+                  workMode === "ONSITE" ? "bg-primary text-primary-foreground shadow-sm" : "text-foreground/70",
+                )}
+              >
+                <Building2 className="size-4" /> สำนักงาน
+              </button>
+              <button
+                type="button"
+                aria-pressed={workMode === "WFH"}
+                onClick={() => setWorkMode("WFH")}
+                className={cn(
+                  "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-semibold transition",
+                  workMode === "WFH" ? "bg-primary text-primary-foreground shadow-sm" : "text-foreground/70",
+                )}
+              >
+                <Home className="size-4" /> WFH
+              </button>
+            </div>
           </div>
         )}
 

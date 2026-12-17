@@ -32,7 +32,7 @@ export function AuthBrandPanel({
           <Logo size={44} className="size-11" />
           <div className="leading-snug">
             <div className="font-semibold tracking-wide">GV ONE</div>
-            <div className="text-xs tracking-[0.18em] text-slate-400">AI WORKFORCE PLATFORM</div>
+            <div className="text-xs tracking-[0.18em] text-slate-300">AI WORKFORCE PLATFORM</div>
           </div>
         </Link>
       ) : (
@@ -55,7 +55,7 @@ export function AuthBrandPanel({
         {children}
       </div>
 
-      <div className="relative flex items-center justify-between text-xs text-slate-400">
+      <div className="relative flex items-center justify-between text-xs text-slate-300">
         <span>© {new Date().getFullYear()} GV One AI Workforce Platform</span>
         {footer}
       </div>
