@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตัวอย่างหน้าลงเวลามือถือ GV One (ร่างเพื่อขออนุมัติ)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* โทเค็นคัดจาก nexa/src/app/globals.css (โหมดสว่าง) ไม่ใช้สีใหม่นอกชุดนี้ ยกเว้นเส้นขอบปุ่มเลือก */
+  :root{
+    --bg:#f7f7f7; --card:#fff; --fg:#212529; --muted:#eceef0; --muted-fg:#4d555e;
+    --primary:#1976d2; --primary-fg:#fff; --bar:#0d47a1; --accent:#e3f2fd; --accent-fg:#0d47a1;
+    --success:#17774a; --success-muted:#e3f4ea; --warning:#8a6100; --warning-muted:#fff4d6;
+    --destructive:#c62828; --border:#dee2e6; --border-strong:#6b7680;
+    --r-sheet:20px; --r-card:12px; --r-chip:999px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#dfe3e8;color:var(--fg);font-family:"IBM Plex Sans Thai",system-ui,sans-serif;line-height:1.6}
+  header.doc{padding:20px 24px 4px;max-width:1500px;margin:0 auto}
+  header.doc h1{margin:0;font-size:20px;line-height:1.4}
+  header.doc p{margin:4px 0 0;color:var(--muted-fg);font-size:14px}
+  .badge{display:inline-block;background:var(--warning-muted);color:var(--warning);border-radius:var(--r-chip);padding:2px 10px;font-size:14px;font-weight:600;margin-right:6px}
+  .rail{display:flex;gap:28px;padding:20px 24px 40px;overflow-x:auto;max-width:1500px;margin:0 auto;align-items:flex-start}
+  figure{margin:0;flex:0 0 auto;width:360px}
+  figcaption{font-size:14px;margin:0 0 10px;color:var(--fg)}
+  figcaption b{display:block;font-size:16px}
+  figcaption span{color:var(--muted-fg)}
+  .phone{width:360px;height:760px;border-radius:28px;background:var(--bg);overflow:hidden;position:relative;box-shadow:0 0 0 8px #1b1e21,0 12px 30px rgba(0,0,0,.25);display:flex;flex-direction:column}
+  .status{height:28px;background:var(--bar);color:#fff;font-size:12px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .status.dark{background:#000}
+  .appbar{background:var(--bar);color:#fff;padding:10px 16px 18px;flex:0 0 auto}
+  .appbar .t{font-size:20px;font-weight:700;line-height:1.35}
+  .appbar .s{font-size:14px;color:#cbd5e1}
+  .body{flex:1;overflow:hidden;position:relative}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-card);padding:16px;margin:12px}
+  .eyebrow{font-size:14px;color:var(--muted-fg);display:flex;align-items:center;gap:6px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--primary)}
+  .h2{font-size:24px;font-weight:700;color:var(--accent-fg);margin:2px 0 0;line-height:1.35}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:10px;border:0;font:600 16px/1.3 "IBM Plex Sans Thai",system-ui,sans-serif;cursor:pointer}
+  .btn.primary{background:var(--primary);color:var(--primary-fg)}
+  .btn.ghost{background:transparent;color:var(--accent-fg);min-height:44px;font-weight:600}
+  .btn.outline{background:#fff;color:var(--fg);border:2px solid var(--border-strong)}
+  .btn:focus-visible,.opt:focus-visible,.face:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
+  .tabbar{height:64px;background:#fff;border-top:1px solid var(--border);display:flex;flex:0 0 auto}
+  .tabbar div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted-fg);gap:2px}
+  .tabbar .on{color:var(--accent-fg);font-weight:700}
+  .tabbar svg{width:22px;height:22px}
+  /* ตัวเลือกที่ทำงานวันนี้ (แก้จุดที่สีกลืนพื้น) */
+  .where{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .opt{position:relative;min-height:56px;border-radius:10px;border:2px solid var(--border-strong);background:#fff;color:var(--fg);font:600 16px/1.3 "IBM Plex Sans Thai",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+  .opt[aria-pressed="true"]{background:var(--primary);border-color:var(--bar);color:#fff}
+  .opt .tick{display:none;position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--bar);color:var(--bar)}
+  .opt[aria-pressed="true"] .tick{display:flex;align-items:center;justify-content:center}
+  .old{opacity:.95;margin:0 12px 12px;border:1px dashed var(--border-strong);border-radius:var(--r-card);padding:10px 12px;background:#fff}
+  .old .seg{display:flex;gap:4px;background:var(--muted);border:1px solid var(--border);border-radius:12px;padding:4px;margin-top:6px}
+  .old .seg span{flex:1;text-align:center;padding:8px 0;font-size:14px;font-weight:600;border-radius:8px;color:#4d555e}
+  .old .seg .sel{background:#fff;color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+  /* อารมณ์ */
+  .faces{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:16px 0 6px}
+  .face{background:none;border:0;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:6px;font:500 14px/1.3 "IBM Plex Sans Thai",system-ui,sans-serif;color:var(--fg);cursor:pointer;min-height:84px;border-radius:12px}
+  .face svg{width:48px;height:48px}
+  .face .c{fill:#fff;stroke:var(--border-strong);stroke-width:2.5}
+  .face .f{stroke:var(--fg);stroke-width:3;fill:none;stroke-linecap:round}
+  .face .e{fill:var(--fg)}
+  .face[aria-pressed="true"]{background:var(--accent);font-weight:700;color:var(--accent-fg)}
+  .face[aria-pressed="true"] .c{fill:#ffd45c;stroke:var(--bar);stroke-width:3.5}
+  /* แผนที่ตัวอย่าง */
+  .map{position:absolute;inset:0;background:#e8ecef}
+  .chip{position:absolute;left:12px;right:12px;top:12px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+  .chip.ok{color:var(--success)} .chip.warn{color:var(--warning)}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:16px 16px 20px;box-shadow:0 -6px 20px rgba(0,0,0,.18)}
+  .sheet h3{margin:0;font-size:18px;line-height:1.4}
+  .sheet p{margin:2px 0 12px;font-size:14px;color:var(--muted-fg)}
+  .steps{display:flex;gap:6px;margin-bottom:10px}
+  .steps i{flex:1;height:4px;border-radius:2px;background:var(--border)} .steps i.on{background:var(--primary)}
+  textarea{width:100%;min-height:64px;border:2px solid var(--border-strong);border-radius:10px;padding:10px;font:400 16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;margin-bottom:12px;resize:none;color:var(--fg)}
+  label.l{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+  /* กล้อง */
+  .cam{position:absolute;inset:0;background:linear-gradient(160deg,#6d7378,#a1a5a8 55%,#8b9094)}
+  .cam .hint{position:absolute;top:14px;left:12px;right:12px;text-align:center;color:#fff;background:rgba(0,0,0,.55);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:500}
+  .cam .guide{position:absolute;left:36px;right:36px;top:130px;height:320px;border:3px dashed rgba(255,255,255,.95);border-radius:24px}
+  .cam .ph{position:absolute;left:0;right:0;top:300px;text-align:center;color:#fff;font-size:14px;opacity:.9}
+  .camctl{height:170px;background:#000;display:flex;align-items:center;justify-content:space-around;flex:0 0 auto;padding-bottom:12px}
+  .shutter{width:72px;height:72px;border-radius:50%;background:#fff;border:5px solid #000;box-shadow:0 0 0 4px #fff}
+  .roundbtn{width:52px;height:52px;border-radius:50%;background:#2a2d30;display:flex;align-items:center;justify-content:center;color:#fff}
+  .gps{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.6);color:#fff;border-radius:var(--r-chip);padding:4px 12px;font-size:12px}
+  /* สำเร็จ */
+  .ok-ring{width:72px;height:72px;border-radius:50%;background:var(--success);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+  .time{font-size:48px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;text-align:center}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border:1px solid var(--border);border-radius:12px;padding:10px 4px;margin:14px 0}
+  .stats small{display:block;font-size:14px;color:var(--muted-fg)} .stats b{font-size:16px;font-variant-numeric:tabular-nums}
+  .note{max-width:1500px;margin:0 auto;padding:0 24px 28px;font-size:14px;color:var(--muted-fg)}
+  .note h2{font-size:16px;color:var(--fg);margin:16px 0 4px}
+  .note ul{margin:4px 0 0;padding-left:20px}
+  .rowt{max-width:1500px;margin:8px auto 0;padding:0 24px;font-size:16px;line-height:1.5}
+  .circ{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;flex:0 0 auto}
+  .oldglass{background:rgba(255,255,255,.94);border:1px solid var(--border);box-shadow:0 2px 10px rgba(0,0,0,.2)}
+  .oldcam{background:rgba(20,22,24,.62);color:#fff;border:1px solid rgba(255,255,255,.18)}
+  .cn{position:absolute;width:36px;height:36px}
+  @media (prefers-reduced-motion:no-preference){.btn,.opt,.face{transition:background .12s,transform .08s}.btn:active,.opt:active{transform:scale(.98)}}
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1><span class="badge">ตัวอย่าง</span>หน้าลงเวลามือถือ GV One แบบมีขั้นตอน (อ้างอิงลำดับของ Favpo)</h1>
+  <p>ร่างเพื่อขออนุมัติจากผู้ใช้จริงก่อนเขียนโค้ด ภาพแผนที่ รูปจากกล้อง ชื่อสาขา และตัวเลขทั้งหมดเป็นข้อมูลสมมติ ไม่ใช่ข้อมูลพนักงานจริง กดเลือกที่ทำงานและอารมณ์ในร่างได้</p>
+</header>
+
+<h2 class="rowt">ข้อเสนอใหม่ (เฉพาะจุดที่เปลี่ยน)</h2>
+<div class="rail">
+
+<!-- 1 หน้าหลัก -->
+<figure>
+  <figcaption><b>1 · หน้าหลัก: เลือกที่ทำงานให้เห็นชัด</b><span>แก้จุดที่สีกลืนกับพื้นหลัง</span></figcaption>
+  <div class="phone">
+    <div class="status"><span>08:03</span><span>5G ▮▮▮▮</span></div>
+    <div class="appbar"><div class="t">GV One</div><div class="s">สวัสดีตอนเช้า คุณตัวอย่าง · 17 ธ.ค. 2569</div></div>
+    <div class="body">
+      <div class="card">
+        <div class="eyebrow"><span class="dot"></span>สถานะวันนี้</div>
+        <div class="h2">พร้อมเข้างาน</div>
+        <div style="font-size:14px;font-weight:600;margin-top:12px">วันนี้ทำงานที่ไหน</div>
+        <div class="where" role="group" aria-label="เลือกที่ทำงานวันนี้">
+          <button class="opt" type="button" aria-pressed="false" data-where>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 7h3M8 11h3M8 15h3"/></svg>สำนักงาน
+            <span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
+          </button>
+          <button class="opt" type="button" aria-pressed="true" data-where>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg>WFH
+            <span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
+          </button>
+        </div>
+        <div style="margin:14px 0 4px;color:var(--muted-fg);font-size:14px">เวลา ณ ปัจจุบัน</div>
+        <div style="font-size:28px;font-weight:700;font-variant-numeric:tabular-nums">08:03:46</div>
+        <button class="btn primary" style="margin-top:12px" type="button">ลงเวลาเข้างาน (WFH)</button>
+        <p style="font-size:14px;color:var(--muted-fg);text-align:center;margin:8px 0 0">ทำงานจากที่บ้าน ไม่ต้องถ่ายรูปและไม่ตรวจตำแหน่ง</p>
+      </div>
+      <div class="old"><div style="font-size:14px;color:var(--muted-fg)">เทียบ: แถบเดิมที่ผู้ใช้เห็นบนเครื่อง (ตัวอย่างจากภาพที่ส่งมา)</div>
+        <div class="seg"><span>สำนักงาน</span><span class="sel">WFH</span></div></div>
+    </div>
+    <div class="tabbar">
+      <div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>หน้าหลัก</div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M17 7h4M17 11h4"/></svg>ทีมของฉัน</div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 12l2 2 4-4"/></svg>อนุมัติ</div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z"/></svg>ประเมิน</div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>โปรไฟล์</div>
+    </div>
+  </div>
+</figure>
+
+<!-- 2 อารมณ์ -->
+<figure>
+  <figcaption><b>2 · ก่อนลงเวลาออก: เลือกอารมณ์ (ข้ามได้)</b><span>ข้อมูลที่ระบบเก็บอยู่ตอนออกงาน</span></figcaption>
+  <div class="phone">
+    <div class="status"><span>17:31</span><span>5G ▮▮▮▮</span></div>
+    <div class="appbar"><div class="t">วันนี้เป็นอย่างไรบ้าง</div><div class="s">เลือกหนึ่งอย่าง หรือกดข้ามได้</div></div>
+    <div class="body">
+      <div class="card">
+        <div class="faces" role="group" aria-label="อารมณ์วันนี้">
+          <button class="face" type="button" aria-pressed="false" data-mood><svg viewBox="0 0 48 48"><circle class="c" cx="24" cy="24" r="21"/><circle class="e" cx="17" cy="20" r="2.4"/><circle class="e" cx="31" cy="20" r="2.4"/><path class="f" d="M16 35q8-8 16 0"/></svg>แย่มาก</button>
+          <button class="face" type="button" aria-pressed="false" data-mood><svg viewBox="0 0 48 48"><circle class="c" cx="24" cy="24" r="21"/><circle class="e" cx="17" cy="20" r="2.4"/><circle class="e" cx="31" cy="20" r="2.4"/><path class="f" d="M17 33q7-5 14 0"/></svg>ไม่ค่อยดี</button>
+          <button class="face" type="button" aria-pressed="true" data-mood><svg viewBox="0 0 48 48"><circle class="c" cx="24" cy="24" r="21"/><circle class="e" cx="17" cy="20" r="2.4"/><circle class="e" cx="31" cy="20" r="2.4"/><path class="f" d="M17 32h14"/></svg>เฉยๆ</button>
+          <button class="face" type="button" aria-pressed="false" data-mood><svg viewBox="0 0 48 48"><circle class="c" cx="24" cy="24" r="21"/><circle class="e" cx="17" cy="20" r="2.4"/><circle class="e" cx="31" cy="20" r="2.4"/><path class="f" d="M16 30q8 7 16 0"/></svg>ดี</button>
+          <button class="face" type="button" aria-pressed="false" data-mood><svg viewBox="0 0 48 48"><circle class="c" cx="24" cy="24" r="21"/><path class="f" d="M13 21q4-5 8 0M27 21q4-5 8 0"/><path class="f" d="M14 29q10 11 20 0z" style="fill:#212529"/></svg>ดีมาก</button>
+        </div>
+        <p style="margin:6px 0 0;font-size:14px;color:var(--muted-fg)">ใช้ดูภาพรวมความรู้สึกของทีม ไม่ได้ใช้ประเมินผลงาน</p>
+      </div>
+    </div>
+    <div style="padding:12px 16px 16px;background:#fff;border-top:1px solid var(--border)">
+      <button class="btn primary" type="button">ต่อไป: ตรวจตำแหน่ง</button>
+      <button class="btn ghost" type="button" style="margin-top:4px">ข้ามขั้นนี้</button>
+    </div>
+  </div>
+</figure>
+
+<!-- 3 แผนที่ในพื้นที่ -->
+<figure>
+  <figcaption><b>3 · ตำแหน่ง: อยู่ในพื้นที่</b><span>บอกผลก่อนถ่ายรูป ไม่ต้องเดา</span></figcaption>
+  <div class="phone">
+    <div class="status"><span>08:23</span><span>5G ▮▮▮▮</span></div>
+    <div class="appbar" style="padding-bottom:12px"><div class="t">ลงเวลาเข้างาน</div></div>
+    <div class="body">
+      <div class="map">
+        <svg viewBox="0 0 360 600" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-label="แผนที่ตัวอย่าง">
+          <rect width="360" height="600" fill="#e8ecef"/><path d="M-20 420L380 140" stroke="#fff" stroke-width="26"/><path d="M60 -10L200 620" stroke="#fff" stroke-width="16"/>
+          <path d="M-20 130C80 160 140 110 230 150S330 120 380 90" stroke="#b9dbef" stroke-width="22" fill="none"/>
+          <rect x="190" y="230" width="60" height="44" fill="#d3d8dc"/><rect x="110" y="300" width="50" height="60" fill="#d3d8dc"/><rect x="250" y="320" width="70" height="46" fill="#d3d8dc"/>
+          <circle cx="180" cy="290" r="110" fill="rgba(25,118,210,.12)" stroke="#0d47a1" stroke-width="3"/>
+          <path d="M180 312c-8-12-14-20-14-28a14 14 0 0 1 28 0c0 8-6 16-14 28z" fill="#c62828"/><circle cx="180" cy="284" r="5" fill="#fff"/>
+          <text x="180" y="425" font-size="12" text-anchor="middle" fill="#4d555e">แผนที่ตัวอย่าง</text>
+        </svg>
+        <div class="chip ok"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7 12l4 4 6-8"/></svg>อยู่ในพื้นที่ · สำนักงานใหญ่ · ห่าง 24 ม.</div>
+      </div>
+      <div class="sheet">
+        <div class="steps"><i class="on"></i><i></i><i></i></div>
+        <h3>ตำแหน่งของคุณอยู่ในพื้นที่ทำงาน</h3>
+        <p>ขั้นต่อไปถ่ายรูปยืนยัน ใช้เวลาไม่ถึง 10 วินาที</p>
+        <button class="btn primary" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>ถ่ายรูปเพื่อลงเวลาเข้างาน</button>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<!-- 4 นอกพื้นที่ -->
+<figure>
+  <figcaption><b>4 · ตำแหน่ง: อยู่นอกพื้นที่</b><span>ทุกคนมีสิทธิ์ ต้องบอกเหตุผล</span></figcaption>
+  <div class="phone">
+    <div class="status"><span>09:12</span><span>5G ▮▮▮▮</span></div>
+    <div class="appbar" style="padding-bottom:12px"><div class="t">ลงเวลาเข้างาน</div></div>
+    <div class="body">
+      <div class="map">
+        <svg viewBox="0 0 360 600" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-label="แผนที่ตัวอย่าง">
+          <rect width="360" height="600" fill="#e8ecef"/><path d="M-20 420L380 140" stroke="#fff" stroke-width="26"/><path d="M60 -10L200 620" stroke="#fff" stroke-width="16"/>
+          <circle cx="110" cy="150" r="70" fill="rgba(25,118,210,.12)" stroke="#0d47a1" stroke-width="3"/>
+          <circle cx="250" cy="300" r="9" fill="#c62828" stroke="#fff" stroke-width="3"/>
+          <path d="M250 300L110 150" stroke="#8a6100" stroke-width="2.5" stroke-dasharray="6 6"/>
+          <text x="180" y="470" font-size="12" text-anchor="middle" fill="#4d555e">แผนที่ตัวอย่าง</text>
+        </svg>
+        <div class="chip warn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>อยู่นอกพื้นที่ 320 ม. จากสำนักงานใหญ่</div>
+      </div>
+      <div class="sheet">
+        <div class="steps"><i class="on"></i><i></i><i></i></div>
+        <h3>ลงเวลานอกพื้นที่ได้ ระบบจะบันทึกเหตุผล</h3>
+        <label class="l" for="r">เหตุผลที่ลงเวลานอกพื้นที่</label>
+        <textarea id="r" placeholder="เช่น ไปพบลูกค้าที่ร้านปลายทาง">ไปพบลูกค้า (ตัวอย่าง)</textarea>
+        <button class="btn primary" type="button">ถ่ายรูปและส่งเหตุผล</button>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<!-- 5 กล้อง -->
+<figure>
+  <figcaption><b>5 · ถ่ายรูป</b><span>กรอบนำสายตา ข้อความเดียว ปุ่มชัตเตอร์ใหญ่</span></figcaption>
+  <div class="phone">
+    <div class="status dark"><span>08:23</span><span>5G ▮▮▮▮</span></div>
+    <div class="body">
+      <div class="cam">
+        <div class="hint">หันหน้าเข้าหาแสง แล้วให้เห็นหน้าอยู่ในกรอบ</div>
+        <div class="guide"></div><div class="ph">ภาพจากกล้อง (ตัวอย่าง)</div>
+        <div class="gps">ตำแหน่ง · แม่นยำ ±12 ม.</div>
+      </div>
+    </div>
+    <div class="camctl">
+      <div class="roundbtn" aria-label="ย้อนกลับ"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div>
+      <div class="shutter" role="img" aria-label="ปุ่มถ่ายรูป"></div>
+      <div class="roundbtn" aria-label="สลับกล้อง"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 0-14-5M4 12a8 8 0 0 0 14 5M6 3v4h4M18 21v-4h-4"/></svg></div>
+    </div>
+  </div>
+</figure>
+
+<!-- 6 ตรวจรูป -->
+<figure>
+  <figcaption><b>6 · ตรวจรูปก่อนยืนยัน</b><span>ปุ่มมีคำพูดกำกับ ไม่ใช่แค่ไอคอน ✕ ✓</span></figcaption>
+  <div class="phone">
+    <div class="status dark"><span>08:23</span><span>5G ▮▮▮▮</span></div>
+    <div class="body" style="background:#000">
+      <div class="cam" style="inset:20px 0 0 0;border-radius:0"><div class="ph" style="top:260px">รูปที่ถ่าย (ตัวอย่าง)</div></div>
+      <div class="chip ok" style="top:auto;bottom:16px;left:12px;right:12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7 12l4 4 6-8"/></svg>รูปชัด · อยู่ในพื้นที่ · ห่าง 24 ม.</div>
+    </div>
+    <div style="background:#000;padding:12px 16px 20px;display:grid;grid-template-columns:1fr 1.4fr;gap:10px">
+      <button class="btn outline" type="button" style="background:#fff">ถ่ายใหม่</button>
+      <button class="btn primary" type="button">ยืนยันและบันทึก</button>
+    </div>
+  </div>
+</figure>
+
+<!-- 7 สำเร็จ -->
+<figure>
+  <figcaption><b>7 · บันทึกสำเร็จ</b><span>ตอบคำถามว่า "บันทึกจริงไหม"</span></figcaption>
+  <div class="phone">
+    <div class="status"><span>08:23</span><span>5G ▮▮▮▮</span></div>
+    <div class="body" style="padding-top:28px">
+      <div class="ok-ring" role="img" aria-label="สำเร็จ"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
+      <div style="text-align:center;font-size:20px;font-weight:700">บันทึกเวลาเข้างานแล้ว</div>
+      <div style="text-align:center;color:var(--muted-fg);font-size:14px">17 ธันวาคม 2569 · สำนักงานใหญ่</div>
+      <div class="time" style="margin-top:10px">08:23 <span style="font-size:20px">น.</span></div>
+      <div style="text-align:center;font-size:14px;color:var(--muted-fg)">เวลาจากเซิร์ฟเวอร์ · ลงด้วยรูปถ่ายและตำแหน่ง</div>
+      <div style="margin:0 16px"><div class="stats"><div><small>เวลาเข้า</small><b>08:23</b></div><div><small>เวลาออก</small><b>--:--</b></div><div><small>เวลาทำงาน</small><b>-</b></div></div>
+        <button class="btn primary" type="button">กลับหน้าหลัก</button>
+        <button class="btn ghost" type="button" style="margin-top:4px">ดูประวัติวันนี้</button></div>
+    </div>
+  </div>
+</figure>
+
+</div>
+
+<h2 class="rowt">ของเดิมที่ใช้อยู่ตอนนี้ (วาดใหม่จากโค้ด <code>mobile-checkin-flow.tsx</code> ไม่ใช่ภาพหน้าจอจริง)</h2>
+<div class="rail">
+
+<figure>
+  <figcaption><b>เดิม ก · แผนที่ (ขั้นที่ 1 จาก 3)</b><span>ปุ่ม: ✕ ยกเลิก · "ถ่ายรูปลงเวลาเข้างาน"</span></figcaption>
+  <div class="phone">
+    <div class="status"><span>08:23</span><span>5G ▮▮▮▮</span></div>
+    <div class="body">
+      <div class="map">
+        <svg viewBox="0 0 360 700" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-label="แผนที่ตัวอย่าง">
+          <rect width="360" height="700" fill="#e8ecef"/><path d="M-20 420L380 140" stroke="#fff" stroke-width="26"/><path d="M60 -10L200 700" stroke="#fff" stroke-width="16"/>
+          <circle cx="180" cy="300" r="110" fill="rgba(25,118,210,.12)" stroke="#0d47a1" stroke-width="3"/>
+          <path d="M180 322c-8-12-14-20-14-28a14 14 0 0 1 28 0c0 8-6 16-14 28z" fill="#c62828"/><circle cx="180" cy="294" r="5" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="oldglass" style="position:absolute;left:14px;right:14px;top:10px;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:6px">
+        <span class="circ" style="background:#eceef0;color:var(--fg)" aria-label="ยกเลิก"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+        <div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:700;line-height:1.3">ตำแหน่งของคุณ</div><div style="font-size:14px;color:var(--muted-fg)">ขั้นที่ 1 จาก 3: ตำแหน่ง</div></div>
+        <div style="display:flex;gap:6px"><i style="width:26px;height:6px;border-radius:3px;background:var(--primary)"></i><i style="width:16px;height:6px;border-radius:3px;background:rgba(33,37,41,.2)"></i><i style="width:16px;height:6px;border-radius:3px;background:rgba(33,37,41,.2)"></i></div>
+      </div>
+      <div class="oldglass" style="position:absolute;left:12px;right:12px;bottom:14px;padding:16px 18px 18px;border-radius:12px">
+        <div style="display:flex;gap:12px;align-items:center">
+          <span class="circ" style="background:var(--primary);color:#fff;width:40px;height:40px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7 12l4 4 6-8"/></svg></span>
+          <div><div style="font-size:18px;font-weight:700;line-height:1.35">อยู่ในพื้นที่ทำงาน</div><div style="font-size:14px;color:var(--muted-fg)">สำนักงานใหญ่ · ห่าง 24 เมตร · รัศมี 150 ม.</div></div>
+        </div>
+        <div style="margin-top:8px;font-size:14px;color:var(--muted-fg)">ความแม่นยำ ±12 เมตร</div>
+        <button class="btn primary" type="button" style="margin-top:12px;height:56px;font-size:18px;font-weight:700;border-radius:4px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>ถ่ายรูปลงเวลาเข้างาน</button>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>เดิม ข · กล้อง (ขั้นที่ 2)</b><span>ปุ่ม: ชิปตำแหน่ง · แฟลช · ชัตเตอร์ · สลับกล้อง</span></figcaption>
+  <div class="phone">
+    <div class="status dark"><span>08:23</span><span>5G ▮▮▮▮</span></div>
+    <div class="body">
+      <div class="cam">
+        <div class="ph" style="top:340px">ภาพจากกล้อง (ตัวอย่าง)</div>
+        <div style="position:absolute;top:54%;left:50%;width:250px;height:230px;transform:translate(-50%,-50%)">
+          <span class="cn" style="top:0;left:0;border-top:3px solid #90caf9;border-left:3px solid #90caf9;border-top-left-radius:18px"></span>
+          <span class="cn" style="top:0;right:0;border-top:3px solid #90caf9;border-right:3px solid #90caf9;border-top-right-radius:18px"></span>
+          <span class="cn" style="bottom:0;left:0;border-bottom:3px solid #90caf9;border-left:3px solid #90caf9;border-bottom-left-radius:18px"></span>
+          <span class="cn" style="bottom:0;right:0;border-bottom:3px solid #90caf9;border-right:3px solid #90caf9;border-bottom-right-radius:18px"></span>
+        </div>
+        <div class="oldcam" style="position:absolute;top:76px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:4px;font-size:14px;font-weight:600;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7 12l4 4 6-8"/></svg>ห่าง 24 ม. ในพื้นที่ (±12 ม.)<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.8"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        <div class="oldcam" style="position:absolute;left:12px;right:12px;bottom:14px;border-radius:12px;padding:14px 16px 16px">
+          <p style="margin:0 0 10px;text-align:center;font-size:14px;color:rgba(255,255,255,.9)">ถือให้นิ่ง แล้วกดถ่ายรูป</p>
+          <div style="display:flex;align-items:center;justify-content:center;gap:32px">
+            <span class="circ oldcam" style="width:44px;height:44px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7zM3 3l18 18"/></svg></span>
+            <span style="width:78px;height:78px;border-radius:50%;border:4px solid #fff;display:flex;align-items:center;justify-content:center"><span style="width:60px;height:60px;border-radius:50%;background:#fff;color:var(--primary);display:flex;align-items:center;justify-content:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></span>
+            <span class="circ oldcam" style="width:44px;height:44px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 0-14-5M4 12a8 8 0 0 0 14 5M6 3v4h4M18 21v-4h-4"/></svg></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>เดิม ค · ตรวจรูป (ขั้นที่ 3)</b><span>ปุ่ม: "ถ่ายใหม่" · "ใช้รูปนี้"</span></figcaption>
+  <div class="phone">
+    <div class="status dark"><span>08:23</span><span>5G ▮▮▮▮</span></div>
+    <div class="body">
+      <div class="cam"><div class="ph" style="top:300px">รูปที่ถ่าย (ตัวอย่าง)</div>
+        <div class="oldcam" style="position:absolute;left:12px;right:12px;bottom:14px;border-radius:12px;padding:14px 16px 16px">
+          <p style="margin:0 0 12px;text-align:center;font-size:16px;font-weight:600;color:#fff">ตรวจรูปให้ชัดก่อนยืนยัน</p>
+          <div style="display:flex;gap:10px">
+            <span class="oldcam" style="flex:1;height:58px;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>ถ่ายใหม่</span>
+            <span style="flex:2.2;height:58px;border-radius:4px;background:#fff;color:var(--bar);font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>ใช้รูปนี้</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<figure style="width:420px">
+  <figcaption><b>เทียบปุ่มของเดิมกับข้อเสนอ</b><span>ของเดิมดีอยู่แล้วหลายจุด</span></figcaption>
+  <div class="card" style="margin:0;font-size:14px">
+    <table style="border-collapse:collapse;width:100%">
+      <tr style="text-align:left"><th style="padding:4px 6px 6px 0">หน้า</th><th style="padding:4px 6px 6px 0">เดิม</th><th style="padding:4px 0 6px">ข้อเสนอ</th></tr>
+      <tr style="border-top:1px solid var(--border)"><td style="padding:6px 6px 6px 0">เลือกที่ทำงาน</td><td style="padding:6px 6px 6px 0">แถบเทา ตัวเลือกเป็นแผ่นขาว (ต่างสี 1.16) · ล่าสุดแก้เป็นน้ำเงินแล้ว</td><td style="padding:6px 0">สองปุ่มขอบเข้ม + เครื่องหมายถูก</td></tr>
+      <tr style="border-top:1px solid var(--border)"><td style="padding:6px 6px 6px 0">แผนที่</td><td style="padding:6px 6px 6px 0">ครบอยู่แล้ว: ขั้นที่ 1 จาก 3 · ในหรือนอกพื้นที่ · ระยะ · รัศมี · ปุ่มถ่ายรูป</td><td style="padding:6px 0">เหมือนเดิม ไม่ต้องแก้</td></tr>
+      <tr style="border-top:1px solid var(--border)"><td style="padding:6px 6px 6px 0">กล้อง</td><td style="padding:6px 6px 6px 0">มีมุมนำสายตา ชิปตำแหน่ง แฟลช สลับกล้อง ชัตเตอร์ 78px</td><td style="padding:6px 0">เหมือนเดิม ปุ่มแฟลชและสลับกล้องไม่มีคำกำกับ (มี aria-label)</td></tr>
+      <tr style="border-top:1px solid var(--border)"><td style="padding:6px 6px 6px 0">ตรวจรูป</td><td style="padding:6px 6px 6px 0">"ถ่ายใหม่" · "ใช้รูปนี้" มีคำกำกับอยู่แล้ว</td><td style="padding:6px 0">เหมือนเดิม</td></tr>
+      <tr style="border-top:1px solid var(--border)"><td style="padding:6px 6px 6px 0">อารมณ์</td><td style="padding:6px 6px 6px 0">ไม่มีบนมือถือ</td><td style="padding:6px 0">ขั้นข้ามได้ (ใหม่)</td></tr>
+    </table>
+  </div>
+</figure>
+
+</div>
+
+<div class="note">
+  <h2>สิ่งที่ปรับจากของเดิม</h2>
+  <ul>
+    <li><b>ตัวเลือกที่ทำงาน:</b> จากแถบเทาบนการ์ดขาว (ตัวที่เลือกเป็นแผ่นขาว) เป็นสองปุ่มใหญ่ขอบเข้ม ตัวที่เลือกเติมสีน้ำเงินและมีเครื่องหมายถูก จึงไม่พึ่งสีอย่างเดียว</li>
+    <li><b>แผนที่ กล้อง ตรวจรูป:</b> ของเดิมทำไว้ดีอยู่แล้ว (ดูแถวของเดิมด้านบน) ได้แก่ บอกในหรือนอกพื้นที่ก่อนถ่ายรูป และปุ่มตรวจรูปมีคำ "ถ่ายใหม่" "ใช้รูปนี้" หน้าจอที่ 3 ถึง 7 ในแถวข้อเสนอจึงเป็นแค่ภาพประกอบลำดับขั้น ไม่ใช่สิ่งที่ต้องแก้ ที่ต้องแก้จริงมีแค่ตัวเลือกที่ทำงานกับขั้นอารมณ์</li>
+    <li><b>อารมณ์:</b> ทำเป็นขั้นข้ามได้ วางก่อนลงเวลาออก เพราะระบบเก็บ <code>moodOut</code> ตอนออกงานเท่านั้น ถ้าจะถามตอนเข้างานต้องเพิ่มคอลัมน์ในฐานข้อมูล</li>
+  </ul>
+  <h2>ที่ต้องให้ผู้ใช้จริงตัดสิน</h2>
+  <ul>
+    <li><b>ตัดสินแล้ว (17 ธ.ค. 2569, เจ้าของ):</b> ถามอารมณ์ตอนออกงาน ไม่แก้ฐานข้อมูล</li>
+    <li>ยอมให้ข้ามอารมณ์ได้ไหม และต้องการแตะเพิ่มอีก 1 ครั้งทุกวันหรือไม่</li>
+  </ul>
+</div>
+
+<script>
+  document.querySelectorAll('[data-where]').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('[data-where]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+  }));
+  document.querySelectorAll('[data-mood]').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('[data-mood]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+  }));
+</script>
+</body>
+</html>

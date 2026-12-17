@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตัวอย่างก่อน/หลัง หน้ารายชื่อพนักงานบนมือถือ (ร่าง)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f7f7f7;--card:#fff;--fg:#212529;--muted:#eceef0;--muted-fg:#4d555e;--primary:#1976d2;--bar:#0d47a1;--accent:#e3f2fd;--accent-fg:#0d47a1;--success:#17774a;--success-muted:#e3f4ea;--border:#dee2e6;--border-strong:#6b7680}
+  *{box-sizing:border-box}
+  body{margin:0;background:#dfe3e8;color:var(--fg);font-family:"IBM Plex Sans Thai",system-ui,sans-serif;line-height:1.6}
+  header.doc{max-width:1000px;margin:0 auto;padding:20px 24px 0}
+  header.doc h1{margin:0;font-size:20px;line-height:1.4}
+  header.doc p{margin:4px 0 0;font-size:14px;color:var(--muted-fg)}
+  .badge{display:inline-block;background:#fff4d6;color:#8a6100;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:600;margin-right:6px}
+  .rail{display:flex;gap:40px;justify-content:center;padding:20px 24px 24px;flex-wrap:wrap}
+  figure{margin:0;width:360px}
+  figcaption{font-size:14px;margin-bottom:10px;color:var(--muted-fg)} figcaption b{display:block;font-size:16px;color:var(--fg)}
+  .phone{width:360px;height:760px;border-radius:28px;background:var(--bg);overflow:hidden;box-shadow:0 0 0 8px #1b1e21,0 12px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;position:relative}
+  .status{height:28px;background:var(--bar);color:#fff;font-size:12px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;flex:0 0 auto}
+  .appbar{height:52px;background:var(--bar);color:#fff;display:flex;align-items:center;gap:10px;padding:0 12px;flex:0 0 auto;font-size:18px;font-weight:700}
+  .scroll{flex:1;overflow:hidden;position:relative}
+  .tabbar{height:64px;background:#fff;border-top:1px solid var(--border);display:flex;flex:0 0 auto}
+  .tabbar div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted-fg);gap:2px}
+  .tabbar .on{color:var(--accent-fg);font-weight:700} .tabbar svg{width:22px;height:22px}
+  .box{background:#fff;border:1px solid var(--border);border-radius:8px}
+  .pill{display:inline-flex;align-items:center;gap:4px;background:var(--success-muted);color:var(--success);border:1px solid #b7dfc7;border-radius:6px;padding:0 8px;font-size:14px;font-weight:600;line-height:1.7;white-space:nowrap}
+  .av{width:48px;height:48px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto}
+  /* ก่อน (ตามภาพที่ผู้ใช้ส่งมา: ชิดขอบ ไม่มีแถบหัว) */
+  .b-strip{display:flex;gap:10px 14px;padding:8px 10px;font-size:12px;color:var(--muted-fg);flex-wrap:nowrap;white-space:nowrap}
+  .b-strip b{font-size:16px;color:var(--fg);margin-left:4px}
+  .b-field{height:44px;border:1.5px solid var(--border-strong);border-radius:8px;background:#fff;display:flex;align-items:center;padding:0 12px;color:var(--muted-fg);font-size:16px}
+  .b-card{display:flex;gap:12px;padding:14px;align-items:flex-start}
+  /* หลัง */
+  .a-strip{display:flex;gap:8px;overflow:hidden;padding:0 16px}
+  .chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--border-strong);background:#fff;font:600 14px "IBM Plex Sans Thai",system-ui,sans-serif;color:var(--fg)}
+  .chip b{font-variant-numeric:tabular-nums;font-size:16px}
+  .chip.on{background:var(--primary);border-color:var(--bar);color:#fff}
+  .a-strip.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .a-strip.stat .chip{flex-direction:column;gap:0;min-height:56px;padding:4px 2px;border-radius:12px;justify-content:center;line-height:1.3}
+  .a-strip.stat .chip b{font-size:20px}
+  .search{margin:12px 16px 0;height:48px;border:2px solid var(--border-strong);border-radius:10px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--muted-fg);font-size:16px}
+  .a-card{margin:0 16px 10px;padding:14px;display:grid;grid-template-columns:48px 1fr auto;gap:2px 12px}
+  .a-card .nm{font-size:16px;font-weight:700;line-height:1.4}
+  .a-card .sub{font-size:14px;color:var(--muted-fg);line-height:1.5}
+  .a-card .foot{grid-column:1 / -1;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:14px;color:var(--success);display:flex;align-items:center;gap:6px;font-weight:600}
+  .cnt{margin:12px 16px 8px;font-size:14px;color:var(--muted-fg)}
+  .note{max-width:1000px;margin:0 auto;padding:0 24px 28px;font-size:14px;color:var(--muted-fg)} .note h2{font-size:16px;color:var(--fg);margin:12px 0 4px} .note ul{margin:4px 0;padding-left:20px}
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1><span class="badge">ตัวอย่าง</span>หน้ารายชื่อพนักงานบนมือถือ: ก่อน และ หลัง</h1>
+  <p>ชื่อ รหัส และตัวเลขทั้งหมดเป็นข้อมูลสมมติ ฝั่ง "ก่อน" วาดตามภาพหน้าจอที่ผู้ใช้ส่งมา ยังไม่ทราบสาเหตุที่เครื่องนั้นแสดงชิดขอบและไม่มีแถบหัว ส่วนระบบจริงที่ตรวจแสดงแถบหัวและระยะขอบครบ</p>
+</header>
+
+<div class="rail">
+<figure>
+  <figcaption><b>ก่อน · ตามภาพที่ผู้ใช้เห็น</b>ชิดขอบ ไม่มีแถบหัว ตัวเลขอัดบรรทัดเดียว ตัวกรอง 3 แถว</figcaption>
+  <div class="phone">
+    <div class="status"><span>08:27</span><span>5G ▮▮▮▮</span></div>
+    <div class="scroll" style="background:var(--bg)">
+      <div class="box b-strip" style="border-radius:0;border-left:0;border-right:0"><span>ทั้งหมด<b>12</b></span><span>ปฏิบัติงาน<b>12</b></span><span>ลางาน<b>0</b></span><span>เข้าใหม่เดือนนี้<b>0</b></span></div>
+      <div class="b-field" style="margin-top:30px;border-radius:8px;border-left-width:1px;border-right-width:1px">🔍&nbsp; ค้นหาชื่อ, รหัส, อีเมล…</div>
+      <div style="font-size:14px;color:var(--muted-fg);margin-top:14px">แผนก</div>
+      <div class="b-field" style="justify-content:space-between;margin-top:2px">ทุกแผนก <span>⌄</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div class="b-field" style="justify-content:space-between">ทุกสถานะ <span>⌄</span></div><div class="b-field" style="justify-content:space-between;font-size:14px">ทุกประเภทการจ้าง <span>⌄</span></div></div>
+      <div style="font-size:14px;color:var(--muted-fg);margin:12px 4px">พบ 12 คน · หน้า 1 จาก 1</div>
+      <div class="box b-card"><div class="av">ส</div><div style="flex:1"><div style="font-weight:700">สมชาย ตัวอย่าง (ชาย)</div><div style="font-size:14px;color:var(--muted-fg)">T001 · แผนกตัวอย่าง<br>ตำแหน่งตัวอย่าง</div></div><span class="pill">✓ ปฏิบัติงาน</span></div>
+      <div class="pill" style="margin:6px 10px">✓ ตั้งรหัสผ่านแล้ว</div>
+      <div class="box b-card"><div class="av">ว</div><div style="flex:1"><div style="font-weight:700">วิภา ทดสอบระบบ (แพร)</div><div style="font-size:14px;color:var(--muted-fg)">T002 · แผนกตัวอย่าง</div></div><span class="pill">✓ ปฏิบัติงาน</span></div>
+    </div>
+    <div class="tabbar"><div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>หน้าหลัก</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6"/></svg>ทีมของฉัน</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/></svg>อนุมัติ</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>ประเมิน</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>โปรไฟล์</div></div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>หลัง · ข้อเสนอ</b>มีแถบหัวและระยะขอบ 16 พิกเซล ตัวเลขเป็นตัวกรอง ตัวกรองแถวเดียว</figcaption>
+  <div class="phone">
+    <div class="status"><span>08:27</span><span>5G ▮▮▮▮</span></div>
+    <div class="appbar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>รายชื่อพนักงาน</div>
+    <div class="scroll">
+      <div class="a-strip stat" style="margin-top:12px" role="group" aria-label="สถานะ">
+        <button class="chip on" type="button"><b>12</b>ทั้งหมด</button>
+        <button class="chip" type="button"><b>12</b>ปฏิบัติงาน</button>
+        <button class="chip" type="button"><b>0</b>ลางาน</button>
+        <button class="chip" type="button"><b>0</b>เข้าใหม่</button>
+      </div>
+      <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>ค้นหาชื่อ, รหัส, อีเมล…</div>
+      <div class="a-strip" style="margin-top:10px">
+        <button class="chip" type="button">แผนก: ทั้งหมด ⌄</button>
+        <button class="chip" type="button">การจ้าง: ทั้งหมด ⌄</button>
+      </div>
+      <div class="cnt">พบ 12 คน · หน้า 1 จาก 1</div>
+      <div class="box a-card"><div class="av" style="grid-row:1 / span 3">ส</div><div class="nm">สมชาย ตัวอย่าง <span style="font-weight:500;color:var(--muted-fg)">(ชาย)</span></div><span class="pill" style="grid-row:1;align-self:start">✓ ปฏิบัติงาน</span><div class="sub" style="grid-column:2 / span 2">T001 · แผนกตัวอย่าง</div><div class="sub" style="grid-column:2 / span 2">ตำแหน่งตัวอย่าง</div><div class="foot">✓ ตั้งรหัสผ่านแล้ว</div></div>
+      <div class="box a-card"><div class="av" style="grid-row:1 / span 3">ว</div><div class="nm">วิภา ทดสอบระบบ <span style="font-weight:500;color:var(--muted-fg)">(แพร)</span></div><span class="pill" style="grid-row:1;align-self:start">✓ ปฏิบัติงาน</span><div class="sub" style="grid-column:2 / span 2">T002 · แผนกตัวอย่าง</div><div class="sub" style="grid-column:2 / span 2">ตำแหน่งตัวอย่าง</div><div class="foot">✓ ตั้งรหัสผ่านแล้ว</div></div>
+    </div>
+    <div class="tabbar"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>หน้าหลัก</div><div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6"/></svg>ทีมของฉัน</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/></svg>อนุมัติ</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>ประเมิน</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>โปรไฟล์</div></div>
+  </div>
+</figure>
+</div>
+
+<div class="note">
+  <h2>ที่เปลี่ยน</h2>
+  <ul>
+    <li><b>ระยะขอบและแถบหัว:</b> ทุกส่วนเว้น 16 พิกเซลซ้ายขวา มีแถบหัวพร้อมปุ่มย้อนกลับ (ระบบจริงทำได้อยู่แล้วบนเครื่องที่ตรวจ จึงต้องหาว่าเครื่องของผู้ใช้ทำไมไม่แสดง)</li>
+    <li><b>ตัวเลข 4 ช่อง:</b> จากข้อความ 12px ที่อัดบรรทัดเดียว เป็นปุ่มกรองสถานะ สูง 44px ตัวเลขเด่น และแตะกรองได้ จึงตัดตัวกรองสถานะแถวที่สามออกได้</li>
+    <li><b>ตัวกรอง:</b> จาก 3 แถว (แผนก, สถานะ, ประเภทการจ้าง) เหลือแถวเดียวของชิป แตะแล้วเปิดแผ่นเลือก</li>
+    <li><b>การ์ด:</b> ป้าย "ตั้งรหัสผ่านแล้ว" ย้ายเข้าไปอยู่ในการ์ด (เดิมลอยอยู่นอกการ์ด ทำให้ไม่รู้ว่าของคนไหน) และแถบล่างไฮไลต์ที่เมนูถูกตัว</li>
+  </ul>
+  <h2>ที่ต้องให้ผู้ใช้จริงตัดสิน</h2>
+  <ul><li>ยอมให้ตัวเลขสรุปเป็นปุ่มกรองไหม หรืออยากให้เป็นตัวเลขอย่างเดียวเหมือนเดิม</li></ul>
+</div>
+</body>
+</html>
