@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { CartesianGrid, Legend, PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Bar, BarChart } from "recharts";
 
@@ -25,6 +26,10 @@ import { TrendCard } from "./detail-report-trend";
 import { ExportDialog } from "./detail-report-export";
 import { scopeName, scopeToDepartments, scopeToPositions } from "./detail-report-scope";
 import { ReportFilterBar } from "./detail-report-filters";
+import { AttentionPanel, FlagLimitsProvider, personReasons, ReliabilityChip, useFlagLimits } from "./detail-report-attention";
+import { DEFAULT_FLAG_LIMITS, type FlagLimits } from "./detail-report-flags-rules";
+import { ShareSummary } from "./detail-report-share";
+import { talkText } from "./detail-report-share-rules";
 import { monthKeyOf, pickRoundForRange, sliceHistory } from "./detail-report-rules";
 
 const dateTh = (iso: string | null) =>
@@ -65,6 +70,8 @@ export function DetailReportView() {
   const [depts, setDepts] = useState<string[]>([]);
   const [poss, setPoss] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false);
+  /** The limits behind the "who to talk to" list: HR's to set; this page starts from the mock's values and does not save changes yet. */
+  const [limits, setLimits] = useState<FlagLimits>(DEFAULT_FLAG_LIMITS);
   /** First month of the time range (a month key); null = from the first round there is. The last month is the chosen round's. */
   const [rangeStart, setRangeStart] = useState<number | null>(null);
   const data = q.data?.data;
@@ -157,7 +164,11 @@ export function DetailReportView() {
 
   if (full && pick) {
     const roundName = data.rounds.find((r) => r.id === data.roundId)?.name ?? "";
-    return <PersonPage data={data} pick={pick} list={walkList} roundName={roundName} onStep={stepTo} onBack={leaveFull} />;
+    return (
+      <FlagLimitsProvider value={limits}>
+        <PersonPage data={data} pick={pick} list={walkList} roundName={roundName} onStep={stepTo} onBack={leaveFull} />
+      </FlagLimitsProvider>
+    );
   }
   // The time range: its last month picks the round whose scores the page shows (the score card, the spread, the people lists); its
   // first month cuts the month-by-month parts (the chart, the by-month table, the export). The change against the round before still
@@ -209,6 +220,7 @@ export function DetailReportView() {
   const positions = countBy((p) => p.position);
 
   return (
+    <FlagLimitsProvider value={limits}>
     <div className="space-y-4">
       <ExportDialog key={`${data.roundId}-${fromIndex}-${depts.join("|")}-${poss.join("|")}`} data={scopeToPositions(scoped, poss)} startDepts={depts} open={exporting} onOpenChange={setExporting} />
 
@@ -258,9 +270,12 @@ export function DetailReportView() {
           total={data.people.length}
           onExport={() => setExporting(true)}
           extra={
-            <Link href="/performance" className="inline-flex min-h-11 items-center rounded-md px-2.5 text-sm text-muted-foreground hover:text-primary md:min-h-9">
-              ตาราง 9 ช่อง ›
-            </Link>
+            <>
+              <ShareSummary data={byDept} group={group} onPicture={() => setExporting(true)} />
+              <Link href="/performance" className="inline-flex min-h-11 items-center rounded-md px-2.5 text-sm text-muted-foreground hover:text-primary md:min-h-9">
+                ตาราง 9 ช่อง ›
+              </Link>
+            </>
           }
         />
         {clipped && (
@@ -271,7 +286,10 @@ export function DetailReportView() {
         </div>
         </div>
         <TabsContent value="overview">
+          <div className="space-y-4">
+          <AttentionPanel data={byDept} onOpenPerson={open} onLimits={setLimits} />
           <ExecTab key={data.roundId} data={byDept} trendData={byDeptScoped} section="overview" onOpenPerson={open} group={group} />
+          </div>
         </TabsContent>
         <TabsContent value="teams">
           <div className="space-y-4">
@@ -310,6 +328,7 @@ export function DetailReportView() {
       <p className="text-xs text-muted-foreground print:hidden">เห็นได้เฉพาะ HR ตัวเลขเป็นคะแนนที่คำนวณไว้แล้ว ไม่เปลี่ยนคะแนนของใคร ผู้ถูกประเมิน {data.people.length} คน ไม่รวมคนที่ออกจากระบบแล้ว</p>
       <PersonSheet data={data} pick={pick} list={walkList} onStep={stepTo} onFull={goFull} onClose={() => setPick(null)} />
     </div>
+    </FlagLimitsProvider>
   );
 }
 
@@ -490,6 +509,16 @@ function PersonPage({
 
 function PersonHeader({ p, d }: { p: DetailPerson; d?: DetailPersonView }) {
   const deptDiff = d && d.total !== null && d.deptAvg !== null ? Math.round((d.total - d.deptAvg) * 10) / 10 : null;
+  const limits = useFlagLimits();
+  const copyTalk = async () => {
+    const note = talkText({ name: p.name, score: p.total, prev: p.prev, raters: p.raters, reasons: personReasons(p, d?.history.me ?? [], limits) });
+    try {
+      await navigator.clipboard.writeText(note);
+      toast.success("คัดลอกหัวข้อคุยแล้ว");
+    } catch {
+      toast.error("คัดลอกไม่ได้ ลองอีกครั้ง");
+    }
+  };
   return (
     <Card className="flex-row flex-wrap items-center gap-x-6 gap-y-3 p-4">
       <PersonAvatar name={p.name} gender={p.gender} seed={p.employeeId} src={p.avatarUrl} className="size-14" />
@@ -504,6 +533,14 @@ function PersonHeader({ p, d }: { p: DetailPerson; d?: DetailPersonView }) {
       <Stat label={`เทียบแผนก${d?.deptAvg != null ? ` (${fmt(d.deptAvg)})` : ""}`} value={<Delta value={deptDiff} />} small />
       <Stat label="เทียบรอบก่อน" value={<Delta value={p.delta} />} small />
       <Stat label="อันดับ" value={`${p.rank} จาก ${d?.rankOf ?? "-"}`} small />
+      <div className="flex w-full flex-wrap items-center gap-3 border-t border-border pt-3 print:hidden">
+        <span className="text-sm text-muted-foreground">ความน่าเชื่อถือของคะแนน</span>
+        <ReliabilityChip raters={p.raters} range={p.raterRange} />
+        <span className="text-xs text-muted-foreground">ผู้ประเมิน {p.raters} คน{p.raterRange !== null ? ` ให้คะแนนห่างกัน ${fmt(p.raterRange)} จุด` : ""}</span>
+        <Button variant="outline" className="ml-auto h-11 md:h-9" onClick={copyTalk}>
+          คัดลอกหัวข้อคุย 1:1
+        </Button>
+      </div>
     </Card>
   );
 }

@@ -31,6 +31,8 @@ export interface DetailPerson {
   delta: number | null;
   /** How many raters' sheets were submitted for this person in the round. */
   raters: number;
+  /** Highest sheet percent minus the lowest among this person's submitted sheets, null when fewer than two sheets can be compared. */
+  raterRange: number | null;
   /** Answer sheets asked for this person in the round (all raters) and how many of them were submitted. */
   sheetsAsked: number;
   sheetsIn: number;

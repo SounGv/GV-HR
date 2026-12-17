@@ -163,7 +163,7 @@ export async function getDetailOverview(companyId: string, roundId?: string | nu
   const form = pickForm(snapshot, null);
   // Per person: the mean of each section over their submitted sheets (their own form), and the words the raters wrote.
   const sectionNames: string[] = [];
-  const perPerson = new Map<string, { sections: Map<string, number>; comment: string; raters: number }>();
+  const perPerson = new Map<string, { sections: Map<string, number>; comment: string; raters: number; range: number | null }>();
   for (const d of detail) {
     const f = pickForm(snapshot, d.formId);
     const qs = (f?.questions ?? []) as SnapQuestion[];
@@ -175,7 +175,9 @@ export async function getDetailOverview(companyId: string, roundId?: string | nu
     const importedRaw = parseImportedComments(d.importedComments);
     const imported = commentsFor(importedRaw, true)?.texts ?? [];
     // A round copied from Favpo has no sheets of its own; it carries the number of raters Favpo reported.
-    perPerson.set(d.id, { sections, comment: [...typed, ...imported].join(" / "), raters: sheets.length || importedRaw?.raters || 0 });
+    const percents = d.assignments.map((a) => sheetPercent(a.answers, qs, f?.ratingMax ?? 5)).filter((v): v is number => v !== null);
+    const range = percents.length >= 2 ? Math.round((Math.max(...percents) - Math.min(...percents)) * 10) / 10 : null;
+    perPerson.set(d.id, { sections, comment: [...typed, ...imported].join(" / "), raters: sheets.length || importedRaw?.raters || 0, range });
   }
   const photo = await faces(mine.map((s) => s.employeeId));
   const stamp = stamps(kindRounds);
@@ -200,6 +202,7 @@ export async function getDetailOverview(companyId: string, roundId?: string | nu
         prev,
         delta: deltaOf(s.score, prev),
         raters: perPerson.get(s.participantId)?.raters ?? 0,
+        raterRange: perPerson.get(s.participantId)?.range ?? null,
         sheetsAsked: 0,
         sheetsIn: 0,
         sections: sectionNames.map((n) => perPerson.get(s.participantId)?.sections.get(n) ?? null),

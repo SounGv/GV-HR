@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>รายงานประเมิน v3: บอกว่าควรทำอะไรต่อ + เชื่อถือได้แค่ไหน (ตัวอย่าง)</title>
+<style>
+:root{--primary:#1976d2;--bar:#0d47a1;--fg:#1b1f23;--muted:#5b636b;--bg:#f4f6f8;--line:#c9d0d6;--ok:#1b5e20;--ok-bg:#e6f4ea;--warn:#7a4b00;--warn-bg:#fff4d6;--bad:#9b1c1c;--bad-bg:#fde8e8;--info-bg:#e8f1fb;--field:#8b939c}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif;background:var(--bg);color:var(--fg);padding:16px}
+.wrap{max-width:1000px;margin:0 auto}h1{font-size:21px;margin:0 0 2px}h2{font-size:19px;margin:26px 0 6px}p.n{color:var(--muted);margin:0 0 10px;font-size:14px}
+.top{background:var(--bar);color:#fff;padding:10px 16px;font-weight:700;border-radius:12px 12px 0 0}
+.page{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:14px;display:grid;gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px}.card h3{margin:0 0 8px;font-size:17px}
+.say{background:var(--info-bg);border-left:5px solid var(--primary);border-radius:8px;padding:10px 14px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tile b{display:block;font-size:26px;line-height:1.2}
+.sub{color:var(--muted);font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.c-ok{background:var(--ok-bg);color:var(--ok)}.c-w{background:var(--warn-bg);color:var(--warn)}.c-b{background:var(--bad-bg);color:var(--bad)}.c-i{background:var(--info-bg);color:var(--bar)}.c-n{background:#eceff1;color:#37424b}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--field);background:#fff;font:700 14px inherit;font-family:inherit;cursor:pointer}
+.btn.p{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+.todo{display:grid;gap:10px}.item{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.item .why{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px 10px;border-bottom:1px solid #e3e7ea;text-align:left;vertical-align:middle}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.drawer{border:2px solid var(--primary);border-radius:12px;padding:14px;background:#fbfdff}
+.bar2{display:inline-block;height:10px;background:var(--primary);border-radius:3px;vertical-align:middle}
+.quote{border-left:4px solid var(--line);padding:4px 12px;background:#fafbfc;border-radius:0 8px 8px 0}
+.cmp td:nth-child(n+2),.cmp th:nth-child(n+2){text-align:center}.cmp td:first-child{font-weight:600}
+.best{background:var(--ok-bg)}
+.hid{display:none}.seg{display:inline-flex;border:2px solid var(--field);border-radius:10px;overflow:hidden}.seg button{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 14px;border:0;background:#fff;cursor:pointer}.seg button+button{border-left:2px solid var(--field)}.seg button[aria-pressed=true]{background:var(--primary);color:#fff;font-weight:700}
+@media(max-width:760px){.tiles{grid-template-columns:1fr 1fr}.item{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1>รายงานประเมิน v3: บอกว่าควรทำอะไรต่อ และตัวเลขเชื่อถือได้แค่ไหน</h1>
+<p class="n">ตัวอย่างที่กดได้ ชื่อ คะแนน ความเห็นเป็นของสมมติทั้งหมด ตัวกรองช่วงเวลา ตัวเลือกบริษัท/ทีม/คน กราฟแนวตั้ง-นอน และปุ่มส่งสรุป จาก v2 ยังใช้ต่อได้ ที่นี่โชว์เฉพาะส่วนใหม่ ยังไม่ได้แก้โค้ดจริง</p>
+<div class="top">รายงานประเมิน · ธ.ค. 2569 (ตัวอย่าง) · ทั้งบริษัท</div>
+<div class="page">
+ <div class="say" id="say"></div>
+ <div class="card" id="dq" role="status" style="background:#fffaf0;border-color:#e0c27a"></div>
+ <div class="tiles" id="tiles"></div>
+ <section class="card" aria-labelledby="todoH"><h3 id="todoH">ควรคุยกับใครก่อน</h3>
+  <details style="margin:0 0 10px"><summary class="btn" style="display:inline-flex;align-items:center;list-style:none">ปรับเกณฑ์ (HR กำหนด)</summary>
+   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px"><label class="sub">ตกรวมตั้งแต่ (จุด)<br><input type="number" id="t1" min="1" max="99" style="min-height:44px;width:90px;font-size:16px"></label><label class="sub">ผู้ประเมินเห็นต่างเกิน (จุด)<br><input type="number" id="t2" min="1" max="99" style="min-height:44px;width:90px;font-size:16px"></label><label class="sub">ผู้ประเมินน้อยกว่า (คน)<br><input type="number" id="t3" min="1" max="99" style="min-height:44px;width:90px;font-size:16px"></label><label class="sub">ขยับปกติไม่เกิน ± (จุด)<br><input type="number" id="t4" min="1" max="99" style="min-height:44px;width:90px;font-size:16px"></label></div></details><div class="todo" id="todo"></div>
+  <p class="sub" style="margin:8px 0 0">เรียงตามจำนวนเหตุผลที่เจอ เหตุผลมี 3 แบบ: ตกติดต่อกัน 3 เดือนและรวมลงตั้งแต่ 4 จุด · ผู้ประเมินเห็นต่างกันเกิน 20 จุด · ผู้ประเมินน้อยกว่า 3 คน (ค่า 4 / 20 / 3 เป็นตัวเลขตั้งต้นของผม ต้องให้ HR กำหนด)</p></section>
+ <section class="drawer hid" id="drawer" aria-live="polite" tabindex="-1"></section>
+ <section class="card"><h3>ทุกคน (กดแถวเพื่อดูที่มาของคะแนน)</h3>
+  <div class="seg" role="group" aria-label="กรองรายการ" id="vf" style="margin-bottom:8px"><button data-v="all">ทั้งหมด</button><button data-v="talk">ควรคุย</button><button data-v="weak">เชื่อถือได้น้อย</button></div>
+  <div style="overflow-x:auto"><table id="tbl"></table></div>
+  <p class="sub" style="margin:8px 0 0">"ในช่วงปกติ" = คะแนนขยับไม่เกิน ±3 จุดจากเดือนก่อน ไม่ต้องตกใจ · ความน่าเชื่อถือ: ● ผู้ประเมินเห็นตรงกัน ◐ เห็นต่างกันหรือมีน้อย ○ ผู้ประเมินคนเดียว</p></section>
+</div>
+
+<h2>เทียบ Favpo · v2 · v3</h2>
+<table class="cmp" style="background:#fff;border:1px solid var(--line)">
+<tr><th>เรื่อง</th><th>Favpo</th><th>v2 (ที่เสนอก่อนหน้า)</th><th>v3 (หน้านี้)</th></tr>
+<tr><td>บอกว่าควรทำอะไรต่อ</td><td>ไม่มี ต้องเปิดอ่านเอง</td><td>ตาราง "คนที่ควรดู" ตามคะแนนต่ำ</td><td class="best">รายการ "ควรคุยกับใคร" พร้อมเหตุผล 3 แบบ</td></tr>
+<tr><td>บอกว่าเชื่อตัวเลขได้แค่ไหน</td><td>ไม่มี</td><td>เตือนเมื่อผู้ประเมิน &lt; 3 คน</td><td class="best">● ◐ ○ ข้างทุกคะแนน ดูจากจำนวนและความเห็นตรงกัน</td></tr>
+<tr><td>ขยับเล็กน้อย ไม่ให้ตกใจ</td><td>ไม่มี</td><td>ลูกศร ▲▼ ทุกครั้ง</td><td class="best">"ในช่วงปกติ" เมื่อขยับไม่เกิน ±3</td></tr>
+<tr><td>อธิบายที่มาของตัวเลข</td><td>ไม่มีในหน้ารายการ</td><td>ไม่มี</td><td class="best">กดแถวแล้วเห็นผู้ประเมิน น้ำหนัก และแนวโน้ม</td></tr>
+<tr><td>เกณฑ์ที่ใช้ปรับได้โดย HR</td><td>ไม่มี</td><td>ไม่มี</td><td class="best">ปรับตัวเลขเกณฑ์ได้เองในหน้า รายการอัปเดตทันที</td></tr>
+<tr><td>เตรียมคุย 1:1</td><td>ไม่มี</td><td>ไม่มี</td><td class="best">กดแล้วได้หัวข้อคุย + คำถามเปิด คัดลอกได้</td></tr>
+<tr><td>ตัวกรองช่วงเดือน/ปี ส่งสรุป LINE</td><td>ทำแยกในแต่ละรายงาน</td><td>มี</td><td>ใช้ของ v2 ต่อ</td></tr>
+</table>
+<h2>คะแนนประเมินของผม (ยังไม่ผ่านผู้ใช้จริง)</h2>
+<table class="cmp" style="background:#fff;border:1px solid var(--line)">
+<tr><th>เกณฑ์ (เต็ม 10)</th><th>Favpo</th><th>v2</th><th>v3</th></tr>
+<tr><td>รู้ว่าต้องทำอะไรต่อ</td><td>3</td><td>6</td><td>9</td></tr>
+<tr><td>เชื่อใจตัวเลขได้</td><td>4</td><td>5</td><td>9</td></tr>
+<tr><td>สะอาดตา</td><td>6</td><td>9</td><td>8 (ข้อมูลเยอะขึ้น)</td></tr>
+<tr><td>อธิบายที่มาได้</td><td>3</td><td>4</td><td>9</td></tr>
+<tr><td>ไม่ตกใจกับความผันผวน</td><td>3</td><td>4</td><td>9</td></tr>
+<tr><td><b>เฉลี่ย</b></td><td><b>3.8</b></td><td><b>5.6</b></td><td><b>8.8</b></td></tr></table>
+<p class="n">คะแนนเป็นการประเมินของผมเอง ไม่ใช่ผลทดสอบผู้ใช้ v3 ไม่ถึง 10 เพราะ "สะอาดตา" ลดลงเมื่อข้อมูลเยอะขึ้น และเกณฑ์ทั้งหมดต้องให้ HR ยืนยัน</p>
+</div>
+<script>
+const W={"หัวหน้า":50,"เพื่อน":30,"ลูกน้อง":20}; // น้ำหนักตัวอย่าง ต้องให้ HR กำหนด
+const T={drop:4,gap:20,few:3,band:3}; // เกณฑ์ตั้งต้นของผม ปรับได้ในหน้านี้ ต้องให้ HR กำหนดจริง
+const P=[
+ {n:"สมชาย ก.",t:"คลัง",h:[68,64,61,58,55],r:[["หัวหน้า",46],["เพื่อน",52],["เพื่อน",56],["ลูกน้อง",60]]},
+ {n:"สมหญิง ข.",t:"ขาย",h:[66,64,62,60,59],r:[["หัวหน้า",40],["ลูกน้อง",76]]},
+ {n:"ธนา ง.",t:"ขาย",h:[75,74,73,72,71],r:[["หัวหน้า",70],["เพื่อน",70],["ลูกน้อง",72],["เพื่อน",69]]},
+ {n:"วิชัย ค.",t:"จัดส่ง",h:[57,58,56,58,57],r:[["หัวหน้า",58],["เพื่อน",57],["เพื่อน",60],["ลูกน้อง",62]]},
+ {n:"มานี ช.",t:"บริการลูกค้า",h:[79,78,78,78,78],r:[["หัวหน้า",76],["เพื่อน",78],["เพื่อน",80],["ลูกน้อง",78]]},
+ {n:"นภา ค.",t:"คลัง",h:[84,85,86,87,88],r:[["หัวหน้า",87],["เพื่อน",88],["เพื่อน",89],["ลูกน้อง",90]]},
+ {n:"อนันต์ ฉ.",t:"จัดส่ง",h:[84,84,85,84,84],r:[["หัวหน้า",83],["เพื่อน",84],["ลูกน้อง",85]]},
+ {n:"พิมพ์ จ.",t:"ขาย",h:[80,82,83,85,86],r:[["หัวหน้า",85],["เพื่อน",86],["เพื่อน",87],["ลูกน้อง",86]]}];
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const $=s=>document.querySelector(s);
+let view="all";
+function compute(){for(const p of P){
+ p.types=Object.keys(W).filter(k=>p.r.some(x=>x[0]===k)).map(k=>({k,v:Math.round(mean(p.r.filter(x=>x[0]===k).map(x=>x[1]))),w:W[k]}));
+ const tw=p.types.reduce((s,x)=>s+x.w,0);p.types.forEach(x=>x.ew=Math.round(x.w/tw*100));
+ p.s=Math.round(p.types.reduce((s,x)=>s+x.v*x.w,0)/tw);
+ p.hist=[...p.h,p.s];p.d=p.s-p.h[p.h.length-1];
+ const sc=p.r.map(x=>x[1]);p.range=Math.max(...sc)-Math.min(...sc);p.cnt=p.r.length;
+ const H=p.hist,L=H.length;p.flags=[];
+ if(H[L-1]<H[L-2]&&H[L-2]<H[L-3]&&H[L-3]<H[L-4]&&H[L-4]-H[L-1]>=T.drop)p.flags.push(["b","▼ ตกติดต่อกัน 3 เดือน รวมลง "+(H[L-4]-H[L-1])+" จุด"]);
+ if(p.cnt>=2&&p.range>T.gap)p.flags.push(["w","◐ ผู้ประเมินเห็นต่างกัน "+p.range+" จุด"]);
+ if(p.cnt<T.few)p.flags.push(["w","! ผู้ประเมิน "+p.cnt+" คน น้อยกว่า "+T.few]);
+ p.rel=p.cnt===1?["○","ผู้ประเมินคนเดียว","c-b"]:p.range>T.gap?["◐","เห็นต่างกัน","c-w"]:p.cnt<T.few?["◐","ผู้ประเมินน้อย","c-w"]:["●","เชื่อถือได้","c-ok"];}}
+const delta=p=>Math.abs(p.d)<=T.band?`<span class="chip c-n">● ในช่วงปกติ (${p.d>0?"+":""}${p.d})</span>`:p.d>0?`<span class="chip c-ok">▲ ${p.d} จุด</span>`:`<span class="chip ${p.d<=-6?"c-b":"c-w"}">▼ ${-p.d} จุด</span>`;
+function spark(p){const H=p.hist,w=90,h=28,mn=40,mx=100,pts=H.map((v,i)=>[i*(w/(H.length-1)),h-((v-mn)/(mx-mn))*h]);
+ const prev=H[H.length-2];const y1=h-((prev+T.band-mn)/(mx-mn))*h,y2=h-((prev-T.band-mn)/(mx-mn))*h;
+ return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="แนวโน้ม 6 เดือน ${H.join(", ")}"><rect x="${w-w/(H.length-1)}" y="${y1}" width="${w/(H.length-1)}" height="${y2-y1}" fill="#cfd8dc"/><polyline points="${pts.map(q=>q.join(",")).join(" ")}" fill="none" stroke="#1976d2" stroke-width="2"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="3.5" fill="#0d47a1"/></svg>`}
+function render(){compute();
+ const avg=Math.round(mean(P.map(p=>p.s)));
+ const flagged=P.filter(p=>p.flags.length).sort((a,b)=>b.flags.length-a.flags.length||a.s-b.s);
+ const weak=P.filter(p=>p.rel[0]!=="●").length;
+ $("#say").innerHTML=`<b>สรุป:</b> เฉลี่ย ${avg}% มี ${flagged.length} จาก ${P.length} คนที่ควรคุยด้วย อีก ${P.filter(p=>!p.flags.length&&Math.abs(p.d)<=T.band).length} คนขยับในช่วงปกติ (ตัวอย่าง ${P.length} คน)`;
+ $("#dq").innerHTML=weak?`<b>ตรวจข้อมูลก่อนอ่าน:</b> ${weak} คนมีผู้ประเมินน้อยหรือเห็นต่างกัน คะแนนของคนกลุ่มนี้ใช้ตัดสินเดี่ยวๆ ไม่ได้ · น้ำหนักมุมมองตั้งแล้ว (ตัวอย่าง 50/30/20) · ส่งแล้ว 28 จาก 30 ใบ (ตัวอย่าง)`:`<b>ตรวจข้อมูลก่อนอ่าน:</b> ไม่พบปัญหา`;
+ $("#tiles").innerHTML=`<div class="tile"><span class="sub">คะแนนเฉลี่ย</span><b>${avg}%</b></div><div class="tile"><span class="sub">ควรคุยด้วย</span><b>${flagged.length} คน</b><span class="chip c-w">! ดูรายการด้านล่าง</span></div><div class="tile"><span class="sub">เชื่อถือได้</span><b>${P.filter(p=>p.rel[0]==="●").length}/${P.length}</b><span class="chip c-ok">● ผู้ประเมินเห็นตรงกัน</span></div><div class="tile"><span class="sub">ขยับในช่วงปกติ</span><b>${P.filter(p=>Math.abs(p.d)<=T.band).length}/${P.length}</b><span class="chip c-n">● ไม่ต้องตกใจ</span></div>`;
+ $("#todo").innerHTML=flagged.length?flagged.map(p=>`<div class="item"><div><b>${p.n}</b> <span class="sub">${p.t} · ${p.s}%</span><div class="why">${p.flags.map(f=>`<span class="chip c-${f[0]==="b"?"b":"w"}">${f[1]}</span>`).join("")}</div></div><button class="btn p" data-who="${p.n}">ดูที่มาและเตรียมคุย</button></div>`).join(""):`<p>✓ ไม่มีใครเข้าเกณฑ์ที่ตั้งไว้ในเดือนนี้</p>`;
+ const rows=[...P].filter(p=>view==="all"||(view==="talk"&&p.flags.length)||(view==="weak"&&p.rel[0]!=="●")).sort((a,b)=>a.s-b.s);
+ $("#tbl").innerHTML=`<tr><th>ชื่อ (ตัวอย่าง)</th><th>ทีม</th><th class="n">คะแนน</th><th>เทียบเดือนก่อน</th><th>แนวโน้ม 6 เดือน</th><th>ความน่าเชื่อถือ</th></tr>`+(rows.length?rows.map(p=>`<tr tabindex="0" role="button" data-who="${p.n}" style="cursor:pointer"><td><b>${p.n}</b></td><td>${p.t}</td><td class="n">${p.s}%</td><td>${delta(p)}</td><td>${spark(p)}</td><td><span class="chip ${p.rel[2]}">${p.rel[0]} ${p.rel[1]}</span></td></tr>`).join(""):`<tr><td colspan="6">ไม่มีรายการในตัวกรองนี้</td></tr>`);
+ [...$("#vf").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===view));
+ if(cur)open(cur,true)}
+let cur=null;
+function open(name,keep){const p=P.find(x=>x.n===name);cur=name;const d=$("#drawer");d.classList.remove("hid");
+ const talk=`เตรียมคุย 1:1 กับ ${p.n} (ตัวอย่าง)\nคะแนน ${p.s}% จากผู้ประเมิน ${p.cnt} คน เดือนก่อน ${p.h.at(-1)}%\n${p.flags.map(f=>"• "+f[1]).join("\n")||"• ไม่มีเรื่องที่ต้องกังวล"}\nคำถามเปิด: ช่วงนี้งานหรือสถานการณ์อะไรเปลี่ยนไปบ้าง และต้องการให้ช่วยอะไร`;
+ d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">ที่มาของ ${p.s}% — ${p.n} (${p.t})</h3><button class="btn" id="close">ปิด</button></div>
+ <p class="sub">เฉลี่ยตามกลุ่มผู้ประเมิน แล้วถ่วงน้ำหนัก ${p.types.length<3?"กลุ่มที่ไม่มีผู้ประเมินถูกตัดออกและปรับน้ำหนักที่เหลือใหม่ ":""}(น้ำหนักตัวอย่าง ต้องให้ HR กำหนด)</p>
+ <div style="overflow-x:auto"><table><tr><th>กลุ่มผู้ประเมิน</th><th class="n">คน</th><th class="n">เฉลี่ย</th><th class="n">น้ำหนัก</th><th class="n">ส่งผลต่อคะแนนรวม</th></tr>
+ ${p.types.map(x=>`<tr><td>${x.k}</td><td class="n">${p.r.filter(r=>r[0]===x.k).length}</td><td class="n">${x.v}%</td><td class="n">${x.ew}%</td><td class="n">${(x.v*x.ew/100).toFixed(1)} <span class="bar2" style="width:${x.v*x.ew/100*2}px"></span></td></tr>`).join("")}
+ <tr><td colspan="4"><b>รวม</b></td><td class="n"><b>${p.s}%</b></td></tr></table></div>
+ <div style="margin-top:10px"><b>ความน่าเชื่อถือ:</b> <span class="chip ${p.rel[2]}">${p.rel[0]} ${p.rel[1]}</span> <span class="sub">ผู้ประเมิน ${p.cnt} คน ต่ำสุด ${Math.min(...p.r.map(x=>x[1]))} สูงสุด ${Math.max(...p.r.map(x=>x[1]))} ห่างกัน ${p.range} จุด</span></div>
+ <div style="margin-top:10px"><b>แนวโน้ม:</b> ${p.hist.join(" → ")} ${delta(p)}</div>
+ <div class="quote" style="margin-top:10px;white-space:pre-wrap">${talk}</div>
+ <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn p" id="cp">คัดลอกหัวข้อคุย</button><span class="sub" id="cpm" role="status"></span></div>`;
+ if(!keep){d.scrollIntoView({block:"nearest"});d.focus()}
+ $("#close").onclick=()=>{cur=null;d.classList.add("hid")};
+ $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(talk);$("#cpm").textContent="✓ คัดลอกแล้ว"}catch(e){$("#cpm").textContent="คัดลอกไม่ได้ในหน้าตัวอย่างนี้ (ในระบบจริงจะใช้ได้)"}}}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-who]");if(t)open(t.dataset.who)});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"){const t=e.target.closest("tr[data-who]");if(t)open(t.dataset.who)}});
+$("#vf").addEventListener("click",e=>{const b=e.target.closest("button");if(b){view=b.dataset.v;render()}});
+for(const [id,k] of [["#t1","drop"],["#t2","gap"],["#t3","few"],["#t4","band"]]){$(id).value=T[k];$(id).onchange=()=>{const v=+$(id).value;if(v>=1&&v<=99)T[k]=v;else $(id).value=T[k];render()}}
+render();
+</script></body></html>

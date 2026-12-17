@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>หน้าจัดการประเมิน: ก่อน/หลัง (ตัวอย่างเพื่อให้ตัดสินใจ)</title>
+<style>
+:root{--primary:#1976d2;--bar:#0d47a1;--fg:#1b1f23;--muted:#5b636b;--card:#fff;--bg:#f4f6f8;--line:#c9d0d6;--ok:#1b5e20;--ok-bg:#e6f4ea;--warn:#7a4b00;--warn-bg:#fff4d6;--bad:#9b1c1c;--bad-bg:#fde8e8;--info-bg:#e8f1fb}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif;background:var(--bg);color:var(--fg);padding:20px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:19px;margin:30px 0 4px}p.n{color:var(--muted);margin:0 0 12px;font-size:14px}
+.frame{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;max-width:980px}
+.top{background:var(--bar);color:#fff;padding:10px 16px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.pg{padding:16px;display:grid;gap:14px}
+.ttl{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.ttl b{font-size:20px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--primary);color:#fff;font:700 15px/1 inherit;font-family:inherit}
+.btn.o{background:#fff;color:var(--fg);border:2px solid #8b939c}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tab{min-height:40px;padding:0 14px;border-radius:999px;background:#eceef0;display:inline-flex;align-items:center;font-size:14px}
+.tab.on{background:var(--primary);color:#fff;font-weight:700}.tab.l{background:#fff;border:1px solid var(--line)}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cols div.box{font-size:14px;color:var(--muted)}
+.dup{outline:2px dashed #c62828;outline-offset:2px;position:relative}
+.dup:after{content:"ซ้ำกับแท็บด้านบน";position:absolute;right:8px;top:-12px;background:#c62828;color:#fff;font-size:12px;padding:1px 8px;border-radius:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+.c-ok{background:var(--ok-bg);color:var(--ok)}.c-w{background:var(--warn-bg);color:var(--warn)}.c-b{background:var(--bad-bg);color:var(--bad)}.c-i{background:var(--info-bg);color:var(--bar)}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px 10px;border-bottom:1px solid #e3e7ea;text-align:left}
+.hero{border:2px solid var(--primary);border-radius:12px;padding:16px;background:var(--info-bg);display:grid;gap:10px}
+.hero h3{margin:0;font-size:18px}
+.chk{display:grid;gap:6px;font-size:15px}.chk div{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:8px}
+.chk .ok{background:var(--ok-bg)}.chk .no{background:var(--bad-bg)}.chk .wa{background:var(--warn-bg)}
+.sub{color:var(--muted);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:980px}
+@media(max-width:800px){.two,.cols{grid-template-columns:1fr}}
+.sc td:nth-child(n+2){text-align:center}.sc th:nth-child(n+2){text-align:center}
+.rec{background:var(--info-bg);border:1px solid #9cc3ea;border-radius:10px;padding:12px;max-width:980px}
+</style></head><body>
+<h1>หน้าจัดการประเมิน: ล้างให้สะอาดและบอกว่าต้องทำอะไรต่อ</h1>
+<p class="n">ตัวอย่างเพื่อให้ตัดสินใจ ชื่อรอบ จำนวนคน และตัวเลขเป็นของสมมติที่อิงโครงจริงของหน้า ยังไม่ได้แก้โค้ด</p>
+
+<h2>ก่อน (หน้าปัจจุบัน): ทางเข้าซ้ำ 3 ชุด แล้วค่อยบอกขั้นตอน</h2>
+<div class="frame"><div class="top"><span>GV One · ประเมินและพัฒนา</span><span class="sub" style="color:#cfe0f5">admin</span></div>
+<div class="pg">
+ <div class="ttl"><b>จัดการประเมิน</b><button class="btn">+ สร้างรอบประเมิน</button></div>
+ <div class="tabs"><span class="tab on">จัดการประเมิน</span><span class="tab">ของฉัน</span><span class="tab">พัฒนา</span></div>
+ <div class="tabs dup"><span class="tab l on">ภาพรวม</span><span class="tab l">แบบประเมิน</span><span class="tab l">รอบประเมิน</span><span class="tab l">KPI จากเวลาทำงาน</span><span class="tab l">รอบอัตโนมัติ</span><span class="tab l">ตั้งค่า</span></div>
+ <div class="cols dup"><div class="box"><b>แบบประเมิน</b><br>สร้างและแก้แบบประเมิน<br>ตั้งค่าคะแนนและการแสดงผล<br>KPI จากเวลาทำงาน</div><div class="box"><b>รอบประเมิน</b><br>รอบประเมินทั้งหมด<br>รอบอัตโนมัติ</div><div class="box"><b>รายงาน</b><br>รายงานประเมิน<br>ผลประเมินของฉัน</div></div>
+ <div class="box"><b>เตรียมแบบประเมินใน 3 ขั้น</b> <span class="chip c-w">ขั้นที่ 3</span><div class="sub">สร้างแบบ (เสร็จ) · ยืนยันใช้แบบ (เสร็จ) · สร้างและเปิดรอบ (ขั้นปัจจุบัน) <u>ทำต่อ</u></div></div>
+ <div class="box"><b>รอบประเมิน</b><table><tr><th>ชื่อรอบ</th><th>ผู้ถูกประเมิน</th><th>ช่วงเวลา</th><th>สถานะ</th></tr><tr><td>ธ.ค. (ตัวอย่าง) ประเมินหัวหน้าและลูกน้อง</td><td>83</td><td>16–22 ธ.ค.</td><td>ฉบับร่าง</td></tr><tr><td>…อีก 7 แถว</td><td></td><td></td><td></td></tr></table></div>
+ <div class="box"><b>แบบประเมิน</b> (ตารางที่สอง) <span class="sub">ชื่อ · เวอร์ชัน · คำถาม · สถานะ</span></div>
+</div></div>
+<p class="n">กรอบประปรายแดง = ทางเข้าซ้ำ รวมทางเข้าหน้าเดียวกัน 16 ปุ่มก่อนจะถึงเนื้อหา และรอบฉบับร่างที่มีปัญหาไม่ถูกเตือนตรงนี้</p>
+
+<h2>หลัง: สิ่งที่ต้องทำต่อมาก่อน ทางเข้าเหลือชุดเดียว</h2>
+<div class="frame"><div class="top"><span>GV One · ประเมินและพัฒนา</span><span class="sub" style="color:#cfe0f5">admin</span></div>
+<div class="pg">
+ <div class="ttl"><b>จัดการประเมิน</b><button class="btn">+ สร้างรอบประเมิน</button></div>
+ <div class="tabs"><span class="tab on">จัดการประเมิน</span><span class="tab">ของฉัน</span><span class="tab">พัฒนา</span></div>
+ <div class="tabs"><span class="tab l on">ภาพรวม</span><span class="tab l">รอบประเมิน</span><span class="tab l">แบบประเมิน</span><span class="tab l">ตั้งค่า</span></div>
+ <div class="hero">
+  <div><span class="chip c-b">✕ ยังเปิดรอบไม่ได้</span></div>
+  <h3>รอบ "ธ.ค. (ตัวอย่าง) ประเมินหัวหน้าและลูกน้อง" มี 3 เรื่องที่ต้องแก้ก่อนเปิด</h3>
+  <div class="chk">
+   <div class="no">✕ <span><b>น้ำหนักมุมมองยังไม่ตั้ง</b> ระบบจะนับหัวหน้าและลูกน้องเท่ากัน <u>ตั้งน้ำหนัก</u></span></div>
+   <div class="wa">! <span><b>วันเริ่มผ่านไปแล้ว</b> ตั้งไว้ 16 ธ.ค. แต่วันนี้ 17 ธ.ค. <u>แก้วัน</u></span></div>
+   <div class="wa">! <span><b>ยังไม่มีเกณฑ์เกรด</b> รายงานจะไม่มีเกรด (ข้ามได้) <u>ตั้งเกณฑ์</u></span></div>
+   <div class="ok">✓ <span>แบบประเมินยืนยันใช้แล้ว · ผู้ถูกประเมิน 83 คนมีผู้ประเมินครบ</span></div>
+  </div>
+  <div><button class="btn" disabled style="opacity:.5">เปิดรอบ (ติดอยู่ 1 เรื่องที่ต้องแก้)</button> <button class="btn o">ดูรอบนี้</button></div>
+ </div>
+ <div class="box"><b>รอบล่าสุด</b>
+  <table><tr><th>ชื่อรอบ</th><th>ผู้ถูกประเมิน</th><th>สถานะ</th><th>ความคืบหน้า</th></tr>
+  <tr><td>ธ.ค. (ตัวอย่าง) ประเมินหัวหน้าและลูกน้อง</td><td>83</td><td><span class="chip c-w">✎ ฉบับร่าง</span></td><td>–</td></tr>
+  <tr><td>พ.ย. (ตัวอย่าง) หัวหน้าประเมินลูกน้อง</td><td>78</td><td><span class="chip c-ok">✓ ปิดแล้ว</span></td><td>78 จาก 78 ส่งแล้ว</td></tr></table>
+  <div class="sub" style="margin-top:6px"><u>ดูทุกรอบ (14)</u> · แบบประเมินอยู่แท็บ "แบบประเมิน" ไม่ต้องซ้ำที่นี่</div></div>
+</div></div>
+
+<h2>ตัวอย่างเดียวกันบนมือถือ</h2>
+<div style="width:300px;border:6px solid #222;border-radius:24px;overflow:hidden;background:#fff"><div class="top" style="font-size:14px"><span>จัดการประเมิน</span></div>
+ <div class="pg" style="padding:12px;gap:10px"><div class="tabs"><span class="tab on">ภาพรวม</span><span class="tab l">รอบ</span><span class="tab l">แบบ</span><span class="tab l">ตั้งค่า</span></div>
+ <div class="hero" style="padding:12px"><span class="chip c-b" style="width:max-content">✕ ยังเปิดรอบไม่ได้</span><h3 style="font-size:16px">มี 3 เรื่องที่ต้องแก้ก่อนเปิด</h3>
+ <div class="chk" style="font-size:14px"><div class="no">✕ ตั้งน้ำหนักมุมมอง</div><div class="wa">! แก้วันเริ่ม</div><div class="wa">! ตั้งเกณฑ์เกรด</div></div>
+ <button class="btn" style="width:100%">แก้เรื่องแรก</button></div></div></div>
+
+<h2>เปรียบเทียบ</h2>
+<table class="sc" style="max-width:980px;background:#fff"><tr><th>เรื่อง</th><th>ก่อน</th><th>หลัง</th></tr>
+<tr><td>ปุ่มทางเข้าก่อนถึงเนื้อหา</td><td>16</td><td>7 (3 แถบ + 4 แท็บย่อย) ไม่นับปุ่มสร้างรอบ</td></tr>
+<tr><td>ตารางบนหน้าเดียว</td><td>2 (รอบ + แบบ)</td><td>1 (รอบล่าสุด)</td></tr>
+<tr><td>บอกก่อนเปิดว่ารอบมีปัญหา</td><td>ไม่บอก (ขั้นที่ 3 บอกแค่ "ทำต่อ")</td><td>บอกชัดพร้อมปุ่มแก้ทีละเรื่อง</td></tr>
+<tr><td>ปุ่มหลักต่อหน้า</td><td>2 (สร้างรอบ + ทำต่อ)</td><td>1 หลักตามสถานะ (แก้ หรือ เปิดรอบ)</td></tr>
+<tr><td>สถานะไม่พึ่งสีอย่างเดียว</td><td>บางส่วน</td><td>ไอคอน + คำ ทุกสถานะ</td></tr></table>
+
+<h2>คะแนนประเมินของผม (ตัวอย่างเทียบกับหน้าปัจจุบัน)</h2>
+<table class="sc" style="max-width:980px;background:#fff"><tr><th>เกณฑ์</th><th>ปัจจุบัน</th><th>ตัวอย่างนี้</th></tr>
+<tr><td>สะอาดตา</td><td>6</td><td>9</td></tr><tr><td>ใช้ง่าย (รู้ว่าต้องทำอะไรต่อ)</td><td>7</td><td>9</td></tr><tr><td>ป้องกันเปิดรอบผิด</td><td>6</td><td>9</td></tr><tr><td><b>รวม</b></td><td><b>6.3</b></td><td><b>9.0</b> (ยังไม่ทดสอบกับ HR จริง)</td></tr></table>
+<p class="n">คะแนนเป็นการประเมินของผม ไม่ใช่ผลทดสอบผู้ใช้ จะถึง 10 เมื่อ HR ลองใช้จริงและไม่ติดจุดไหน</p>
+
+<h2>ที่ต้องให้ผู้ใช้จริง (HR) ตัดสิน</h2>
+<div class="rec"><ol>
+<li><b>รวมแท็บย่อย 6 เหลือ 4</b> โดยย้าย "KPI จากเวลาทำงาน" และ "รอบอัตโนมัติ" ไปอยู่ใต้ "รอบประเมิน" และ "ตั้งค่า" ถ้า HR ใช้สองเรื่องนี้ทุกวัน ควรคงแท็บไว้</li>
+<li><b>ปุ่มเปิดรอบ</b> ถูกกันเมื่อมีเรื่องที่ "✕" ส่วน "!" เปิดได้แต่เตือน HR ต้องยืนยันว่าข้อไหนควรกันจริง (น้ำหนัก ผู้ประเมินครบ วันเริ่ม)</li>
+<li>รายการเตือนอ่านจากข้อมูลรอบที่มีอยู่แล้ว ไม่ต้องเพิ่มตารางข้อมูล แต่ต้องเขียนกฎตรวจ และการกันปุ่มเปิดรอบเปลี่ยนพฤติกรรมเดิม จึงต้องให้เจ้าของยืนยัน</li></ol></div>
+</body></html>

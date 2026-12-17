@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { SCORE_TONES, toneOf, type ScoreTone } from "./detail-report-rules";
 import type { DetailOverview, DetailPerson } from "./detail-report-types";
 import { MIN_TEAM_SIZE } from "./exec-summary-rules";
+import { ReliabilityChip, Spark, UsualDelta, historyOf } from "./detail-report-attention";
 
 export const fmt = (n: number | null | undefined) => (n === null || n === undefined ? "-" : Number.isInteger(n) ? String(n) : n.toFixed(1));
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -155,6 +156,8 @@ export function PeopleTab({ data, people: given, onOpen }: { data: DetailOvervie
             <SortHead label="จำนวนผู้ประเมิน" k="raters" sort={sort} onSort={onSort} className="text-center" />
             <SortHead label="%" k="total" sort={sort} onSort={onSort} className="text-center" />
             <SortHead label="เทียบรอบก่อน" k="delta" sort={sort} onSort={onSort} className="text-center" />
+            <TableHead className="text-center">แนวโน้ม</TableHead>
+            <TableHead>ความน่าเชื่อถือ</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -169,13 +172,19 @@ export function PeopleTab({ data, people: given, onOpen }: { data: DetailOvervie
               <TableCell className="text-center tabular-nums">{p.raters || "-"}</TableCell>
               <ScoreCell value={p.total} />
               <TableCell className="text-center">
-                <Delta value={p.delta} />
+                <UsualDelta value={p.delta} />
+              </TableCell>
+              <TableCell className="text-center">
+                <Spark values={historyOf(data, p.employeeId)} />
+              </TableCell>
+              <TableCell>
+                <ReliabilityChip raters={p.raters} range={p.raterRange} />
               </TableCell>
             </TableRow>
           ))}
           {people.length === 0 && (
             <TableRow>
-              <TableCell colSpan={7} className="text-muted-foreground">
+              <TableCell colSpan={9} className="text-muted-foreground">
                 ไม่พบคนที่ค้นหา
               </TableCell>
             </TableRow>
@@ -187,7 +196,7 @@ export function PeopleTab({ data, people: given, onOpen }: { data: DetailOvervie
               <TableCell colSpan={4}>รวม {people.length} คน</TableCell>
               <TableCell className="text-center tabular-nums">{people.reduce((s, p) => s + p.raters, 0)}</TableCell>
               <TableCell className="text-center tabular-nums">{fmt(avg)}%</TableCell>
-              <TableCell />
+              <TableCell colSpan={3} />
             </TableRow>
           </TableFooter>
         )}
@@ -202,11 +211,14 @@ export function PeopleTab({ data, people: given, onOpen }: { data: DetailOvervie
               <p className="text-xs text-muted-foreground">
                 {p.department}{p.position ? ` · ${p.position}` : ""} · ผู้ประเมิน {p.raters || "-"} คน
               </p>
+              <div className="mt-1">
+                <ReliabilityChip raters={p.raters} range={p.raterRange} />
+              </div>
             </div>
             <div className="shrink-0 text-right">
               <ScorePill value={p.total} />
               <div className="mt-0.5 text-xs">
-                <Delta value={p.delta} />
+                <UsualDelta value={p.delta} />
               </div>
             </div>
           </li>
