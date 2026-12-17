@@ -73,7 +73,7 @@ export function OvertimeDecideActions({
             className={cn(
               "min-h-11 rounded-md px-2.5 text-xs font-semibold transition md:min-h-8",
               focusOutline,
-              dayType === value ? "bg-card text-primary " : "text-muted-foreground",
+              dayType === value ? "bg-primary text-primary-foreground shadow-sm" : "text-foreground/70",
             )}
           >
             {title} <span className="tabular-nums">×{times}</span>
