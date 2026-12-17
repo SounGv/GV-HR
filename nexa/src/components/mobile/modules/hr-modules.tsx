@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/features/auth/auth-context";
 import { MOBILE_EMPLOYEE_GROUPS, MOBILE_HR_GROUPS } from "@/config/mobile-menu";
@@ -10,10 +11,19 @@ import { MobileScreen } from "../mobile-screen";
 import { useMenuVisibility } from "../use-menu-visibility";
 import { MobileModuleCard } from "../mobile-ui";
 
-function MobileToggle({
+/**
+ * One menu row that is itself the switch: the whole row (64px high) is the tap target, the state is
+ * written out ("แสดง" / "ซ่อน") and drawn as a tick on the thumb, so it never depends on colour alone.
+ * The off track used to be the pale border grey (1.3:1 on a white card) and almost vanished.
+ */
+function MenuToggleRow({
+  label,
+  icon,
   checked,
   onChange,
 }: {
+  label: string;
+  icon: React.ReactNode;
   checked: boolean;
   onChange: () => void;
 }) {
@@ -23,18 +33,29 @@ function MobileToggle({
       role="switch"
       aria-checked={checked}
       onClick={onChange}
-      className={cn(
-        // The invisible ::before widens the tap area to 44px high without changing how the switch looks.
-        "relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors before:absolute before:-inset-x-1 before:-inset-y-[11px] before:content-['']",
-        checked ? "bg-primary" : "bg-border",
-      )}
+      className="flex min-h-16 w-full items-center gap-3 px-3.5 py-2 text-left transition-colors active:bg-muted"
     >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-primary">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base leading-snug font-semibold text-foreground">{label}</span>
+        <span className="block text-sm text-muted-foreground">{checked ? "แสดงที่หน้าหลัก" : "ซ่อนจากหน้าหลัก"}</span>
+      </span>
       <span
+        aria-hidden="true"
         className={cn(
-          "absolute top-0.5 size-[18px] rounded-full bg-card transition-[left]",
-          checked ? "left-5" : "left-0.5",
+          "relative h-8 w-14 shrink-0 rounded-full border-2 transition-colors",
+          checked ? "border-bar bg-primary" : "border-[color:var(--field-border)] bg-card",
         )}
-      />
+      >
+        <span
+          className={cn(
+            "absolute top-0.5 flex size-6 items-center justify-center rounded-full transition-[left]",
+            checked ? "left-[26px] bg-card text-primary" : "left-0.5 bg-[color:var(--field-border)]",
+          )}
+        >
+          {checked && <Check className="size-4" strokeWidth={3} />}
+        </span>
+      </span>
     </button>
   );
 }
@@ -65,13 +86,13 @@ export function MobileMenuSettingsModule() {
           {items.map((item) => {
             const on = isVisible(item.id);
             return (
-              <div key={item.id} className="flex items-center gap-3 px-3.5 py-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-primary">
-                  <MenuItemIcon item={item} />
-                </span>
-                <span className="flex-1 text-sm font-medium text-foreground">{item.label}</span>
-                <MobileToggle checked={on} onChange={() => setItemVisible(item.id, !on)} />
-              </div>
+              <MenuToggleRow
+                key={item.id}
+                label={item.label}
+                icon={<MenuItemIcon item={item} />}
+                checked={on}
+                onChange={() => setItemVisible(item.id, !on)}
+              />
             );
           })}
         </MobileModuleCard>
