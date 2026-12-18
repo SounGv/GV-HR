@@ -13,9 +13,11 @@ export async function GET(req: NextRequest) {
     const session = await requirePermission("employee:read");
     const params = req.nextUrl.searchParams;
     const departmentId = params.getAll("departmentId");
+    const positionId = params.getAll("positionId");
     const query = employeeListQuerySchema.parse({
       ...Object.fromEntries(params.entries()),
       departmentId: departmentId.length ? departmentId : undefined,
+      positionId: positionId.length ? positionId : undefined,
     });
     const { items, total } = await listEmployees(session.companyId, query, session);
     return okPaginated(items, buildPageMeta(query, total));

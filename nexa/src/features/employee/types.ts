@@ -123,6 +123,7 @@ export interface EmployeeQuery {
   sortBy?: string;
   sortDir?: "asc" | "desc";
   departmentId?: string[];
+  positionId?: string[];
   status?: EmployeeStatus;
   employmentType?: EmploymentType;
 }

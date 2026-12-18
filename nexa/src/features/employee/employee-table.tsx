@@ -98,6 +98,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
   const [departmentIds, setDepartmentIds] = useState<string[]>(() =>
     searchParams.getAll("departmentId").filter((v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)),
   );
+  const [positionIds, setPositionIds] = useState<string[]>([]);
   // The home page counts people who work here now, so its links open the list on "ทำงานอยู่" (?status=ACTIVE) and the numbers match.
   const [status, setStatus] = useState<string>(() => {
     const v = searchParams.get("status");
@@ -124,17 +125,22 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
       pageSize: PAGE_SIZE,
       search: search || undefined,
       departmentId: departmentIds.length ? departmentIds : undefined,
+      positionId: positionIds.length ? positionIds : undefined,
       status: status === ALL ? undefined : (status as EmployeeStatus),
       employmentType: employmentType === ALL ? undefined : (employmentType as EmploymentType),
       sortBy: sorting[0]?.id,
       sortDir: sorting[0] ? ((sorting[0].desc ? "desc" : "asc") as "asc" | "desc") : undefined,
     }),
-    [page, search, departmentIds, status, employmentType, sorting],
+    [page, search, departmentIds, positionIds, status, employmentType, sorting],
   );
 
   const { data, isLoading, isError, refetch, isFetching } = useEmployees(query);
   const { data: orgData } = useOrgOptions();
   const departmentOptions: MultiSelectOption[] = (orgData?.data.departments ?? []).map((d) => ({ value: d.id, label: d.name }));
+  // With departments picked, the position list narrows to theirs (a position can also belong to no department, so those stay).
+  const positionOptions: MultiSelectOption[] = (orgData?.data.positions ?? [])
+    .filter((p) => departmentIds.length === 0 || !p.departmentId || departmentIds.includes(p.departmentId))
+    .map((p) => ({ value: p.id, label: p.title }));
   const deleteMutation = useDeleteEmployee();
 
   // Delete confirm
@@ -248,6 +254,25 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
       selected={departmentIds}
       onChange={(next) => {
         setDepartmentIds(next);
+        // A picked position that the new departments no longer list would keep filtering without showing in the box.
+        const allowed = new Set(
+          (orgData?.data.positions ?? []).filter((p) => next.length === 0 || !p.departmentId || next.includes(p.departmentId)).map((p) => p.id),
+        );
+        setPositionIds((prev) => prev.filter((id) => allowed.has(id)));
+        setPage(1);
+      }}
+      className={className}
+    />
+  );
+
+  const positionFilter = (className?: string) => (
+    <MultiSelectField
+      label="ตำแหน่ง"
+      placeholder="ทุกตำแหน่ง"
+      options={positionOptions}
+      selected={positionIds}
+      onChange={(next) => {
+        setPositionIds(next);
         setPage(1);
       }}
       className={className}
@@ -273,6 +298,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
   const filters = (
     <>
       {departmentFilter()}
+      {positionFilter()}
       {statusSelect("min-w-[160px] w-auto max-w-[320px]")}
       {employmentSelect("min-w-[160px] w-auto max-w-[320px]")}
       {summary && (
@@ -348,6 +374,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
 
         <div className="grid grid-cols-2 gap-2">
           {departmentFilter("col-span-2")}
+          {positionFilter("col-span-2")}
           {statusSelect("h-11 w-full")}
           {employmentSelect("h-11 w-full")}
         </div>
@@ -366,7 +393,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
         ) : items.length === 0 ? (
           <EmptyState
             title="ไม่พบพนักงาน"
-            description={search || departmentIds.length || status !== ALL || employmentType !== ALL ? "ลองล้างคำค้นหรือตัวกรอง" : canCreate ? "ยังไม่มีพนักงานในระบบ กด เพิ่มพนักงาน ด้านบนเพื่อเริ่ม" : "ยังไม่มีพนักงานในระบบ"}
+            description={search || departmentIds.length || positionIds.length || status !== ALL || employmentType !== ALL ? "ลองล้างคำค้นหรือตัวกรอง" : canCreate ? "ยังไม่มีพนักงานในระบบ กด เพิ่มพนักงาน ด้านบนเพื่อเริ่ม" : "ยังไม่มีพนักงานในระบบ"}
           />
         ) : (
           <>
