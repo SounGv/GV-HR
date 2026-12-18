@@ -423,3 +423,12 @@ export function shouldRemind(endIso: string, todayIso: string): boolean {
   const days = Math.round((Date.parse(`${endIso}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)) / 86_400_000);
   return days >= 0 && days <= REMIND_BEFORE_DAYS;
 }
+
+/** Why "เตือนคนนี้" would send nothing (or "SENT" when it can send): what the rater has left, who got the invitation, and the one-hour gap. */
+export type RemindOneReason = "SENT" | "DONE" | "NOT_INVITED" | "RECENT";
+export function remindOneReason(open: { notifiedAt: Date | null; remindedAt: Date | null }[], nowMs: number, gapMs = 3_600_000): RemindOneReason {
+  if (open.length === 0) return "DONE";
+  const invited = open.filter((a) => a.notifiedAt);
+  if (invited.length === 0) return "NOT_INVITED";
+  return invited.every((a) => a.remindedAt && a.remindedAt.getTime() >= nowMs - gapMs) ? "RECENT" : "SENT";
+}

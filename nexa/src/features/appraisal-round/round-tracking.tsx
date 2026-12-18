@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CircleCheck, Clock, EyeOff, FileSpreadsheet, ListChecks, MessageSquareText, PencilLine, Printer } from "lucide-react";
+import { toast } from "sonner";
+import { Bell, CircleCheck, Clock, EyeOff, FileSpreadsheet, ListChecks, MessageSquareText, PencilLine, Printer } from "lucide-react";
 
 import { PageHeaderBar } from "@/components/shared/page-header-bar";
 import { EmptyState, ErrorState, TableLoadingState } from "@/components/shared/states";
@@ -13,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { rubricFor } from "@/features/appraisal-form/rating-labels";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useParticipantResult, useRoundMatrix } from "./hooks";
+import { useParticipantResult, useRemindRater, useRoundMatrix } from "./hooks";
 import { ANON_MIN } from "./imported-comments";
 import type { RaterType } from "./rules";
 import { ASSIGNMENT_STATUS_LABEL, RATER_LABEL, RESULT_STATUS_LABEL, type AssignmentStatus } from "./types";
@@ -47,6 +48,25 @@ const csvCell = (v: string | number | null) => `"${String(v ?? "").replace(/"/g,
  */
 export function RoundMatrix({ roundId, canFill = false }: { roundId: string; canFill?: boolean }) {
   const { data, isLoading, isError, refetch } = useRoundMatrix(roundId, true);
+  // Same people who may fill in for a rater (round open, HR) may also remind that one rater.
+  const remindOne = useRemindRater(roundId);
+  async function doRemindOne(assignmentId: string, name: string) {
+    try {
+      const res = await remindOne.mutateAsync(assignmentId);
+      const why = {
+        SENT: `เตือน ${name} แล้ว`,
+        RECENT: `เพิ่งเตือน ${name} ไปไม่ถึง 1 ชั่วโมง รอสักครู่แล้วลองใหม่`,
+        DONE: `${name} ประเมินครบแล้ว ไม่ต้องเตือน`,
+        NOT_INVITED: `${name} ยังไม่ได้รับคำเชิญของรอบนี้ จึงยังเตือนไม่ได้`,
+        FAILED: `ส่งการเตือนถึง ${name} ไม่สำเร็จ ลองอีกครั้ง`,
+      }[res.data.reason];
+      if (res.data.reason === "SENT") toast.success(why);
+      else if (res.data.reason === "FAILED") toast.error(why);
+      else toast.info(why);
+    } catch {
+      toast.error("เตือนไม่สำเร็จ ลองอีกครั้ง");
+    }
+  }
   // Starts on the people still to do; when everyone is done, it lists everyone instead of an empty page.
   const [onlyOpenPick, setOnlyOpenPick] = useState<boolean | null>(null);
   const rows = useMemo(() => data?.data ?? [], [data]);
@@ -152,6 +172,18 @@ export function RoundMatrix({ roundId, canFill = false }: { roundId: string; can
                           <span className="block text-xs font-normal text-muted-foreground">
                             ครบ {g.lines.filter((x) => x.status === "SUBMITTED").length}/{g.lines.length}
                           </span>
+                          {canFill && g.lines.some((x) => x.status !== "SUBMITTED") && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="mt-1 h-11 print:hidden md:h-8"
+                              disabled={remindOne.isPending}
+                              aria-label={`เตือน ${g.name}`}
+                              onClick={() => doRemindOne(g.lines.find((x) => x.status !== "SUBMITTED")!.assignmentId, g.name)}
+                            >
+                              <Bell className="size-4" aria-hidden="true" /> เตือนคนนี้
+                            </Button>
+                          )}
                         </TableCell>
                       </>
                     )}
