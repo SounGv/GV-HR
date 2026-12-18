@@ -138,13 +138,13 @@ function CountTile({ status, count, solid }: { status: TodayStatus; count: numbe
   }
   return (
     <div className={cn("rounded-lg border px-3 py-2", meta.surface, count === 0 && "opacity-60")}>
-      <div className="flex items-center gap-1.5 text-xs font-semibold">
+      <div className="flex items-center gap-1.5 text-sm font-semibold">
         <Icon className="size-3.5 shrink-0" aria-hidden="true" />
         {meta.label}
       </div>
       <p className="mt-0.5 text-2xl leading-none font-bold tabular-nums">
         {count}
-        <span className="ml-1 text-xs font-medium">คน</span>
+        <span className="ml-1 text-sm font-medium">คน</span>
       </p>
     </div>
   );
@@ -177,7 +177,7 @@ function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boo
           const Icon = meta.icon;
           return (
             <section key={status} className={cn("rounded-lg border p-2.5", meta.card)}>
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold">
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold">
                 <span className={cn("size-2 rounded-full", meta.dot)} aria-hidden="true" />
                 <Icon className="size-3.5" aria-hidden="true" />
                 {meta.label} {people.length} คน
@@ -186,7 +186,7 @@ function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boo
                 {people.map((p) => (
                   <li key={p.employeeId} className="flex items-center gap-2 text-sm">
                     <span className="min-w-0 truncate font-medium">{p.name}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{personNote(status, p)}</span>
+                    <span className="shrink-0 text-sm text-muted-foreground">{personNote(status, p)}</span>
                   </li>
                 ))}
               </ul>
@@ -206,7 +206,7 @@ function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boo
         <CountTile status="ON_LEAVE" count={day.counts.ON_LEAVE} solid={solid} />
         <CountTile status="LATE" count={day.counts.LATE} solid={solid} />
       </div>
-      <p className={solid ? "rounded-lg bg-muted px-3 py-2 text-sm text-foreground" : "text-xs text-muted-foreground"}>
+      <p className={solid ? "rounded-lg bg-muted px-3 py-2 text-sm text-foreground" : "text-sm text-muted-foreground"}>
         {solid ? <b className="font-bold">มาปกติ {day.counts.NORMAL} คน</b> : <>มาปกติ {day.counts.NORMAL} คน</>} จากทั้งหมด {day.total}{" "}
         คนที่ใช้แอพลงเวลา
         {day.notChecked > 0 &&
@@ -224,7 +224,7 @@ function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boo
         const Icon = meta.icon;
         return (
           <section key={status} className={cn("rounded-lg border p-2.5", meta.card)}>
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold">
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold">
               <span className={cn("size-2 rounded-full", meta.dot)} aria-hidden="true" />
               <Icon className="size-3.5" aria-hidden="true" />
               {meta.label} {people.length} คน
@@ -247,7 +247,7 @@ function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boo
                   ) : (
                     <>
                       <span className="min-w-0 truncate font-medium">{p.name}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground">{personNote(status, p)}</span>
+                      <span className="shrink-0 text-sm text-muted-foreground">{personNote(status, p)}</span>
                     </>
                   )}
                 </li>
@@ -258,7 +258,7 @@ function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boo
       })}
 
       {day.people.some((p) => p.partialLeave) && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           ลาบางส่วน (รายชั่วโมง / ครึ่งวัน) แต่มาทำงาน:{" "}
           {day.people
             .filter((p) => p.partialLeave)
@@ -279,13 +279,13 @@ function LeaveOnlyBody({ names, future, solid }: { names: string[]; future: bool
         <CountTile status="ON_LEAVE" count={names.length} solid={solid} />
       </div>
       {future && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           ยังไม่ถึงวันนี้ จึงนับขาดและสายไม่ได้ แสดงเฉพาะคนที่ลาล่วงหน้าและอนุมัติแล้ว
         </p>
       )}
       {names.length > 0 && (
         <section className={cn("rounded-lg border p-2.5", meta.card)}>
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
             <span className={cn("size-2 rounded-full", meta.dot)} aria-hidden="true" />
             <Icon className="size-3.5" aria-hidden="true" />
             {meta.label} {names.length} คน
