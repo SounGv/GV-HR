@@ -24,6 +24,8 @@ export interface CalendarMonth {
 export interface CalendarDayPerson {
   employeeId: string;
   name: string;
+  /** Short photo address (`/api/employees/:id/avatar?v=…`), or null when the person has no photo. */
+  avatarUrl: string | null;
   department: string;
   status: "NORMAL" | "LATE" | "ABSENT" | "ON_LEAVE" | "NOT_YET";
   clockIn: string | null;

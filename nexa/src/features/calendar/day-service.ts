@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { bangkokParts, LATE_GRACE_MIN } from "@/lib/datetime";
 import { resolveShiftMinutesBatch, shiftMinutesFromBatch } from "@/lib/attendance-shift";
+import { avatarPaths } from "@/lib/avatar-server";
 import { teamScopeFilter } from "@/features/employee/service";
 import { loadTodayAttendance } from "@/features/attendance-status/service";
 import {
@@ -39,6 +40,9 @@ export async function getDayAttendance(
   // 23:59:59 Bangkok on that day, so nobody is still "not yet" on a finished day.
   const asOf = dateIso === todayIso ? new Date() : new Date(new Date(`${dateIso}T00:00:00.000Z`).getTime() + DAY_MS - 7 * 3_600_000 - 1000);
   const day = await loadTodayAttendance(companyId, session, undefined, asOf);
+  const listed = day.people.filter((p) => p.status !== "NORMAL" || !!p.leaveNote);
+  // Photos come as short addresses (the browser fetches and caches each one), only for the people who get a line.
+  const photos = await avatarPaths(listed.map((p) => p.employeeId));
   return {
     dateIso,
     isFuture: false,
@@ -47,17 +51,16 @@ export async function getDayAttendance(
     total: day.total,
     notChecked: day.notChecked,
     counts: day.counts,
-    people: day.people
-      .filter((p) => p.status !== "NORMAL" || !!p.leaveNote)
-      .map((p) => ({
-        employeeId: p.employeeId,
-        name: p.name,
-        department: p.department,
-        status: p.status,
-        clockIn: p.clockIn,
-        lateMinutes: p.lateMinutes,
-        partialLeave: p.status !== "ON_LEAVE" && !!p.leaveNote,
-      })),
+    people: listed.map((p) => ({
+      employeeId: p.employeeId,
+      name: p.name,
+      avatarUrl: photos.get(p.employeeId) ?? null,
+      department: p.department,
+      status: p.status,
+      clockIn: p.clockIn,
+      lateMinutes: p.lateMinutes,
+      partialLeave: p.status !== "ON_LEAVE" && !!p.leaveNote,
+    })),
   };
 }
 
