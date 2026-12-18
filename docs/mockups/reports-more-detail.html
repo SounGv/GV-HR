@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>รายงานเดิม เพิ่มรายละเอียด (ตัวอย่าง)</title><style>
+:root{
+ --primary:#1565c0;--primary-d:#0d47a1;--ink:#1b1f23;--muted:#586069;--bg:#f5f7fa;--card:#fff;--hair:#e4e8ec;--field:#7a838b;
+ --ok:#1b5e20;--ok-bg:#e8f5e9;--warn:#7a4b00;--warn-bg:#fff4d6;--bad:#8a1c1c;--bad-bg:#fdecec;--info:#0d47a1;--info-bg:#e8f1fc;
+ --shadow:0 0 0 1px rgb(0 0 0/.06),0 1px 2px rgb(0 0 0/.04),0 4px 12px rgb(0 0 0/.04);
+}
+*{box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased}
+body{margin:0;font:16px/1.65 "Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:24px 16px 64px}
+.wrap{max-width:1040px;margin:0 auto}
+h1{font-size:24px;line-height:1.4;margin:0;text-wrap:balance}
+h2{font-size:18px;margin:0 0 12px;text-wrap:balance}
+.lead{color:var(--muted);margin:4px 0 20px;max-width:62ch;text-wrap:pretty}
+.tag{display:inline-block;background:var(--warn-bg);color:var(--warn);font-weight:700;font-size:14px;border-radius:999px;padding:0 10px;vertical-align:middle;margin-left:8px}
+
+/* tabs: one row, one selected */
+.tabs{display:flex;gap:4px;padding:4px;background:#e9edf1;border-radius:14px;overflow-x:auto;margin-bottom:16px;scrollbar-width:none}
+.tab{flex:1 0 auto;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap;transition-property:background-color,color,box-shadow,scale;transition-duration:.15s}
+.tab:hover{color:var(--ink)}
+.tab:active{scale:.96}
+.tab[aria-selected=true]{background:var(--card);color:var(--primary-d);box-shadow:var(--shadow)}
+:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+
+/* surfaces: shadow, not border */
+.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.filters .sp{flex:1}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--muted)}
+select,input{min-height:44px;min-width:150px;border:1.5px solid var(--field);border-radius:10px;padding:6px 12px;font:inherit;font-size:15px;color:var(--ink);background:#fff}
+.btn{min-height:44px;padding:0 20px;border-radius:10px;border:1.5px solid var(--primary);background:var(--primary);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;transition-property:background-color,scale;transition-duration:.15s}
+.btn:hover{background:var(--primary-d)}.btn:active{scale:.96}
+.btn.ghost{background:transparent;color:var(--primary-d);border-color:transparent}
+.btn.ghost:hover{background:var(--info-bg)}
+
+/* three numbers, no more */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:16px}
+.kpi{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:16px 20px}
+.kpi .l{color:var(--muted);font-size:14px}
+.kpi .v{font-size:34px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:14px;margin-top:2px}
+.kpi.alert .v{color:var(--bad)}
+
+/* table */
+.scroll{overflow-x:auto;margin:0 -20px;padding:0 20px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-size:14px;font-weight:600;color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1.5px solid var(--hair);white-space:nowrap}
+td{padding:14px 12px;border-bottom:1px solid var(--hair);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fafbfc}
+.n2{text-align:right;font-variant-numeric:tabular-nums}
+.who b{display:block;font-weight:600}.who span{color:var(--muted);font-size:14px}
+
+/* status: icon + word + tint */
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 12px 2px 10px;font-size:14px;font-weight:600;white-space:nowrap}
+.chip svg{width:14px;height:14px;flex:none}
+.ok{background:var(--ok-bg);color:var(--ok)}.w{background:var(--warn-bg);color:var(--warn)}.bad{background:var(--bad-bg);color:var(--bad)}
+
+/* bars with numbers */
+.rows{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:150px 1fr 48px;gap:12px;align-items:center}
+.track{height:12px;background:#eef1f4;border-radius:6px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--primary);border-radius:6px}
+.row b{text-align:right;font-variant-numeric:tabular-nums}
+
+
+.grow{flex:1 1 280px;position:relative}
+.sbox{position:relative;display:block}.sbox svg{position:absolute;left:12px;top:13px;width:18px;height:18px;color:var(--muted)}
+.sbox input{width:100%;padding-left:38px;padding-right:44px}
+.x{position:absolute;right:2px;top:2px;width:40px;height:40px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:16px;cursor:pointer}.x:hover{background:var(--info-bg)}
+.sug{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;background:#fff;border-radius:12px;box-shadow:var(--shadow),0 8px 24px rgb(0 0 0/.08)}
+.sug li{min-height:44px;display:flex;flex-direction:column;justify-content:center;padding:4px 10px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--ink)}
+.sug li span{font-weight:400;font-size:14px;color:var(--muted)}.sug li:hover,.sug li[aria-selected=true]{background:var(--info-bg)}
+.presets{display:flex;gap:4px;padding:4px;background:#e9edf1;border-radius:12px}
+.pre{min-height:36px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition-property:background-color,color,scale;transition-duration:.15s}
+.pre:active{scale:.96}.pre.on{background:#fff;color:var(--primary-d);box-shadow:var(--shadow)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.hid{display:none}
+details{margin-top:8px}
+summary{cursor:pointer;font-weight:600;color:var(--primary-d);min-height:44px;display:flex;align-items:center}
+details ul{margin:0;padding-left:20px;color:var(--ink)}details li{margin:6px 0}
+.foot{color:var(--muted);font-size:14px;margin-top:12px}
+@media(max-width:640px){.row{grid-template-columns:110px 1fr 40px}.filters .sp{display:none}.btn{flex:1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+th.nw{color:var(--warn)}th.nw::after{content:" ใหม่";background:var(--warn-bg);border-radius:6px;padding:0 6px;font-size:14px;font-weight:700;margin-left:4px}
+td.nw{background:#fffdf5}
+.legend{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px;margin-bottom:8px}
+.legend i{width:14px;height:14px;background:var(--warn-bg);border-radius:4px;display:inline-block}
+.note{color:var(--muted);font-size:14px;margin:12px 0 0}
+</style></head><body><div class="wrap">
+<h1>รายงานเดิมที่เพิ่มรายละเอียด<span class="tag">ตัวอย่าง</span></h1>
+<p class="lead">ข้อมูลทั้งหมดสมมุติ ไม่ใช่ข้อมูลจริง แสดงเฉพาะ 5 รายงานที่คอลัมน์ยังบาง คอลัมน์ที่เพิ่มมีป้าย "ใหม่"</p>
+<div class="tabs" role="tablist" aria-label="เลือกรายงาน"><button class="tab" role="tab" aria-selected="true" data-t="emp">ทำเนียบพนักงาน</button><button class="tab" role="tab" aria-selected="false" data-t="lv">รายการลา</button><button class="tab" role="tab" aria-selected="false" data-t="ly">สรุปการลา</button><button class="tab" role="tab" aria-selected="false" data-t="kpi">KPI / OKR</button><button class="tab" role="tab" aria-selected="false" data-t="tr">การอบรม</button></div>
+<div class="card" id="bar"><div class="filters">
+  <label>เริ่มวันที่<input type="date" id="d1" value="2027-01-01"></label>
+  <label>ถึงวันที่<input type="date" id="d2" value="2027-01-31"></label>
+  <div class="presets" role="group" aria-label="ช่วงเวลาลัด">
+   <button type="button" class="pre" data-p="today">วันนี้</button>
+   <button type="button" class="pre on" data-p="month">เดือนนี้</button>
+   <button type="button" class="pre" data-p="year">ปีนี้</button></div>
+ </div>
+ <div class="filters" style="margin-top:14px">
+  <label class="grow">ค้นหารายคน
+   <span class="sbox"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>
+   <input type="search" id="q" placeholder="ชื่อ ชื่อเล่น หรือรหัสพนักงาน" autocomplete="off" aria-controls="sug">
+   <button type="button" id="clr" class="x hid" aria-label="ล้างคำค้นหา">✕</button></span>
+   <ul id="sug" class="sug hid" role="listbox"></ul></label>
+  <label>แผนก<select><option>ทุกแผนก</option><option>แผนกตัวอย่าง 1</option><option>แผนกตัวอย่าง 2</option><option>แผนกตัวอย่าง 3</option></select></label>
+  <button class="btn ghost" type="button">ส่งออก Excel</button><button class="btn" type="button">แสดงรายงาน</button></div>
+ <p class="foot" id="scope" style="margin:10px 0 0"></p></div>
+<section data-p="emp"><div class="card"><h2>ทำเนียบพนักงาน</h2><div class="legend"><i></i>คอลัมน์ที่เพิ่มมีแถบสีเหลืองอ่อนและป้าย "ใหม่"</div><div class="scroll"><table><thead><tr><th>พนักงาน</th><th>ตำแหน่ง</th><th class="nw">ประเภทการจ้าง</th><th class="nw">สาขา / ศูนย์ต้นทุน</th><th class="nw">หัวหน้างาน</th><th>วันเริ่มงาน</th><th class="nw">อายุงาน</th><th class="nw">ครบทดลองงาน</th><th>สถานะ</th></tr></thead><tbody><tr><td class="who"><b>พนักงานตัวอย่าง ก.</b><span>E001 · แผนกตัวอย่าง 1</span></td><td>ตำแหน่งตัวอย่าง A</td><td class="nw">ประจำ</td><td class="nw">สำนักงานใหญ่ · CC-01</td><td class="nw">หัวหน้าตัวอย่าง ม.</td><td>1 มี.ค. 2566</td><td class="nw">3 ปี 10 เดือน</td><td class="nw">–</td><td><span class="chip ok">ทำงานอยู่</span></td></tr><tr><td class="who"><b>พนักงานตัวอย่าง ข.</b><span>E002 · แผนกตัวอย่าง 2</span></td><td>ตำแหน่งตัวอย่าง B</td><td class="nw">ทดลองงาน</td><td class="nw">สำนักงานใหญ่ · CC-02</td><td class="nw">หัวหน้าตัวอย่าง น.</td><td>10 พ.ย. 2569</td><td class="nw">2 เดือน</td><td class="nw"><span class="chip w">อีก 24 วัน</span></td><td><span class="chip ok">ทำงานอยู่</span></td></tr></tbody></table></div><p class="note">อายุงานคำนวณจากวันเริ่มงานถึงวันสิ้นสุดช่วงที่เลือก ใช้ข้อมูลที่มีในระบบแล้ว ไม่ต้องเพิ่มช่องใหม่</p></div></section><section data-p="lv" class="hid"><div class="card"><h2>รายการลา (ทีละใบ)</h2><div class="legend"><i></i>คอลัมน์ที่เพิ่มมีแถบสีเหลืองอ่อนและป้าย "ใหม่"</div><div class="scroll"><table><thead><tr><th>พนักงาน</th><th>ประเภท</th><th>ช่วงลา</th><th class="n2">วัน</th><th class="nw">วันที่ยื่น</th><th class="nw">เหตุผล</th><th class="nw">ผู้อนุมัติ</th><th class="nw">ไฟล์แนบ</th><th class="nw">วันหยุดที่ข้าม</th><th>สถานะ</th></tr></thead><tbody><tr><td class="who"><b>พนักงานตัวอย่าง ข.</b><span>แผนกตัวอย่าง 2</span></td><td>ลาป่วย</td><td>12 ม.ค. 2570</td><td class="n2">1</td><td class="nw">11 ม.ค. 2570</td><td class="nw">ไข้หวัด</td><td class="nw">หัวหน้าตัวอย่าง น.</td><td class="nw">มี</td><td class="nw">–</td><td><span class="chip ok">อนุมัติแล้ว</span></td></tr><tr><td class="who"><b>พนักงานตัวอย่าง ก.</b><span>แผนกตัวอย่าง 1</span></td><td>ลาพักร้อน</td><td>26–30 ธ.ค. 2569</td><td class="n2">3</td><td class="nw">1 ธ.ค. 2569</td><td class="nw">พักผ่อน</td><td class="nw">หัวหน้าตัวอย่าง ม.</td><td class="nw">ไม่มี</td><td class="nw">วันหยุดบริษัท 1 วัน</td><td><span class="chip ok">อนุมัติแล้ว</span></td></tr><tr><td class="who"><b>พนักงานตัวอย่าง ค.</b><span>แผนกตัวอย่าง 1</span></td><td>ลากิจ</td><td>20 ม.ค. 2570</td><td class="n2">1</td><td class="nw">17 ม.ค. 2570</td><td class="nw">ธุระส่วนตัว</td><td class="nw">รออนุมัติ</td><td class="nw">ไม่มี</td><td class="nw">–</td><td><span class="chip w">รออนุมัติ</span></td></tr></tbody></table></div><p class="note">เหตุผลและผู้อนุมัติมีในรายงาน OT อยู่แล้ว เอามาใส่ให้ลาเท่ากัน ข้อมูลทั้งหมดมีในระบบแล้ว</p></div></section><section data-p="ly" class="hid"><div class="card"><h2>สรุปการลา (รายปี)</h2><div class="legend"><i></i>คอลัมน์ที่เพิ่มมีแถบสีเหลืองอ่อนและป้าย "ใหม่"</div><div class="scroll"><table><thead><tr><th>พนักงาน</th><th class="n2">สิทธิ์</th><th class="n2">ใช้ไป</th><th class="n2">คงเหลือ</th><th class="nw n2">ลาคลอด (วัน)</th><th class="n2">รออนุมัติ</th></tr></thead><tbody><tr><td class="who"><b>พนักงานตัวอย่าง ก.</b><span>แผนกตัวอย่าง 1</span></td><td class="n2">45</td><td class="n2">6</td><td class="n2">39</td><td class="nw n2">0</td><td class="n2">0</td></tr><tr><td class="who"><b>พนักงานตัวอย่าง ข.</b><span>แผนกตัวอย่าง 2</span></td><td class="n2">45</td><td class="n2">12</td><td class="n2">33</td><td class="nw n2">30</td><td class="n2">1</td></tr></tbody></table></div><p class="note">ลาคลอดอยู่ใน PR 53 ที่ยังไม่ได้ merge ยอดยกมาแสดงได้ก็ต่อเมื่อระบบเก็บไว้รายคน ผมยังไม่ได้เช็ก จึงยังไม่ใส่ในตัวอย่าง</p></div></section><section data-p="kpi" class="hid"><div class="card"><h2>KPI / OKR (แสดงทีละเป้า)</h2><div class="legend"><i></i>คอลัมน์ที่เพิ่มมีแถบสีเหลืองอ่อนและป้าย "ใหม่" และตอนนี้รายงานแสดงแค่เป้าล่าสุดต่อคน</div><div class="scroll"><table><thead><tr><th>พนักงาน</th><th class="nw">เป้าหมาย</th><th>รอบ</th><th class="n2">เป้า</th><th class="n2">ผลจริง</th><th class="n2">% สำเร็จ</th><th>สถานะ</th></tr></thead><tbody><tr><td class="who"><b>พนักงานตัวอย่าง ก.</b><span>แผนกตัวอย่าง 1</span></td><td class="nw">ยอดขายรายเดือน</td><td>ไตรมาส 1</td><td class="n2">100</td><td class="n2">92</td><td class="n2">92%</td><td><span class="chip w">เกือบถึงเป้า</span></td></tr><tr><td class="who"><b>พนักงานตัวอย่าง ก.</b><span>แผนกตัวอย่าง 1</span></td><td class="nw">ลูกค้าใหม่</td><td>ไตรมาส 1</td><td class="n2">20</td><td class="n2">24</td><td class="n2">120%</td><td><span class="chip ok">ถึงเป้า</span></td></tr><tr><td class="who"><b>พนักงานตัวอย่าง ข.</b><span>แผนกตัวอย่าง 2</span></td><td class="nw">ปิดงานตรงเวลา</td><td>ไตรมาส 1</td><td class="n2">95</td><td class="n2">60</td><td class="n2">63%</td><td><span class="chip bad">ต่ำกว่าเป้า</span></td></tr></tbody></table></div><p class="note">ปัจจุบันถ้าพนักงานมี 2 เป้า รายงานเห็นแค่ 1 เป้า</p></div></section><section data-p="tr" class="hid"><div class="card"><h2>การอบรม (รายหลักสูตร)</h2><div class="legend"><i></i>คอลัมน์ที่เพิ่มมีแถบสีเหลืองอ่อนและป้าย "ใหม่"</div><div class="scroll"><table><thead><tr><th>พนักงาน</th><th class="nw">หลักสูตร</th><th class="nw">วันที่เรียน</th><th class="n2">ชั่วโมง</th><th class="nw">บังคับ</th><th>สถานะ</th></tr></thead><tbody><tr><td class="who"><b>พนักงานตัวอย่าง ก.</b><span>แผนกตัวอย่าง 1</span></td><td class="nw">ความปลอดภัยในที่ทำงาน</td><td class="nw">9 ม.ค. 2570</td><td class="n2">3</td><td class="nw">บังคับ</td><td><span class="chip ok">เรียนจบ</span></td></tr><tr><td class="who"><b>พนักงานตัวอย่าง ค.</b><span>แผนกตัวอย่าง 1</span></td><td class="nw">ความปลอดภัยในที่ทำงาน</td><td class="nw">–</td><td class="n2">0</td><td class="nw">บังคับ</td><td><span class="chip bad">ยังไม่เรียน</span></td></tr><tr><td class="who"><b>พนักงานตัวอย่าง ข.</b><span>แผนกตัวอย่าง 2</span></td><td class="nw">การบริการลูกค้า</td><td class="nw">15 ม.ค. 2570</td><td class="n2">4</td><td class="nw">ไม่บังคับ</td><td><span class="chip w">กำลังเรียน</span></td></tr></tbody></table></div><p class="note">ใช้ช่องค้นหารายคนหาคนที่ยังไม่จบหลักสูตรบังคับได้ ตอนนี้รายงานเห็นแค่ยอดรวมชั่วโมงต่อคน</p></div></section>
+</div><script>
+const tabs=[...document.querySelectorAll('.tab')],secs=[...document.querySelectorAll('section[data-p]')];
+tabs.forEach(b=>b.addEventListener('click',()=>{tabs.forEach(x=>x.setAttribute('aria-selected',x===b));secs.forEach(s=>s.classList.toggle('hid',s.dataset.p!==b.dataset.t))}));
+
+const PEOPLE=[["พนักงานตัวอย่าง ก.","รหัส E001 · แผนกตัวอย่าง 1"],["พนักงานตัวอย่าง ข.","รหัส E002 · แผนกตัวอย่าง 2"],["พนักงานตัวอย่าง ค.","รหัส E003 · แผนกตัวอย่าง 1"],["พนักงานตัวอย่าง ง.","รหัส E004 · แผนกตัวอย่าง 3"]];
+const d1=document.getElementById('d1'),d2=document.getElementById('d2'),q=document.getElementById('q'),sug=document.getElementById('sug'),clr=document.getElementById('clr'),scope=document.getElementById('scope');
+const TODAY=new Date(2027,0,17),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const TH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const fmt=v=>{const [y,m,d]=v.split('-');return +d+' '+TH[m-1]+' '+(+y+543)};
+function setRange(k){const y=TODAY.getFullYear(),m=TODAY.getMonth();let a,b;
+ if(k==='today'){a=b=TODAY}else if(k==='month'){a=new Date(y,m,1);b=new Date(y,m+1,0)}else{a=new Date(y,0,1);b=new Date(y,11,31)}
+ d1.value=iso(a);d2.value=iso(b);document.querySelectorAll('.pre').forEach(x=>x.classList.toggle('on',x.dataset.p===k));upd()}
+document.querySelectorAll('.pre').forEach(b=>b.addEventListener('click',()=>setRange(b.dataset.p)));
+function upd(){
+ if(d1.value&&d2.value&&d1.value>d2.value){d2.value=d1.value}
+ d2.min=d1.value;
+ const term=q.value.trim();clr.classList.toggle('hid',!term);
+ let shown=0;
+ document.querySelectorAll('tbody tr').forEach(tr=>{const t=tr.textContent;const hit=!term||t.includes(term);tr.classList.toggle('hid',!hit);if(hit&&tr.closest('section:not(.hid)'))shown++});
+ scope.textContent='ช่วง '+fmt(d1.value)+' – '+fmt(d2.value)+(term?' · เฉพาะ "'+term+'"':' · ทุกคน');
+ document.querySelectorAll('section:not(.hid) .nores').forEach(e=>e.remove());
+ document.querySelectorAll('section:not(.hid) .scroll').forEach(sc=>{const rows=[...sc.querySelectorAll('tbody tr')];if(rows.length&&rows.every(r=>r.classList.contains('hid'))){const d=document.createElement('div');d.className='empty nores';d.textContent='ไม่พบคนที่ชื่อ "'+term+'" ในรายงานนี้ ลองพิมพ์ชื่อสั้นลง';sc.appendChild(d)}});
+}
+[d1,d2].forEach(e=>e.addEventListener('change',()=>{document.querySelectorAll('.pre').forEach(x=>x.classList.remove('on'));upd()}));
+function showSug(){const t=q.value.trim();const list=PEOPLE.filter(p=>!t||(p[0]+p[1]).includes(t));sug.innerHTML=list.map(p=>'<li role="option" data-n="'+p[0]+'">'+p[0]+'<span>'+p[1]+'</span></li>').join('')||'<li style="cursor:default">ไม่พบชื่อนี้</li>';sug.classList.remove('hid')}
+q.addEventListener('input',()=>{showSug();upd()});q.addEventListener('focus',showSug);
+sug.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-n]');if(li){q.value=li.dataset.n;sug.classList.add('hid');upd()}});
+document.addEventListener('click',e=>{if(!e.target.closest('.grow'))sug.classList.add('hid')});
+q.addEventListener('keydown',e=>{if(e.key==='Escape')sug.classList.add('hid')});
+clr.addEventListener('click',()=>{q.value='';sug.classList.add('hid');upd();q.focus()});
+tabs.forEach(b=>b.addEventListener('click',upd));
+upd();
+</script></body></html>
