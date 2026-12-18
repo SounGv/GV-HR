@@ -209,19 +209,18 @@ export function leaveDaysWithin(start: Date, end: Date, from: Date, toExclusive:
 
 /**
  * The leave days of an approved request that belong to a payroll period. A request inside the period is its stored
- * `days`. One that crosses the period's edge is counted again for the part inside: without holidays when it was made
- * before holidays stopped counting (its stored days still include them), with holidays when its stored days already
- * left them out, so both halves add up to the stored days.
+ * `days`. One that crosses the period's edge is counted again for the part inside, skipping the holidays the request
+ * itself skipped (`skippedHolidays`, saved when it was made; empty for older requests whose stored days still include
+ * holidays), so both halves add up to the stored days whatever happens to the holiday list afterwards.
  */
 export function leaveDaysInPeriod(
-  r: { startDate: Date; endDate: Date; days: number },
+  r: { startDate: Date; endDate: Date; days: number; skippedHolidays?: readonly string[] },
   from: Date,
   toExclusive: Date,
-  holidays?: HolidaySet,
 ): number {
   if (r.startDate >= from && r.endDate < toExclusive) return r.days;
-  const underHolidayRule = !!holidays && holidays.size > 0 && r.days === computeLeaveDays(r.startDate, r.endDate, false, holidays);
-  return leaveDaysWithin(r.startDate, r.endDate, from, toExclusive, underHolidayRule ? holidays : undefined);
+  const skipped = r.skippedHolidays && r.skippedHolidays.length > 0 ? new Set(r.skippedHolidays) : undefined;
+  return leaveDaysWithin(r.startDate, r.endDate, from, toExclusive, skipped);
 }
 
 /** Whether two same-day "HH:mm" ranges share any minute (touching ends do not count). */

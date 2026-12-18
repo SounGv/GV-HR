@@ -80,25 +80,24 @@ check("hourly staff who stayed clocked in through the leave are charged the over
 // A holiday inside a request that crosses a payroll edge (owner, 18 Dec 2026: leave on a holiday is not counted).
 const OCT = [d("2026-10-01"), d("2026-11-01")];
 const NOV = [d("2026-11-01"), d("2026-12-01")];
-const hol = new Set(["2026-11-02"]); // Monday
-check("a request made under the holiday rule splits so both halves add up to its stored days", () => {
-  const r = { startDate: d("2026-10-30"), endDate: d("2026-11-03"), days: 3 }; // Fri, Sat, (Sun), Mon holiday, Tue
-  assert.equal(leaveDaysInPeriod(r, ...OCT, hol), 2);
-  assert.equal(leaveDaysInPeriod(r, ...NOV, hol), 1);
+check("a request that saved its skipped holiday splits so both halves add up to its stored days", () => {
+  const r = { startDate: d("2026-10-30"), endDate: d("2026-11-03"), days: 3, skippedHolidays: ["2026-11-02"] }; // Fri, Sat, (Sun), Mon holiday, Tue
+  assert.equal(leaveDaysInPeriod(r, ...OCT), 2);
+  assert.equal(leaveDaysInPeriod(r, ...NOV), 1);
 });
-check("an older request that still counted the holiday keeps counting it in each period", () => {
-  const r = { startDate: d("2026-10-30"), endDate: d("2026-11-03"), days: 4 };
-  assert.equal(leaveDaysInPeriod(r, ...OCT, hol), 2);
-  assert.equal(leaveDaysInPeriod(r, ...NOV, hol), 2);
+check("an older request with no saved holidays keeps counting the holiday in each period", () => {
+  const r = { startDate: d("2026-10-30"), endDate: d("2026-11-03"), days: 4, skippedHolidays: [] };
+  assert.equal(leaveDaysInPeriod(r, ...OCT), 2);
+  assert.equal(leaveDaysInPeriod(r, ...NOV), 2);
 });
-check("a request inside one period is its stored days, whatever the holiday list says", () => {
-  const r = { startDate: d("2026-11-02"), endDate: d("2026-11-04"), days: 3 };
-  assert.equal(leaveDaysInPeriod(r, ...NOV, hol), 3);
+check("a request inside one period is its stored days", () => {
+  const r = { startDate: d("2026-11-02"), endDate: d("2026-11-04"), days: 3, skippedHolidays: ["2026-11-02"] };
+  assert.equal(leaveDaysInPeriod(r, ...NOV), 3);
 });
-check("no holidays read (nothing crossed an edge) or none inside: the plain split", () => {
-  const r = { startDate: d("2026-10-30"), endDate: d("2026-11-03"), days: 4 };
-  assert.equal(leaveDaysInPeriod(r, ...OCT, undefined), 2);
-  assert.equal(leaveDaysInPeriod(r, ...NOV, new Set()), 2);
+check("the split does not depend on the holiday list today: only the request's own saved dates count", () => {
+  const r = { startDate: d("2026-10-30"), endDate: d("2026-11-03"), days: 3, skippedHolidays: ["2026-11-02"] };
+  assert.equal(leaveDaysInPeriod(r, ...OCT) + leaveDaysInPeriod(r, ...NOV), r.days);
+  assert.equal(leaveDaysInPeriod({ ...r, skippedHolidays: undefined }, ...OCT), 2);
 });
 
 console.log(`\n${n} checks passed`);

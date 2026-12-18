@@ -19,8 +19,7 @@ import {
   unpaidHourRate,
   unpaidHoursCharged,
 } from "./calc";
-import { holidayDatesBetween } from "@/features/holiday/service";
-import { leaveDaysInPeriod, PAID_LEAVE_TYPES, type HolidaySet } from "@/features/leave/days";
+import { leaveDaysInPeriod, PAID_LEAVE_TYPES } from "@/features/leave/days";
 import { renderPayslipEmailHtml } from "./payslip-email";
 import { getOutstandingLoansForPayroll, sumInstallments } from "@/features/company-loan/service";
 import type { PayrollAdjustInput, PayrollListQuery } from "./schema";
@@ -95,23 +94,6 @@ const recordWithEmployeeSelect = {
 const DAY_MS = 86_400_000;
 
 /**
- * The company holidays inside the requests that cross the period's edge: the only requests whose days inside the
- * period are counted again (see leaveDaysInPeriod). Nothing is read when no request crosses an edge.
- */
-async function holidaysForCrossing(
-  companyId: string,
-  requests: { startDate: Date; endDate: Date }[],
-  from: Date,
-  to: Date,
-): Promise<HolidaySet | undefined> {
-  const crossing = requests.filter((r) => !(r.startDate >= from && r.endDate < to));
-  if (crossing.length === 0) return undefined;
-  const start = new Date(Math.min(...crossing.map((r) => r.startDate.getTime())));
-  const end = new Date(Math.max(...crossing.map((r) => r.endDate.getTime())));
-  return holidayDatesBetween(companyId, start, end);
-}
-
-/**
  * Approved unpaid-leave days per employee overlapping [from, to) — clipped to
  * the period for the rare request that spans a payroll cutover (the stored
  * `days` field covers the whole request, not just the part inside this
@@ -134,14 +116,13 @@ async function getUnpaidLeaveDaysByEmployee(
       endDate: { gte: from },
       ...(employeeId ? { employeeId } : {}),
     },
-    select: { employeeId: true, startDate: true, endDate: true, days: true },
+    select: { employeeId: true, startDate: true, endDate: true, days: true, skippedHolidays: true },
   });
 
-  const holidays = await holidaysForCrossing(companyId, requests, from, to);
   const map = new Map<string, number>();
   for (const r of requests) {
-    // A request across two periods counts its working days on each side, like the request itself (holidays skipped when the request skipped them).
-    const days = leaveDaysInPeriod(r, from, to, holidays);
+    // A request across two periods counts its working days on each side, like the request itself (holidays skipped when the request skipped them, from its own saved list).
+    const days = leaveDaysInPeriod(r, from, to);
     map.set(r.employeeId, (map.get(r.employeeId) ?? 0) + days);
   }
   return map;
@@ -290,7 +271,7 @@ async function getPaidLeaveCreditByEmployee(
       startDate: { lt: to },
       endDate: { gte: from },
     },
-    select: { employeeId: true, startDate: true, endDate: true, days: true, unit: true, hours: true },
+    select: { employeeId: true, startDate: true, endDate: true, days: true, skippedHolidays: true, unit: true, hours: true },
   });
 
   // A DAILY worker who clocked in that day is already paid the whole day, so
@@ -310,7 +291,6 @@ async function getPaidLeaveCreditByEmployee(
     : [];
   const workedDay = new Set(scanned.map((w) => `${w.employeeId}|${w.workDate.toISOString().slice(0, 10)}`));
 
-  const holidays = await holidaysForCrossing(companyId, requests, from, to);
   const map = new Map<string, { days: number; hours: number }>();
   for (const r of requests) {
     const row = map.get(r.employeeId) ?? { days: 0, hours: 0 };
@@ -320,7 +300,7 @@ async function getPaidLeaveCreditByEmployee(
       if (dailyIds.has(r.employeeId) && workedDay.has(`${r.employeeId}|${r.startDate.toISOString().slice(0, 10)}`)) continue;
       row.hours += r.hours ?? 0;
     } else {
-      row.days += leaveDaysInPeriod(r, from, to, holidays);
+      row.days += leaveDaysInPeriod(r, from, to);
     }
     map.set(r.employeeId, row);
   }

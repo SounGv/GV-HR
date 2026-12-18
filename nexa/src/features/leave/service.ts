@@ -276,6 +276,7 @@ export async function createLeave(
         halfDay: input.halfDay,
         halfDayPeriod: input.halfDay ? input.halfDayPeriod : null,
         days,
+        skippedHolidays: isHourly ? [] : [...holidays].sort(),
         unit: input.unit,
         hours,
         startTime: isHourly ? input.startTime : null,
