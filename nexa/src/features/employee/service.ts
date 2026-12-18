@@ -112,6 +112,7 @@ export async function listEmployees(
     ...(scope ? { AND: [scope] } : {}),
     ...(query.status ? { status: query.status } : {}),
     ...(query.departmentId ? { departmentId: { in: query.departmentId } } : {}),
+    ...(query.positionId ? { positionId: { in: query.positionId } } : {}),
     ...(query.employmentType ? { employmentType: query.employmentType } : {}),
     ...(query.search
       ? {

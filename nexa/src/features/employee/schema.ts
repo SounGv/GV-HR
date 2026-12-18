@@ -166,6 +166,8 @@ export const employeeListQuerySchema = listQuerySchema.extend({
   // keys; an empty array is normalized away before this schema sees it, same
   // as "not provided".
   departmentId: z.array(z.string().uuid()).min(1).optional(),
+  // Multi-select "ตำแหน่ง" filter, same shape as the department one (repeated ?positionId=).
+  positionId: z.array(z.string().uuid()).min(1).optional(),
   status: optional(z.enum(EMPLOYEE_STATUSES)),
   employmentType: optional(z.enum(EMPLOYMENT_TYPES)),
 });
