@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -24,6 +25,7 @@ import { bangkokParts } from "@/lib/datetime";
 import { BalanceCards } from "./balance-cards";
 import { useLeave, useCancelLeave, useDecideLeave } from "./hooks";
 import { leaveCancelProblem } from "./cancel-rule";
+import { BULK_APPROVE_MAX, runBulkApprove } from "./bulk-approve";
 import { LEAVE_TYPE_LABEL, LeaveStatusBadge, HALF_DAY_PERIOD_LABEL } from "./labels";
 import type { LeaveRequest } from "./types";
 import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
@@ -264,6 +266,41 @@ function Approvals() {
   const { data, isLoading, isError, refetch } = useLeave("team", "PENDING");
   const decideMut = useDecideLeave();
   const requests = data?.data ?? [];
+  // "อนุมัติที่เลือก": desktop only for now. Only ids still in the list count, so a request someone else decided drops out.
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkRunning, setBulkRunning] = useState(false);
+  const selected = requests.filter((r) => picked.has(r.id));
+  const allPicked = requests.length > 0 && selected.length === requests.length;
+  const togglePick = (id: string, on: boolean) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  async function approveSelected() {
+    setBulkRunning(true);
+    try {
+      const res = await runBulkApprove(
+        selected.map((r) => r.id),
+        (id) => decideMut.mutateAsync({ id, action: "approve" }),
+      );
+      setPicked(new Set(res.skipped.concat(res.failed ? [res.failed.id] : [])));
+      if (!res.failed) {
+        toast.success(`อนุมัติแล้ว ${res.done.length} รายการ`);
+      } else {
+        const who = selected.find((r) => r.id === res.failed!.id);
+        toast.error(
+          `อนุมัติแล้ว ${res.done.length} จาก ${selected.length} รายการ หยุดที่ ${who ? displayName(who.employee) : "รายการถัดไป"}: ${res.failed.message}${res.skipped.length ? ` (ยังไม่ได้ทำ ${res.skipped.length} รายการ)` : ""}`,
+        );
+      }
+    } finally {
+      setBulkRunning(false);
+      setBulkOpen(false);
+    }
+  }
 
   async function decide(id: string, action: "approve" | "reject") {
     try {
@@ -283,9 +320,24 @@ function Approvals() {
   return (
     <>
     <DesktopOnly>
+      {selected.length > 0 && (
+        <div className="mb-2 flex flex-wrap items-center gap-3 rounded-md border border-primary/40 bg-accent px-3 py-2" role="status">
+          <span className="text-sm font-medium tabular-nums">เลือกแล้ว {selected.length} รายการ</span>
+          <Button size="sm" disabled={bulkRunning || selected.length > BULK_APPROVE_MAX} onClick={() => setBulkOpen(true)}>
+            <Check className="size-4" /> อนุมัติที่เลือก
+          </Button>
+          <Button variant="ghost" size="sm" disabled={bulkRunning} onClick={() => setPicked(new Set())}>
+            ล้างที่เลือก
+          </Button>
+          {selected.length > BULK_APPROVE_MAX && <span className="text-sm text-destructive">อนุมัติครั้งละไม่เกิน {BULK_APPROVE_MAX} รายการ</span>}
+        </div>
+      )}
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead className="w-10">
+              <Checkbox checked={allPicked} onCheckedChange={(on) => setPicked(on ? new Set(requests.map((r) => r.id)) : new Set())} aria-label="เลือกทุกรายการ" />
+            </TableHead>
             <TableHead className="w-14 text-center">ลำดับ</TableHead>
             <TableHead>ผู้ขอลา</TableHead>
             <TableHead>ประเภทการลา</TableHead>
@@ -298,6 +350,9 @@ function Approvals() {
         <TableBody>
           {requests.map((r, i) => (
             <TableRow key={r.id}>
+              <TableCell>
+                <Checkbox checked={picked.has(r.id)} onCheckedChange={(on) => togglePick(r.id, !!on)} aria-label={`เลือก ${displayName(r.employee)}`} />
+              </TableCell>
               <TableCell className="text-center tabular-nums">{i + 1}</TableCell>
               <TableCell>
                 <Link href={`/leave/${r.id}`} className="flex items-center gap-2 font-medium text-foreground hover:text-primary hover:underline">
@@ -328,6 +383,27 @@ function Approvals() {
           ))}
         </TableBody>
       </Table>
+      <ConfirmDialog
+        open={bulkOpen}
+        onOpenChange={(o) => !bulkRunning && setBulkOpen(o)}
+        title={`อนุมัติ ${selected.length} คำขอลา?`}
+        description="ระบบอนุมัติทีละรายการตามลำดับ ถ้ามีรายการใดไม่ผ่าน (เช่น วันลาไม่พอ) จะหยุดตรงนั้นและบอกว่าหยุดที่ใคร"
+        confirmLabel={`อนุมัติ ${selected.length} รายการ`}
+        cancelLabel="ปิด"
+        loading={bulkRunning}
+        onConfirm={approveSelected}
+      >
+        <ul className="max-h-60 space-y-1 overflow-y-auto rounded-md border border-border p-2 text-sm">
+          {selected.map((r) => (
+            <li key={r.id} className="flex flex-wrap justify-between gap-x-3">
+              <span className="font-medium">{displayName(r.employee)}</span>
+              <span className="tabular-nums text-muted-foreground">
+                {LEAVE_TYPE_LABEL[r.type]} · {dateRange(r)} · {amountLabel(r)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </ConfirmDialog>
     </DesktopOnly>
     <MobileOnly className="space-y-2">
       {requests.map((r) => (
