@@ -124,7 +124,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
     () => ({
       page,
       pageSize: PAGE_SIZE,
-      search: search || undefined,
+      search: search.trim() || undefined,
       departmentId: departmentIds.length ? departmentIds : undefined,
       positionId: positionIds.length ? positionIds : undefined,
       status: status === ALL ? undefined : (status as EmployeeStatus),
