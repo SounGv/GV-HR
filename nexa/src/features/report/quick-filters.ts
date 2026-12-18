@@ -44,6 +44,7 @@ export const QUICK_FILTERS: Partial<Record<string, QuickFilterGroup[]>> = {
         { key: "ANNUAL", label: "ลาพักร้อน", test: (r) => r.typeKey === "ANNUAL" },
         { key: "PERSONAL", label: "ลากิจ", test: (r) => r.typeKey === "PERSONAL" },
         { key: "UNPAID", label: "ลาไม่รับค่าจ้าง", test: (r) => r.typeKey === "UNPAID" },
+        { key: "MATERNITY", label: "ลาคลอด", test: (r) => r.typeKey === "MATERNITY" },
         { key: "OTHER", label: "อื่น ๆ", test: (r) => r.typeKey === "OTHER" || r.typeKey === "HOLIDAY_SWAP" },
       ],
     },

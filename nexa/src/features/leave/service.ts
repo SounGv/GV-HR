@@ -29,6 +29,7 @@ const LEAVE_TYPE_LABEL: Record<string, string> = {
   UNPAID: "ลาไม่รับค่าจ้าง",
   OTHER: "อื่น ๆ",
   HOLIDAY_SWAP: "ใช้สิทธิ์วันหยุด",
+  MATERNITY: "ลาคลอด",
 };
 
 // The list fields, without the attachment: an attachment is an inline base64 file of up to 3 MB, and the queue
@@ -187,6 +188,12 @@ async function assertSickCertificate(db: LockedDb, companyId: string, employeeId
   if (needsMedicalCertificate(input.type, input.unit, days, uses)) throw BadRequest(medicalCertMessage(uses));
 }
 
+/** Maternity leave is for women only; the gender is the employee record's, so the form hides the type for everyone else and this is the backstop. */
+export async function canTakeMaternity(companyId: string, employeeId: string): Promise<boolean> {
+  const emp = await prisma.employee.findFirst({ where: { id: employeeId, companyId, deletedAt: null }, select: { gender: true } });
+  return emp?.gender === "FEMALE";
+}
+
 export async function createLeave(
   companyId: string,
   session: AccessClaims,
@@ -194,6 +201,9 @@ export async function createLeave(
   meta?: Meta,
 ) {
   const employeeId = requireEmployeeId(session);
+  if (input.type === "MATERNITY" && !(await canTakeMaternity(companyId, employeeId))) {
+    throw BadRequest("ลาคลอดใช้ได้เฉพาะพนักงานหญิง");
+  }
   const isHourly = input.unit === "HOUR";
   const days = isHourly ? 0 : computeLeaveDays(input.startDate, input.endDate, input.halfDay);
   const hours = isHourly ? computeLeaveHours(input.startTime!, input.endTime!) : null;

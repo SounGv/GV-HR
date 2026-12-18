@@ -10,6 +10,7 @@ export const LEAVE_LABEL: Record<string, string> = {
   UNPAID: "ลาไม่รับค่าจ้าง",
   OTHER: "ลาอื่นๆ",
   HOLIDAY_SWAP: "ใช้สิทธิ์วันหยุด",
+  MATERNITY: "ลาคลอด",
 };
 
 const round1 = (n: number) => Math.round(n * 10) / 10;

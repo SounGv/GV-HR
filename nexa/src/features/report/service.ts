@@ -248,7 +248,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
       {
         name: string; present: number; late: number; hours: number; leave: number; earlyLeave: number;
         onsite: number; wfh: number; outside: number; otHours: number; noClockOut: number;
-        sick: number; personal: number; annual: number; unpaidOther: number;
+        sick: number; personal: number; annual: number; unpaidOther: number; maternity: number;
         attachedLeaves: number; pendingLeave: number; lateMinutes: number;
       }
     >();
@@ -256,7 +256,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
       map.set(e.employeeCode, {
         name: displayName(e),
         present: 0, late: 0, hours: 0, leave: 0, earlyLeave: 0, onsite: 0, wfh: 0, outside: 0, otHours: 0,
-        noClockOut: 0, sick: 0, personal: 0, annual: 0, unpaidOther: 0, attachedLeaves: 0, pendingLeave: 0, lateMinutes: 0,
+        noClockOut: 0, sick: 0, personal: 0, annual: 0, unpaidOther: 0, maternity: 0, attachedLeaves: 0, pendingLeave: 0, lateMinutes: 0,
       });
     }
     // A day covered by approved leave can still carry status:"LATE" on its
@@ -318,7 +318,8 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
       if (l.type === "SICK") row.sick += days;
       else if (l.type === "PERSONAL") row.personal += days;
       else if (l.type === "ANNUAL") row.annual += days;
-      else row.unpaidOther += days; // UNPAID/OTHER
+      else if (l.type === "MATERNITY") row.maternity += days;
+      else row.unpaidOther += days; // UNPAID/OTHER/HOLIDAY_SWAP
       if (l.attachmentUrl) row.attachedLeaves += 1;
     }
     for (const p of pendingLeaves) {
@@ -375,6 +376,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         { key: "personal", group: "ลา (วัน)", label: "กิจ", numeric: true, dashZero: true },
         { key: "annual", group: "ลา (วัน)", label: "พักร้อน", numeric: true, dashZero: true },
         { key: "unpaidOther", group: "ลา (วัน)", label: "ไม่รับค่าจ้างและอื่นๆ", numeric: true, dashZero: true },
+        { key: "maternity", group: "ลา (วัน)", label: "ลาคลอด", numeric: true, dashZero: true },
         { key: "leave", group: "ลา (วัน)", label: "รวม", numeric: true, dashZero: true },
         { key: "pendingLeave", group: "ใบลา (ใบ)", label: "รออนุมัติ", numeric: true, dashZero: true },
         { key: "attachedLeaves", group: "ใบลา (ใบ)", label: "มีเอกสารแนบ", numeric: true, dashZero: true, extra: true },
@@ -401,6 +403,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         personal: Math.round(v.personal * 10) / 10,
         annual: Math.round(v.annual * 10) / 10,
         unpaidOther: Math.round(v.unpaidOther * 10) / 10,
+        maternity: Math.round(v.maternity * 10) / 10,
         leave: Math.round(v.leave * 10) / 10,
         attachedLeaves: v.attachedLeaves,
         pendingLeave: v.pendingLeave,
@@ -997,7 +1000,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         companyId,
         deletedAt: null,
         status: "APPROVED",
-        type: { in: ["UNPAID", "OTHER", "HOLIDAY_SWAP"] },
+        type: { in: ["UNPAID", "OTHER", "HOLIDAY_SWAP", "MATERNITY"] },
         startDate: { lt: yearEnd },
         endDate: { gte: yearStart },
         ...liveRel,
@@ -1013,7 +1016,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
     type Quota = { total: number; used: number };
     const map = new Map<
       string,
-      { name: string; dept: string; ANNUAL: Quota; SICK: Quota; PERSONAL: Quota; UNPAID: number; OTHER: number; pending: number }
+      { name: string; dept: string; ANNUAL: Quota; SICK: Quota; PERSONAL: Quota; UNPAID: number; OTHER: number; MATERNITY: number; pending: number }
     >();
     const deptDays = new Map<string, number>();
     const rowFor = (code: string, name: string, dept: string) => {
@@ -1025,6 +1028,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         PERSONAL: { total: 0, used: 0 },
         UNPAID: 0,
         OTHER: 0,
+        MATERNITY: 0,
         pending: 0,
       };
       map.set(code, row);
@@ -1044,7 +1048,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
       const code = r.employee.employeeCode;
       const row = rowFor(code, displayName(r.employee), deptName(r.employee));
       // HOLIDAY_SWAP has no dedicated column here — same bucket as OTHER.
-      row[r.type === "UNPAID" ? "UNPAID" : "OTHER"] += r.days;
+      row[r.type === "UNPAID" ? "UNPAID" : r.type === "MATERNITY" ? "MATERNITY" : "OTHER"] += r.days;
       bumpDept(deptDays, r.employee.department?.name, r.days);
     }
     // Requests still waiting for approval are not in "used" yet; show them next to it so remaining is not over-promised.
@@ -1090,6 +1094,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         ]),
         { key: "unpaid", label: "ลาไม่รับค่าจ้าง ใช้ไป (วัน)", numeric: true },
         { key: "other", label: "ลาอื่นๆ ใช้ไป (วัน)", numeric: true },
+        { key: "maternity", label: "ลาคลอด ใช้ไป (วัน)", numeric: true },
         { key: "pending", label: "รออนุมัติ (วัน)", numeric: true },
       ],
       rows: [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([code, v]) => ({
@@ -1105,6 +1110,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         ),
         unpaid: r1(v.UNPAID),
         other: r1(v.OTHER),
+        maternity: r1(v.MATERNITY),
         pending: r1(v.pending),
       })),
       year,

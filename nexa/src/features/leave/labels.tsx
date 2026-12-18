@@ -8,6 +8,7 @@ export const LEAVE_TYPE_LABEL: Record<LeaveType, string> = {
   UNPAID: "ลาไม่รับค่าจ้าง",
   OTHER: "อื่น ๆ",
   HOLIDAY_SWAP: "ใช้สิทธิ์วันหยุด",
+  MATERNITY: "ลาคลอด",
 };
 
 export const HALF_DAY_PERIOD_LABEL: Record<HalfDayPeriod, string> = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Palmtree, Stethoscope, User, CircleDollarSign, CalendarClock, Repeat, TriangleAlert, CircleCheck, type LucideIcon } from "lucide-react";
+import { Palmtree, Stethoscope, User, CircleDollarSign, CalendarClock, Repeat, Baby, TriangleAlert, CircleCheck, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cleanLeaveNumber } from "./hour-pool";
@@ -17,6 +17,7 @@ const STYLE: Record<LeaveType, { icon: LucideIcon; chip: string; bar: string }> 
   UNPAID: { icon: CircleDollarSign, chip: "bg-destructive/10 text-destructive", bar: "bg-destructive" },
   OTHER: { icon: CalendarClock, chip: "bg-muted text-muted-foreground", bar: "bg-muted-foreground" },
   HOLIDAY_SWAP: { icon: Repeat, chip: "bg-muted text-muted-foreground", bar: "bg-muted-foreground" },
+  MATERNITY: { icon: Baby, chip: "bg-info/10 text-info", bar: "bg-info" },
 };
 
 /** Same order HR knows from the old system: sick, personal, annual; anything else after. */

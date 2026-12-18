@@ -116,6 +116,9 @@ enum LeaveType {
   // Compensatory day off for working a designated promo/holiday day — unlimited,
   // trust-based like UNPAID (no HR-configured quota, no balance deduction).
   HOLIDAY_SWAP
+  // Maternity leave (ลาคลอด): own type so reports and payroll can tell it from UNPAID/OTHER. No HR quota and no balance
+  // deduction yet (the allowed days and the paid days are still an HR decision); women only, whole days only.
+  MATERNITY
 }
 
 enum LeaveStatus {

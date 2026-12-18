@@ -6,6 +6,7 @@ import {
   createLeave,
   decideLeave,
   fetchBalances,
+  fetchLeaveOptions,
   fetchLeave,
 } from "./api";
 import { sickCountRange, sickUsesBefore } from "./days";
@@ -41,6 +42,12 @@ export function useSickUses(start: string | undefined, end: string | undefined):
   // `loading` is only the first load: the forms wait for it before sending, so the person is not told "no certificate
   // needed" by a count that has not arrived. A failed load does not block; the server still checks.
   return { uses: sickUsesBefore(data?.data ?? [], range.start, range.end), loading: isPending };
+}
+
+/** What this person may pick in the leave form; until it arrives (or if it fails) the women-only types stay hidden, the server still checks. */
+export function useLeaveOptions(): { maternity: boolean } {
+  const { data } = useQuery({ queryKey: [...leaveKeys.all, "options"] as const, queryFn: fetchLeaveOptions, staleTime: 5 * 60_000 });
+  return { maternity: data?.data.maternity ?? false };
 }
 
 export function useBalances() {
