@@ -30,6 +30,16 @@ export function computeLeaveDays(start: Date, end: Date, halfDay: boolean, holid
   return count;
 }
 
+/** The calendar years from the year of `start` to the year of `end` ("YYYY-MM-DD"), at most `max`; empty while either is not a date yet. */
+export function holidayYears(start: string | undefined, end: string | undefined, max = 5): number[] {
+  const a = Number(start?.slice(0, 4));
+  const b = Number(end?.slice(0, 4));
+  const ok = (y: number) => Number.isInteger(y) && y >= 2000 && y <= 2100;
+  if (!ok(a)) return [];
+  const last = ok(b) && b >= a ? Math.min(b, a + max - 1) : a;
+  return Array.from({ length: last - a + 1 }, (_, i) => a + i);
+}
+
 export const SUNDAY_ONLY_MESSAGE = "วันอาทิตย์เป็นวันหยุด ไม่ต้องลา เลือกวันจันทร์ถึงเสาร์";
 export const HOLIDAY_ONLY_MESSAGE = "วันที่เลือกเป็นวันอาทิตย์หรือวันหยุดบริษัท ไม่ต้องลา เลือกวันทำงาน";
 

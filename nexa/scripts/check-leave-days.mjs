@@ -7,6 +7,7 @@ import {
   SICK_USES_WITHOUT_CERT,
   computeLeaveDays,
   isLeaveFreeDay,
+  holidayYears,
   noLeaveDayMessage,
   SUNDAY_ONLY_MESSAGE,
   HOLIDAY_ONLY_MESSAGE,
@@ -96,6 +97,15 @@ check("the refusal message says holiday when a working weekday is only a holiday
   assert.equal(noLeaveDayMessage(day(MON), day(MON), hol(MON)), HOLIDAY_ONLY_MESSAGE);
   assert.equal(noLeaveDayMessage(day(SUN), day(NEXT_MON), hol(NEXT_MON)), HOLIDAY_ONLY_MESSAGE);
   assert.equal(noLeaveDayMessage(day(SUN), day(SUN)), SUNDAY_ONLY_MESSAGE);
+});
+
+check("the holiday list is loaded for every year a request runs through, not just the first and last", () => {
+  assert.deepEqual(holidayYears("2026-12-20", "2028-01-05"), [2026, 2027, 2028]);
+  assert.deepEqual(holidayYears("2026-03-01", "2026-03-02"), [2026]);
+  assert.deepEqual(holidayYears("2026-03-01", undefined), [2026]);
+  assert.deepEqual(holidayYears("2026-03-01", "2020-01-01"), [2026]);
+  assert.deepEqual(holidayYears("", "2026-01-01"), []);
+  assert.equal(holidayYears("2026-01-01", "2090-01-01").length, 5);
 });
 
 // Sick leave and the medical certificate: the 3rd use of a month onward, or more than 2 days in one request.

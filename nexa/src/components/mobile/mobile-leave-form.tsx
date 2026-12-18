@@ -128,6 +128,8 @@ export function MobileLeaveForm() {
   const showHourlyOption = canTakeHourly(type);
   const isHourly = showHourlyOption && unit === "HOUR";
   const holidays = useLeaveHolidays(start, end);
+  // The success screen counts the request that was sent, so it needs that request's holidays, not the cleared form's.
+  const sentHolidays = useLeaveHolidays(lastRequest?.startDate, lastRequest?.endDate);
 
   // One "ระยะเวลาลา" picker standing in for what used to be three separate
   // controls (DAY/HOUR toggle, half-day checkbox, morning/afternoon picker) —
@@ -305,7 +307,7 @@ export function MobileLeaveForm() {
     const wasHourly = lastRequest.unit === "HOUR";
     const days =
       !wasHourly && lastRequest.startDate && lastRequest.endDate
-        ? computeLeaveDays(new Date(lastRequest.startDate), new Date(lastRequest.endDate), lastRequest.halfDay, holidays)
+        ? computeLeaveDays(new Date(lastRequest.startDate), new Date(lastRequest.endDate), lastRequest.halfDay, sentHolidays)
         : null;
     const hours =
       wasHourly && lastRequest.startTime && lastRequest.endTime
