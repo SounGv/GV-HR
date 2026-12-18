@@ -1,3 +1,5 @@
+/** Shared by the leave and attendance-correction (แก้เวลา) approval queues. */
+
 /** Most requests one "อนุมัติที่เลือก" can carry (owner rule: one confirmation covers a batch of at most 100 identical changes). */
 export const BULK_APPROVE_MAX = 100;
 
