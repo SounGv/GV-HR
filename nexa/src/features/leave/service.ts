@@ -12,6 +12,7 @@ import { notifyApprovalOwners } from "@/features/notification/approval-routing";
 import { broadcastToLineGroups } from "@/lib/integrations/line-group-broadcast";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { can } from "@/lib/auth/rbac";
+import { holidayDatesBetween } from "@/features/holiday/service";
 import { canTakeHourly, computeLeaveDays, computeLeaveHours, deductsBalance, isLeaveFreeDay, noLeaveDayMessage, PAID_LEAVE_TYPES, type HolidaySet, timeRangesOverlap, needsMedicalCertificate, sickUsesBefore, medicalCertMessage, sickWindow } from "./days";
 import { HALF_DAY_PERIOD_LABEL } from "./labels";
 import { leaveCancelProblem, NOT_OWN_MESSAGE } from "./cancel-rule";
@@ -187,15 +188,6 @@ async function assertSickCertificate(db: LockedDb, companyId: string, employeeId
   if (needsMedicalCertificate(input.type, input.unit, days, uses)) throw BadRequest(medicalCertMessage(uses));
 }
 
-/** The company's holidays inside a request, as "YYYY-MM-DD" dates: leave on those days is not counted. */
-async function holidaysBetween(companyId: string, start: Date, end: Date): Promise<HolidaySet> {
-  const rows = await prisma.holiday.findMany({
-    where: { companyId, deletedAt: null, date: { gte: start, lte: end } },
-    select: { date: true },
-  });
-  return new Set(rows.map((h) => h.date.toISOString().slice(0, 10)));
-}
-
 export async function createLeave(
   companyId: string,
   session: AccessClaims,
@@ -204,7 +196,7 @@ export async function createLeave(
 ) {
   const employeeId = requireEmployeeId(session);
   const isHourly = input.unit === "HOUR";
-  const holidays = await holidaysBetween(companyId, input.startDate, input.endDate);
+  const holidays: HolidaySet = await holidayDatesBetween(companyId, input.startDate, input.endDate);
   const days = isHourly ? 0 : computeLeaveDays(input.startDate, input.endDate, input.halfDay, holidays);
   const hours = isHourly ? computeLeaveHours(input.startTime!, input.endTime!) : null;
 

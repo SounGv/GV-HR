@@ -199,12 +199,29 @@ function parseTimeToMinutes(time: string): number {
  * @param toExclusive The day after the period.
  * @returns Working days (Mon-Sat) of the request inside the period.
  */
-export function leaveDaysWithin(start: Date, end: Date, from: Date, toExclusive: Date): number {
+export function leaveDaysWithin(start: Date, end: Date, from: Date, toExclusive: Date, holidays?: HolidaySet): number {
   const clipStart = start < from ? from : start;
   const lastInPeriod = new Date(toExclusive.getTime() - MS_PER_DAY);
   const clipEnd = end > lastInPeriod ? lastInPeriod : end;
   if (clipEnd < clipStart) return 0;
-  return computeLeaveDays(clipStart, clipEnd, false);
+  return computeLeaveDays(clipStart, clipEnd, false, holidays);
+}
+
+/**
+ * The leave days of an approved request that belong to a payroll period. A request inside the period is its stored
+ * `days`. One that crosses the period's edge is counted again for the part inside: without holidays when it was made
+ * before holidays stopped counting (its stored days still include them), with holidays when its stored days already
+ * left them out, so both halves add up to the stored days.
+ */
+export function leaveDaysInPeriod(
+  r: { startDate: Date; endDate: Date; days: number },
+  from: Date,
+  toExclusive: Date,
+  holidays?: HolidaySet,
+): number {
+  if (r.startDate >= from && r.endDate < toExclusive) return r.days;
+  const underHolidayRule = !!holidays && holidays.size > 0 && r.days === computeLeaveDays(r.startDate, r.endDate, false, holidays);
+  return leaveDaysWithin(r.startDate, r.endDate, from, toExclusive, underHolidayRule ? holidays : undefined);
 }
 
 /** Whether two same-day "HH:mm" ranges share any minute (touching ends do not count). */

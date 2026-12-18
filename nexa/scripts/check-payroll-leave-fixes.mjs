@@ -1,7 +1,7 @@
 // Checks the payroll and leave fixes from the 2026-11-13 system check, with made-up data only.
 // Run: node --experimental-strip-types scripts/check-payroll-leave-fixes.mjs
 import assert from "node:assert/strict";
-import { leaveDaysWithin, timeRangesOverlap } from "../src/features/leave/days.ts";
+import { leaveDaysInPeriod, leaveDaysWithin, timeRangesOverlap } from "../src/features/leave/days.ts";
 import { unpaidHoursCharged } from "../src/features/payroll/calc.ts";
 
 let n = 0;
@@ -75,6 +75,30 @@ check("hourly staff who stayed clocked in through the leave are charged the over
     }),
     1,
   );
+});
+
+// A holiday inside a request that crosses a payroll edge (owner, 18 Dec 2026: leave on a holiday is not counted).
+const OCT = [d("2026-10-01"), d("2026-11-01")];
+const NOV = [d("2026-11-01"), d("2026-12-01")];
+const hol = new Set(["2026-11-02"]); // Monday
+check("a request made under the holiday rule splits so both halves add up to its stored days", () => {
+  const r = { startDate: d("2026-10-30"), endDate: d("2026-11-03"), days: 3 }; // Fri, Sat, (Sun), Mon holiday, Tue
+  assert.equal(leaveDaysInPeriod(r, ...OCT, hol), 2);
+  assert.equal(leaveDaysInPeriod(r, ...NOV, hol), 1);
+});
+check("an older request that still counted the holiday keeps counting it in each period", () => {
+  const r = { startDate: d("2026-10-30"), endDate: d("2026-11-03"), days: 4 };
+  assert.equal(leaveDaysInPeriod(r, ...OCT, hol), 2);
+  assert.equal(leaveDaysInPeriod(r, ...NOV, hol), 2);
+});
+check("a request inside one period is its stored days, whatever the holiday list says", () => {
+  const r = { startDate: d("2026-11-02"), endDate: d("2026-11-04"), days: 3 };
+  assert.equal(leaveDaysInPeriod(r, ...NOV, hol), 3);
+});
+check("no holidays read (nothing crossed an edge) or none inside: the plain split", () => {
+  const r = { startDate: d("2026-10-30"), endDate: d("2026-11-03"), days: 4 };
+  assert.equal(leaveDaysInPeriod(r, ...OCT, undefined), 2);
+  assert.equal(leaveDaysInPeriod(r, ...NOV, new Set()), 2);
 });
 
 console.log(`\n${n} checks passed`);

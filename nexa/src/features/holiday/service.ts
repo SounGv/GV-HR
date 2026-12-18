@@ -26,6 +26,18 @@ export async function listHolidays(companyId: string, year?: number) {
   });
 }
 
+/**
+ * The company's holidays from `start` to `end` (both included) as "YYYY-MM-DD" dates: the days leave does not count
+ * (owner, 18 Dec 2026). National and company holidays are in the same list.
+ */
+export async function holidayDatesBetween(companyId: string, start: Date, end: Date): Promise<Set<string>> {
+  const rows = await prisma.holiday.findMany({
+    where: { companyId, deletedAt: null, date: { gte: start, lte: end } },
+    select: { date: true },
+  });
+  return new Set(rows.map((h) => h.date.toISOString().slice(0, 10)));
+}
+
 export async function getHoliday(companyId: string, id: string) {
   const holiday = await prisma.holiday.findFirst({
     where: { id, companyId, deletedAt: null },
