@@ -170,7 +170,7 @@ export function AppSidebar() {
         </SidebarMenuButton>
         {!item.ready && <SidebarMenuBadge className="text-xs text-muted-foreground">เร็วๆ นี้</SidebarMenuBadge>}
         {item.ready && badge > 0 && (
-          <SidebarMenuBadge className="bg-[var(--badge)] font-semibold text-white">{badge > 9 ? "9+" : badge}</SidebarMenuBadge>
+          <SidebarMenuBadge className="bg-[var(--badge)] font-semibold text-white peer-hover/menu-button:text-white peer-data-[active=true]/menu-button:text-white">{badge > 9 ? "9+" : badge}</SidebarMenuBadge>
         )}
       </SidebarMenuItem>
     );
