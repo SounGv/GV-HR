@@ -96,6 +96,13 @@ export async function setEmployeeDocumentExpiry(
   });
   if (!before) throw NotFound("ไม่พบเอกสาร");
 
+  const beforeDate = before.expiresAt ? before.expiresAt.toISOString().slice(0, 10) : null;
+  // The same date again changes nothing: the reminders already sent stay sent.
+  if (beforeDate === input.expiresAt) {
+    const current = await prisma.employeeDocument.findFirstOrThrow({ where: { id: before.id }, select: documentSelect });
+    return toItem(current);
+  }
+
   const doc = await prisma.employeeDocument.update({
     where: { id: before.id },
     data: { expiresAt: toDate(input.expiresAt), expiryReminderStage: null },
@@ -108,7 +115,7 @@ export async function setEmployeeDocumentExpiry(
     action: "employee_document.expiry_set",
     entity: "EmployeeDocument",
     entityId: doc.id,
-    before: { expiresAt: before.expiresAt ? before.expiresAt.toISOString().slice(0, 10) : null },
+    before: { expiresAt: beforeDate },
     after: { expiresAt: input.expiresAt },
     ...meta,
   });

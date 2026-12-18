@@ -66,8 +66,9 @@ export function EmployeeDocumentList({ employeeId, canEdit }: { employeeId: stri
     }
   }
 
-  function expiryChip(value: string | null) {
-    if (!value) return null;
+  function expiryChip(value: string | null, docType: EmployeeDocumentType) {
+    // Only the types the system reminds about get a warning; a degree or "other" with a date is just a date.
+    if (!value || !EXPIRY_REMINDER_TYPES.includes(docType)) return null;
     const s = expiryStatus(daysUntilExpiry(new Date(`${value}T00:00:00Z`), today));
     return <StatusChip tone={s.tone === "expired" ? "danger" : s.tone === "soon" ? "warning" : "neutral"} label={s.label} />;
   }
@@ -129,7 +130,7 @@ export function EmployeeDocumentList({ employeeId, canEdit }: { employeeId: stri
                       ) : (
                         <span className="tabular-nums">{doc.expiresAt ? formatDate(doc.expiresAt) : "-"}</span>
                       )}
-                      {expiryChip(doc.expiresAt)}
+                      {expiryChip(doc.expiresAt, doc.type)}
                     </div>
                   </TableCell>
                   <TableCell className="tabular-nums">{formatDate(doc.uploadedAt)}</TableCell>

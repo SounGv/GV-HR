@@ -7,6 +7,7 @@ import {
   dueReminderStage,
   expiryStatus,
   expiryReminderText,
+  isRealDate,
 } from "../src/features/employee-document/expiry.ts";
 
 let n = 0;
@@ -57,6 +58,15 @@ check("HR is told whose document it is; the owner is told what to do", () => {
   assert.equal(hr.title, "สัญญาจ้าง ของ สมชาย จะหมดอายุในอีก 7 วัน");
   const own = expiryReminderText({ docLabel: "บัตรประชาชน", employeeName: "สมชาย", daysLeft: 0, forOwner: true });
   assert.equal(own.title, "บัตรประชาชน ของคุณจะหมดอายุวันนี้");
+});
+
+check("only real calendar dates are accepted: 31 February is refused, not rolled to March", () => {
+  assert.equal(isRealDate("2026-12-31"), true);
+  assert.equal(isRealDate("2028-02-29"), true);
+  assert.equal(isRealDate("2026-02-29"), false);
+  assert.equal(isRealDate("2026-02-31"), false);
+  assert.equal(isRealDate("2026-13-01"), false);
+  assert.equal(isRealDate("2026-1-1"), false);
 });
 
 console.log(`\n${n} checks passed`);

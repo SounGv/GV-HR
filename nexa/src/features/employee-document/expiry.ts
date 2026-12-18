@@ -12,6 +12,13 @@ export const EXPIRY_REMINDER_TYPES: readonly EmployeeDocumentType[] = ["ID_CARD"
 export const EXPIRY_REMINDER_STAGES = [30, 7] as const;
 export type ExpiryReminderStage = (typeof EXPIRY_REMINDER_STAGES)[number];
 
+/** Whether "YYYY-MM-DD" is a real calendar date: 2026-02-31 is not (a date parser would roll it over to 3 March). */
+export function isRealDate(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+
 const MS_PER_DAY = 86_400_000;
 const utcDay = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 

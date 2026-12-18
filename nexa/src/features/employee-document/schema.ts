@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { isRealDate } from "./expiry";
 
 const expiryDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "วันหมดอายุไม่ถูกต้อง")
-  .refine((v) => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)), "วันหมดอายุไม่ถูกต้อง")
+  .refine(isRealDate, "วันหมดอายุไม่ถูกต้อง")
   .nullable();
 
 export const employeeDocumentCreateSchema = z.object({
