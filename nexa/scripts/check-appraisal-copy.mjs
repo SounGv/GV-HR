@@ -74,7 +74,7 @@ check("9-box link is Thai", () => {
 });
 
 check("delta copy uses จุด (percentage points)", () => {
-  assert.match(read("src/features/appraisal-round/detail-report-tables.tsx"), /\{fmt\(Math\.abs\(value\)\)\} จุด/);
+  assert.match(read("src/features/appraisal-round/detail-report-format.tsx"), /\{fmt\(Math\.abs\(value\)\)\} จุด/);
   assert.match(read("src/features/appraisal-round/detail-report-export-image.ts"), /showNum\(Math\.abs\(d\)\)\} จุด/);
   assert.match(read("src/features/appraisal-round/detail-report-svg.tsx"), /\{num\(Math\.abs\(d\)\)\} จุด/);
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Download, Minus } from "lucide-react";
+import { ArrowDown, ArrowUp, Download } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,30 +9,11 @@ import { cn } from "@/lib/utils";
 import { SCORE_TONES, toneOf, type ScoreTone } from "./detail-report-rules";
 import type { DetailOverview, DetailPerson } from "./detail-report-types";
 import { MIN_TEAM_SIZE } from "./exec-summary-rules";
+import { Delta, fmt } from "./detail-report-format";
 import { ReliabilityChip, Spark, UsualDelta, historyOf } from "./detail-report-attention";
 
-export const fmt = (n: number | null | undefined) => (n === null || n === undefined ? "-" : Number.isInteger(n) ? String(n) : n.toFixed(1));
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const mean = (v: number[]) => (v.length ? r1(v.reduce((s, x) => s + x, 0) / v.length) : null);
-
-/** Up or down arrow with the size of the change in percentage points; "เท่าเดิม" when nothing moved, "-" when there is nothing to compare. */
-export function Delta({ value, className }: { value: number | null; className?: string }) {
-  if (value === null) return <span className={cn("text-muted-foreground", className)}>-</span>;
-  if (value === 0)
-    return (
-      <span className={cn("inline-flex items-center gap-1 text-muted-foreground", className)}>
-        <Minus className="size-3.5" aria-hidden="true" />
-        เท่าเดิม
-      </span>
-    );
-  const up = value > 0;
-  return (
-    <span className={cn("inline-flex items-center gap-1 tabular-nums", up ? "text-success" : "text-destructive", className)}>
-      {up ? <ArrowUp className="size-3.5" aria-hidden="true" /> : <ArrowDown className="size-3.5" aria-hidden="true" />}
-      {up ? "ขึ้น" : "ลง"} {fmt(Math.abs(value))} จุด
-    </span>
-  );
-}
 
 /** The score colour of the HR sheets: the number always stays in the cell, the colour only says which group it is in (see the legend). */
 const TONE_CLASS: Record<ScoreTone, string> = {

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { lineShareUrl, summaryText } from "./detail-report-share-rules";
+import { execHeadline } from "./exec-summary-rules";
 import type { DetailOverview } from "./detail-report-types";
 
 /**
@@ -20,10 +21,8 @@ export function ShareSummary({ data, group, onPicture }: { data: DetailOverview;
   const [showDelta, setShowDelta] = useState(true);
   const last = data.history.rounds[data.history.rounds.length - 1]?.label;
   const text = useMemo(() => {
-    const scores = data.people.map((p) => p.total);
-    const avg = scores.length ? scores.reduce((s, v) => s + v, 0) / scores.length : null;
-    const deltas = data.people.map((p) => p.delta).filter((v): v is number => v !== null);
-    const avgDelta = deltas.length ? deltas.reduce((s, v) => s + v, 0) / deltas.length : null;
+    // Same average and change as the overview card, so the message never differs from the page by a rounding step.
+    const { avg, delta: avgDelta } = execHeadline(data.people, data.progress, data.history.company);
     // The figures are those of the chosen round (the last of the history), so the heading names that round, never the whole history.
     const period = last ?? data.roundName;
     return summaryText({

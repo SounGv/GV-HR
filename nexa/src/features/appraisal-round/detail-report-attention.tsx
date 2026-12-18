@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { byAttention, DEFAULT_FLAG_LIMITS, flagsFor, isNormalChange, reliabilityOf, type Flag, type FlagLimits, type Reliability } from "./detail-report-flags-rules";
-import { Delta, fmt } from "./detail-report-tables";
+import { Delta, fmt } from "./detail-report-format";
 import { CARD_TITLE } from "./detail-report-svg";
 import type { DetailOverview, DetailPerson } from "./detail-report-types";
 
