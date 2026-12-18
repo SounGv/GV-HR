@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { SortingState } from "@tanstack/react-table";
-import { Plus, Download, Loader2, Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Download, Loader2, Search, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { DataTable } from "@/components/shared/data-table";
@@ -38,6 +38,7 @@ import { getEmployeeColumns } from "./employee-columns";
 import { useEmployees, useOrgOptions, useDeleteEmployee } from "./hooks";
 import { EMPLOYEE_STATUSES, EMPLOYMENT_TYPES } from "./schema";
 import { STATUS_LABEL, EMPLOYMENT_LABEL } from "./labels";
+import { activeEmployeeFilters, type ActiveFilter } from "./active-filters";
 import type { EmployeeListItem, EmployeeQuery, EmployeeStatus, EmploymentType } from "./types";
 
 const EXPORT_COLUMNS = [
@@ -294,6 +295,68 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
       </Button>
     ) : null;
 
+  // What narrows the list right now, as pills that each drop one filter. Uses the typed search (not the debounced one)
+  // so the pill shows as soon as HR types.
+  const activeFilters = activeEmployeeFilters({
+    search: searchInput,
+    departmentIds,
+    positionIds,
+    status: status === ALL ? null : status,
+    employmentType: employmentType === ALL ? null : employmentType,
+    departmentOptions,
+    positionOptions: (orgData?.data.positions ?? []).map((p) => ({ value: p.id, label: p.title })),
+    statusLabel: (v) => STATUS_LABEL[v as EmployeeStatus] ?? v,
+    employmentLabel: (v) => EMPLOYMENT_LABEL[v as EmploymentType] ?? v,
+  });
+  const filtersOn = activeFilters.length > 0;
+
+  function clearFilter(f: ActiveFilter) {
+    if (f.kind === "search") {
+      setSearchInput("");
+      setSearch("");
+    } else if (f.kind === "department") setDepartmentIds((prev) => prev.filter((id) => id !== f.id));
+    else if (f.kind === "position") setPositionIds((prev) => prev.filter((id) => id !== f.id));
+    else if (f.kind === "status") setStatus(ALL);
+    else setEmploymentType(ALL);
+    setPage(1);
+  }
+
+  function clearAllFilters() {
+    setSearchInput("");
+    setSearch("");
+    setDepartmentIds([]);
+    setPositionIds([]);
+    setStatus(ALL);
+    setEmploymentType(ALL);
+    setPage(1);
+  }
+
+  const filterPills = filtersOn ? (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="ตัวกรองที่ใช้อยู่">
+      {activeFilters.map((f) => (
+        <span
+          key={f.kind === "department" || f.kind === "position" ? `${f.kind}-${f.id}` : f.kind}
+          className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-muted py-0.5 pr-0.5 pl-3 text-sm text-foreground"
+        >
+          <span className="truncate">{f.label}</span>
+          <button
+            type="button"
+            onClick={() => clearFilter(f)}
+            aria-label={`เอาออก ${f.label}`}
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground md:size-7"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </span>
+      ))}
+      {activeFilters.length > 1 && (
+        <Button variant="ghost" size="sm" className="h-11 text-primary md:h-8" onClick={clearAllFilters}>
+          ล้างตัวกรองทั้งหมด
+        </Button>
+      )}
+    </div>
+  ) : null;
+
   // On a computer the two buttons sit in the band at the top of the screen, beside the group's tabs.
   const filters = (
     <>
@@ -332,6 +395,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
     <>
       {isMobile === false && (
       <div>
+      {filterPills && <div className="mb-3">{filterPills}</div>}
       <DataTable
         columns={columns}
         data={data?.data ?? []}
@@ -349,9 +413,9 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
         onSortingChange={setSorting}
         toolbar={filters}
         onRowClick={(row) => router.push(`/employees/${row.id}`)}
-        emptyTitle={search || status !== ALL ? "ไม่พบพนักงานที่ตรงกับคำค้นหรือตัวกรอง" : "ยังไม่มีพนักงาน"}
+        emptyTitle={filtersOn ? "ไม่พบพนักงานที่ตรงกับคำค้นหรือตัวกรอง" : "ยังไม่มีพนักงาน"}
         emptyDescription={
-          search || status !== ALL ? "ลองเปลี่ยนคำค้นหรือกดล้างตัวกรอง" : canCreate ? "กด เพิ่มพนักงาน ด้านบนเพื่อเริ่ม" : "ยังไม่มีพนักงานในระบบ"
+          filtersOn ? "ลองเปลี่ยนคำค้น หรือกด x ที่ตัวกรองด้านบนเพื่อเอาออก" : canCreate ? "กด เพิ่มพนักงาน ด้านบนเพื่อเริ่ม" : "ยังไม่มีพนักงานในระบบ"
         }
       />
       </div>
@@ -379,6 +443,8 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
           {employmentSelect("h-11 w-full")}
         </div>
 
+        {filterPills}
+
         {(canCreate || canExport) && (
           <div className="flex gap-2">
             {addButton("h-11 flex-1")}
@@ -393,7 +459,7 @@ export function EmployeeTable({ summary }: { summary?: EmployeeSummary } = {}) {
         ) : items.length === 0 ? (
           <EmptyState
             title="ไม่พบพนักงาน"
-            description={search || departmentIds.length || positionIds.length || status !== ALL || employmentType !== ALL ? "ลองล้างคำค้นหรือตัวกรอง" : canCreate ? "ยังไม่มีพนักงานในระบบ กด เพิ่มพนักงาน ด้านบนเพื่อเริ่ม" : "ยังไม่มีพนักงานในระบบ"}
+            description={filtersOn ? "ลองเปลี่ยนคำค้น หรือกด x ที่ตัวกรองด้านบนเพื่อเอาออก" : canCreate ? "ยังไม่มีพนักงานในระบบ กด เพิ่มพนักงาน ด้านบนเพื่อเริ่ม" : "ยังไม่มีพนักงานในระบบ"}
           />
         ) : (
           <>
