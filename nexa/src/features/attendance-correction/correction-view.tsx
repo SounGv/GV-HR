@@ -229,6 +229,8 @@ function Approvals() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkRunning, setBulkRunning] = useState(false);
+  // The rows the confirmation was opened with: the list refreshes after every approval, so the dialog must not follow it.
+  const [batch, setBatch] = useState<AttendanceCorrectionRequest[]>([]);
   const selected = requests.filter((r) => picked.has(r.id));
   const allPicked = requests.length > 0 && selected.length === requests.length;
   const togglePick = (id: string, on: boolean) =>
@@ -243,18 +245,20 @@ function Approvals() {
     setBulkRunning(true);
     try {
       const res = await runBulkApprove(
-        selected.map((r) => r.id),
+        batch.map((r) => r.id),
         (id) => decideMut.mutateAsync({ id, action: "approve" }),
       );
       setPicked(new Set(res.skipped.concat(res.failed ? [res.failed.id] : [])));
       if (!res.failed) {
         toast.success(`อนุมัติแล้ว ${res.done.length} รายการ`);
       } else {
-        const who = selected.find((r) => r.id === res.failed!.id);
+        const who = batch.find((r) => r.id === res.failed!.id);
         toast.error(
-          `อนุมัติแล้ว ${res.done.length} จาก ${selected.length} รายการ หยุดที่ ${who ? displayName(who.employee) : "รายการถัดไป"}: ${res.failed.message}${res.skipped.length ? ` (ยังไม่ได้ทำ ${res.skipped.length} รายการ)` : ""}`,
+          `อนุมัติแล้ว ${res.done.length} จาก ${batch.length} รายการ หยุดที่ ${who ? displayName(who.employee) : "รายการถัดไป"}: ${res.failed.message}${res.skipped.length ? ` (ยังไม่ได้ทำ ${res.skipped.length} รายการ)` : ""}`,
         );
       }
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : failText("อนุมัติ"));
     } finally {
       setBulkRunning(false);
       setBulkOpen(false);
@@ -282,7 +286,10 @@ function Approvals() {
       {selected.length > 0 && (
         <div className="mb-2 flex flex-wrap items-center gap-3 rounded-md border border-primary/40 bg-accent px-3 py-2" role="status">
           <span className="text-sm font-medium tabular-nums">เลือกแล้ว {selected.length} รายการ</span>
-          <Button size="sm" disabled={bulkRunning || selected.length > BULK_APPROVE_MAX} onClick={() => setBulkOpen(true)}>
+          <Button size="sm" disabled={bulkRunning || selected.length > BULK_APPROVE_MAX} onClick={() => {
+            setBatch(selected);
+            setBulkOpen(true);
+          }}>
             <Check className="size-4" /> อนุมัติที่เลือก
           </Button>
           <Button variant="ghost" size="sm" disabled={bulkRunning} onClick={() => setPicked(new Set())}>
@@ -345,15 +352,15 @@ function Approvals() {
       <ConfirmDialog
         open={bulkOpen}
         onOpenChange={(o) => !bulkRunning && setBulkOpen(o)}
-        title={`อนุมัติ ${selected.length} คำขอแก้เวลา?`}
+        title={`อนุมัติ ${batch.length} คำขอแก้เวลา?`}
         description="ระบบอนุมัติทีละรายการตามลำดับ ถ้ามีรายการใดไม่ผ่าน จะหยุดตรงนั้นและบอกว่าหยุดที่ใคร"
-        confirmLabel={`อนุมัติ ${selected.length} รายการ`}
+        confirmLabel={`อนุมัติ ${batch.length} รายการ`}
         cancelLabel="ปิด"
         loading={bulkRunning}
         onConfirm={approveSelected}
       >
         <ul className="max-h-60 space-y-1 overflow-y-auto rounded-md border border-border p-2 text-sm">
-          {selected.map((r) => (
+          {batch.map((r) => (
             <li key={r.id} className="flex flex-wrap justify-between gap-x-3">
               <span className="font-medium">{displayName(r.employee)}</span>
               <span className="tabular-nums text-muted-foreground">{line(r)}</span>
