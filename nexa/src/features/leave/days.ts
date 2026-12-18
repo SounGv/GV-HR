@@ -3,22 +3,45 @@ const MS_PER_DAY = 86_400_000;
 /** The working week is Monday to Saturday: Sunday is never a leave day. */
 export const isSunday = (d: Date): boolean => d.getUTCDay() === 0;
 
+/** Company holidays as "YYYY-MM-DD" dates (the holiday list, national and company ones alike). */
+export type HolidaySet = ReadonlySet<string>;
+
+const isoDay = (d: Date): string => d.toISOString().slice(0, 10);
+
+/** A day that is not a leave day: a Sunday, or a company holiday (owner, 18 Dec 2026: leave on a holiday is not counted). */
+export const isLeaveFreeDay = (d: Date, holidays?: HolidaySet): boolean => isSunday(d) || (!!holidays && holidays.has(isoDay(d)));
+
 /**
- * Leave days in a request: every day from start to end, Monday to Saturday (Sundays are skipped).
- * A half-day request counts 0.5 on a working day. A request that falls only on Sunday counts 0,
- * which callers must reject. Company holidays are not excluded (not decided yet).
+ * Leave days in a request: every day from start to end, Monday to Saturday, without company holidays
+ * (Sundays and holidays are skipped). A half-day request counts 0.5 on a leave day.
+ * A request that falls only on Sundays and holidays counts 0, which callers must reject.
+ * Without `holidays` only Sundays are skipped (a caller that has no holiday list yet).
  */
-export function computeLeaveDays(start: Date, end: Date, halfDay: boolean): number {
-  if (halfDay) return isSunday(start) ? 0 : 0.5;
+export function computeLeaveDays(start: Date, end: Date, halfDay: boolean, holidays?: HolidaySet): number {
+  if (halfDay) return isLeaveFreeDay(start, holidays) ? 0 : 0.5;
   const s = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
   const e = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
   const total = Math.floor((e - s) / MS_PER_DAY) + 1;
   if (total <= 0) return 0;
   let count = 0;
   for (let i = 0; i < Math.min(total, 1100); i++) {
-    if (new Date(s + i * MS_PER_DAY).getUTCDay() !== 0) count++;
+    if (!isLeaveFreeDay(new Date(s + i * MS_PER_DAY), holidays)) count++;
   }
   return count;
+}
+
+export const SUNDAY_ONLY_MESSAGE = "วันอาทิตย์เป็นวันหยุด ไม่ต้องลา เลือกวันจันทร์ถึงเสาร์";
+export const HOLIDAY_ONLY_MESSAGE = "วันที่เลือกเป็นวันอาทิตย์หรือวันหยุดบริษัท ไม่ต้องลา เลือกวันทำงาน";
+
+/** Why a request with nothing to count is refused: only Sundays, or Sundays and holidays together. */
+export function noLeaveDayMessage(start: Date, end: Date, holidays?: HolidaySet): string {
+  if (!holidays || holidays.size === 0) return SUNDAY_ONLY_MESSAGE;
+  const s = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
+  const e = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
+  for (let d = s; d <= e && d - s < 1100 * MS_PER_DAY; d += MS_PER_DAY) {
+    if (new Date(d).getUTCDay() !== 0) return HOLIDAY_ONLY_MESSAGE;
+  }
+  return SUNDAY_ONLY_MESSAGE;
 }
 
 /** Sick leave longer than this many days in one request needs a medical certificate (owner, 14 Nov 2026). */

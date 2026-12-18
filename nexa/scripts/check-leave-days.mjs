@@ -6,6 +6,10 @@ import {
   MEDICAL_CERT_NTH_MESSAGE,
   SICK_USES_WITHOUT_CERT,
   computeLeaveDays,
+  isLeaveFreeDay,
+  noLeaveDayMessage,
+  SUNDAY_ONLY_MESSAGE,
+  HOLIDAY_ONLY_MESSAGE,
   countSickUses,
   isSunday,
   medicalCertMessage,
@@ -63,6 +67,35 @@ check("a long leave is counted without drifting (30 calendar days = 26 working d
 });
 check("an end date before the start counts 0", () => {
   assert.equal(computeLeaveDays(day(NEXT_MON), day(MON), false), 0);
+});
+
+// Company holidays are not leave days (owner, 18 Dec 2026).
+const hol = (...d) => new Set(d);
+check("a company holiday inside a request is not counted: Monday to Friday with Wednesday a holiday is 4 days", () => {
+  assert.equal(computeLeaveDays(day(MON), day("2030-03-08"), false, hol("2030-03-06")), 4);
+});
+check("a holiday that is also a Sunday is not counted twice", () => {
+  assert.equal(computeLeaveDays(day(FRI), day(NEXT_MON), false, hol(day(SUN).toISOString().slice(0, 10))), 3);
+});
+check("a request only on a holiday counts 0 (the caller must reject it), whole or half day", () => {
+  assert.equal(computeLeaveDays(day(MON), day(MON), false, hol(MON)), 0);
+  assert.equal(computeLeaveDays(day(MON), day(MON), true, hol(MON)), 0);
+});
+check("a holiday outside the request, or no list at all, changes nothing", () => {
+  assert.equal(computeLeaveDays(day(MON), day(SAT), false, hol("2031-01-01")), 6);
+  assert.equal(computeLeaveDays(day(MON), day(SAT), false, undefined), 6);
+  assert.equal(computeLeaveDays(day(MON), day(SAT), false, hol()), 6);
+});
+check("a Sunday or a holiday is a day with nothing to take leave for", () => {
+  assert.equal(isLeaveFreeDay(day(SUN)), true);
+  assert.equal(isLeaveFreeDay(day(MON), hol(MON)), true);
+  assert.equal(isLeaveFreeDay(day(MON), hol("2031-01-01")), false);
+});
+check("the refusal message says holiday when a working weekday is only a holiday, Sunday when it is only Sundays", () => {
+  assert.equal(noLeaveDayMessage(day(SUN), day(SUN), hol(MON)), SUNDAY_ONLY_MESSAGE);
+  assert.equal(noLeaveDayMessage(day(MON), day(MON), hol(MON)), HOLIDAY_ONLY_MESSAGE);
+  assert.equal(noLeaveDayMessage(day(SUN), day(NEXT_MON), hol(NEXT_MON)), HOLIDAY_ONLY_MESSAGE);
+  assert.equal(noLeaveDayMessage(day(SUN), day(SUN)), SUNDAY_ONLY_MESSAGE);
 });
 
 // Sick leave and the medical certificate: the 3rd use of a month onward, or more than 2 days in one request.

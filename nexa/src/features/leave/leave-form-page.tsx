@@ -33,7 +33,8 @@ import { failText } from "@/lib/fail-text";
 import { MobileLeaveForm } from "@/components/mobile/mobile-leave-form";
 import { DesktopOnly, MobileOnly } from "@/components/mobile/mobile-screen";
 import { LEAVE_TYPES, LEAVE_UNITS, HALF_DAY_PERIODS } from "./schema";
-import { addHoursToTime, computeLeaveDays, computeLeaveHours, canTakeHourly, isSunday, needsMedicalCertificate, medicalCertMessage } from "./days";
+import { addHoursToTime, computeLeaveDays, computeLeaveHours, canTakeHourly, isLeaveFreeDay, needsMedicalCertificate, medicalCertMessage, noLeaveDayMessage } from "./days";
+import { useLeaveHolidays } from "./use-leave-holidays";
 import { LEAVE_TYPE_LABEL, HALF_DAY_PERIOD_LABEL } from "./labels";
 import { useCreateLeave, useSickUses } from "./hooks";
 import { BalanceCards } from "./balance-cards";
@@ -114,12 +115,13 @@ export function LeaveFormPage() {
   const halfDayPeriod = form.watch("halfDayPeriod");
   const showHourlyOption = canTakeHourly(leaveType);
   const isHourly = showHourlyOption && unit === "HOUR";
+  const holidays = useLeaveHolidays(start, end);
   const preview = isHourly
     ? startTime && endTime && endTime > startTime
       ? computeLeaveHours(startTime, endTime)
       : null
     : start && end && end >= start
-      ? computeLeaveDays(new Date(start), new Date(end), half)
+      ? computeLeaveDays(new Date(start), new Date(end), half, holidays)
       : null;
 
   // One "ระยะเวลาลา" select standing in for what used to be three separate
@@ -395,9 +397,9 @@ export function LeaveFormPage() {
             )}
           />
 
-          {(isHourly ? !!start && isSunday(new Date(start)) : preview === 0) ? (
+          {(isHourly ? !!start && isLeaveFreeDay(new Date(start), holidays) : preview === 0) ? (
             <p role="alert" className="text-sm text-destructive">
-              วันอาทิตย์เป็นวันหยุด ไม่ต้องลา เลือกวันจันทร์ถึงเสาร์
+              {noLeaveDayMessage(new Date(start), new Date(isHourly ? start : end), holidays)}
             </p>
           ) : half ? (
             <p className="text-sm text-muted-foreground">
