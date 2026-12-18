@@ -330,7 +330,7 @@ function OpenRoundHero({ round, others }: { round: RoundListItem; others: number
 
 function AllLink({ href }: { href: string }) {
   return (
-    <Link href={href} className="inline-flex h-11 items-center text-sm font-semibold text-primary hover:underline md:h-9">
+    <Link href={href} className="inline-flex h-11 items-center text-sm font-semibold text-primary-hover hover:underline md:h-9">
       ดูทั้งหมด
       <ChevronRight className="size-4" aria-hidden="true" />
     </Link>
