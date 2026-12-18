@@ -11,7 +11,7 @@ import { Dumbbell } from "./detail-report-dumbbell";
 import { MonthlyCharts } from "./detail-report-monthly";
 import { DistributionGrouped, HealthCard, HeroCard } from "./detail-report-overview";
 import { CARD_TITLE, ColumnChart, Segmented, toneFill } from "./detail-report-svg";
-import { Delta, fmt } from "./detail-report-tables";
+import { Delta, fmt } from "./detail-report-format";
 import type { DetailOverview, DetailPerson } from "./detail-report-types";
 import { bandOf, bestMovers, execHeadline, execTeams, teamNeedsLook, watchPeople, type BandTone, type ExecTeam } from "./exec-summary-rules";
 

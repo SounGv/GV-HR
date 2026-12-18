@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 import { Measured } from "./detail-report-charts";
 import { CARD_TITLE } from "./detail-report-svg";
-import { fmt } from "./detail-report-tables";
+import { fmt } from "./detail-report-format";
 import { axisLow, monotonePath, stepsOf } from "./detail-report-trend-rules";
 
 /**

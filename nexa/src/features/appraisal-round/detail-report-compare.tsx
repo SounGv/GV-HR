@@ -12,7 +12,7 @@ import { Measured } from "./detail-report-charts";
 import { COMPARE_PER_PAGE, changeWords, groupRows, pageOf, personRows, sortRows, summarize, type CompareRow, type CompareSort, type CompareView } from "./detail-report-compare-rules";
 import { Dumbbell } from "./detail-report-dumbbell";
 import { CARD_NOTE, CARD_TITLE, Segmented } from "./detail-report-svg";
-import { Delta, fmt } from "./detail-report-tables";
+import { Delta, fmt } from "./detail-report-format";
 import type { DetailOverview } from "./detail-report-types";
 
 /**

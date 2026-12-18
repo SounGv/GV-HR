@@ -1,6 +1,6 @@
 "use client";
 
-import { Delta, fmt } from "./detail-report-tables";
+import { Delta, fmt } from "./detail-report-format";
 import { MIN_TEAM_SIZE } from "./exec-summary-rules";
 
 /**
