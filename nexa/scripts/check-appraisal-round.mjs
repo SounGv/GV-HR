@@ -9,6 +9,7 @@ import {
   matchRaters,
   perspectiveTotal,
   planInvitations,
+  remindOneReason,
   roundChecks,
   sendMode,
   shouldRemind,
@@ -227,6 +228,19 @@ check("the upward preset is only the team rating its manager", () => {
   const r = matchRaters(["c"], roster, PRESETS.UP);
   assert.deepEqual(r.matches.map((m) => m.raterType), ["SUBORDINATE", "SUBORDINATE"]);
   assert.deepEqual(r.matches.map((m) => m.raterId).sort(), ["x", "y"]);
+});
+check("remind one rater says why nothing is sent", () => {
+  const now = Date.parse("2026-12-18T10:00:00Z");
+  const min = (m) => new Date(now - m * 60_000);
+  assert.equal(remindOneReason([], now), "DONE");
+  assert.equal(remindOneReason([{ notifiedAt: null, remindedAt: null }], now), "NOT_INVITED");
+  assert.equal(remindOneReason([{ notifiedAt: min(300), remindedAt: null }], now), "SENT");
+  assert.equal(remindOneReason([{ notifiedAt: min(300), remindedAt: min(30) }], now), "RECENT");
+  assert.equal(remindOneReason([{ notifiedAt: min(300), remindedAt: min(61) }], now), "SENT");
+  // One sheet reminded just now but another never reminded: still worth sending (the message covers all of them).
+  assert.equal(remindOneReason([{ notifiedAt: min(300), remindedAt: min(10) }, { notifiedAt: min(300), remindedAt: null }], now), "SENT");
+  // A sheet that was never invited does not block a reminder for the invited ones.
+  assert.equal(remindOneReason([{ notifiedAt: null, remindedAt: null }, { notifiedAt: min(300), remindedAt: null }], now), "SENT");
 });
 
 console.log(`\n${n} checks passed`);

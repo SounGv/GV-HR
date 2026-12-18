@@ -21,6 +21,7 @@ import {
   raterRoundStatus,
   planInvitations,
   readOverrides,
+  remindOneReason,
   roundChecks,
   sendMode,
   shouldRemind,
@@ -1200,11 +1201,14 @@ export async function saveMyAnswers(
 async function remindUnsubmitted(
   r: { id: string; companyId: string; name: string; endDate: Date | null; notifyLine: boolean },
   minGapHours: number,
+  /** Only this rater (the "เตือนคนนี้" button); leave out to remind everyone. */
+  onlyRaterId?: string,
 ): Promise<number> {
   const since = new Date(Date.now() - minGapHours * 3_600_000);
   const todo = await prisma.appraisalAssignment.findMany({
     where: {
       participant: { roundId: r.id },
+      ...(onlyRaterId ? { raterEmployeeId: onlyRaterId } : {}),
       status: { not: "SUBMITTED" },
       notifiedAt: { not: null },
       OR: [{ remindedAt: null }, { remindedAt: { lt: since } }],
@@ -1249,6 +1253,36 @@ export async function remindAll(companyId: string, session: AccessClaims, id: st
   const reminded = await remindUnsubmitted(r, 1);
   await writeAudit({ companyId, actorUserId: session.sub, action: "appraisal_round.remind_all", entity: "AppraisalRound", entityId: id, after: { reminded }, ...meta });
   return { reminded };
+}
+
+export type RemindOneResult = { reminded: number; reason: "SENT" | "DONE" | "NOT_INVITED" | "RECENT" | "FAILED" };
+
+/**
+ * The "เตือนคนนี้" button in the check table: remind one rater about everything they have left in this round,
+ * with the same one-hour gap as "เตือนทุกคน". Says why nothing was sent so HR is not left guessing.
+ */
+export async function remindOne(companyId: string, session: AccessClaims, id: string, assignmentId: string, meta?: Meta): Promise<RemindOneResult> {
+  const r = await prisma.appraisalRound.findFirst({
+    where: { id, companyId, deletedAt: null },
+    select: { id: true, companyId: true, name: true, endDate: true, notifyLine: true, status: true },
+  });
+  if (!r) throw NotFound("ไม่พบรอบประเมิน");
+  if (r.status !== "OPEN") throw BadRequest("เตือนได้เฉพาะรอบที่เปิดอยู่");
+  // The assignment must belong to this round (and so this company); it only tells us which rater was meant.
+  const picked = await prisma.appraisalAssignment.findFirst({
+    where: { id: assignmentId, participant: { roundId: r.id } },
+    select: { raterEmployeeId: true },
+  });
+  if (!picked) throw NotFound("ไม่พบงานประเมินนี้ในรอบนี้");
+
+  const open = await prisma.appraisalAssignment.findMany({
+    where: { participant: { roundId: r.id }, raterEmployeeId: picked.raterEmployeeId, status: { not: "SUBMITTED" } },
+    select: { notifiedAt: true, remindedAt: true },
+  });
+  const reason = remindOneReason(open, Date.now());
+  const reminded = reason === "SENT" ? await remindUnsubmitted(r, 1, picked.raterEmployeeId) : 0;
+  await writeAudit({ companyId, actorUserId: session.sub, action: "appraisal_round.remind_one", entity: "AppraisalRound", entityId: id, after: { reminded, reason, assignmentId }, ...meta });
+  return { reminded, reason: reason === "SENT" && reminded === 0 ? "FAILED" : reason };
 }
 
 /**

@@ -40,6 +40,7 @@ import {
   fetchTasks,
   openRound,
   remindRound,
+  remindRater,
   unscheduleRound,
   saveRound,
   saveTask,
@@ -111,6 +112,10 @@ export function useChangeRoundEndDate(id: string) {
 export function useRemindRound(id: string) {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: () => remindRound(id), onSuccess: invalidate });
+}
+export function useRemindRater(roundId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: (assignmentId: string) => remindRater(roundId, assignmentId), onSuccess: invalidate });
 }
 export function useDeleteRound() {
   const invalidate = useInvalidate();
