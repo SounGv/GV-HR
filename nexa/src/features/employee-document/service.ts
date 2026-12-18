@@ -119,7 +119,7 @@ export async function setEmployeeDocumentExpiry(
 /**
  * Daily job (Vercel Cron): reminds HR (everyone who can edit employees) and the employee themself when an ID card,
  * contract or work permit is 30 days and then 7 days from its expiry date. Each stage goes out once per document;
- * the stage is saved before the next document so a re-run the same day sends nothing twice.
+ * the stage is claimed before sending and put back if sending fails, so a re-run sends nothing twice and one failure does not stop the other documents.
  */
 export async function runDocumentExpiryReminders(now: Date = new Date()) {
   const today = bangkokParts(now).dateUTC;
@@ -143,26 +143,41 @@ export async function runDocumentExpiryReminders(now: Date = new Date()) {
   });
 
   let sent = 0;
+  let failed = 0;
   for (const doc of docs) {
     const daysLeft = daysUntilExpiry(doc.expiresAt!, today);
     const stage = dueReminderStage(daysLeft, doc.expiryReminderStage);
     if (stage === null) continue;
-    const link = `/employees/${doc.employeeId}`;
-    const name = displayName(doc.employee);
-    await notifyPermissionHolders(doc.companyId, "employee:update", doc.employeeId, {
-      ...expiryReminderText({ docLabel: doc.label, employeeName: name, daysLeft, forOwner: false }),
-      category: "document_expiry",
-      link,
+    // Claim the stage first (only if nobody changed it since we read it), so a re-run or a second run at the same time
+    // cannot send it again. If sending fails the claim is undone and the next run retries this document.
+    const claimed = await prisma.employeeDocument.updateMany({
+      where: { id: doc.id, expiryReminderStage: doc.expiryReminderStage, expiresAt: doc.expiresAt },
+      data: { expiryReminderStage: stage },
     });
-    await createNotification(doc.companyId, doc.employeeId, {
-      // No link: a regular employee may not open the employee page, and the ask is to bring HR a renewed copy.
-      ...expiryReminderText({ docLabel: doc.label, employeeName: name, daysLeft, forOwner: true }),
-      category: "document_expiry",
-    });
-    await prisma.employeeDocument.update({ where: { id: doc.id }, data: { expiryReminderStage: stage } });
-    sent++;
+    if (claimed.count === 0) continue;
+    try {
+      const link = `/employees/${doc.employeeId}`;
+      const name = displayName(doc.employee);
+      await notifyPermissionHolders(doc.companyId, "employee:update", doc.employeeId, {
+        ...expiryReminderText({ docLabel: doc.label, employeeName: name, daysLeft, forOwner: false }),
+        category: "document_expiry",
+        link,
+      });
+      await createNotification(doc.companyId, doc.employeeId, {
+        // No link: a regular employee may not open the employee page, and the ask is to bring HR a renewed copy.
+        ...expiryReminderText({ docLabel: doc.label, employeeName: name, daysLeft, forOwner: true }),
+        category: "document_expiry",
+      });
+      sent++;
+    } catch (err) {
+      failed++;
+      console.error("document expiry reminder failed", doc.id, err);
+      await prisma.employeeDocument
+        .updateMany({ where: { id: doc.id, expiryReminderStage: stage }, data: { expiryReminderStage: doc.expiryReminderStage } })
+        .catch(() => undefined);
+    }
   }
-  return { checked: docs.length, reminded: sent, today: today.toISOString().slice(0, 10) };
+  return { checked: docs.length, reminded: sent, failed, today: today.toISOString().slice(0, 10) };
 }
 
 export async function removeEmployeeDocument(
