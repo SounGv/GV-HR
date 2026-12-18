@@ -2,6 +2,7 @@
 
 import { STATUS_META } from "@/features/attendance-status/status-meta";
 import type { TodayStatus } from "@/features/attendance-status/status-rules";
+import { Avatar as AvatarFrame, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -32,14 +33,13 @@ function initialOf(name: string): string {
   return Array.from(name.trim()).find((ch) => !/[เแโใไ]/.test(ch)) ?? "?";
 }
 
-function Avatar({ name }: { name: string }) {
+/** Round badge before a name: the person's photo when they have one, the first letter on blue while it loads or when there is none. */
+function Avatar({ name, src }: { name: string; src?: string | null }) {
   return (
-    <span
-      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#1565c0] text-sm font-bold text-white dark:bg-[#7fb2f5] dark:text-[#0b1a2e]"
-      aria-hidden="true"
-    >
-      {initialOf(name)}
-    </span>
+    <AvatarFrame aria-hidden="true" className="size-8 text-sm">
+      {src && <AvatarImage src={src} alt="" className="outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10" />}
+      <AvatarFallback className="bg-[#1565c0] font-bold text-white dark:bg-[#7fb2f5] dark:text-[#0b1a2e]">{initialOf(name)}</AvatarFallback>
+    </AvatarFrame>
   );
 }
 
@@ -238,7 +238,7 @@ function AttendanceBody({ day, solid }: { day: CalendarDayAttendance; solid: boo
                 >
                   {solid ? (
                     <>
-                      <Avatar name={p.name} />
+                      <Avatar name={p.name} src={p.avatarUrl} />
                       <div className="min-w-0">
                         <span className="block truncate leading-[1.4] font-semibold">{p.name}</span>
                         <span className="text-sm text-muted-foreground">{personNote(status, p)}</span>
