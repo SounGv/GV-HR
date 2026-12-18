@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addEmployeeDocument, fetchEmployeeDocuments, removeEmployeeDocument } from "./api";
-import type { EmployeeDocumentCreateInput } from "./schema";
+import { addEmployeeDocument, fetchEmployeeDocuments, removeEmployeeDocument, setEmployeeDocumentExpiry } from "./api";
+import type { EmployeeDocumentCreateInput, EmployeeDocumentExpiryInput } from "./schema";
 
 export const employeeDocumentKeys = {
   list: (employeeId: string) => ["employee-documents", employeeId] as const,
@@ -28,6 +28,15 @@ export function useRemoveEmployeeDocument(employeeId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (documentId: string) => removeEmployeeDocument(employeeId, documentId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: employeeDocumentKeys.list(employeeId) }),
+  });
+}
+
+export function useSetEmployeeDocumentExpiry(employeeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ documentId, ...input }: EmployeeDocumentExpiryInput & { documentId: string }) =>
+      setEmployeeDocumentExpiry(employeeId, documentId, input),
     onSuccess: () => qc.invalidateQueries({ queryKey: employeeDocumentKeys.list(employeeId) }),
   });
 }

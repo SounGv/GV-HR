@@ -1993,10 +1993,16 @@ model EmployeeDocument {
   label   String
   fileUrl String
 
+  // Expiry reminder (A4): the date on the document, and the last reminder sent for it (30 = a month before, 7 = a
+  // week before). Changing expiresAt clears expiryReminderStage so the new date is reminded again.
+  expiresAt           DateTime? @db.Date
+  expiryReminderStage Int?
+
   uploadedAt  DateTime @default(now())
   createdById String?
 
   @@index([employeeId])
+  @@index([companyId, expiresAt])
   @@map("employee_documents")
 }
 

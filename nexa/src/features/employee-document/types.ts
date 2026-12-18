@@ -5,5 +5,7 @@ export interface EmployeeDocumentItem {
   type: EmployeeDocumentType;
   label: string;
   fileUrl: string;
+  /** YYYY-MM-DD, or null when the document has no expiry date. */
+  expiresAt: string | null;
   uploadedAt: string;
 }

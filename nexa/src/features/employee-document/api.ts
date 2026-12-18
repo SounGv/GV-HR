@@ -1,5 +1,5 @@
 import { api, type Envelope } from "@/lib/api/client";
-import type { EmployeeDocumentCreateInput } from "./schema";
+import type { EmployeeDocumentCreateInput, EmployeeDocumentExpiryInput } from "./schema";
 import type { EmployeeDocumentItem } from "./types";
 
 export function fetchEmployeeDocuments(employeeId: string) {
@@ -12,4 +12,8 @@ export function addEmployeeDocument(employeeId: string, input: EmployeeDocumentC
 
 export function removeEmployeeDocument(employeeId: string, documentId: string) {
   return api.del<Envelope<{ ok: true }>>(`/api/employees/${employeeId}/documents/${documentId}`);
+}
+
+export function setEmployeeDocumentExpiry(employeeId: string, documentId: string, input: EmployeeDocumentExpiryInput) {
+  return api.patch<Envelope<EmployeeDocumentItem>>(`/api/employees/${employeeId}/documents/${documentId}`, input);
 }
