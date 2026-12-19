@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyAccessToken } from "@/lib/auth/jwt";
+import { NAVIGATION_API, returnPath } from "@/lib/auth/navigation-api";
 import { ACCESS_COOKIE, SESSION_MARKER_COOKIE, CSRF_COOKIE, CSRF_HEADER } from "@/lib/auth/constants";
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -72,7 +73,9 @@ export async function middleware(req: NextRequest) {
   // The refresh cookie only travels to /api/auth, so page requests carry the marker instead (see constants.ts).
   const hasRefresh = !!req.cookies.get(SESSION_MARKER_COOKIE)?.value;
   const claims = accessToken ? await verifyAccessToken(accessToken) : null;
-  const isApi = pathname.startsWith("/api");
+  const isNavigationApi = NAVIGATION_API.has(pathname);
+  const isApi = pathname.startsWith("/api") && !isNavigationApi;
+  const returnTo = returnPath(pathname, req.nextUrl.search);
 
   // Public payslip verification pages (QR target) — no auth required.
   if (pathname.startsWith("/verify/")) {
@@ -131,12 +134,12 @@ export async function middleware(req: NextRequest) {
   if (claims) return NextResponse.next();
   if (hasRefresh) {
     const refreshUrl = new URL("/api/auth/refresh", req.url);
-    refreshUrl.searchParams.set("redirect", pathname);
+    refreshUrl.searchParams.set("redirect", returnTo);
     return NextResponse.redirect(refreshUrl);
   }
 
   const loginUrl = new URL("/login", req.url);
-  if (pathname !== "/") loginUrl.searchParams.set("redirect", pathname);
+  if (pathname !== "/") loginUrl.searchParams.set("redirect", returnTo);
   return NextResponse.redirect(loginUrl);
 }
 

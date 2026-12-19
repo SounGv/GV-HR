@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { signLineLinkToken } from "@/lib/auth/jwt";
 import { LINE_LINK_COOKIE, OAUTH_STATE_COOKIE } from "@/lib/auth/constants";
+import { sameSecret } from "@/lib/auth/same-secret";
 import { exchangeLineCode } from "@/lib/integrations/line-login";
 
 export const runtime = "nodejs";
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
   const state = req.nextUrl.searchParams.get("state");
   const expected = req.cookies.get(OAUTH_STATE_COOKIE)?.value;
   if (req.nextUrl.searchParams.get("error")) return back("cancelled");
-  if (!code || !state || !expected || state !== expected) return back("invalid_state");
+  if (!code || !state || !expected || !sameSecret(state, expected)) return back("invalid_state");
 
   try {
     const redirectUri = new URL("/api/profile/line/callback", req.url).toString();
