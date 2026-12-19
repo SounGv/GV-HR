@@ -35,14 +35,14 @@ function Axis() {
     <div aria-hidden="true" className={`grid gap-1 md:gap-3 ${COLS}`}>
       <span className="hidden md:block" />
       <div>
-        <div className="relative h-5 text-xs text-muted-foreground">
+        <div className="relative h-5 text-sm text-muted-foreground">
           {[60, 70, 80, 90, 100].map((k) => (
             <span key={k} className="absolute -translate-x-1/2" style={{ left: at(pos(k)) }}>
               {k}
             </span>
           ))}
         </div>
-        <div className="relative h-5 text-xs text-muted-foreground">
+        <div className="relative h-5 text-sm text-muted-foreground">
           {(
             [
               ["ควรดู", 70],
@@ -80,7 +80,7 @@ export function Dumbbell({ rows, labelA, labelB, minCount = MIN_TEAM_SIZE }: { r
                 ) : (
                   <b className="font-medium leading-snug">{r.name}</b>
                 )}
-                <span className="text-xs text-muted-foreground md:block">{r.sub ?? `${r.count} คน`}</span>
+                <span className="text-sm text-muted-foreground md:block">{r.sub ?? `${r.count} คน`}</span>
               </div>
               {small ? (
                 <p className="text-sm text-muted-foreground md:col-span-2">แผนกเล็ก มีไม่ถึง {MIN_TEAM_SIZE} คน ไม่แสดงคะแนนแผนก ดูได้ที่แท็บรายคน</p>
@@ -108,7 +108,7 @@ export function Dumbbell({ rows, labelA, labelB, minCount = MIN_TEAM_SIZE }: { r
           );
         })}
       </ul>
-      <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-3.5 rounded-full border-2 border-muted-foreground/70 bg-card" aria-hidden="true" />
           {labelA}

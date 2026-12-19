@@ -84,7 +84,7 @@ export function ShareSummary({ data, group, onPicture }: { data: DetailOverview;
                 <ImageDown className="size-4" aria-hidden="true" /> บันทึกเป็นรูป
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">ลิงก์ LINE แนบรูปให้อัตโนมัติไม่ได้ ถ้าจะส่งเป็นกราฟ ให้กด บันทึกเป็นรูป ก่อน แล้วแนบรูปในแชตเอง ผู้ที่ได้รับข้อความควรเป็นผู้ที่มีสิทธิ์เห็นผลประเมิน</p>
+            <p className="text-sm text-muted-foreground">ลิงก์ LINE แนบรูปให้อัตโนมัติไม่ได้ ถ้าจะส่งเป็นกราฟ ให้กด บันทึกเป็นรูป ก่อน แล้วแนบรูปในแชตเอง ผู้ที่ได้รับข้อความควรเป็นผู้ที่มีสิทธิ์เห็นผลประเมิน</p>
           </div>
         </SheetContent>
       </Sheet>

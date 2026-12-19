@@ -65,7 +65,7 @@ function PersonBars({ rows, firstLabel, lastLabel, onPick }: { rows: CompareRow[
             {[0, 50, 100].map((t) => (
               <g key={t}>
                 <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="var(--chart-grid)" />
-                <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize={12} fill="var(--muted-foreground)">
+                <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize={14} fill="var(--muted-foreground)">
                   {t}
                 </text>
               </g>
@@ -94,7 +94,7 @@ function PersonBars({ rows, firstLabel, lastLabel, onPick }: { rows: CompareRow[
                     x={cx}
                     y={within ? y(r.last) + 18 : Math.min(y(r.last), y(r.first)) - 8}
                     textAnchor="middle"
-                    fontSize={13}
+                    fontSize={14}
                     fontWeight={700}
                     fill={within ? "var(--card)" : "var(--foreground)"}
                     stroke={within ? undefined : "var(--card)"}
@@ -103,11 +103,11 @@ function PersonBars({ rows, firstLabel, lastLabel, onPick }: { rows: CompareRow[
                   >
                     {fmt(r.last)}
                   </text>
-                  <text x={cx} y={T + PH + 18} textAnchor="middle" fontSize={13} fill="var(--foreground)">
+                  <text x={cx} y={T + PH + 18} textAnchor="middle" fontSize={14} fill="var(--foreground)">
                     {fit(r.name, chars)}
                   </text>
                   {r.delta !== 0 && (
-                    <text x={cx} y={T + PH + 36} textAnchor="middle" fontSize={12} fill="var(--muted-foreground)">
+                    <text x={cx} y={T + PH + 36} textAnchor="middle" fontSize={14} fill="var(--muted-foreground)">
                       <tspan fill={r.delta > 0 ? "var(--success)" : "var(--destructive)"}>{r.delta > 0 ? "▲" : "▼"}</tspan> {fmt(Math.abs(r.delta))}
                     </text>
                   )}

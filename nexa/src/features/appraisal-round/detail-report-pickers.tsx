@@ -69,7 +69,7 @@ export function MonthRangePicker({ available, value, onApply }: { available: num
       <PopoverContent align="start" className="w-[min(21rem,calc(100vw-2rem))] gap-2 p-3">
         <div>
           <p className="text-sm font-semibold">เลือกช่วงเวลา</p>
-          <p className="text-xs text-muted-foreground">{first === null ? "กดเดือนแรก แล้วกดเดือนสุดท้าย" : "กดเดือนสุดท้ายของช่วง"}</p>
+          <p className="text-sm text-muted-foreground">{first === null ? "กดเดือนแรก แล้วกดเดือนสุดท้าย" : "กดเดือนสุดท้ายของช่วง"}</p>
         </div>
         <div className="flex items-center justify-between">
           <Button variant="outline" size="icon" className="size-11 md:size-9" disabled={year <= minYear} onClick={() => setYear((y) => y - 1)} aria-label="ปีก่อนหน้า">
@@ -108,19 +108,19 @@ export function MonthRangePicker({ available, value, onApply }: { available: num
             );
           })}
         </div>
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <span className="inline-block size-1.5 rounded-full bg-primary" aria-hidden="true" />
           เดือนที่มีรอบประเมิน เดือนสีเทาไม่มีรอบ
         </p>
         <div className="flex flex-wrap gap-1.5">
           {([["3", "3 เดือนล่าสุด"], ["6", "6 เดือนล่าสุด"], ["year", `ทั้งปี ${year}`], ["all", "ทุกเดือน"]] as const).map(([p, t]) => (
-            <button key={p} type="button" onClick={() => quick(p)} className="min-h-11 rounded-full border border-border bg-card px-3 text-xs hover:border-primary focus-visible:outline-2 focus-visible:outline-ring md:min-h-8">
+            <button key={p} type="button" onClick={() => quick(p)} className="min-h-11 rounded-full border border-border bg-card px-3 text-sm hover:border-primary focus-visible:outline-2 focus-visible:outline-ring md:min-h-8">
               {t}
             </button>
           ))}
         </div>
         <div className="flex items-center gap-2 border-t border-border pt-2.5">
-          <span className="mr-auto text-xs text-muted-foreground tabular-nums" aria-live="polite">
+          <span className="mr-auto text-sm text-muted-foreground tabular-nums" aria-live="polite">
             {rangeText(lo, hi)} · {inRange} เดือนที่มีรอบ
           </span>
           <Button variant="outline" className="h-11 md:h-8" onClick={() => setOpen(false)}>
@@ -199,7 +199,7 @@ export function CheckListPicker({
             onChange={(e) => setQ(e.target.value)}
             placeholder={`ค้นหา${name}…`}
             aria-label={`ค้นหา${name}`}
-            className="h-11 w-full rounded-md border border-input bg-background pr-3 pl-8 text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 md:h-9 md:text-sm"
+            className="h-11 w-full rounded-md border border-input bg-background pr-3 pl-8 text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 md:h-9"
           />
         </div>
         <div className="max-h-72 overflow-y-auto overscroll-contain p-1.5">
@@ -215,14 +215,14 @@ export function CheckListPicker({
                 <label key={o.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2.5 text-sm hover:bg-muted md:min-h-10">
                   <Checkbox checked={draft.has(o.value)} onCheckedChange={(c) => toggle([o.value], c === true)} />
                   <span className="min-w-0 flex-1 break-words">{o.label}</span>
-                  {o.count !== undefined && <span className="text-xs text-muted-foreground tabular-nums">{o.count} คน</span>}
+                  {o.count !== undefined && <span className="text-sm text-muted-foreground tabular-nums">{o.count} คน</span>}
                 </label>
               ))}
             </>
           )}
         </div>
         <div className="flex items-center gap-2 border-t border-border p-2.5">
-          <span className="mr-auto text-xs text-muted-foreground tabular-nums" aria-live="polite">
+          <span className="mr-auto text-sm text-muted-foreground tabular-nums" aria-live="polite">
             เลือก {draft.size} จาก {options.length}
           </span>
           <Button variant="outline" className="h-11 md:h-8" onClick={() => setOpen(false)}>

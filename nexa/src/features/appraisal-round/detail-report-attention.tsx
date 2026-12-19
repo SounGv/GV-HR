@@ -107,7 +107,7 @@ export function AttentionPanel({ data, onOpenPerson, onLimits }: { data: DetailO
       <details className="print:hidden">
         <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm font-medium md:min-h-9">ปรับเกณฑ์</summary>
         <div className="mt-2 max-w-md space-y-2 rounded-md border border-border bg-surface-muted p-3">
-            <p className="text-xs text-muted-foreground">ค่าเริ่มต้นมาจากตัวอย่างที่เสนอ ยังไม่ได้ให้ HR ยืนยัน เปลี่ยนแล้วใช้ได้เฉพาะตอนเปิดหน้านี้ ยังไม่ถูกบันทึก</p>
+            <p className="text-sm text-muted-foreground">ค่าเริ่มต้นมาจากตัวอย่างที่เสนอ ยังไม่ได้ให้ HR ยืนยัน เปลี่ยนแล้วใช้ได้เฉพาะตอนเปิดหน้านี้ ยังไม่ถูกบันทึก</p>
             {LIMIT_FIELDS.map((f) => (
               <label key={f.key} className="flex items-center justify-between gap-2 text-sm">
                 <span>{f.label}</span>
@@ -165,7 +165,7 @@ export function AttentionPanel({ data, onOpenPerson, onLimits }: { data: DetailO
           {all ? "แสดงน้อยลง" : `ดูทั้ง ${rows.length} คน`}
         </Button>
       )}
-      <p className={cn("text-xs text-muted-foreground")}>เหตุผลมี 3 แบบ: คะแนนตกติดต่อกัน · ผู้ประเมินให้คะแนนห่างกันมาก · ผู้ประเมินน้อย เรียงตามจำนวนเหตุผลก่อน แล้วคะแนนต่ำก่อน</p>
+      <p className={cn("text-sm text-muted-foreground")}>เหตุผลมี 3 แบบ: คะแนนตกติดต่อกัน · ผู้ประเมินให้คะแนนห่างกันมาก · ผู้ประเมินน้อย เรียงตามจำนวนเหตุผลก่อน แล้วคะแนนต่ำก่อน</p>
     </Card>
   );
 }
