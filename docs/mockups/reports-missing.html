@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>รายงานที่ยังขาด 5 ชุด (ตัวอย่าง)</title>
+<style>
+:root{--primary:#1976d2;--bar:#0d47a1;--fg:#1b1f23;--muted:#5b636b;--bg:#f4f6f8;--line:#c9d0d6;--field:#7a838b;--ok:#1b5e20;--ok-bg:#e6f4ea;--warn:#7a4b00;--warn-bg:#fff4d6;--bad:#8a1c1c;--bad-bg:#fde8e8;--info-bg:#e3f2fd}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 "Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--fg);padding:16px}
+.wrap{max-width:1100px;margin:0 auto}h1{font-size:21px;margin:0 0 2px}h2{font-size:18px;margin:0 0 6px}h3{font-size:16px;margin:0 0 6px}
+.n{color:var(--muted);font-size:14px;margin:0 0 12px}.sub{color:var(--muted);font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tab{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.tab[aria-selected=true]{background:var(--bar);border-color:var(--bar);color:#fff}
+.tab:focus-visible,select:focus-visible,input:focus-visible,.btn:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}
+select,input{min-height:44px;border:2px solid var(--field);border-radius:10px;padding:6px 10px;font:inherit;background:#fff}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--primary);background:var(--primary);color:#fff;font-family:inherit;font-size:15px;font-weight:700}
+.btn.sec{background:#fff;color:var(--bar)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.kpi b{display:block;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.3}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px;border-bottom:1px solid #e3e7ea;text-align:left;vertical-align:top}
+th{background:#eef2f5;position:sticky;top:0}td.n2,th.n2{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.chip{display:inline-flex;gap:4px;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:700;white-space:nowrap}
+.ok{background:var(--ok-bg);color:var(--ok)}.w{background:var(--warn-bg);color:var(--warn)}.bad{background:var(--bad-bg);color:var(--bad)}.i{background:var(--info-bg);color:var(--bar)}
+.bar{display:flex;height:20px;border-radius:6px;overflow:hidden;border:1px solid var(--line);min-width:160px}.bar i{display:block}
+.funnel{display:grid;gap:6px}.fr{display:grid;grid-template-columns:130px 1fr 56px;gap:8px;align-items:center}.fr .t{height:22px;background:#1976d2;border-radius:4px}
+.hid{display:none}.new{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:0 6px;font-size:14px;font-weight:700}
+.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.q li{margin:4px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="wrap">
+<h1>รายงานที่ยังขาด 5 ชุด</h1>
+<p class="n">ตัวอย่างที่กดสลับได้ ชื่อ วันที่ และตัวเลขเป็นข้อมูลสมมุติทั้งหมด (ตัวอย่าง) ยังไม่ใช่ข้อมูลจริง ทุกรายงานอยู่ในหน้า "รายงานและวิเคราะห์ทั้งหมด" เดิม เป็นตัวเลือกใหม่ในรายการประเภทรายงาน และใช้ตัวกรอง ส่งออก Excel/PDF/CSV ชุดเดียวกับรายงานเดิม สิทธิ์ที่ใช้ report:read ยกเว้นข้อ 1 และ 2 ที่ควรจำกัดเฉพาะ HR</p>
+
+<div class="tabs" role="tablist" aria-label="เลือกรายงาน">
+ <button class="tab" role="tab" aria-selected="true" data-t="asset">1 ทรัพย์สินและเอกสาร</button>
+ <button class="tab" role="tab" aria-selected="false" data-t="recruit">2 สรรหาพนักงาน</button>
+ <button class="tab" role="tab" aria-selected="false" data-t="shift">3 กะการทำงาน</button>
+ <button class="tab" role="tab" aria-selected="false" data-t="corr">4 แก้เวลาเข้า-ออกงาน</button>
+ <button class="tab" role="tab" aria-selected="false" data-t="turn">5 เข้า-ออกพนักงาน (ใหม่)</button>
+</div>
+
+<!-- 1 -->
+<section data-p="asset">
+ <div class="card"><div class="filters">
+  <label>ประเภท<select><option>ทั้งหมด</option><option>ทรัพย์สิน</option><option>เอกสารพนักงาน</option></select></label>
+  <label>แผนก<select><option>ทุกแผนก</option><option>แผนกตัวอย่าง 1</option></select></label>
+  <label>หมดอายุภายใน<select><option>30 วัน</option><option>60 วัน</option><option>90 วัน</option></select></label>
+  <button class="btn" type="button">แสดงรายงาน</button><button class="btn sec" type="button">ส่งออก Excel</button></div></div>
+ <div class="kpis"><div class="kpi"><span class="sub">ทรัพย์สินที่ถือครองอยู่</span><b>48</b></div><div class="kpi"><span class="sub">เอกสารหมดอายุแล้ว</span><b>2</b></div><div class="kpi"><span class="sub">หมดอายุใน 30 วัน</span><b>5</b></div><div class="kpi"><span class="sub">ยังไม่คืน (ลาออกแล้ว)</span><b>1</b></div></div>
+ <div class="card scroll"><table><thead><tr><th>พนักงาน</th><th>แผนก</th><th>รายการ</th><th>ประเภท</th><th>วันที่รับ / หมดอายุ</th><th>สถานะ</th></tr></thead><tbody>
+  <tr><td>พนักงานตัวอย่าง ก.</td><td>แผนกตัวอย่าง 1</td><td>ใบขับขี่ (เอกสาร)</td><td>เอกสาร</td><td>หมดอายุ 5 ม.ค. 2570</td><td><span class="chip bad">✕ หมดอายุแล้ว 12 วัน</span></td></tr>
+  <tr><td>พนักงานตัวอย่าง ข.</td><td>แผนกตัวอย่าง 2</td><td>โน้ตบุ๊ก รหัสตัวอย่าง NB-001</td><td>ทรัพย์สิน</td><td>รับ 3 มิ.ย. 2569</td><td><span class="chip ok">✓ ถือครองอยู่</span></td></tr>
+  <tr><td>พนักงานตัวอย่าง ค.</td><td>แผนกตัวอย่าง 1</td><td>บัตรพนักงาน</td><td>ทรัพย์สิน</td><td>รับ 1 ก.ย. 2568</td><td><span class="chip w">! ลาออกแล้ว ยังไม่คืน</span></td></tr>
+  <tr><td>พนักงานตัวอย่าง ง.</td><td>แผนกตัวอย่าง 3</td><td>ใบอนุญาตทำงาน</td><td>เอกสาร</td><td>หมดอายุ 20 ม.ค. 2570</td><td><span class="chip w">! อีก 18 วัน</span></td></tr>
+ </tbody></table></div>
+ <p class="sub">สถานะมีทั้งไอคอนและคำ ไม่ใช้สีอย่างเดียว คอลัมน์ "ลาออกแล้ว ยังไม่คืน" ช่วยตอนทำเรื่องออก</p>
+</section>
+
+<!-- 2 -->
+<section data-p="recruit" class="hid">
+ <div class="card"><div class="filters">
+  <label>ตำแหน่งที่เปิดรับ<select><option>ทุกตำแหน่ง</option><option>ตำแหน่งตัวอย่าง A</option></select></label>
+  <label>ช่วงเวลา<select><option>ไตรมาสนี้</option><option>ปีนี้</option></select></label>
+  <button class="btn" type="button">แสดงรายงาน</button><button class="btn sec" type="button">ส่งออก Excel</button></div></div>
+ <div class="kpis"><div class="kpi"><span class="sub">ผู้สมัครทั้งหมด</span><b>64</b></div><div class="kpi"><span class="sub">ผ่านสัมภาษณ์</span><b>11</b></div><div class="kpi"><span class="sub">รับเข้าทำงาน</span><b>4</b></div><div class="kpi"><span class="sub">เฉลี่ยวันที่ใช้สรรหา</span><b>27 วัน</b></div></div>
+ <div class="card"><h3>จำนวนคนในแต่ละขั้น</h3><div class="funnel">
+  <div class="fr"><span>สมัคร</span><span class="t" style="width:100%"></span><b>64</b></div>
+  <div class="fr"><span>คัดใบสมัคร</span><span class="t" style="width:62%"></span><b>40</b></div>
+  <div class="fr"><span>สัมภาษณ์</span><span class="t" style="width:31%"></span><b>20</b></div>
+  <div class="fr"><span>เสนอเงินเดือน</span><span class="t" style="width:14%"></span><b>9</b></div>
+  <div class="fr"><span>รับเข้า</span><span class="t" style="width:6%"></span><b>4</b></div></div>
+  <p class="sub">แต่ละแถวมีตัวเลขกำกับ ไม่ต้องอาศัยความยาวแท่งอย่างเดียว</p></div>
+ <div class="card scroll"><table><thead><tr><th>ตำแหน่ง</th><th class="n2">สมัคร</th><th class="n2">สัมภาษณ์</th><th class="n2">รับเข้า</th><th class="n2">วันเฉลี่ย</th></tr></thead><tbody>
+  <tr><td>ตำแหน่งตัวอย่าง A</td><td class="n2">30</td><td class="n2">9</td><td class="n2">2</td><td class="n2">24</td></tr>
+  <tr><td>ตำแหน่งตัวอย่าง B</td><td class="n2">34</td><td class="n2">11</td><td class="n2">2</td><td class="n2">30</td></tr></tbody></table></div>
+</section>
+
+<!-- 3 -->
+<section data-p="shift" class="hid">
+ <div class="card"><div class="filters">
+  <label>เดือน<input type="month" value="2027-01"></label>
+  <label>แผนก<select><option>ทุกแผนก</option></select></label>
+  <button class="btn" type="button">แสดงรายงาน</button><button class="btn sec" type="button">ส่งออก Excel</button></div></div>
+ <div class="kpis"><div class="kpi"><span class="sub">กะที่ใช้อยู่</span><b>4</b></div><div class="kpi"><span class="sub">คนที่ยังไม่ได้จัดกะ</span><b>3</b></div><div class="kpi"><span class="sub">คนที่สลับกะเดือนนี้</span><b>7</b></div></div>
+ <div class="card scroll"><table><thead><tr><th>พนักงาน</th><th>แผนก</th><th>กะประจำ</th><th class="n2">วันที่ทำตามกะ</th><th class="n2">วันที่ลงเวลานอกกะ</th><th>ข้อสังเกต</th></tr></thead><tbody>
+  <tr><td>พนักงานตัวอย่าง ก.</td><td>แผนกตัวอย่าง 1</td><td>กะเช้า 08:30–17:30</td><td class="n2">24</td><td class="n2">0</td><td><span class="chip ok">✓ ปกติ</span></td></tr>
+  <tr><td>พนักงานตัวอย่าง ข.</td><td>แผนกตัวอย่าง 2</td><td>กะบ่าย 12:00–21:00</td><td class="n2">18</td><td class="n2">5</td><td><span class="chip w">! ลงเวลานอกกะบ่อย</span></td></tr>
+  <tr><td>พนักงานตัวอย่าง ค.</td><td>แผนกตัวอย่าง 2</td><td>ยังไม่ได้จัดกะ</td><td class="n2">–</td><td class="n2">–</td><td><span class="chip bad">✕ ต้องจัดกะ</span></td></tr></tbody></table></div>
+</section>
+
+<!-- 4 -->
+<section data-p="corr" class="hid">
+ <div class="card"><div class="filters">
+  <label>เดือน<input type="month" value="2027-01"></label>
+  <label>สถานะคำขอ<select><option>ทั้งหมด</option><option>รออนุมัติ</option><option>อนุมัติ</option><option>ไม่อนุมัติ</option></select></label>
+  <button class="btn" type="button">แสดงรายงาน</button><button class="btn sec" type="button">ส่งออก Excel</button></div></div>
+ <div class="kpis"><div class="kpi"><span class="sub">คำขอแก้เวลาเดือนนี้</span><b>37</b></div><div class="kpi"><span class="sub">รออนุมัติ</span><b>6</b></div><div class="kpi"><span class="sub">ไม่อนุมัติ</span><b>4</b></div><div class="kpi"><span class="sub">คนที่ขอ 3 ครั้งขึ้นไป</span><b>5</b></div></div>
+ <div class="card"><h3>เหตุผลที่ขอบ่อย</h3>
+  <div class="funnel"><div class="fr"><span>ลืมลงเวลา</span><span class="t" style="width:70%"></span><b>26</b></div><div class="fr"><span>GPS ผิดพลาด</span><span class="t" style="width:22%"></span><b>8</b></div><div class="fr"><span>อื่น ๆ</span><span class="t" style="width:8%"></span><b>3</b></div></div></div>
+ <div class="card scroll"><table><thead><tr><th>พนักงาน</th><th>แผนก</th><th class="n2">ครั้งที่ขอ</th><th class="n2">อนุมัติ</th><th class="n2">ไม่อนุมัติ</th><th>เหตุผลหลัก</th></tr></thead><tbody>
+  <tr><td>พนักงานตัวอย่าง ก.</td><td>แผนกตัวอย่าง 1</td><td class="n2">5</td><td class="n2">4</td><td class="n2">1</td><td>ลืมลงเวลา</td></tr>
+  <tr><td>พนักงานตัวอย่าง ข.</td><td>แผนกตัวอย่าง 2</td><td class="n2">3</td><td class="n2">3</td><td class="n2">0</td><td>GPS ผิดพลาด</td></tr></tbody></table></div>
+ <p class="sub">ใช้ดูว่าใครขอแก้เวลาบ่อยผิดปกติ เป็นข้อมูลให้หัวหน้าคุย ไม่ได้ตัดสินความผิดเอง</p>
+</section>
+
+<!-- 5 -->
+<section data-p="turn" class="hid">
+ <div class="card"><div class="filters">
+  <label>ปี<select><option>2570</option><option>2569</option></select></label>
+  <label>แผนก<select><option>ทุกแผนก</option></select></label>
+  <label>ประเภทพนักงาน<select><option>ทุกประเภท</option><option>ประจำ</option><option>ทดลองงาน</option></select></label>
+  <button class="btn" type="button">แสดงรายงาน</button><button class="btn sec" type="button">ส่งออก Excel</button></div></div>
+ <div class="kpis"><div class="kpi"><span class="sub">เข้าใหม่</span><b>12</b></div><div class="kpi"><span class="sub">ลาออก</span><b>8</b></div><div class="kpi"><span class="sub">อัตราลาออกต่อปี</span><b>7.8%</b></div><div class="kpi"><span class="sub">ออกก่อนผ่านทดลองงาน</span><b>2</b></div></div>
+ <div class="card scroll"><table><thead><tr><th>เดือน</th><th class="n2">คนต้นเดือน</th><th class="n2">เข้า</th><th class="n2">ออก</th><th class="n2">คนปลายเดือน</th></tr></thead><tbody>
+  <tr><td>ม.ค.</td><td class="n2">100</td><td class="n2">2</td><td class="n2">1</td><td class="n2">101</td></tr>
+  <tr><td>ก.พ.</td><td class="n2">101</td><td class="n2">1</td><td class="n2">2</td><td class="n2">100</td></tr></tbody></table></div>
+ <div class="card"><h3>รายชื่อคนที่ออก</h3><div class="scroll"><table><thead><tr><th>พนักงาน</th><th>แผนก</th><th>วันเริ่มงาน</th><th>วันสุดท้าย</th><th class="n2">อายุงาน (เดือน)</th><th>เหตุผลออก</th></tr></thead><tbody>
+  <tr><td>พนักงานตัวอย่าง ก.</td><td>แผนกตัวอย่าง 1</td><td>1 มี.ค. 2569</td><td>31 ม.ค. 2570</td><td class="n2">11</td><td>ลาออกเอง</td></tr></tbody></table></div>
+  <p class="sub"><span class="new">ใหม่</span> ต้องมีฟิลด์ "วันสุดท้ายของการทำงาน" และ "เหตุผลการออก" ในข้อมูลพนักงาน ซึ่งตอนนี้ยังไม่มี (ดูคำถามด้านล่าง)</p></div>
+</section>
+
+<div class="card" style="margin-top:16px"><h2>สภาพหน้าจอที่ต้องมีทุกรายงาน</h2><div class="states">
+ <div><b>กำลังโหลด</b><div class="sub">แถวโครงตารางสีเทา แสดงข้อความ "กำลังโหลดรายงาน"</div></div>
+ <div><b>ไม่มีข้อมูล</b><div class="sub">"ไม่พบข้อมูลในช่วงที่เลือก ลองขยายช่วงเวลา"</div></div>
+ <div><b>ไม่มีสิทธิ์</b><div class="sub">ซ่อนรายงานจากรายการ ไม่แสดงปุ่มที่กดไม่ได้</div></div>
+ <div><b>ข้อมูลตัดที่ 2,000 แถว</b><div class="sub">แจ้งบนหน้าว่าตัดแล้ว ให้กรองเพิ่ม</div></div></div></div>
+
+<div class="card"><h2>คำถามสำหรับ HR ก่อนสร้างจริง</h2><ul class="q" style="margin:0;padding-left:18px">
+ <li>ข้อ 5: ต้องการเก็บวันสุดท้ายและเหตุผลการลาออกในระบบไหม (เพิ่มคอลัมน์ในตารางพนักงาน = แก้โครงสร้างข้อมูล ต้องยืนยันก่อน)</li>
+ <li>ข้อ 1: เอกสารชนิดไหนต้องติดตามวันหมดอายุ และเตือนล่วงหน้ากี่วัน</li>
+ <li>ข้อ 2: ขั้นสรรหาที่ใช้จริงมีกี่ขั้น ตรงกับที่ระบบมีอยู่ไหม</li>
+ <li>ข้อ 4: กี่ครั้งต่อเดือนถึงนับว่า "ขอบ่อย" (ตัวอย่างใช้ 3 ครั้ง)</li>
+ <li>ทุกรายงาน: ใครควรเห็นได้ (HR อย่างเดียว หรือหัวหน้าเห็นทีมตัวเอง)</li></ul></div>
+</div>
+<script>
+const tabs=[...document.querySelectorAll('.tab')],secs=[...document.querySelectorAll('section[data-p]')];
+tabs.forEach(b=>b.addEventListener('click',()=>{tabs.forEach(x=>x.setAttribute('aria-selected',x===b));secs.forEach(s=>s.classList.toggle('hid',s.dataset.p!==b.dataset.t))}));
+</script></body></html>
