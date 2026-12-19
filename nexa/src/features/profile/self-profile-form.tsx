@@ -30,7 +30,7 @@ import { getInitials, fullName } from "@/lib/format";
 import { useAuth } from "@/features/auth/auth-context";
 import { fileToSquareDataUrl } from "@/lib/image";
 import { selfProfileSchema, type SelfProfileInput } from "./schema";
-import { useGenerateLineLinkCode, useMyProfile, useUnlinkLine, useUpdateMyProfile } from "./hooks";
+import { useGenerateLineLinkCode, useLineStatus, useMyProfile, useUnlinkLine, useUpdateMyProfile } from "./hooks";
 import type { MyProfile } from "./types";
 
 type FormState = Record<string, string>;
@@ -359,7 +359,31 @@ function ReadOnly({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** One-tap LINE Login when the channel is configured; otherwise the older link-code flow. */
 function LineConnect({ profile, onChange }: { profile: MyProfile; onChange: () => void }) {
+  const status = useLineStatus();
+  const linked = !!profile.lineUserId;
+  if (!linked && status.isLoading) return null;
+  if (!linked && status.data?.data.loginEnabled) return <LineLoginButton />;
+  return <LineConnectCode profile={profile} onChange={onChange} />;
+}
+
+export function LineLoginButton() {
+  return (
+    <div className="space-y-2">
+      <a
+        href="/api/profile/line/login"
+        className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-[#06C755] px-4 text-base font-semibold text-white hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06C755]"
+      >
+        <MessageCircle className="size-4" aria-hidden="true" />
+        เชื่อมต่อ LINE
+      </a>
+      <p className="text-sm text-muted-foreground">กดแล้วไปหน้า LINE ยืนยัน กลับมาติ๊กยินยอม เสร็จในครั้งเดียว ชื่อ LINE ไม่ต้องตรงกับชื่อพนักงาน</p>
+    </div>
+  );
+}
+
+function LineConnectCode({ profile, onChange }: { profile: MyProfile; onChange: () => void }) {
   const [link, setLink] = useState<{ code: string; expiresAt: string; chatUrl: string | null } | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const generateMut = useGenerateLineLinkCode();

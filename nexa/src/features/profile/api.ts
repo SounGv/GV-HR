@@ -17,3 +17,11 @@ export function generateLineLinkCode() {
 export function unlinkLine() {
   return api.del<Envelope<{ ok: true }>>("/api/profile/line");
 }
+
+export function fetchLineStatus() {
+  return api.get<Envelope<{ loginEnabled: boolean }>>("/api/profile/line");
+}
+
+export function confirmLineLink() {
+  return api.post<Envelope<{ ok: true }>>("/api/profile/line/confirm", { consent: true });
+}

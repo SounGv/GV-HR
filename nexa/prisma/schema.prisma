@@ -799,6 +799,10 @@ model Employee {
   lineUserId            String?   @unique
   lineLinkCode          String?   @unique
   lineLinkCodeExpiresAt DateTime?
+  // When the employee ticked consent to company messages over LINE, and when the account was linked (null for links made
+  // with the older code before consent was recorded).
+  lineConsentAt         DateTime?
+  lineLinkedAt          DateTime?
 
   employeeCode String
 

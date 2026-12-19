@@ -6,6 +6,7 @@ import { writeAudit } from "@/lib/audit";
 import { BadRequest, NotFound } from "@/lib/api/errors";
 import type { SessionUser } from "@/lib/auth/session";
 import { generateLinkCode, LINE_LINK_CODE_TTL_MS } from "@/lib/integrations/line";
+import { verifyLineLinkToken } from "@/lib/auth/jwt";
 import type { SelfProfileInput } from "./schema";
 
 const profileSelect = {
@@ -41,6 +42,7 @@ const profileSelect = {
   lineUserId: true,
   lineLinkCode: true,
   lineLinkCodeExpiresAt: true,
+  lineConsentAt: true,
   updatedAt: true,
 } satisfies Prisma.EmployeeSelect;
 
@@ -143,12 +145,52 @@ export async function unlinkMyLine(session: SessionUser, meta?: Meta) {
   const employeeId = requireEmployeeId(session);
   await prisma.employee.update({
     where: { id: employeeId },
-    data: { lineUserId: null, lineLinkCode: null, lineLinkCodeExpiresAt: null },
+    data: { lineUserId: null, lineLinkCode: null, lineLinkCodeExpiresAt: null, lineConsentAt: null, lineLinkedAt: null },
   });
   await writeAudit({
     companyId: session.companyId,
     actorUserId: session.sub,
     action: "profile.unlink_line",
+    entity: "Employee",
+    entityId: employeeId,
+    ...meta,
+  });
+  return { ok: true as const };
+}
+
+/**
+ * Links the LINE account that just answered the LINE Login round trip to the signed-in employee.
+ * The proof is a signed cookie bound to this user; consent is ticked on the confirm page before this runs.
+ */
+export async function linkMyLine(session: SessionUser, token: string | undefined, meta?: Meta) {
+  const employeeId = requireEmployeeId(session);
+  const proof = token ? await verifyLineLinkToken(token) : null;
+  if (!proof || proof.sub !== session.sub) {
+    throw BadRequest("หมดเวลาเชื่อมต่อ LINE แล้ว กด เชื่อมต่อ LINE อีกครั้ง");
+  }
+  const now = new Date();
+  try {
+    await prisma.employee.update({
+      where: { id: employeeId },
+      data: {
+        lineUserId: proof.lineUserId,
+        lineLinkCode: null,
+        lineLinkCodeExpiresAt: null,
+        lineConsentAt: now,
+        lineLinkedAt: now,
+      },
+    });
+  } catch (err) {
+    // lineUserId is unique: this LINE account already belongs to another employee.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw BadRequest("บัญชี LINE นี้เชื่อมกับพนักงานคนอื่นอยู่ ให้เจ้าของเดิมกด ยกเลิกการเชื่อมต่อ ก่อน หรือแจ้ง HR");
+    }
+    throw err;
+  }
+  await writeAudit({
+    companyId: session.companyId,
+    actorUserId: session.sub,
+    action: "profile.link_line",
     entity: "Employee",
     entityId: employeeId,
     ...meta,
