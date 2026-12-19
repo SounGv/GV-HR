@@ -157,8 +157,8 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
       },
       orderBy: { employeeCode: "asc" },
     });
-    // The branch column only helps once there is more than one branch; a column of the same value is noise.
-    const showBranch = new Set(emps.map((e) => e.branch?.name ?? "")).size > 1;
+    // The branch column only helps once people sit in more than one branch; people with no branch do not count as another one.
+    const showBranch = new Set(emps.flatMap((e) => (e.branch ? [e.branch.name] : []))).size > 1;
     const nowUtc = new Date();
     const dayMs = 86_400_000;
     return {
