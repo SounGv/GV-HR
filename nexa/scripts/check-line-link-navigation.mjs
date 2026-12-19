@@ -1,7 +1,8 @@
 // Checks the routes the browser opens as a page under /api (LINE connect) and the state comparison, with made-up values only.
 // Run: node --experimental-strip-types scripts/check-line-link-navigation.mjs
 import assert from "node:assert/strict";
-import { NAVIGATION_API, returnPath, sameSecret } from "../src/lib/auth/navigation-api.ts";
+import { NAVIGATION_API, returnPath } from "../src/lib/auth/navigation-api.ts";
+import { sameSecret } from "../src/lib/auth/same-secret.ts";
 
 let n = 0;
 const check = (name, fn) => {

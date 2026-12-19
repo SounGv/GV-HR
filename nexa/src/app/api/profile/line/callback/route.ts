@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { signLineLinkToken } from "@/lib/auth/jwt";
 import { LINE_LINK_COOKIE, OAUTH_STATE_COOKIE } from "@/lib/auth/constants";
-import { sameSecret } from "@/lib/auth/navigation-api";
+import { sameSecret } from "@/lib/auth/same-secret";
 import { exchangeLineCode } from "@/lib/integrations/line-login";
 
 export const runtime = "nodejs";
