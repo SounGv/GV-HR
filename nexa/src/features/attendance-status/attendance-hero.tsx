@@ -304,7 +304,7 @@ export function AttendanceFollowRows({ data, departmentIds }: Props) {
                   <PersonAvatar name={p.name} gender={p.gender} seed={p.employeeId} src={p.avatarUrl} />
                   <span className="min-w-0">
                     <span className="block text-sm leading-snug font-semibold break-words text-foreground">{p.name}</span>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="block text-sm text-muted-foreground">
                       {p.department} · {personLine(p, r.status)}
                     </span>
                   </span>

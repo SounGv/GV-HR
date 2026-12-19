@@ -49,13 +49,13 @@ function LeaveGroup({ title, people, empty }: { title: string; people: LeavePers
               <span className="flex flex-col items-end gap-0.5 text-right">
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-xs font-semibold",
+                    "inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-sm font-semibold",
                     STATUS_META.ON_LEAVE.surface,
                   )}
                 >
                   {p.typeLabel}
                 </span>
-                <span className="text-xs text-muted-foreground tabular-nums">{leaveWhen(p)}</span>
+                <span className="text-sm text-muted-foreground tabular-nums">{leaveWhen(p)}</span>
               </span>
             </li>
           ))}
@@ -142,7 +142,7 @@ export function ProbationDueCard({ data, canCreateRound = false }: { data: Proba
                   </span>
                   <span
                     className={cn(
-                      "inline-flex rounded-sm border px-2.5 py-0.5 text-xs font-semibold tabular-nums",
+                      "inline-flex rounded-sm border px-2.5 py-0.5 text-sm font-semibold tabular-nums",
                       p.daysLeft <= 7 ? STATUS_META.LATE.surface : "border-border bg-card text-foreground",
                     )}
                   >
@@ -155,7 +155,7 @@ export function ProbationDueCard({ data, canCreateRound = false }: { data: Proba
         )}
         {canCreateRound && data.people.length > 0 && <ProbationRoundButton />}
         {missing > 0 && (
-          <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+          <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
             ตรวจได้ {data.known} จาก {data.total} คน อีก {missing} คนยังไม่มีวันเริ่มงานหรือวันสิ้นสุดทดลองงานในระบบ
             รายการนี้จึงยังไม่นับคนกลุ่มนี้ (เพิ่มได้ที่หน้าข้อมูลพนักงาน)
           </p>
