@@ -97,14 +97,14 @@ export function ReportFilterBar({
       {active && (
         <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground" aria-live="polite">
           {chips.slice(0, 4).map((c) => (
-            <span key={c.key} className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/40 bg-primary/10 pr-1 pl-3 text-sm text-foreground md:text-xs">
+            <span key={c.key} className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/40 bg-primary/10 pr-1 pl-3 text-sm text-foreground">
               {c.label}
               <button type="button" onClick={c.remove} className="relative grid size-7 place-items-center rounded-full hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-ring after:absolute after:-inset-2 after:content-[''] md:after:hidden" aria-label={`เอา ${c.label} ออก`}>
                 <X className="size-3.5" aria-hidden="true" />
               </button>
             </span>
           ))}
-          {chips.length > 4 && <span className="text-sm md:text-xs">และอีก {chips.length - 4} รายการ</span>}
+          {chips.length > 4 && <span className="text-sm">และอีก {chips.length - 4} รายการ</span>}
           <span className="ml-1 tabular-nums">แสดง {shown} จาก {total} คน</span>
           <button
             type="button"

@@ -40,7 +40,7 @@ function ScopePicker({ data, scope, onChange, group }: { data: DetailOverview; s
     <button type="button" role="option" aria-selected={on} onClick={onClick} className={cn("flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring md:min-h-10", on ? "bg-accent font-semibold text-foreground" : "hover:bg-muted")}>
       <Check className={cn("size-4 shrink-0", on ? "text-primary" : "invisible")} aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">{title}</span>
-      {sub && <span className="shrink-0 text-xs text-muted-foreground">{sub}</span>}
+      {sub && <span className="shrink-0 text-sm text-muted-foreground">{sub}</span>}
     </button>
   );
 
@@ -62,16 +62,16 @@ function ScopePicker({ data, scope, onChange, group }: { data: DetailOverview; s
             onChange={(e) => setQ(e.target.value)}
             placeholder="ค้นหาแผนกหรือชื่อเล่น…"
             aria-label="ค้นหาแผนกหรือชื่อเล่น"
-            className="h-11 w-full rounded-md border border-input bg-background pr-3 pl-8 text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 md:h-9 md:text-sm"
+            className="h-11 w-full rounded-md border border-input bg-background pr-3 pl-8 text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 md:h-9"
           />
         </div>
         <div role="listbox" aria-label="ดูคะแนนของ" className="max-h-80 overflow-y-auto overscroll-contain p-1.5">
           {hit(group) && <Row on={scope.kind === "co"} onClick={() => pick({ kind: "co" })} title={group} sub={`${data.people.length} คน`} />}
-          {shownTeams.length > 0 && <p className="px-2.5 pt-2 pb-0.5 text-xs font-semibold text-muted-foreground">แผนก</p>}
+          {shownTeams.length > 0 && <p className="px-2.5 pt-2 pb-0.5 text-sm font-semibold text-muted-foreground">แผนก</p>}
           {shownTeams.map((t) => (
             <Row key={t.department} on={scope.kind === "team" && scope.id === t.department} onClick={() => pick({ kind: "team", id: t.department })} title={t.department} sub={`${t.count} คน`} />
           ))}
-          {shownPeople.length > 0 && <p className="px-2.5 pt-2 pb-0.5 text-xs font-semibold text-muted-foreground">รายคน</p>}
+          {shownPeople.length > 0 && <p className="px-2.5 pt-2 pb-0.5 text-sm font-semibold text-muted-foreground">รายคน</p>}
           {shownPeople.map((p) => (
             <Row key={p.employeeId} on={scope.kind === "person" && scope.id === p.employeeId} onClick={() => pick({ kind: "person", id: p.employeeId })} title={p.name} sub={p.department} />
           ))}
@@ -151,7 +151,7 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
                 {ticks.map((v) => (
                   <g key={v}>
                     <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke="var(--chart-grid)" strokeDasharray={v === 0 ? undefined : "3 4"} />
-                    <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={13} fill="var(--muted-foreground)" className="tabular-nums">
+                    <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={14} fill="var(--muted-foreground)" className="tabular-nums">
                       {v}
                     </text>
                   </g>
@@ -169,7 +169,7 @@ function BandCountsCard({ labels, rows, scopeName }: { labels: string[]; rows: R
                           <g key={b}>
                             <path d={`M${xx},${y(0)}V${top2 + 3}Q${xx},${top2} ${xx + 3},${top2}H${xx + bw - 3}Q${xx + bw},${top2} ${xx + bw},${top2 + 3}V${y(0)}Z`} fill={FILL[b]} />
                             {(!tight || i === n - 1) && (
-                              <text x={xx + bw / 2} y={top2 - 6} textAnchor="middle" fontSize={bw >= 18 ? 13 : 12} fontWeight={600} fill="var(--foreground)" className="tabular-nums">
+                              <text x={xx + bw / 2} y={top2 - 6} textAnchor="middle" fontSize={14} fontWeight={600} fill="var(--foreground)" className="tabular-nums">
                                 {c}
                               </text>
                             )}

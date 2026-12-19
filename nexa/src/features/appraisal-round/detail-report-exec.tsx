@@ -33,7 +33,7 @@ function ToneChip({ tone, drop }: { tone: BandTone; drop?: boolean }) {
   const text = drop ? (tone === "watch" ? "ลดลงมาก" : `${TONE_TEXT[tone]} แต่ลดลงมาก`) : TONE_TEXT[tone];
   // Same marks as the overview zone words (✓ ดี · ! ควรดู); drop-only rows keep !.
   const mark = tone === "good" ? "✓" : tone === "watch" || drop ? "!" : "";
-  return <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", TONE_CHIP[drop && tone !== "watch" ? "ok" : tone])}>{mark && <span aria-hidden="true">{mark}</span>}{text}</span>;
+  return <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap", TONE_CHIP[drop && tone !== "watch" ? "ok" : tone])}>{mark && <span aria-hidden="true">{mark}</span>}{text}</span>;
 }
 
 type Sheeted =
@@ -107,9 +107,9 @@ export function ExecTab({
                 <button type="button" onClick={() => setView({ kind: "small" })} className="flex min-h-11 w-full items-center gap-3 px-1 py-2.5 text-left hover:bg-muted/50">
                   <span className="min-w-0 flex-1">
                     <b className="block leading-snug">แผนกเล็ก (ไม่ถึง 3 คน)</b>
-                    <span className="text-xs text-muted-foreground">{smallPeople.length} คน รวม {small.length} แผนก ไม่แสดงคะแนนแผนก</span>
+                    <span className="text-sm text-muted-foreground">{smallPeople.length} คน รวม {small.length} แผนก ไม่แสดงคะแนนแผนก</span>
                   </span>
-                  <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">ดูรายคน</span>
+                  <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-sm text-muted-foreground">ดูรายคน</span>
                   <ChevronRight className="size-4 text-primary" aria-hidden="true" />
                 </button>
               </li>
@@ -156,7 +156,7 @@ function TeamRow({ t, companyAvg, onClick }: { t: ExecTeam; companyAvg: number |
       <button type="button" onClick={onClick} className="grid min-h-11 w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-1 py-2.5 text-left hover:bg-muted/50 md:grid-cols-[11rem_1fr_4rem_7rem_9rem_1rem]">
         <span className="min-w-0">
           <b className="block leading-snug">{t.department}</b>
-          <span className="text-xs text-muted-foreground">{t.count} คน</span>
+          <span className="text-sm text-muted-foreground">{t.count} คน</span>
         </span>
         <span className="relative order-last col-span-2 h-4 rounded-full bg-muted md:order-none md:col-span-1" aria-hidden="true">
           <span className="block h-full rounded-full" style={{ width: `${Math.min(100, t.avg)}%`, background: toneFill(t.avg) }} />
@@ -198,8 +198,8 @@ function PeopleTable({ people, onOpen, showTeam }: { people: DetailPerson[]; onO
           <button type="button" onClick={() => onOpen(p.participantId)} className="flex min-h-11 w-full items-center gap-3 px-1 py-2 text-left hover:bg-muted/50">
             <span className="min-w-0 flex-1">
               <span className="block leading-snug font-semibold text-primary">{p.name}</span>
-              {showTeam && <span className="block text-xs text-muted-foreground">{p.department}</span>}
-              {!showTeam && <span className="block text-xs text-muted-foreground">{p.department}</span>}
+              {showTeam && <span className="block text-sm text-muted-foreground">{p.department}</span>}
+              {!showTeam && <span className="block text-sm text-muted-foreground">{p.department}</span>}
             </span>
             <b className="tabular-nums">{fmt(p.total)}%</b>
             <span className="w-24 text-right text-sm"><Delta value={p.delta} /></span>
@@ -299,7 +299,7 @@ function ExecSheet({ view, onClose, data, onOpenPerson, onTeam, lists }: { view:
           labelB="รอบนี้"
           rows={teamPeople.map((p) => ({ name: p.name.replace(/\s*\(.*\)$/, ""), count: 1, sub: p.prev === null ? "ไม่มีรอบก่อน" : "", a: p.prev, b: p.total, onPick: () => onOpenPerson(p.participantId) }))}
         />
-        <p className="mb-2 text-xs text-muted-foreground">กดชื่อเพื่อดูรายละเอียดรายคน</p>
+        <p className="mb-2 text-sm text-muted-foreground">กดชื่อเพื่อดูรายละเอียดรายคน</p>
         <h4 className="mt-3 mb-1 text-sm font-semibold">รายคน</h4>
         <PersonList people={teamPeople} onOpen={onOpenPerson} />
       </>
@@ -322,7 +322,7 @@ function ExecSheet({ view, onClose, data, onOpenPerson, onTeam, lists }: { view:
 function Mini({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border px-2 py-1.5">
-      <span className="block text-xs text-muted-foreground">{label}</span>
+      <span className="block text-sm text-muted-foreground">{label}</span>
       <b className="tabular-nums">{value}</b>
     </div>
   );
@@ -337,7 +337,7 @@ function PersonList({ people, onOpen }: { people: DetailPerson[]; onOpen: (id: s
           <button type="button" onClick={() => onOpen(p.participantId)} className="flex min-h-11 w-full items-center gap-3 py-2 text-left hover:bg-muted/50">
             <span className="min-w-0 flex-1">
               <span className="block leading-snug font-semibold text-primary">{p.name}</span>
-              <span className="block text-xs text-muted-foreground">{p.department}</span>
+              <span className="block text-sm text-muted-foreground">{p.department}</span>
             </span>
             <b className="tabular-nums">{fmt(p.total)}%</b>
             <span className="w-24 text-right text-sm"><Delta value={p.delta} /></span>

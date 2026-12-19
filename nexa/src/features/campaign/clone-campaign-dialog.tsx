@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -28,6 +28,7 @@ export function CloneCampaignDialog({
   sourceCycle: string;
 }) {
   const router = useRouter();
+  const skipPop = useRef(false);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(`${sourceName} (รอบใหม่)`);
   const [cycle, setCycle] = useState("");
@@ -46,6 +47,8 @@ export function CloneCampaignDialog({
         input: { name, cycle, startDate, endDate },
       });
       toast.success("สร้างรอบใหม่จากรอบเดิมแล้ว");
+      // The dialog's back-button hook would undo this navigation with history.back() when it closes.
+      skipPop.current = true;
       setOpen(false);
       router.push(`/performance/campaigns/${res.data.id}`);
     } catch (err) {
@@ -54,7 +57,7 @@ export function CloneCampaignDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen} disablePointerDismissal>
+    <Dialog open={open} onOpenChange={setOpen} disablePointerDismissal skipPopRef={skipPop}>
       <Button
         variant="ghost"
         size="icon-sm"

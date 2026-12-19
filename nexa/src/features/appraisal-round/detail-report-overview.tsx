@@ -164,7 +164,7 @@ export function HealthCard({ data }: { data: DetailOverview }) {
         <Stat label="มีความเห็นเขียนไว้" value={`${h.commentPct}%`} note="ของผู้ถูกประเมิน" />
         <Stat label="ได้เต็ม 100" value={`${h.atTopPct}%`} note={h.atTopPct >= 50 ? "อาจให้คะแนนง่ายเกินไป" : "ของผู้ถูกประเมิน"} warn={h.atTopPct >= 50} />
       </div>
-      {h.noSheets > 0 && <p className="text-xs text-muted-foreground">{h.noSheets} คนเป็นคะแนนที่นำเข้าจากระบบเดิม ไม่มีใบประเมินในระบบ จึงไม่นับในตัวเลขผู้ประเมิน</p>}
+      {h.noSheets > 0 && <p className="text-sm text-muted-foreground">{h.noSheets} คนเป็นคะแนนที่นำเข้าจากระบบเดิม ไม่มีใบประเมินในระบบ จึงไม่นับในตัวเลขผู้ประเมิน</p>}
     </Card>
   );
 }
@@ -205,7 +205,7 @@ export function DistributionGrouped({ data }: { data: DetailOverview }) {
                       {r.count > 0 && <span className="absolute inset-y-0 left-0 block rounded-r" style={{ width: `${Math.max(3, (r.count / max) * 100)}%`, background: toneFill(r.from) }} />}
                     </span>
                     <span className="text-sm tabular-nums">
-                      <b>{r.count}</b> <span className="text-xs text-muted-foreground">คน</span>
+                      <b>{r.count}</b> <span className="text-sm text-muted-foreground">คน</span>
                     </span>
                   </div>
                 ))}
@@ -217,7 +217,7 @@ export function DistributionGrouped({ data }: { data: DetailOverview }) {
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-primary md:min-h-8">ดูเป็นตาราง</summary>
         <table className="mt-1 w-full max-w-sm border-collapse text-sm">
           <thead>
-            <tr className="text-left text-xs text-muted-foreground">
+            <tr className="text-left text-sm text-muted-foreground">
               <th className="py-1 pr-3 font-medium">ช่วงคะแนน</th>
               <th className="py-1 pr-3 font-medium">กลุ่ม</th>
               <th className="py-1 text-right font-medium">จำนวนคน</th>

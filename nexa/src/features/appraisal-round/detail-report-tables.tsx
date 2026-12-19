@@ -31,7 +31,7 @@ function ScoreCell({ value, suffix = "%", only }: { value: number | null; suffix
 
 export function ToneLegend({ values }: { values?: number[] }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs print:hidden" aria-label="สีของช่องคะแนน">
+    <div className="flex flex-wrap items-center gap-2 text-sm print:hidden" aria-label="สีของช่องคะแนน">
       <span className="text-muted-foreground">แถบคะแนนรวม (%)</span>
       {SCORE_TONES.map((t) => (
         <span key={t.tone} className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-card px-2 py-0.5">
@@ -70,7 +70,7 @@ function ScorePill({ value, suffix = "%", only }: { value: number | null | undef
 }
 
 const PHONE_LIST = "divide-y divide-border rounded-sm border border-border bg-card md:hidden";
-const Rank = ({ n }: { n: number }) => <span className="w-6 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{n}</span>;
+const Rank = ({ n }: { n: number }) => <span className="w-6 shrink-0 text-right text-sm tabular-nums text-muted-foreground">{n}</span>;
 
 const RankHead = () => <TableHead className="w-12 text-center">No.</TableHead>;
 
@@ -189,7 +189,7 @@ export function PeopleTab({ data, people: given, onOpen }: { data: DetailOvervie
             <Rank n={i + 1} />
             <div className="min-w-0 flex-1">
               <NameButton p={p} onOpen={onOpen} wrap />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {p.department}{p.position ? ` · ${p.position}` : ""} · ผู้ประเมิน {p.raters || "-"} คน
               </p>
               <div className="mt-1">
@@ -198,7 +198,7 @@ export function PeopleTab({ data, people: given, onOpen }: { data: DetailOvervie
             </div>
             <div className="shrink-0 text-right">
               <ScorePill value={p.total} />
-              <div className="mt-0.5 text-xs">
+              <div className="mt-0.5 text-sm">
                 <UsualDelta value={p.delta} />
               </div>
             </div>
@@ -212,7 +212,7 @@ export function PeopleTab({ data, people: given, onOpen }: { data: DetailOvervie
           </li>
         )}
       </ul>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {sort.key === "rank" ? "เรียงจากคะแนนสูงไปต่ำ" : "เรียงตามหัวตารางที่กด กดอีกครั้งเพื่อกลับด้าน"} กดชื่อเพื่อเปิดรายละเอียดของคนนั้น (ใครประเมินใคร ให้กี่คะแนน ความเห็น)
       </p>
     </div>
@@ -291,12 +291,12 @@ export function MonthsTab({ data, people, onOpen, top, children }: { data: Detai
               <Rank n={i + 1} />
               <div className="min-w-0 flex-1">
                 <NameButton p={p} onOpen={onOpen} wrap />
-                <p className="text-xs text-muted-foreground">{p.department}</p>
+                <p className="text-sm text-muted-foreground">{p.department}</p>
               </div>
             </div>
             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 pl-9">
               {heads.map((l, k) => (
-                <span key={l} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" title={labels[k]?.name}>
+                <span key={l} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground" title={labels[k]?.name}>
                   {l}
                   <ScorePill value={byEmployee.get(p.employeeId)?.[k] ?? null} />
                 </span>
@@ -307,7 +307,7 @@ export function MonthsTab({ data, people, onOpen, top, children }: { data: Detai
         {people.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">ไม่พบคนที่ค้นหา</li>}
       </ul>
       {heads.length < 2 && <p className="rounded-sm border border-border bg-card px-3 py-2 text-sm text-muted-foreground">ตอนนี้มีรอบที่คำนวณผลแล้วเพียงรอบเดียว คอลัมน์จะเพิ่มเมื่อมีรอบถัดไป (รอบเก่าที่นำเข้าจาก Favpo ดูได้ที่หน้ารายงานสรุปรายพนักงาน)</p>}
-      <p className="text-xs text-muted-foreground">แต่ละคอลัมน์คือหนึ่งรอบ เรียงจากเก่าไปใหม่ (วางเมาส์ที่หัวคอลัมน์เพื่อดูชื่อรอบ) เรียงแถวตามคะแนนรอบที่เลือก “-” คือไม่มีผลประเมินในรอบนั้น</p>
+      <p className="text-sm text-muted-foreground">แต่ละคอลัมน์คือหนึ่งรอบ เรียงจากเก่าไปใหม่ (วางเมาส์ที่หัวคอลัมน์เพื่อดูชื่อรอบ) เรียงแถวตามคะแนนรอบที่เลือก “-” คือไม่มีผลประเมินในรอบนั้น</p>
       {children}
     </div>
   );
@@ -403,12 +403,12 @@ export function SectionsTab({ data, people, onOpen }: { data: DetailOverview; pe
               <Rank n={i + 1} />
               <div className="min-w-0 flex-1">
                 <NameButton p={p} onOpen={onOpen} wrap />
-                <p className="text-xs text-muted-foreground">{p.department}</p>
+                <p className="text-sm text-muted-foreground">{p.department}</p>
               </div>
               <ScorePill value={p.total} />
             </div>
             {names.length > 0 && (
-              <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 pl-9 text-xs">
+              <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 pl-9 text-sm">
                 {idx.map((k) => (
                   <div key={k} className="flex items-center justify-between gap-2">
                     <span className="min-w-0 text-muted-foreground">{data.sectionNames[k]}</span>
@@ -422,7 +422,7 @@ export function SectionsTab({ data, people, onOpen }: { data: DetailOverview; pe
         ))}
         {people.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">ไม่พบคนที่ค้นหา</li>}
       </ul>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {names.length > 0 ? "คะแนนแต่ละหมวดเป็นเปอร์เซ็นต์ของคะแนนเต็ม ระบายสีเฉพาะช่องที่ต่ำกว่า 80 เพื่อให้เห็นว่าใครควรดู " : ""}ความเห็นแสดงสามบรรทัดแรก เอาเมาส์วางเพื่ออ่านทั้งหมด หรือกดชื่อเพื่อเปิดใบเต็ม
       </p>
     </div>
@@ -510,14 +510,14 @@ export function TeamTab({ data, group = "ทั้งบริษัท", onOpen
               <button type="button" aria-expanded={team === tm.department} className="inline-flex min-h-11 items-center text-left font-medium text-primary hover:underline" onClick={() => setTeam(team === tm.department ? null : tm.department)}>
                 {tm.department}
               </button>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {tm.count < MIN_TEAM_SIZE ? `${tm.count} คน · แผนกเล็ก ไม่แสดงคะแนนแผนก` : `${tm.count} คน · ต่ำสุด ${fmt(tm.min)} · สูงสุด ${fmt(tm.max)}`}
               </p>
             </div>
             {tm.count >= MIN_TEAM_SIZE && (
               <div className="shrink-0 text-right">
                 <ScorePill value={tm.avg} />
-                <div className="mt-0.5 flex items-center justify-end gap-1 text-xs">
+                <div className="mt-0.5 flex items-center justify-end gap-1 text-sm">
                   <Delta value={company === null ? null : r1(tm.avg - company)} />
                   <span className="text-muted-foreground">จาก{group}</span>
                 </div>
@@ -530,7 +530,7 @@ export function TeamTab({ data, group = "ทั้งบริษัท", onOpen
           <span className="tabular-nums">{fmt(company)}%</span>
         </li>
       </ul>
-      <p className="text-xs text-muted-foreground">เรียงจากแผนกที่เฉลี่ยสูงไปต่ำ กดชื่อแผนกเพื่อดูรายคนในแผนก</p>
+      <p className="text-sm text-muted-foreground">เรียงจากแผนกที่เฉลี่ยสูงไปต่ำ กดชื่อแผนกเพื่อดูรายคนในแผนก</p>
       {team && (
         <div>
           <h4 className="mb-1.5 text-sm font-semibold">
@@ -568,11 +568,11 @@ export function TeamTab({ data, group = "ทั้งบริษัท", onOpen
                 <Rank n={i + 1} />
                 <div className="min-w-0 flex-1 text-sm font-medium">
                   {onOpen ? <NameButton p={m} onOpen={onOpen} wrap /> : m.name}
-                  <p className="text-xs font-normal text-muted-foreground">ผู้ประเมิน {m.raters || "-"} คน</p>
+                  <p className="text-sm font-normal text-muted-foreground">ผู้ประเมิน {m.raters || "-"} คน</p>
                 </div>
                 <div className="shrink-0 text-right">
                   <ScorePill value={m.total} />
-                  <div className="mt-0.5 text-xs">
+                  <div className="mt-0.5 text-sm">
                     <Delta value={m.delta} />
                   </div>
                 </div>

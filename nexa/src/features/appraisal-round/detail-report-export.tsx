@@ -183,13 +183,13 @@ function Section({ no, title, hint, children }: { no: number; title: string; hin
   return (
     <section className="space-y-2 border-t border-border pt-3 first:border-t-0 first:pt-0">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
-        <span className="grid size-6 place-items-center rounded-full bg-primary text-xs text-primary-foreground" aria-hidden="true">
+        <span className="grid size-6 place-items-center rounded-full bg-primary text-sm text-primary-foreground" aria-hidden="true">
           {no}
         </span>
         {title}
       </h3>
       {children}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
     </section>
   );
 }
@@ -226,12 +226,12 @@ function PersonPreview({ t }: { t: ExportTable }) {
             <h4 className="text-lg leading-snug font-bold">{t.title}</h4>
             <p className="text-sm text-[#4b5866]">{t.subtitle}</p>
           </div>
-          {pages > 1 && <span className="shrink-0 text-xs font-semibold text-[#4b5866]">ได้ {pages} รูป รูปละไม่เกิน {PEOPLE_PER_PICTURE} คน</span>}
+          {pages > 1 && <span className="shrink-0 text-sm font-semibold text-[#4b5866]">ได้ {pages} รูป รูปละไม่เกิน {PEOPLE_PER_PICTURE} คน</span>}
         </div>
         <div className="max-h-[28rem] overflow-y-auto overscroll-contain">
           <table className="w-full border-collapse text-sm">
             <thead className="sticky top-0">
-              <tr className="text-xs">
+              <tr className="text-sm">
                 <th className={cn(th, "w-10")}>No.</th>
                 <th className={cn(th, "text-left")}>{t.nameHead}</th>
                 {t.showRaters && <th className={th}>จำนวนผู้ประเมิน</th>}
@@ -248,7 +248,7 @@ function PersonPreview({ t }: { t: ExportTable }) {
             <tbody>
               {t.rows.map((r, k) => (
                 <tr key={k} className={cn("h-9 text-center tabular-nums", r.total ? "border-t-2 border-[#212529] bg-[#f4f6f9] font-bold" : "border-b border-[#e3e7ec]")}>
-                  <td className="text-xs text-[#5f6b7a]">{r.rank ?? ""}</td>
+                  <td className="text-sm text-[#5f6b7a]">{r.rank ?? ""}</td>
                   <td className="pr-2 text-left font-semibold">{r.name}</td>
                   {t.showRaters && <td>{r.raters ?? "-"}</td>}
                   {r.values.map((v, i) => (
@@ -258,15 +258,15 @@ function PersonPreview({ t }: { t: ExportTable }) {
                     </td>
                   ))}
                   {t.showAverage && <td>{percentText(r.average)}</td>}
-                  {t.showChange && <td className={cn("text-xs whitespace-nowrap", r.change === null || r.change === 0 ? "text-[#5f6b7a]" : r.change > 0 ? "text-[#1f6b3b]" : "text-[#a52121]")}>{changeText(r.change)}</td>}
-                  <td className="text-xs font-semibold whitespace-nowrap">{r.total ? "" : r.band ? EXPORT_WORD[r.band] : "-"}</td>
+                  {t.showChange && <td className={cn("text-sm whitespace-nowrap", r.change === null || r.change === 0 ? "text-[#5f6b7a]" : r.change > 0 ? "text-[#1f6b3b]" : "text-[#a52121]")}>{changeText(r.change)}</td>}
+                  <td className="text-sm font-semibold whitespace-nowrap">{r.total ? "" : r.band ? EXPORT_WORD[r.band] : "-"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         {t.rows.length === 0 && <p className="py-6 text-center text-sm text-[#5f6b7a]">ยังไม่ได้เลือกแผนกที่จะแสดง</p>}
-        <p className="mt-2 text-xs text-[#5f6b7a]">ดี 90% ขึ้นไป (เขียว) · ปกติ 80% ถึง 89% (ส้ม) · ช่วยพัฒนา ต่ำกว่า 80% (แดง มีเครื่องหมาย !) · - ยังไม่มีคะแนนเดือนนั้น · สถานะคือของเดือนสุดท้ายในตาราง</p>
+        <p className="mt-2 text-sm text-[#5f6b7a]">ดี 90% ขึ้นไป (เขียว) · ปกติ 80% ถึง 89% (ส้ม) · ช่วยพัฒนา ต่ำกว่า 80% (แดง มีเครื่องหมาย !) · - ยังไม่มีคะแนนเดือนนั้น · สถานะคือของเดือนสุดท้ายในตาราง</p>
         {hasLow(t) && <p className="mt-1 text-sm font-semibold text-[#212529]">{LOW_NOTE}</p>}
       </div>
     </div>
@@ -285,7 +285,7 @@ function TeamPreview({ t }: { t: ExportTable }) {
         </div>
         <table className="mt-2 w-full border-collapse text-sm">
           <thead>
-            <tr className="text-xs text-[#4b5866]">
+            <tr className="text-sm text-[#4b5866]">
               {hasRank && <th className="border-b-2 border-[#cfd6de] p-1.5">ที่</th>}
               <th className="border-b-2 border-[#cfd6de] p-1.5 text-left">{hasRank ? "ชื่อ" : "แผนก"}</th>
               {t.monthLabels.map((l) => (
@@ -301,10 +301,10 @@ function TeamPreview({ t }: { t: ExportTable }) {
           <tbody>
             {t.rows.map((r, k) => (
               <tr key={k} className={cn("h-11 text-center tabular-nums", r.total ? "border-t-2 border-[#212529] bg-[#f4f6f9] font-bold" : "border-b border-[#e3e7ec]")}>
-                {hasRank && <td className="w-8 text-xs text-[#5f6b7a]">{r.rank ?? ""}</td>}
+                {hasRank && <td className="w-8 text-sm text-[#5f6b7a]">{r.rank ?? ""}</td>}
                 <td className="py-1 pr-2 text-left leading-snug">
                   <b className="block">{r.name}</b>
-                  <small className="block text-xs font-normal text-[#5f6b7a]">{r.sub}</small>
+                  <small className="block text-sm font-normal text-[#5f6b7a]">{r.sub}</small>
                 </td>
                 {r.values.map((v, i) => (
                   <td key={i} className="border-x-2 border-white font-bold" style={v === null ? undefined : { background: EXPORT_CELL[bandOfScore(v)] }}>
@@ -313,19 +313,19 @@ function TeamPreview({ t }: { t: ExportTable }) {
                   </td>
                 ))}
                 {t.showAverage && <td>{showNum(r.average)}</td>}
-                {t.showChange && <td className={cn("text-xs whitespace-nowrap", r.change === null || r.change === 0 ? "text-[#5f6b7a]" : r.change > 0 ? "text-[#1f6b3b]" : "text-[#a52121]")}>{changeText(r.change)}</td>}
-                <td className="text-xs font-semibold whitespace-nowrap">{r.band ? EXPORT_WORD[r.band] : "-"}</td>
+                {t.showChange && <td className={cn("text-sm whitespace-nowrap", r.change === null || r.change === 0 ? "text-[#5f6b7a]" : r.change > 0 ? "text-[#1f6b3b]" : "text-[#a52121]")}>{changeText(r.change)}</td>}
+                <td className="text-sm font-semibold whitespace-nowrap">{r.band ? EXPORT_WORD[r.band] : "-"}</td>
               </tr>
             ))}
           </tbody>
         </table>
         {t.rows.length <= 1 && <p className="py-6 text-center text-sm text-[#5f6b7a]">ยังไม่ได้เลือกแผนกที่จะแสดง</p>}
         {t.notes.map((n) => (
-          <p key={n} className="mt-1 text-xs text-[#5f6b7a]">
+          <p key={n} className="mt-1 text-sm text-[#5f6b7a]">
             {n}
           </p>
         ))}
-        <p className="mt-2 text-xs text-[#5f6b7a]">ดี 90 ขึ้นไป · ปกติ 80 ถึง 89 · ช่วยพัฒนา ต่ำกว่า 80 (มีเครื่องหมาย !)</p>
+        <p className="mt-2 text-sm text-[#5f6b7a]">ดี 90 ขึ้นไป · ปกติ 80 ถึง 89 · ช่วยพัฒนา ต่ำกว่า 80 (มีเครื่องหมาย !)</p>
         {hasLow(t) && <p className="mt-1 text-sm font-semibold text-[#212529]">{LOW_NOTE}</p>}
       </div>
     </div>
@@ -448,13 +448,13 @@ export function ExportDialog({
         <div className="space-y-4 px-4 pb-24">
           <Section no={1} title="แบบรายงาน">
             <Segmented value={format} onChange={setFormat} label="แบบรายงาน" options={[{ value: "person", label: "แบบรายคน" }, { value: "team", label: "แบบแผนก" }]} />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {format === "team"
                 ? "แผนกละบรรทัด พร้อมแถวสรุปทั้งบริษัท"
                 : "หน้าตาเดียวกับรูปที่ HR ส่งกลุ่มบริษัททุกเดือน: ทุกคนเรียงจากคะแนนเดือนล่าสุด เป็น % ต่อเดือน ถ้าเลือกเดือนเดียวจะมีจำนวนผู้ประเมินด้วย"}
             </p>
             {format === "person" && (
-              <p className="flex items-start gap-1.5 text-xs text-warning">
+              <p className="flex items-start gap-1.5 text-sm text-warning">
                 <span aria-hidden="true">!</span>
                 รูปนี้มีคะแนนของทุกคน ส่งเฉพาะกลุ่มที่ควรเห็น หรือเลือกแสดงรหัสพนักงานแทนชื่อในข้อ 5
               </p>
@@ -462,7 +462,7 @@ export function ExportDialog({
           </Section>
           <Section no={2} title="แสดงเป็น">
             <Segmented value={style} onChange={setStyle} label="แสดงเป็น" options={[{ value: "table", label: "ตัวเลขคะแนน" }, { value: "chart", label: "กราฟแท่งแนวตั้ง" }]} />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {chart
                 ? "แท่งคือคะแนนเดือนสุดท้าย ขีดหนาคือเดือนแรก ใต้ชื่อบอกว่าขึ้นหรือลงกี่จุด ได้เป็นรูปภาพหรือพิมพ์ / PDF (Excel ใช้ได้กับแบบตัวเลขคะแนน) ต้องเลือกอย่างน้อย 2 เดือน"
                 : "ตารางตัวเลขเป็น % ต่อเดือน ได้เป็นรูปภาพ Excel หรือพิมพ์ / PDF"}
@@ -540,7 +540,7 @@ export function ExportDialog({
             <span className="sm:hidden">พิมพ์ / PDF</span>
             <span className="hidden sm:inline">พิมพ์ / บันทึก PDF</span>
           </Button>
-          <span className="hidden text-xs text-muted-foreground sm:ml-auto sm:inline">
+          <span className="hidden text-sm text-muted-foreground sm:ml-auto sm:inline">
             {chart ? "รูปภาพส่งเข้ากลุ่มไลน์ได้เลย Excel ใช้กับแบบตัวเลขคะแนน" : "รูปภาพส่งเข้ากลุ่มไลน์ได้เลย ทุกไฟล์มีตัวเลขเดียวกับแผ่นด้านบน"}
           </span>
         </div>

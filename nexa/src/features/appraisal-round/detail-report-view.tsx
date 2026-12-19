@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { CartesianGrid, Legend, PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Bar, BarChart } from "recharts";
@@ -37,13 +37,13 @@ const dateTh = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(new Date(iso)) : "-";
 
 const GRID = "var(--border)";
-const TICK = { fontSize: 12, fill: "var(--muted-foreground)" };
+const TICK = { fontSize: 14, fill: "var(--muted-foreground)" };
 const tooltipStyle = {
   background: "var(--popover)",
   border: "1px solid var(--border)",
   borderRadius: "var(--radius)",
   color: "var(--popover-foreground)",
-  fontSize: "12px",
+  fontSize: "14px",
 };
 const BLUE = "var(--chart-1)";
 const GREY = "#98a2b3";
@@ -79,6 +79,8 @@ export function DetailReportView() {
   /** The picked person fills the page (the report stays mounted state-wise, so back returns to the same tab, filters and place). */
   const [full, setFull] = useState(false);
   const pushed = useRef(false);
+  /** Opening the full page closes the side panel; without this its back-button hook would undo the page just opened with history.back(). */
+  const skipSheetPop = useRef(false);
   const scrollBack = useRef(0);
 
   // The search, department and position filters of the person tables; the department and position filters also narrow the overview and team tabs (below).
@@ -138,6 +140,7 @@ export function DetailReportView() {
   const personUrl = (id: string) => `${window.location.pathname}?round=${encodeURIComponent(data.roundId ?? "")}&person=${encodeURIComponent(id)}`;
   const goFull = () => {
     if (!pick) return;
+    skipSheetPop.current = true;
     scrollBack.current = window.scrollY;
     window.history.pushState(null, "", personUrl(pick));
     pushed.current = true;
@@ -280,7 +283,7 @@ export function DetailReportView() {
           }
         />
         {clipped && (
-          <p className="mt-1.5 text-xs text-muted-foreground" aria-live="polite">
+          <p className="mt-1.5 text-sm text-muted-foreground" aria-live="polite">
             กราฟและตารางรายเดือนย้อนหลังได้ {data.history.rounds.length} รอบ จึงเริ่มที่ {data.history.rounds[0]?.label}
           </p>
         )}
@@ -326,8 +329,8 @@ export function DetailReportView() {
           <CompareTab key={data.roundId} data={byDeptScoped} group={group} onOpenPerson={open} />
         </TabsContent>
       </Tabs>
-      <p className="text-xs text-muted-foreground print:hidden">เห็นได้เฉพาะ HR ตัวเลขเป็นคะแนนที่คำนวณไว้แล้ว ไม่เปลี่ยนคะแนนของใคร ผู้ถูกประเมิน {data.people.length} คน ไม่รวมคนที่ออกจากระบบแล้ว</p>
-      <PersonSheet data={data} pick={pick} list={walkList} onStep={stepTo} onFull={goFull} onClose={() => setPick(null)} />
+      <p className="text-sm text-muted-foreground print:hidden">เห็นได้เฉพาะ HR ตัวเลขเป็นคะแนนที่คำนวณไว้แล้ว ไม่เปลี่ยนคะแนนของใคร ผู้ถูกประเมิน {data.people.length} คน ไม่รวมคนที่ออกจากระบบแล้ว</p>
+      <PersonSheet data={data} pick={pick} list={walkList} onStep={stepTo} onFull={goFull} onClose={() => setPick(null)} skipPopRef={skipSheetPop} />
     </div>
     </FlagLimitsProvider>
   );
@@ -370,7 +373,7 @@ function TopList({ title, rows: all, onOpen }: { title: string; rows: DetailPers
               <span className="w-6 shrink-0 text-right text-sm text-muted-foreground tabular-nums">{i + 1}</span>
               <span className="min-w-0 flex-1">
                 <span className="block leading-snug font-semibold text-primary">{p.name}</span>
-                <span className="block text-xs text-muted-foreground">{p.department}</span>
+                <span className="block text-sm text-muted-foreground">{p.department}</span>
               </span>
               <b className="tabular-nums">{fmt(p.total)}%</b>
               <span className="w-24 text-right text-sm">
@@ -438,6 +441,7 @@ function PersonSheet({
   onStep,
   onFull,
   onClose,
+  skipPopRef,
 }: {
   data: DetailOverview;
   pick: string | null;
@@ -445,10 +449,11 @@ function PersonSheet({
   onStep: (id: string) => void;
   onFull: () => void;
   onClose: () => void;
+  skipPopRef: RefObject<boolean>;
 }) {
   const picked = data.people.find((p) => p.participantId === pick) ?? null;
   return (
-    <Sheet open={picked !== null} onOpenChange={(o) => !o && onClose()}>
+    <Sheet open={picked !== null} onOpenChange={(o) => !o && onClose()} skipPopRef={skipPopRef}>
       <SheetContent side="right" className="w-full overflow-y-auto sm:w-[78vw] sm:max-w-[1100px]">
         <SheetHeader className="flex-row flex-wrap items-center gap-2 border-b border-border pr-14">
           <SheetTitle className="min-w-0 flex-1 text-lg leading-snug">{picked?.name ?? ""}</SheetTitle>
@@ -538,7 +543,7 @@ function PersonHeader({ p, d }: { p: DetailPerson; d?: DetailPersonView }) {
       <div className="flex w-full flex-wrap items-center gap-3 border-t border-border pt-3 print:hidden">
         <span className="text-sm text-muted-foreground">ความน่าเชื่อถือของคะแนน</span>
         <ReliabilityChip raters={p.raters} range={p.raterRange} />
-        <span className="text-xs text-muted-foreground">ผู้ประเมิน {p.raters} คน{p.raterRange !== null ? ` ให้คะแนนห่างกัน ${fmt(p.raterRange)} จุด` : ""}</span>
+        <span className="text-sm text-muted-foreground">ผู้ประเมิน {p.raters} คน{p.raterRange !== null ? ` ให้คะแนนห่างกัน ${fmt(p.raterRange)} จุด` : ""}</span>
         <Button variant="outline" className="ml-auto h-11 md:h-9" onClick={copyTalk} disabled={!d}>
           {d ? "คัดลอกหัวข้อคุย 1:1" : "กำลังโหลดข้อมูล…"}
         </Button>
@@ -550,7 +555,7 @@ function PersonHeader({ p, d }: { p: DetailPerson; d?: DetailPersonView }) {
 function Stat({ label, value, small }: { label: string; value: React.ReactNode; small?: boolean }) {
   return (
     <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
       <p className={cn("leading-snug font-semibold tabular-nums", small ? "text-base" : "text-2xl")}>{value}</p>
     </div>
   );
@@ -584,7 +589,7 @@ function PersonBody({ roundId, participantId, d }: { roundId: string; participan
       <Card className="gap-3 p-4">
         <div>
           <h3 className="text-sm font-semibold">ใครประเมินใคร ให้คะแนนเท่าไร</h3>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             คะแนนในตารางนี้เป็นค่าเฉลี่ยธรรมดาของแต่ละใบ (ยังไม่ถ่วงน้ำหนัก) ต่างจากคะแนนรวมด้านบนที่อาจถ่วงน้ำหนักตามสูตรรอบ กดชื่อของใบที่ส่งแล้วเพื่อดูคำตอบทั้งใบ
           </p>
         </div>
@@ -642,7 +647,7 @@ function PersonBody({ roundId, participantId, d }: { roundId: string; participan
       <Card className="gap-3 p-4">
         <div>
           <h3 className="text-sm font-semibold">ความเห็นของผู้ประเมินทุกคน</h3>
-          <p className="text-xs text-muted-foreground">แสดงชื่อผู้เขียนเฉพาะ HR พนักงานและหัวหน้าเห็นแบบไม่มีชื่อ</p>
+          <p className="text-sm text-muted-foreground">แสดงชื่อผู้เขียนเฉพาะ HR พนักงานและหัวหน้าเห็นแบบไม่มีชื่อ</p>
         </div>
         {d.comments.length === 0 && !d.imported?.texts.length && <p className="text-sm text-muted-foreground">ยังไม่มีผู้ประเมินเขียนความเห็นในรอบนี้</p>}
         {d.comments.map((c) => (
@@ -650,19 +655,19 @@ function PersonBody({ roundId, participantId, d }: { roundId: string; participan
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
               <span className="font-medium">{c.raterName}</span>
               <StatusChip tone="primary" dot={false} label={RATER_LABEL[c.raterType]} />
-              {c.percent !== null && <span className="text-xs text-muted-foreground tabular-nums">ให้ {fmt(c.percent)}%</span>}
-              <span className="ml-auto text-xs text-muted-foreground">{dateTh(c.submittedAt)}</span>
+              {c.percent !== null && <span className="text-sm text-muted-foreground tabular-nums">ให้ {fmt(c.percent)}%</span>}
+              <span className="ml-auto text-sm text-muted-foreground">{dateTh(c.submittedAt)}</span>
             </div>
             <ul className="space-y-1.5 text-sm">
               {c.texts.map((t, i) => (
                 <li key={`t${i}`}>
-                  <span className="text-xs text-muted-foreground">{t.question}</span>
+                  <span className="text-sm text-muted-foreground">{t.question}</span>
                   <p className="whitespace-pre-wrap">{t.text}</p>
                 </li>
               ))}
               {c.notes.map((t, i) => (
                 <li key={`n${i}`}>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-sm text-muted-foreground">
                     ตัวอย่างประกอบคะแนน {t.score} · {t.question}
                   </span>
                   <p className="whitespace-pre-wrap">{t.text}</p>
@@ -676,7 +681,7 @@ function PersonBody({ roundId, participantId, d }: { roundId: string; participan
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
               <span className="font-medium">นำเข้าจากระบบเดิม</span>
               <StatusChip tone="neutral" dot={false} label={RATER_LABEL[d.imported.raterType as keyof typeof RATER_LABEL] ?? d.imported.raterType} />
-              <span className="text-xs text-muted-foreground">ไม่ระบุผู้เขียน · ผู้ประเมิน {d.imported.raters} คน</span>
+              <span className="text-sm text-muted-foreground">ไม่ระบุผู้เขียน · ผู้ประเมิน {d.imported.raters} คน</span>
             </div>
             <ul className="space-y-1.5 text-sm">
               {d.imported.texts.map((t, i) => (
@@ -704,7 +709,7 @@ function PersonBody({ roundId, participantId, d }: { roundId: string; participan
                       <Radar name="คนนี้" dataKey="me" stroke={BLUE} fill={BLUE} fillOpacity={0.18} strokeWidth={2} />
                       {deptComplete && <Radar name="ค่าเฉลี่ยแผนก" dataKey="dept" stroke={GREY} fill="none" strokeDasharray="4 3" strokeWidth={1.5} />}
                       <Tooltip contentStyle={tooltipStyle} formatter={(v) => `${fmt(Number(v))}%`} />
-                      <Legend wrapperStyle={{ fontSize: 12 }} />
+                      <Legend wrapperStyle={{ fontSize: 14 }} />
                     </RadarChart>
                   </ResponsiveContainer>
                 </div>
@@ -722,7 +727,7 @@ function PersonBody({ roundId, participantId, d }: { roundId: string; participan
                       <XAxis dataKey="name" tick={TICK} tickLine={false} />
                       <YAxis domain={[0, 100]} tick={TICK} tickLine={false} axisLine={false} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(v) => (v == null ? "-" : `${fmt(Number(v))}%`)} />
-                      <Legend wrapperStyle={{ fontSize: 12 }} />
+                      <Legend wrapperStyle={{ fontSize: 14 }} />
                       <Bar dataKey="me" name="คนนี้" fill={BLUE} radius={[3, 3, 0, 0]} maxBarSize={48} />
                       <Bar dataKey="company" name="ค่าเฉลี่ยทั้งรอบ" fill="#c3cad4" radius={[3, 3, 0, 0]} maxBarSize={48} />
                     </BarChart>
@@ -770,7 +775,7 @@ function MatrixCard({ d }: { d: DetailPersonView }) {
     <Card className="gap-3 p-4">
       <div>
         <h3 className="text-sm font-semibold">คะแนนรายข้อ แยกตามผู้ประเมิน</h3>
-        <p className="text-xs text-muted-foreground">เต็ม {max} คะแนน สีเข้มขึ้นเมื่อคะแนนสูง ช่องว่างคือผู้ประเมินคนนั้นไม่ได้ตอบข้อนี้</p>
+        <p className="text-sm text-muted-foreground">เต็ม {max} คะแนน สีเข้มขึ้นเมื่อคะแนนสูง ช่องว่างคือผู้ประเมินคนนั้นไม่ได้ตอบข้อนี้</p>
       </div>
       <div className="relative overflow-x-auto rounded-lg border border-border">
         <Table className="min-w-[560px]">
@@ -780,7 +785,7 @@ function MatrixCard({ d }: { d: DetailPersonView }) {
               {d.matrix.columns.map((c) => (
                 <TableHead key={c.assignmentId} className="text-center">
                   <span className="block leading-snug">{c.label}</span>
-                  <span className="block text-xs font-normal text-muted-foreground">{RATER_LABEL[c.raterType]}</span>
+                  <span className="block text-sm font-normal text-muted-foreground">{RATER_LABEL[c.raterType]}</span>
                 </TableHead>
               ))}
               <TableHead className="text-center">เฉลี่ย</TableHead>
@@ -791,7 +796,7 @@ function MatrixCard({ d }: { d: DetailPersonView }) {
               <TableRow key={r.questionId}>
                 <TableCell>
                   <span className="block leading-snug">{r.text}</span>
-                  {r.section !== "ทั่วไป" && <span className="block text-xs text-muted-foreground">{r.section}</span>}
+                  {r.section !== "ทั่วไป" && <span className="block text-sm text-muted-foreground">{r.section}</span>}
                 </TableCell>
                 {r.scores.map((v, i) => (
                   <TableCell key={i} className="text-center font-semibold tabular-nums" style={{ background: shade(v) }}>

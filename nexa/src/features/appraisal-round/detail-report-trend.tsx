@@ -148,17 +148,17 @@ export function TrendChart({
               {ticks.map((v) => (
                 <g key={v}>
                   <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke={GRID} strokeDasharray={v === lo ? undefined : "3 4"} />
-                  <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={narrow ? 12.5 : 13.5} fill={MUTED} className="tabular-nums">
+                  <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={14} fill={MUTED} className="tabular-nums">
                     {v}
                   </text>
                 </g>
               ))}
-              <text x={L - 8} y={T - 12} textAnchor="end" fontSize={12} fill={MUTED}>
+              <text x={L - 8} y={T - 12} textAnchor="end" fontSize={14} fill={MUTED}>
                 %
               </text>
               {hasCounts && (
                 <>
-                  <text x={L - 8} y={stripB} textAnchor="end" fontSize={12} fill={MUTED}>
+                  <text x={L - 8} y={stripB} textAnchor="end" fontSize={14} fill={MUTED}>
                     คน
                   </text>
                   <line x1={L} x2={L + iw} y1={stripB} y2={stripB} stroke={GRID} />
@@ -167,7 +167,7 @@ export function TrendChart({
                       <g key={i}>
                         <rect x={x(i) - bw / 2} y={cy(c)} width={bw} height={stripB - cy(c)} rx={Math.min(4, bw / 2)} fill={COUNT} fillOpacity={COUNT_OPACITY} />
                         {(((anchor - i) % every) + every) % every === 0 && (
-                          <text x={x(i)} y={cy(c) - 4} textAnchor="middle" fontSize={12} fill={MUTED} className="tabular-nums">
+                          <text x={x(i)} y={cy(c) - 4} textAnchor="middle" fontSize={14} fill={MUTED} className="tabular-nums">
                             {c}
                           </text>
                         )}
@@ -180,7 +180,7 @@ export function TrendChart({
                 v > lo ? (
                   <g key={v}>
                     <line x1={L} x2={L + iw} y1={y(v)} y2={y(v)} stroke={HAIR} strokeDasharray="4 4" />
-                    <text x={L + 6} y={y(v) - 6} fontSize={narrow ? 12.5 : 13.5} fontWeight={500} fill={MUTED} stroke="var(--card)" strokeWidth={4} paintOrder="stroke">
+                    <text x={L + 6} y={y(v) - 6} fontSize={14} fontWeight={500} fill={MUTED} stroke="var(--card)" strokeWidth={4} paintOrder="stroke">
                       {t}
                     </text>
                   </g>
@@ -188,7 +188,7 @@ export function TrendChart({
               )}
               {labels.map((l, i) =>
                 (((anchor - i) % every) + every) % every === 0 ? (
-                  <text key={i} x={x(i)} y={plotB + 24} textAnchor="middle" fontSize={narrow ? 13.5 : 14.5} fontWeight={i === last ? 700 : 400} fill={i === last ? INK : MUTED}>
+                  <text key={i} x={x(i)} y={plotB + 24} textAnchor="middle" fontSize={14} fontWeight={i === last ? 700 : 400} fill={i === last ? INK : MUTED}>
                     {shortLabels ? shortMonth(l) : l}
                   </text>
                 ) : null,
@@ -208,7 +208,7 @@ export function TrendChart({
                       x={x(i)}
                       y={y(v) - 13}
                       textAnchor="middle"
-                      fontSize={i === last ? (narrow ? 14 : 16) : narrow ? 12 : 13.5}
+                      fontSize={i === last ? (narrow ? 14 : 16) : 14}
                       fontWeight={i === last ? 700 : 600}
                       fill={INK}
                       stroke="var(--card)"
@@ -225,7 +225,7 @@ export function TrendChart({
                 (() => {
                   const ys = spreadEnds(ends.map((s) => y(s.values[lastReal(s.values)] as number) + 4));
                   return ends.map((s, k) => (
-                    <text key={`end-${s.key}`} x={L + iw + 10} y={ys[k]} fontSize={13} fontWeight={700} fill={s.color} stroke="var(--card)" strokeWidth={3} paintOrder="stroke">
+                    <text key={`end-${s.key}`} x={L + iw + 10} y={ys[k]} fontSize={14} fontWeight={700} fill={s.color} stroke="var(--card)" strokeWidth={3} paintOrder="stroke">
                       {s.endLabel}
                     </text>
                   ));
@@ -392,7 +392,7 @@ export function TrendCard({
         <div className="relative overflow-x-auto rounded-lg border border-border">
           <table className="w-full min-w-[420px] border-collapse text-sm">
             <thead>
-              <tr className="text-xs text-muted-foreground">
+              <tr className="text-sm text-muted-foreground">
                 <th className="px-3 py-2 text-left font-medium" />
                 {labels.map((l) => (
                   <th key={l} className="px-3 py-2 text-right font-medium">

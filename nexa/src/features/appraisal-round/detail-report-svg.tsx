@@ -61,7 +61,7 @@ function Zones({ y, L, W, R, bands = true }: { y: (v: number) => number; L: numb
       {marks.map(([k, t]) => (
         <g key={k}>
           <line x1={L} x2={W - R} y1={y(k)} y2={y(k)} stroke={EDGE} strokeDasharray={bands ? undefined : "4 4"} />
-          <text x={W - R + 6} y={y(k) + 4} fontSize={12} fill={MUTED}>
+          <text x={W - R + 6} y={y(k) + 4} fontSize={14} fill={MUTED}>
             {t}
           </text>
         </g>
@@ -75,7 +75,7 @@ function DeltaText({ x, y, d, short }: { x: number; y: number; d: number | null;
   if (d === null || d === 0) return null;
   const up = d > 0;
   return (
-    <text x={x} y={y} textAnchor="middle" fontSize={12} fill={MUTED}>
+    <text x={x} y={y} textAnchor="middle" fontSize={14} fill={MUTED}>
       <tspan fill={up ? "var(--success)" : "var(--destructive)"}>{up ? "▲" : "▼"}</tspan> {short ? "" : up ? "ขึ้น " : "ลง "}
       {num(Math.abs(d))} จุด
     </text>
@@ -139,7 +139,7 @@ export function ColumnChart({
             {[0, 50, 100].map((t) => (
               <g key={t}>
                 <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={GRID} />
-                <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize={12} fill={MUTED}>
+                <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize={14} fill={MUTED}>
                   {t}
                 </text>
               </g>
@@ -152,12 +152,12 @@ export function ColumnChart({
                   // goes above the plot instead, a short piece of the same line and its words.
                   <g>
                     <line x1={L} x2={L + 18} y1={T - 26} y2={T - 26} stroke={TEXT} strokeOpacity={0.7} strokeWidth={1.5} />
-                    <text x={L + 24} y={T - 22} fontSize={12} fontWeight={600} fill={TEXT}>
+                    <text x={L + 24} y={T - 22} fontSize={14} fontWeight={600} fill={TEXT}>
                       {refLabel} {num(refValue)}
                     </text>
                   </g>
                 ) : (
-                  <text x={L + 4} y={y(refValue) - 6} fontSize={12} fontWeight={600} fill={TEXT} stroke="var(--card)" strokeWidth={4} paintOrder="stroke">
+                  <text x={L + 4} y={y(refValue) - 6} fontSize={14} fontWeight={600} fill={TEXT} stroke="var(--card)" strokeWidth={4} paintOrder="stroke">
                     {refLabel} {num(refValue)}
                   </text>
                 )}
@@ -182,17 +182,17 @@ export function ColumnChart({
                     />
                   )}
                   {v !== null && (byBand || isLast) && (
-                    <text x={cx} y={y(v) - 8} textAnchor="middle" fontSize={byBand ? (narrow ? 12 : 13.5) : 18} fontWeight={700} fill={TEXT} stroke="var(--card)" strokeWidth={byBand ? 3 : 0} paintOrder="stroke">
+                    <text x={cx} y={y(v) - 8} textAnchor="middle" fontSize={byBand ? (narrow ? 14 : 14) : 18} fontWeight={700} fill={TEXT} stroke="var(--card)" strokeWidth={byBand ? 3 : 0} paintOrder="stroke">
                       {num(v)}
                     </text>
                   )}
                   {parts.map((p, k) => (
-                    <text key={k} x={cx} y={H - B + 18 + k * 16} textAnchor="middle" fontSize={13} fontWeight={!byBand && isLast ? 600 : 400} fill={byBand || isLast ? TEXT : MUTED}>
+                    <text key={k} x={cx} y={H - B + 18 + k * 16} textAnchor="middle" fontSize={14} fontWeight={!byBand && isLast ? 600 : 400} fill={byBand || isLast ? TEXT : MUTED}>
                       {p}
                     </text>
                   ))}
                   {byBand && v !== null && (
-                    <text x={cx} y={H - B + 18 + parts.length * 16} textAnchor="middle" fontSize={12} fontWeight={700} fill={`var(--band-${bandOf(v)}-fg)`}>
+                    <text x={cx} y={H - B + 18 + parts.length * 16} textAnchor="middle" fontSize={14} fontWeight={700} fill={`var(--band-${bandOf(v)}-fg)`}>
                       {BAND_WORD[bandOf(v)]}
                     </text>
                   )}
