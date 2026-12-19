@@ -167,7 +167,7 @@ function MobileCheckinCardForEmployee() {
         {canWfh && !isLoading && !hasIn && !hasOut && !isError && workMode === "WFH" && (
           <div className="relative mt-3">
             <label htmlFor="wfh-note" className="text-sm font-bold">
-              หมายเหตุ <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
+              เหตุผลที่ทำงานที่บ้าน <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
             </label>
             <textarea
               id="wfh-note"
@@ -175,7 +175,7 @@ function MobileCheckinCardForEmployee() {
               maxLength={500}
               value={wfhNote}
               onChange={(e) => setWfhNote(e.target.value)}
-              placeholder="เช่น รอช่างมาซ่อมที่บ้าน / ประชุมออนไลน์ทั้งวัน"
+              placeholder="เช่น รอช่างมาซ่อมที่บ้าน หรือ ประชุมออนไลน์ทั้งวัน"
               className="mt-1.5 w-full rounded-md border-[1.5px] border-[var(--lg-field)] bg-[var(--lg-in)] p-3 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
           </div>

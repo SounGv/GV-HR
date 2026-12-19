@@ -852,7 +852,7 @@ function OffsiteStep({
               maxLength={500}
               value={reason}
               onChange={(e) => onReasonChange(e.target.value)}
-              placeholder="เช่น ไปพบลูกค้า / ปฏิบัติงานนอกสถานที่"
+              placeholder="เช่น ออกหาลูกค้า หรือ ออกทำงานข้างนอก"
               className={cn("mt-1.5 w-full rounded-md border-[1.5px] border-[var(--lg-field)] bg-[var(--lg-in)] p-3 text-base text-foreground placeholder:text-muted-foreground focus:border-primary", focusOutline)}
             />
             <div className="mt-3 grid grid-cols-[1fr_1.4fr] gap-2.5">
