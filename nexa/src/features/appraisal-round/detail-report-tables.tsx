@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Download, Minus } from "lucide-react";
+import { ArrowDown, ArrowUp, Download } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,29 +9,11 @@ import { cn } from "@/lib/utils";
 import { SCORE_TONES, toneOf, type ScoreTone } from "./detail-report-rules";
 import type { DetailOverview, DetailPerson } from "./detail-report-types";
 import { MIN_TEAM_SIZE } from "./exec-summary-rules";
+import { Delta, fmt } from "./detail-report-format";
+import { ReliabilityChip, Spark, UsualDelta, historyOf } from "./detail-report-attention";
 
-export const fmt = (n: number | null | undefined) => (n === null || n === undefined ? "-" : Number.isInteger(n) ? String(n) : n.toFixed(1));
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const mean = (v: number[]) => (v.length ? r1(v.reduce((s, x) => s + x, 0) / v.length) : null);
-
-/** Up or down arrow with the size of the change in percentage points; "เท่าเดิม" when nothing moved, "-" when there is nothing to compare. */
-export function Delta({ value, className }: { value: number | null; className?: string }) {
-  if (value === null) return <span className={cn("text-muted-foreground", className)}>-</span>;
-  if (value === 0)
-    return (
-      <span className={cn("inline-flex items-center gap-1 text-muted-foreground", className)}>
-        <Minus className="size-3.5" aria-hidden="true" />
-        เท่าเดิม
-      </span>
-    );
-  const up = value > 0;
-  return (
-    <span className={cn("inline-flex items-center gap-1 tabular-nums", up ? "text-success" : "text-destructive", className)}>
-      {up ? <ArrowUp className="size-3.5" aria-hidden="true" /> : <ArrowDown className="size-3.5" aria-hidden="true" />}
-      {up ? "ขึ้น" : "ลง"} {fmt(Math.abs(value))} จุด
-    </span>
-  );
-}
 
 /** The score colour of the HR sheets: the number always stays in the cell, the colour only says which group it is in (see the legend). */
 const TONE_CLASS: Record<ScoreTone, string> = {
@@ -155,6 +137,8 @@ export function PeopleTab({ data, people: given, onOpen }: { data: DetailOvervie
             <SortHead label="จำนวนผู้ประเมิน" k="raters" sort={sort} onSort={onSort} className="text-center" />
             <SortHead label="%" k="total" sort={sort} onSort={onSort} className="text-center" />
             <SortHead label="เทียบรอบก่อน" k="delta" sort={sort} onSort={onSort} className="text-center" />
+            <TableHead className="text-center">แนวโน้ม</TableHead>
+            <TableHead>ความน่าเชื่อถือ</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -169,13 +153,19 @@ export function PeopleTab({ data, people: given, onOpen }: { data: DetailOvervie
               <TableCell className="text-center tabular-nums">{p.raters || "-"}</TableCell>
               <ScoreCell value={p.total} />
               <TableCell className="text-center">
-                <Delta value={p.delta} />
+                <UsualDelta value={p.delta} />
+              </TableCell>
+              <TableCell className="text-center">
+                <Spark values={historyOf(data, p.employeeId)} />
+              </TableCell>
+              <TableCell>
+                <ReliabilityChip raters={p.raters} range={p.raterRange} />
               </TableCell>
             </TableRow>
           ))}
           {people.length === 0 && (
             <TableRow>
-              <TableCell colSpan={7} className="text-muted-foreground">
+              <TableCell colSpan={9} className="text-muted-foreground">
                 ไม่พบคนที่ค้นหา
               </TableCell>
             </TableRow>
@@ -187,7 +177,7 @@ export function PeopleTab({ data, people: given, onOpen }: { data: DetailOvervie
               <TableCell colSpan={4}>รวม {people.length} คน</TableCell>
               <TableCell className="text-center tabular-nums">{people.reduce((s, p) => s + p.raters, 0)}</TableCell>
               <TableCell className="text-center tabular-nums">{fmt(avg)}%</TableCell>
-              <TableCell />
+              <TableCell colSpan={3} />
             </TableRow>
           </TableFooter>
         )}
@@ -202,11 +192,14 @@ export function PeopleTab({ data, people: given, onOpen }: { data: DetailOvervie
               <p className="text-xs text-muted-foreground">
                 {p.department}{p.position ? ` · ${p.position}` : ""} · ผู้ประเมิน {p.raters || "-"} คน
               </p>
+              <div className="mt-1">
+                <ReliabilityChip raters={p.raters} range={p.raterRange} />
+              </div>
             </div>
             <div className="shrink-0 text-right">
               <ScorePill value={p.total} />
               <div className="mt-0.5 text-xs">
-                <Delta value={p.delta} />
+                <UsualDelta value={p.delta} />
               </div>
             </div>
           </li>

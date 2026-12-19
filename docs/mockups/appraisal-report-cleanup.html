@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>หน้ารายงานประเมิน: ก่อน/หลัง (ตัวอย่างเพื่อให้ตัดสินใจ)</title>
+<style>
+:root{--primary:#1976d2;--bar:#0d47a1;--fg:#1b1f23;--muted:#5b636b;--bg:#f4f6f8;--line:#c9d0d6;--ok:#1b5e20;--ok-bg:#e6f4ea;--warn:#7a4b00;--warn-bg:#fff4d6;--bad:#9b1c1c;--bad-bg:#fde8e8;--info-bg:#e8f1fb}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif;background:var(--bg);color:var(--fg);padding:20px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:19px;margin:30px 0 4px}p.n{color:var(--muted);margin:0 0 12px;font-size:14px}
+.frame{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;max-width:980px}
+.top{background:var(--bar);color:#fff;padding:10px 16px;font-weight:700}
+.pg{padding:16px;display:grid;gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;background:#fff}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 8px;flex-wrap:wrap}.tab{min-height:44px;padding:0 18px;display:inline-flex;align-items:center;font-size:16px;color:var(--muted)}
+.tab.on{color:var(--primary);font-weight:700;border-bottom:3px solid var(--primary)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px}
+.sel{min-height:40px;border:1.5px solid #8b939c;border-radius:8px;padding:0 12px;display:inline-flex;align-items:center;font-size:14px;background:#fff}
+.seg{display:inline-flex;border:1.5px solid #8b939c;border-radius:8px;overflow:hidden}.seg span{padding:0 12px;min-height:38px;display:inline-flex;align-items:center;font-size:14px}.seg .on{background:var(--primary);color:#fff;font-weight:700}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid #8b939c;background:#fff;font:700 14px inherit;font-family:inherit}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+.c-ok{background:var(--ok-bg);color:var(--ok)}.c-w{background:var(--warn-bg);color:var(--warn)}.c-b{background:var(--bad-bg);color:var(--bad)}.c-i{background:var(--info-bg);color:var(--bar)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tile b{font-size:26px;display:block;line-height:1.2}.sub{color:var(--muted);font-size:13px}
+.say{background:var(--info-bg);border-left:5px solid var(--primary);border-radius:8px;padding:10px 14px;font-size:16px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px 10px;border-bottom:1px solid #e3e7ea;text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bar{display:inline-block;height:8px;border-radius:4px;background:var(--primary);vertical-align:middle}
+.sch{border:2px dashed #8b939c;border-radius:8px;padding:10px;color:var(--muted);font-size:14px}
+.flag{border:2px dashed #c62828;border-radius:8px;padding:6px 10px;color:#9b1c1c;font-size:14px;background:#fff}
+.sc td:nth-child(n+2),.sc th:nth-child(n+2){text-align:center}
+.rec{background:var(--info-bg);border:1px solid #9cc3ea;border-radius:10px;padding:12px;max-width:980px}
+@media(max-width:800px){.tiles{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<h1>หน้ารายงานประเมิน: ให้ตอบคำถามก่อน แล้วค่อยให้ตัวกรอง</h1>
+<p class="n">ตัวอย่างเพื่อให้ตัดสินใจ ชื่อคน คะแนน และจำนวนเป็นของสมมติ ยังไม่ได้แก้โค้ด</p>
+
+<h2>ก่อน (โครงปัจจุบัน): แผนผังจากโค้ด ไม่ใช่ภาพหน้าจอ</h2>
+<div class="frame"><div class="top">รายงานประเมิน</div><div class="pg">
+ <div class="card"><div class="tabs"><span class="tab on">ภาพรวม</span><span class="tab">แผนก</span><span class="tab">รายคน</span><span class="tab">เทียบ</span></div>
+ <div class="row"><span class="seg"><span class="on">หัวหน้าประเมินลูกน้อง</span><span>ลูกน้องประเมินหัวหน้า</span></span></div>
+ <div class="row"><span class="sel">ปฏิทินช่วงเดือน</span><span class="sel">แผนก ▾</span><span class="sel">ตำแหน่ง ▾</span><span class="sel">ค้นหา (เฉพาะรายคน)</span><span class="btn">ส่งออก</span><span class="sub"><u>ตาราง 9 ช่อง ›</u></span></div></div>
+ <div class="sch">เนื้อหาแท็บ "ภาพรวม": กราฟและตัวเลขหลายกลุ่มต่อกันยาว (ดูโค้ด ExecTab) · แท็บ "รายคน" มีตัวเลือกย่อยอีก 4 แบบ (ตารางคะแนน · เทียบรายเดือน · รายหมวดและความเห็น · 10 อันดับ)</div>
+ <div class="flag">⚠ ลิงก์ "ตาราง 9 ช่อง" พาไประบบประเมินชุดเก่า (/performance) ที่เจ้าของพักไว้ (HR-024) · หน้านี้โหลดไม่เสร็จใน 60 วินาทีตอนผมเปิดจาก Chrome (วัดครั้งเดียว ยังไม่ได้หาสาเหตุ)</div>
+</div></div>
+
+<h2>หลัง: ประโยคสรุป → ตัวเลขหลัก → ตัวกรองแบบย่อ → ตาราง</h2>
+<div class="frame"><div class="top">รายงานประเมิน</div><div class="pg">
+ <div class="card"><div class="tabs"><span class="tab on">ภาพรวม</span><span class="tab">แผนก</span><span class="tab">รายคน</span><span class="tab">เทียบรอบ</span></div>
+  <div class="row"><span class="sel"><b>รอบ:</b>&nbsp;ธ.ค. (ตัวอย่าง) ▾</span><span class="sel"><b>วิธีคิด:</b>&nbsp;ถ่วงน้ำหนัก ▾</span><span class="sel"><b>ดู:</b>&nbsp;ทุกแผนก · ทุกตำแหน่ง ▾</span><span class="btn">ส่งออก</span></div></div>
+ <div class="say"><b>สรุป:</b> รอบนี้เฉลี่ย 78% ลดลง 3 จุดจากเดือนก่อน มี 6 คนต่ำกว่า 60% ส่งครบ 74 จาก 78 ใบ</div>
+ <div class="tiles">
+  <div class="tile"><span class="sub">คะแนนเฉลี่ย</span><b>78%</b><span class="chip c-w">▼ 3 จุด</span></div>
+  <div class="tile"><span class="sub">ส่งแล้ว</span><b>74/78</b><span class="chip c-ok">✓ 95%</span></div>
+  <div class="tile"><span class="sub">ต่ำกว่า 60%</span><b>6 คน</b><span class="chip c-b">! ควรดู</span></div>
+  <div class="tile"><span class="sub">ผู้ประเมินไม่ครบ</span><b>2 คน</b><span class="chip c-w">! ตรวจ</span></div></div>
+ <div class="card"><div class="row" style="justify-content:space-between"><b>คนที่ควรดูก่อน</b><span class="seg"><span class="on">ต่ำสุด</span><span>สูงสุด</span><span>เปลี่ยนมากสุด</span></span></div>
+  <table><tr><th>ชื่อ (ตัวอย่าง)</th><th>แผนก</th><th class="n">คะแนน</th><th>ผลเทียบเดือนก่อน</th><th>ผู้ประเมิน</th></tr>
+  <tr><td>สมชาย ก.</td><td>คลัง</td><td class="n">52% <span class="bar" style="width:52px"></span></td><td><span class="chip c-b">▼ 11 จุด</span></td><td>3 คน</td></tr>
+  <tr><td>สมหญิง ข.</td><td>ขาย</td><td class="n">58% <span class="bar" style="width:58px"></span></td><td><span class="chip c-w">▼ 4 จุด</span></td><td>2 คน <span class="chip c-w">น้อยกว่า 3</span></td></tr>
+  <tr><td>วิชัย ค.</td><td>จัดส่ง</td><td class="n">59% <span class="bar" style="width:59px"></span></td><td><span class="chip c-ok">▲ 2 จุด</span></td><td>4 คน</td></tr></table>
+  <div class="row"><span class="sub">แตะชื่อเพื่อเปิดรายละเอียดคนนั้น · ดูทั้งหมดอยู่แท็บ "รายคน"</span></div></div>
+</div></div>
+
+<h2>ตัวอย่างเดียวกันบนมือถือ</h2>
+<div style="width:300px;border:6px solid #222;border-radius:24px;overflow:hidden;background:#fff"><div class="top" style="font-size:14px">รายงานประเมิน</div>
+ <div class="pg" style="padding:12px;gap:10px"><div class="tabs" style="padding:0"><span class="tab on" style="padding:0 10px;font-size:14px">ภาพรวม</span><span class="tab" style="padding:0 10px;font-size:14px">แผนก</span><span class="tab" style="padding:0 10px;font-size:14px">รายคน</span><span class="tab" style="padding:0 10px;font-size:14px">เทียบ</span></div>
+ <span class="sel" style="min-height:44px">รอบ ธ.ค. · ถ่วงน้ำหนัก · ทุกแผนก ▾</span>
+ <div class="say" style="font-size:14px">เฉลี่ย 78% ลดลง 3 จุด มี 6 คนต่ำกว่า 60%</div>
+ <div class="tiles" style="grid-template-columns:1fr 1fr"><div class="tile"><span class="sub">เฉลี่ย</span><b style="font-size:22px">78%</b></div><div class="tile"><span class="sub">ส่งแล้ว</span><b style="font-size:22px">74/78</b></div></div>
+ <div class="card" style="padding:8px"><b>สมชาย ก.</b> <span class="chip c-b">▼ 11 จุด</span><div class="sub">คลัง · 52% · 3 ผู้ประเมิน</div></div></div></div>
+
+<h2>เทียบกับ Favpo</h2>
+<table class="sc" style="max-width:980px;background:#fff"><tr><th>เรื่อง</th><th>Favpo (หน้ารายงานที่ผมเปิด)</th><th>GV One หลังปรับ</th></tr>
+<tr><td>ทางเข้ารายงาน</td><td>รายการลิงก์ 4 อัน ซ้ำทุกปี (เฉลี่ย · เปรียบเทียบ · ถ่วงน้ำหนักรอบ · ถ่วงน้ำหนักไตรมาส)</td><td>หน้าเดียว เลือก รอบ · วิธีคิด · มุมมอง ด้วยตัวเลือก 3 อัน</td></tr>
+<tr><td>บอกข้อสรุป</td><td>ไม่เห็นในหน้ารายการ ต้องเปิดแต่ละรายงาน</td><td>ประโยคสรุป + ตัวเลข 4 ช่อง ก่อนกราฟ</td></tr>
+<tr><td>ตัวกรอง</td><td>อยู่ในแต่ละรายงาน</td><td>แถวเดียว แสดงค่าที่เลือกอยู่ตลอด</td></tr>
+<tr><td>สถานะไม่พึ่งสี</td><td>—</td><td>ไอคอน ▲▼ + คำ ทุกชิป</td></tr></table>
+
+<h2>คะแนนประเมินของผม</h2>
+<table class="sc" style="max-width:980px;background:#fff"><tr><th>เกณฑ์</th><th>Favpo</th><th>GV One ปัจจุบัน</th><th>ตัวอย่างนี้</th></tr>
+<tr><td>สะอาดตา</td><td>6</td><td>6</td><td>9</td></tr><tr><td>รู้ข้อสรุปทันที</td><td>3</td><td>6</td><td>9</td></tr><tr><td>ตัวกรองเข้าใจง่าย</td><td>5</td><td>7</td><td>9</td></tr><tr><td><b>รวม</b></td><td><b>4.7</b></td><td><b>6.3</b></td><td><b>9.0</b></td></tr></table>
+<p class="n">"GV One ปัจจุบัน" ให้คะแนนจากโค้ด ไม่ใช่จากภาพจริง เพราะหน้าโหลดไม่เสร็จตอนผมเปิด คะแนนทั้งหมดเป็นการประเมินของผม ยังไม่ผ่านผู้ใช้จริง และยังไม่ถึง 10</p>
+
+<h2>ที่ต้องให้ HR ตัดสิน</h2>
+<div class="rec"><ol>
+<li><b>ประโยคสรุปกับตัวเลข 4 ช่อง</b> ผมเดาว่าเรื่องไหนสำคัญ (คะแนนเฉลี่ย ส่งแล้ว ต่ำกว่า 60% ผู้ประเมินไม่ครบ) HR อาจอยากได้ตัวอื่น ต้องถามก่อนทำ</li>
+<li><b>เกณฑ์ "ต่ำกว่า 60%"</b> เป็นตัวเลขสมมติ ห้ามใช้จริงจนกว่า HR กำหนดเกณฑ์ (เกี่ยวกับ HR-005 เรื่องผูกโบนัส) ตอนนี้หน้าเดิมใช้แถบ ดี/ปกติ/ควรดู ที่ตัดที่ 90 และ 80</li>
+<li><b>ลิงก์ "ตาราง 9 ช่อง"</b> ควรซ่อนจนกว่าจะมีของชุดใหม่ เพราะตอนนี้พาไปชุดเก่า</li>
+<li><b>หน้าโหลดช้า</b> ต้องวัดและหาสาเหตุก่อน ถึงจะรู้ว่าแก้ที่ข้อมูลหรือที่หน้า ไม่ใช่เรื่องดีไซน์อย่างเดียว</li></ol></div>
+</body></html>

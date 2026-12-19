@@ -5,7 +5,7 @@ import { AlertTriangle, CheckCircle2, ChevronRight, Star } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-import { Delta, fmt } from "./detail-report-tables";
+import { Delta, fmt } from "./detail-report-format";
 import { bandOf, type BandTone, type ExecHeadline } from "./exec-summary-rules";
 import { roundHealth } from "./detail-report-rules";
 import { CARD_NOTE, CARD_TITLE, toneFill } from "./detail-report-svg";

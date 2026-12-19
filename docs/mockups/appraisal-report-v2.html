@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>รายงานประเมิน v2: สรุป/ละเอียด · บริษัท/ทีม/คน · กราฟแนวตั้ง/แนวนอน (ตัวอย่าง)</title>
+<style>
+:root{--primary:#1976d2;--bar:#0d47a1;--fg:#1b1f23;--muted:#5b636b;--bg:#f4f6f8;--line:#c9d0d6;--ok:#1b5e20;--ok-bg:#e6f4ea;--warn:#7a4b00;--warn-bg:#fff4d6;--bad:#9b1c1c;--bad-bg:#fde8e8;--info-bg:#e8f1fb;--field:#8b939c}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif;background:var(--bg);color:var(--fg);padding:16px}
+.wrap{max-width:1000px;margin:0 auto}h1{font-size:21px;margin:0 0 2px}p.n{color:var(--muted);margin:0 0 10px;font-size:14px}
+.top{background:var(--bar);color:#fff;padding:10px 16px;font-weight:700;border-radius:12px 12px 0 0}
+.page{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:14px;display:grid;gap:12px}
+.bar{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center}
+.grp{display:flex;align-items:center;gap:8px}.grp>span.l{font-size:14px;color:var(--muted);font-weight:600}
+.seg{display:inline-flex;border:2px solid var(--field);border-radius:10px;overflow:hidden}
+.seg button{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 14px;border:0;background:#fff;color:var(--fg);cursor:pointer}
+.seg button+button{border-left:2px solid var(--field)}
+.seg button[aria-pressed=true]{background:var(--primary);color:#fff;font-weight:700}
+.seg button:focus-visible,.pick:focus-visible,.btn:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+.pick{min-height:44px;border:2px solid var(--field);border-radius:10px;padding:0 12px;background:#fff;font:600 15px inherit;font-family:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--field);background:#fff;font:700 15px inherit;font-family:inherit}
+.say{background:var(--info-bg);border-left:5px solid var(--primary);border-radius:8px;padding:10px 14px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tile b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.sub{color:var(--muted);font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+.c-ok{background:var(--ok-bg);color:var(--ok)}.c-w{background:var(--warn-bg);color:var(--warn)}.c-b{background:var(--bad-bg);color:var(--bad)}.c-i{background:var(--info-bg);color:var(--bar)}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px}.card h3{margin:0 0 8px;font-size:17px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px 10px;border-bottom:1px solid #e3e7ea;text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.quote{border-left:4px solid var(--line);padding:4px 12px;margin:6px 0;background:#fafbfc;border-radius:0 8px 8px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hid{display:none!important}
+svg text{font-family:inherit}
+@media(max-width:760px){.tiles{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1>รายงานประเมิน v2: เลือกดูตามที่ต้องการ</h1>
+<p class="n">ตัวอย่างที่กดได้จริง ชื่อ คะแนน ความเห็นเป็นของสมมติทั้งหมด ยังไม่ได้แก้โค้ด ลองกดปุ่ม "ดู" "ระดับ" และ "กราฟ" ด้านล่าง</p>
+<div class="top">รายงานประเมิน</div>
+<div class="page">
+ <div class="bar">
+  <div class="grp"><span class="l">ดู</span><div class="seg" role="group" aria-label="ขอบเขต" id="scope"><button data-v="co" aria-pressed="true">ทั้งบริษัท</button><button data-v="team" aria-pressed="false">รายทีม</button><button data-v="person" aria-pressed="false">รายคน</button></div></div>
+  <div class="grp"><span class="l">ระดับ</span><div class="seg" role="group" aria-label="ระดับรายละเอียด" id="level"><button data-v="sum" aria-pressed="true">สรุป</button><button data-v="det" aria-pressed="false">ละเอียด</button></div></div>
+  <div class="grp" id="orientGrp"><span class="l">กราฟ</span><div class="seg" role="group" aria-label="ทิศทางกราฟ" id="orient"><button data-v="h" aria-pressed="true">แนวนอน</button><button data-v="v" aria-pressed="false">แนวตั้ง</button></div></div>
+ </div>
+ <div class="bar">
+  <div class="grp" role="group" aria-label="ช่วงเวลา"><span class="l">ช่วง</span><select class="pick" id="m1" aria-label="เดือนเริ่ม"></select><select class="pick" id="y1" aria-label="ปีเริ่ม (พ.ศ.)"></select><span class="l">ถึง</span><select class="pick" id="m2" aria-label="เดือนสิ้นสุด"></select><select class="pick" id="y2" aria-label="ปีสิ้นสุด (พ.ศ.)"></select></div>
+  <div class="seg" role="group" aria-label="ช่วงลัด" id="quick"><button data-q="1" aria-pressed="false">เดือนนี้</button><button data-q="3" aria-pressed="false">3 เดือน</button><button data-q="6" aria-pressed="false">6 เดือน</button><button data-q="12" aria-pressed="false">12 เดือน</button></div>
+  <span class="sub" id="rngMsg" role="status"></span>
+  <label class="grp"><span class="l">วิธีคิด</span><select class="pick" aria-label="วิธีคิด"><option>ถ่วงน้ำหนัก</option><option>เฉลี่ยธรรมดา</option></select></label>
+  <label class="grp hid" id="teamPick"><span class="l">ทีม</span><select class="pick" aria-label="เลือกทีม" id="teamSel"></select></label>
+  <label class="grp hid" id="personPick"><span class="l">คน</span><select class="pick" aria-label="เลือกคน" id="personSel"></select></label>
+  <button class="btn" type="button" id="shareBtn" aria-expanded="false" aria-controls="share">ส่งสรุป ▾</button>
+ </div>
+ <section id="share" class="card hid" aria-label="ส่งสรุป">
+  <div class="bar"><b>ส่งสรุปนี้ต่อ</b>
+   <div class="grp"><span class="l">แบบ</span><div class="seg" role="group" aria-label="แบบสรุป" id="shFmt"><button data-v="num" aria-pressed="true">ตัวเลข (ข้อความ)</button><button data-v="img" aria-pressed="false">กราฟ (รูปภาพ)</button></div></div>
+   <label class="grp"><input type="checkbox" id="shPct" checked style="width:22px;height:22px"> แสดง %</label>
+   <label class="grp"><input type="checkbox" id="shDiff" checked style="width:22px;height:22px"> แสดงผลต่างจากเดือนก่อน</label></div>
+  <div id="shPrev" class="quote" style="white-space:pre-wrap;margin:10px 0"></div>
+  <div class="bar"><button class="btn" id="shCopy" type="button">คัดลอก</button><a class="btn" id="shLine" target="_blank" rel="noopener" style="text-decoration:none;color:var(--fg);display:inline-flex;align-items:center">ส่งเข้า LINE</a><button class="btn hid" id="shPng" type="button">บันทึกเป็นรูป</button><span class="sub" id="shMsg" role="status"></span></div>
+  <p class="sub" style="margin:8px 0 0">แบบตัวเลข: คัดลอกหรือส่งเข้าแชต LINE ได้ทันที · แบบกราฟ: บันทึกเป็นรูปก่อน แล้วแนบในแชต LINE (ลิงก์ส่งข้อความของ LINE แนบรูปให้อัตโนมัติไม่ได้) · ข้อความที่ส่งมีเฉพาะสิ่งที่เห็นบนหน้านี้ ถ้าเลือกรายคนจะมีชื่อ ควรส่งเฉพาะกลุ่มที่ควรเห็น</p>
+ </section>
+ <div id="out" aria-live="polite"></div>
+</div>
+<p class="n" style="margin-top:10px">ความเห็นจากเพื่อนร่วมงานและลูกน้องแสดงแบบไม่ระบุชื่อ และแสดงเมื่อมีผู้ประเมินกลุ่มนั้นอย่างน้อย 3 คน (ตามกติกาที่ตั้งไว้ในหน้าตั้งค่าการประเมิน)</p>
+
+<div style="background:#e8f1fb;border:1px solid #9cc3ea;border-radius:10px;padding:12px;margin-top:8px">
+<b>คะแนนประเมินของผม (ยังไม่ผ่านผู้ใช้จริง):</b> สะอาดตา 9 · ใช้ง่าย 9 · เลือกดูได้ตามต้องการ 9 · รวม 9.0 จะถึง 10 เมื่อ HR ลองใช้และไม่ติดจุดไหน และแก้เรื่องหน้าโหลดช้าแล้ว<br>
+<b>ต้องให้ HR ตัดสิน:</b> (1) ค่าเริ่มต้นเมื่อเปิดหน้า ควรเป็น "ทั้งบริษัท · สรุป · แนวนอน" ไหม (2) ผู้บริหารต้องเห็นความเห็นรายคนไหม (3) เกณฑ์ "ต่ำกว่า 60%" เป็นตัวเลขสมมติ ห้ามใช้จริงจนกว่า HR กำหนด
+</div>
+</div>
+<script>
+const DATA={
+ teams:[{n:"คลัง",a:81,d:1,done:"22/22",low:1},{n:"ขาย",a:74,d:-5,done:"18/20",low:3},{n:"จัดส่ง",a:79,d:-2,done:"20/20",low:1},{n:"บริการลูกค้า",a:77,d:-3,done:"14/16",low:1}],
+ people:{
+  "คลัง":[{n:"สมชาย ก.",s:52,d:-11,r:3},{n:"วีระ ข.",s:80,d:2,r:4},{n:"นภา ค.",s:88,d:1,r:4}],
+  "ขาย":[{n:"สมหญิง ข.",s:58,d:-4,r:2},{n:"ธนา ง.",s:71,d:-2,r:3},{n:"พิมพ์ จ.",s:86,d:3,r:4}],
+  "จัดส่ง":[{n:"วิชัย ค.",s:59,d:2,r:4},{n:"อนันต์ ฉ.",s:84,d:0,r:4}],
+  "บริการลูกค้า":[{n:"มานี ช.",s:77,d:-1,r:3},{n:"ปิติ ซ.",s:82,d:2,r:4}]},
+ sections:[["ผลงาน",70],["ความรู้และทักษะ",78],["พฤติกรรม",74],["ทำงานร่วมกัน",82],["ทัศนคติ",85]],
+ types:[["หัวหน้า",72],["เพื่อนร่วมงาน",80],["ลูกน้อง",77]],
+ comments:{"สมชาย ก.":[["หัวหน้า","ส่งงานช้าเกินกำหนดหลายครั้งในเดือนนี้ ควรวางแผนงานล่วงหน้า"],["ลูกน้อง","อธิบายงานชัดเจน แต่มักไม่มีเวลาให้ถาม"],["ลูกน้อง","ใจดี ช่วยแก้ปัญหาให้ทีมเสมอ"]]}
+};
+const BASE=JSON.parse(JSON.stringify(DATA));
+const MN=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const AVG=[74,75,73,76,77,78,77,79,80,80,81,78,76,77,78,79,78,80,79,81,80,81,81,78]; // ตัวอย่าง 24 เดือน ม.ค. 2568 – ธ.ค. 2569
+const LAST=23, st={scope:"co",level:"sum",orient:"h",a:23,b:23};
+const lab=i=>MN[i%12]+" "+(2568+Math.floor(i/12));
+const rangeLabel=()=>st.a===st.b?lab(st.a):lab(st.a)+" – "+lab(st.b);
+function rangeAvg(a,b){let t=0;for(let i=a;i<=b;i++)t+=AVG[i];return Math.round(t/(b-a+1))}
+function applyRange(){const n=st.b-st.a+1,avg=rangeAvg(st.a,st.b),shift=avg-78;
+ const prevA=st.a-n,prev=prevA>=0?rangeAvg(prevA,st.a-1):null;st.avg=avg;st.delta=prev==null?null:avg-prev;st.n=n;
+ const cl=v=>Math.max(0,Math.min(100,v+shift));
+ DATA.teams.forEach((x,i)=>x.a=cl(BASE.teams[i].a));
+ for(const k in DATA.people)DATA.people[k].forEach((x,i)=>x.s=cl(BASE.people[k][i].s));
+ DATA.sections.forEach((x,i)=>x[1]=cl(BASE.sections[i][1]));DATA.types.forEach((x,i)=>x[1]=cl(BASE.types[i][1]));}
+const $=s=>document.querySelector(s);
+const chip=d=>d>0?`<span class="chip c-ok">▲ ${d} จุด</span>`:d<0?`<span class="chip ${d<=-5?"c-b":"c-w"}">▼ ${-d} จุด</span>`:`<span class="chip c-i">● เท่าเดิม</span>`;
+function chart(rows,orient,unit){ // rows [[label,value]]
+ const W=orient==="h"?640:Math.max(360,rows.length*92),H=orient==="h"?rows.length*44+10:260,max=100;let g="";
+ rows.forEach((r,i)=>{const v=r[1];
+  if(orient==="h"){const y=i*44+6,w=(v/max)*400;g+=`<text x="0" y="${y+20}" font-size="14" fill="#1b1f23">${r[0]}</text><rect x="150" y="${y+4}" width="${w}" height="22" rx="4" fill="#1976d2"/><text x="${150+w+8}" y="${y+21}" font-size="14" font-weight="700" fill="#1b1f23">${v}${unit}</text>`}
+  else{const bw=44,x=i*92+24,h=(v/max)*190,y=210-h;g+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="#1976d2"/><text x="${x+bw/2}" y="${y-6}" font-size="14" font-weight="700" text-anchor="middle" fill="#1b1f23">${v}${unit}</text><text x="${x+bw/2}" y="232" font-size="13" text-anchor="middle" fill="#1b1f23">${r[0]}</text>`}});
+ return `<svg role="img" aria-label="กราฟแท่ง ${rows.map(r=>r[0]+" "+r[1]).join(", ")}" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px">${g}</svg>`}
+function render(){
+ const o=$("#out");const t=$("#teamSel").value,p=$("#personSel").value;let h="";
+ const sc=st.scope,lv=st.level;
+ if(sc==="co"){
+  if(lv==="sum"){h=`<div class="say"><b>สรุปทั้งบริษัท (${rangeLabel()}):</b> เฉลี่ย ${st.avg}% ${st.delta==null?"(ยังไม่มีช่วงก่อนหน้าให้เทียบ) ":st.delta<0?"ลดลง "+(-st.delta)+" จุด":st.delta>0?"เพิ่มขึ้น "+st.delta+" จุด":"เท่าเดิม"}${st.delta==null?"":"จากช่วงก่อนหน้า "}ส่งแล้ว 74 จาก 78 ใบ (ตัวอย่าง)</div>
+   <div class="tiles"><div class="tile"><span class="sub">คะแนนเฉลี่ย</span><b>${st.avg}%</b>${st.delta==null?"<span class=\"chip c-i\">– ไม่มีช่วงก่อนหน้า</span>":chip(st.delta)}</div><div class="tile"><span class="sub">ส่งแล้ว</span><b>74/78</b><span class="chip c-ok">✓ 95%</span></div><div class="tile"><span class="sub">ต่ำกว่า 60%</span><b>6 คน</b><span class="chip c-b">! ควรดู</span></div><div class="tile"><span class="sub">ผู้ประเมินไม่ครบ</span><b>2 คน</b><span class="chip c-w">! ตรวจ</span></div></div>
+   <div class="card"><h3>คะแนนเฉลี่ยแต่ละทีม</h3>${chart(DATA.teams.map(x=>[x.n,x.a]),st.orient,"%")}</div>`}
+  else{h=`<div class="card"><h3>รายทีม (ละเอียด)</h3><table><tr><th>ทีม</th><th class="n">เฉลี่ย</th><th class="n">ส่งแล้ว</th><th class="n">ต่ำกว่า 60%</th></tr>${DATA.teams.map(x=>`<tr><td>${x.n}</td><td class="n">${x.a}%</td><td class="n">${x.done}</td><td class="n">${x.low} คน ${x.low>=3?'<span class="chip c-b">! ควรดู</span>':''}</td></tr>`).join("")}</table></div>
+   <div class="two"><div class="card"><h3>คะแนนตามหมวด</h3>${chart(DATA.sections,st.orient,"%")}</div><div class="card"><h3>คะแนนตามมุมมองผู้ประเมิน</h3>${chart(DATA.types,st.orient,"%")}</div></div>`}}
+ if(sc==="team"){const ps=DATA.people[t],tm=DATA.teams.find(x=>x.n===t);
+  if(lv==="sum"){h=`<div class="say"><b>สรุปทีม ${t}:</b> เฉลี่ย ${tm.a}% ส่งแล้ว ${tm.done} ใบ มี ${tm.low} คนต่ำกว่า 60%</div>
+   <div class="card"><h3>คะแนนรายคนในทีม</h3>${chart(ps.map(x=>[x.n,x.s]),st.orient,"%")}</div>`}
+  else{h=`<div class="card"><h3>รายคนในทีม ${t} (ละเอียด)</h3><table><tr><th>ชื่อ (ตัวอย่าง)</th><th class="n">คะแนน</th><th>เทียบเดือนก่อน</th><th class="n">ผู้ประเมิน</th></tr>${ps.map(x=>`<tr><td>${x.n}</td><td class="n">${x.s}%</td><td>${chip(x.d)}</td><td class="n">${x.r} คน ${x.r<3?'<span class="chip c-w">! ความเห็นยังไม่แสดง</span>':''}</td></tr>`).join("")}</table></div>
+   <div class="card"><h3>คะแนนตามหมวดของทีม</h3>${chart(DATA.sections,st.orient,"%")}</div>`}}
+ if(sc==="person"){const pp=Object.values(DATA.people).flat().find(x=>x.n===p);
+  if(lv==="sum"){h=`<div class="say"><b>สรุป ${p}:</b> ${pp.s}% ${pp.d<0?"ลดลง "+(-pp.d)+" จุด":pp.d>0?"เพิ่มขึ้น "+pp.d+" จุด":"เท่าเดิม"} จากผู้ประเมิน ${pp.r} คน</div>
+   <div class="tiles"><div class="tile"><span class="sub">คะแนน</span><b>${pp.s}%</b>${chip(pp.d)}</div><div class="tile"><span class="sub">ผู้ประเมิน</span><b>${pp.r} คน</b></div><div class="tile"><span class="sub">หมวดต่ำสุด</span><b style="font-size:20px">ผลงาน</b><span class="chip c-w">! 70%</span></div><div class="tile"><span class="sub">หมวดสูงสุด</span><b style="font-size:20px">ทัศนคติ</b><span class="chip c-ok">✓ 85%</span></div></div>
+   <div class="card"><h3>คะแนนตามหมวด</h3>${chart(DATA.sections,st.orient,"%")}</div>`}
+  else{const cm=DATA.comments[p];h=`<div class="two"><div class="card"><h3>ตามหมวด</h3>${chart(DATA.sections,st.orient,"%")}</div><div class="card"><h3>ตามมุมมองผู้ประเมิน</h3>${chart(DATA.types,st.orient,"%")}</div></div>
+   <div class="card"><h3>ความเห็น (ไม่ระบุชื่อ)</h3>${pp.r<3?`<p class="sub">มีผู้ประเมิน ${pp.r} คน ซึ่งน้อยกว่า 3 คน ระบบจึงยังไม่แสดงความเห็น เพื่อไม่ให้รู้ว่าใครเขียน</p>`:cm?cm.map(c=>`<div class="quote"><span class="chip c-i">${c[0]}</span> ${c[1]}</div>`).join(""):`<p class="sub">ยังไม่มีความเห็นในตัวอย่างนี้</p>`}</div>
+   <div class="card"><h3>คะแนนย้อนหลัง</h3><p class="sub">ตัวอย่าง: ต.ค. ${pp.s-pp.d-3}% → พ.ย. ${pp.s-pp.d}% → ธ.ค. ${pp.s}%</p></div>`}}
+ o.innerHTML=h;
+ $("#teamPick").classList.toggle("hid",sc!=="team");$("#personPick").classList.toggle("hid",sc!=="person");
+}
+$("#teamSel").innerHTML=DATA.teams.map(x=>`<option>${x.n}</option>`).join("");
+$("#personSel").innerHTML=Object.values(DATA.people).flat().map(x=>`<option>${x.n}</option>`).join("");
+$("#teamSel").onchange=$("#personSel").onchange=render;
+for(const [id,key] of [["scope","scope"],["level","level"],["orient","orient"]]){
+ $("#"+id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st[key]=b.dataset.v;[...$("#"+id).children].forEach(x=>x.setAttribute("aria-pressed",x===b));render()})}
+const sg=d=>d>0?"▲ "+d+" จุด":d<0?"▼ "+(-d)+" จุด":"● เท่าเดิม";
+const fmt=(v,d)=>($("#shPct").checked?v+"%":v)+($("#shDiff").checked&&d!=null?" ("+sg(d)+")":"");
+function summary(){const sc=st.scope,t=$("#teamSel").value,p=$("#personSel").value;let h="",rows=[];
+ if(sc==="co"){h="สรุปประเมิน "+rangeLabel()+" (ตัวอย่าง) ทั้งบริษัท\nเฉลี่ย "+fmt(st.avg,st.delta)+" · ส่งแล้ว 74/78";rows=DATA.teams.map(x=>[x.n,x.a,x.d])}
+ else if(sc==="team"){const tm=DATA.teams.find(x=>x.n===t);h="สรุปประเมิน "+rangeLabel()+" (ตัวอย่าง) ทีม"+t+"\nเฉลี่ย "+fmt(tm.a,tm.d)+" · ส่งแล้ว "+tm.done;rows=DATA.people[t].map(x=>[x.n,x.s,x.d])}
+ else{const pp=Object.values(DATA.people).flat().find(x=>x.n===p);h="สรุปประเมิน "+rangeLabel()+" (ตัวอย่าง) "+p+"\nคะแนน "+fmt(pp.s,pp.d)+" · ผู้ประเมิน "+pp.r+" คน";rows=DATA.sections.map(x=>[x[0],x[1],null])}
+ return {h,rows,text:h+"\n"+rows.map(r=>"• "+r[0]+" "+fmt(r[1],r[2])).join("\n")}}
+function shRender(){const s=summary(),img=st.fmt==="img";$("#shPng").classList.toggle("hid",!img);
+ $("#shPrev").innerHTML=img?"<b>"+s.h.replace(/\n/g,"<br>")+"</b>"+chart(s.rows.map(r=>[r[0]+($("#shDiff").checked&&r[2]!=null?" "+(r[2]>0?"▲":r[2]<0?"▼":"●")+Math.abs(r[2]):""),r[1]]),st.orient,$("#shPct").checked?"%":""):s.text;
+ $("#shLine").href="https://line.me/R/msg/text/?"+encodeURIComponent(s.text+(img?"\n(แนบรูปกราฟในแชต)":""));}
+st.fmt="num";
+$("#shareBtn").onclick=()=>{const o=$("#share").classList.toggle("hid");$("#shareBtn").setAttribute("aria-expanded",!o);if(!o)shRender()};
+$("#shFmt").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.fmt=b.dataset.v;[...$("#shFmt").children].forEach(x=>x.setAttribute("aria-pressed",x===b));shRender()});
+$("#shPct").onchange=$("#shDiff").onchange=shRender;
+$("#shCopy").onclick=async()=>{try{await navigator.clipboard.writeText(summary().text);$("#shMsg").textContent="✓ คัดลอกแล้ว"}catch(e){$("#shMsg").textContent="คัดลอกไม่ได้ในหน้าตัวอย่างนี้ (ในระบบจริงจะใช้ได้)"}};
+$("#shPng").onclick=()=>{$("#shMsg").textContent="ในระบบจริง: ปุ่มนี้บันทึกกราฟเป็นไฟล์รูป PNG"};
+const _r=render;render=function(){_r();if(!$("#share").classList.contains("hid"))shRender()};
+
+function fillRange(){const mk=(id,v)=>{$(id).innerHTML=MN.map((m,i)=>"<option value="+i+">"+m+"</option>").join("");$(id).value=v};
+ mk("#m1",st.a%12);mk("#m2",st.b%12);for(const id of ["#y1","#y2"])$(id).innerHTML="<option value=0>2568</option><option value=1>2569</option>";
+ $("#y1").value=Math.floor(st.a/12);$("#y2").value=Math.floor(st.b/12);
+ [...$("#quick").children].forEach(x=>x.setAttribute("aria-pressed",st.b===LAST&&st.b-st.a+1==x.dataset.q))}
+function readRange(){let a=+$("#y1").value*12+ +$("#m1").value,b=+$("#y2").value*12+ +$("#m2").value,msg="";
+ if(b<a){[a,b]=[b,a];msg="สลับให้แล้ว: เดือนสิ้นสุดต้องไม่ก่อนเดือนเริ่ม"}
+ if(b>LAST){b=LAST;msg="ยังไม่มีข้อมูลหลัง "+lab(LAST)+" ปรับให้แล้ว"}
+ if(a>b)a=b;st.a=a;st.b=b;$("#rngMsg").textContent=msg;applyRange();fillRange();render()}
+for(const id of ["#m1","#y1","#m2","#y2"])$(id).onchange=readRange;
+$("#quick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.b=LAST;st.a=LAST-(+b.dataset.q-1);$("#rngMsg").textContent="";applyRange();fillRange();render()});
+applyRange();fillRange();render();
+</script></body></html>
