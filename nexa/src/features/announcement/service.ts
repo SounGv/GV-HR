@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
 import { isLineConfigured, pushLineMessage } from "@/lib/integrations/line";
 import { shouldPushToLine } from "@/features/notification/line-policy";
+import { pushNotificationToEmployees } from "@/features/push/service";
 import { NotFound } from "@/lib/api/errors";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import type {
@@ -70,6 +71,14 @@ async function notifyPublished(
       createdById: actorUserId,
     })),
   });
+
+  const pushJob = () =>
+    pushNotificationToEmployees(companyId, recipients.map((r) => r.id), { category: "announcement", title, link });
+  try {
+    after(pushJob);
+  } catch {
+    await pushJob();
+  }
 
   // One announcement is one LINE push per linked person, the biggest use of the monthly allowance;
   // the policy keeps it in the app (see notification/line-policy.ts).

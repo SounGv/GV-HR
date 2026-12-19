@@ -3,13 +3,12 @@
 import { useEffect } from "react";
 
 /**
- * Service-worker CLEANUP (not registration).
+ * Service-worker upkeep (no registration here).
  *
- * The earlier PWA service worker cached Next.js chunks and, after redeploys,
- * served stale assets that crashed the app. We no longer register a SW; instead,
- * every load actively unregisters any existing SW and clears its caches, so
- * affected devices recover. (The kill-switch /sw.js handles devices whose page
- * JS never runs.) Reintroduce a correct SW later if offline support is needed.
+ * An earlier PWA service worker cached Next.js chunks and, after redeploys, served stale assets that crashed the app.
+ * Today's /sw.js never caches or intercepts a request: it only shows Web Push messages (features/push). It is registered
+ * only when a person switches phone notifications on. Here, on every load, we delete any cache an old worker left behind and
+ * ask an existing registration to update, so a device still holding the old worker picks up the new file.
  */
 export function PwaRegister() {
   useEffect(() => {
@@ -18,7 +17,7 @@ export function PwaRegister() {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .getRegistrations()
-        .then((regs) => regs.forEach((r) => r.unregister()))
+        .then((regs) => regs.forEach((r) => void r.update().catch(() => {})))
         .catch(() => {});
     }
     if (typeof caches !== "undefined") {

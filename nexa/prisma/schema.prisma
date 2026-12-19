@@ -408,6 +408,7 @@ model Company {
   jobPostings                 JobPosting[]
   candidates                  Candidate[]
   notifications               Notification[]
+  pushSubscriptions           PushSubscription[]
   goals                       Goal[]
   trainingCourses             TrainingCourse[]
   trainingEnrollments         TrainingEnrollment[]
@@ -850,6 +851,7 @@ model Employee {
   overtimeRequests           OvertimeRequest[]
   assignedAssets             Asset[]
   notifications              Notification[]
+  pushSubscriptions          PushSubscription[]
   goals                      Goal[]
   enrollments                TrainingEnrollment[]
   expenses                   ExpenseClaim[]
@@ -2122,6 +2124,28 @@ model Notification {
 
   @@index([employeeId, read])
   @@map("notifications")
+}
+
+/// One browser/phone an employee allowed to receive Web Push on. `mutedGroups` holds the groups they switched off
+/// (approvals | results | announce | evaluation, see features/push/groups.ts). A dead endpoint (HTTP 404/410) is deleted on the next send.
+model PushSubscription {
+  id          String   @id @default(uuid())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId  String
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  endpoint    String   @unique
+  p256dh      String
+  auth        String
+  userAgent   String?
+  mutedGroups String[] @default([])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId])
+  @@map("push_subscriptions")
 }
 
 // ─────────────────────────── Performance: KPI / Goal ───────────────────────────

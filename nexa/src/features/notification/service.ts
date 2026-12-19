@@ -7,6 +7,8 @@ import type { AccessClaims } from "@/lib/auth/jwt";
 import type { SendNotificationInput } from "./schema";
 import { appBaseUrl } from "@/lib/app-url";
 import { ROLE_PRESETS, expandPermissions } from "@/config/permissions";
+import { pushNotificationToEmployees } from "@/features/push/service";
+import { after } from "next/server";
 
 type Meta = { ip?: string; userAgent?: string };
 
@@ -102,6 +104,15 @@ export async function createNotification(
     }
   }
 
+  // Phone push (Web Push) for people who allowed it; best-effort, and after() lets the response go out first when the
+  // runtime supports it. Outside a request (scripts, tests) after() throws, so the push is awaited there instead.
+  const pushJob = () => pushNotificationToEmployees(companyId, [employeeId], { category: input.category, title: input.title, link: input.link });
+  try {
+    after(pushJob);
+  } catch {
+    await pushJob();
+  }
+
   return record;
 }
 
@@ -193,7 +204,7 @@ export async function sendBulkNotification(
     ...meta,
   });
 
-  // Category "hr" is not a LINE category (line-policy), so a bulk notice is in-app only.
+  // Category "hr" is not a LINE category (line-policy), so a bulk notice is in-app only (phones still get a push if allowed).
   await prisma.notification.createMany({
     data: employees.map((emp) => ({
       companyId,
@@ -205,6 +216,13 @@ export async function sendBulkNotification(
       createdById: session.sub,
     })),
   });
+
+  const pushJob = () => pushNotificationToEmployees(companyId, employees.map((e) => e.id), { category: "hr", title: input.title });
+  try {
+    after(pushJob);
+  } catch {
+    await pushJob();
+  }
 
   return { sent: employees.length };
 }
