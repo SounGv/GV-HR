@@ -17,6 +17,11 @@ export const REPORT_TYPES = [
   "okr",
   "training",
   "validation",
+  "assets",
+  "recruitment",
+  "shift",
+  "correction",
+  "turnover",
 ] as const;
 export type ReportType = (typeof REPORT_TYPES)[number];
 
@@ -35,6 +40,11 @@ export const REPORT_LABELS: Record<ReportType, string> = {
   okr: "สรุป OKR",
   training: "สรุปการอบรม",
   validation: "รายงานตรวจสอบข้อมูล",
+  assets: "ทรัพย์สินที่ถือครอง",
+  recruitment: "สรุปการสรรหา (รายตำแหน่ง)",
+  shift: "สรุปการจัดกะ (รายเดือน)",
+  correction: "สรุปคำขอแก้เวลา (รายเดือน)",
+  turnover: "พนักงานเข้า-ออก",
 };
 
 /** Which reports take a month (YYYY-MM), a year (YYYY), or no period. */
@@ -53,6 +63,11 @@ export const REPORT_PERIOD_KIND: Record<ReportType, "month" | "year" | "none"> =
   okr: "none",
   training: "none",
   validation: "month",
+  assets: "none",
+  recruitment: "none",
+  shift: "month",
+  correction: "month",
+  turnover: "year",
 };
 
 const dateStr = z

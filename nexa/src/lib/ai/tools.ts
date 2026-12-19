@@ -86,7 +86,7 @@ export const NEXA_TOOLS: NexaTool[] = [
   {
     name: "get_hr_report",
     description:
-      "Get a structured HR report as rows. type=employees (roster), attendance (monthly present/late/hours per employee), leave (yearly used days by type), overtime (monthly OT hours + pay), payroll (per-period gross/deductions/net), expense (monthly approved/paid reimbursements per employee), training (per-employee enrolled/completed courses + hours). Use this to summarize absences, leave, OT, payroll, expenses, or training. period is YYYY-MM for monthly reports, YYYY for leave; omit for training/current.",
+      "Get a structured HR report as rows. type=employees (roster), attendance (monthly present/late/hours per employee), leave (yearly used days by type), overtime (monthly OT hours + pay), payroll (per-period gross/deductions/net), expense (monthly approved/paid reimbursements per employee), training (one row per person per course, with date, hours and status), assets (items held by staff), recruitment (applicants per job by stage), shift (shift days per person), correction (time-correction requests per person), turnover (who joined and left in a year). Use this to summarize absences, leave, OT, payroll, expenses, or training. period is YYYY-MM for monthly reports, YYYY for leave; omit for training/current.",
     input_schema: {
       type: "object",
       properties: {

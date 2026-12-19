@@ -65,6 +65,16 @@ async function resolveUserNames(userIds: (string | null | undefined)[]): Promise
   );
 }
 
+/** "3 ปี 10 เดือน" from a start date to an end date (months floor; under a month reads "ไม่ถึง 1 เดือน"). */
+function tenureLabel(from: Date, to: Date): string {
+  let months = (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth());
+  if (to.getUTCDate() < from.getUTCDate()) months -= 1;
+  if (months < 1) return "ไม่ถึง 1 เดือน";
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  return [y ? `${y} ปี` : "", m ? `${m} เดือน` : ""].filter(Boolean).join(" ");
+}
+
 /** Daily attendance report limits. Rows are cut by whole days (newest kept) and
  * the result says from which day it is complete — see `truncatedFrom`. */
 const ATTENDANCE_DAILY_ROW_LIMIT = 3000;
@@ -136,11 +146,21 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         nickname: true,
         status: true,
         hireDate: true,
+        employmentType: true,
+        probationEndDate: true,
+        terminationDate: true,
         department: { select: { name: true } },
         position: { select: { title: true } },
+        branch: { select: { name: true } },
+        costCenter: { select: { code: true, name: true } },
+        manager: { select: { firstName: true, lastName: true, nickname: true } },
       },
       orderBy: { employeeCode: "asc" },
     });
+    // The branch column only helps once there is more than one branch; a column of the same value is noise.
+    const showBranch = new Set(emps.map((e) => e.branch?.name ?? "")).size > 1;
+    const nowUtc = new Date();
+    const dayMs = 86_400_000;
     return {
       title,
       period: null,
@@ -149,17 +169,38 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         { key: "name", label: "ชื่อ-สกุล" },
         { key: "department", label: "แผนก" },
         { key: "position", label: "ตำแหน่ง" },
+        { key: "employmentType", label: "ประเภทการจ้าง" },
+        ...(showBranch ? [{ key: "branch", label: "สาขา" }] : []),
+        { key: "costCenter", label: "ศูนย์ต้นทุน" },
+        { key: "manager", label: "หัวหน้างาน" },
         { key: "status", label: "สถานะ" },
         { key: "hireDate", label: "วันเริ่มงาน" },
+        { key: "tenure", label: "อายุงาน" },
+        { key: "probation", label: "ครบทดลองงาน" },
       ],
-      rows: emps.map((e) => ({
-        code: e.employeeCode,
-        name: displayName(e),
-        department: e.department?.name ?? "-",
-        position: e.position?.title ?? "-",
-        status: STATUS_LABEL[e.status],
-        hireDate: e.hireDate ? formatDate(e.hireDate) : "-",
-      })),
+      rows: emps.map((e) => {
+        // Tenure runs to the last working day for someone who left, otherwise to today.
+        const tenure = e.hireDate ? tenureLabel(e.hireDate, e.terminationDate ?? nowUtc) : "-";
+        let probation = "-";
+        if (e.probationEndDate && e.status === "ACTIVE") {
+          const left = Math.ceil((e.probationEndDate.getTime() - nowUtc.getTime()) / dayMs);
+          probation = left >= 0 ? `${formatDate(e.probationEndDate)} (อีก ${left} วัน)` : `${formatDate(e.probationEndDate)} (ผ่านแล้ว)`;
+        }
+        return {
+          code: e.employeeCode,
+          name: displayName(e),
+          department: e.department?.name ?? "-",
+          position: e.position?.title ?? "-",
+          employmentType: EMPLOYMENT_LABEL[e.employmentType] ?? e.employmentType,
+          branch: e.branch?.name ?? "-",
+          costCenter: e.costCenter ? `${e.costCenter.code} ${e.costCenter.name}` : "-",
+          manager: e.manager ? displayName(e.manager) : "-",
+          status: STATUS_LABEL[e.status],
+          hireDate: e.hireDate ? formatDate(e.hireDate) : "-",
+          tenure,
+          probation,
+        };
+      }),
     };
   }
 
@@ -1139,6 +1180,8 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         hours: true,
         startTime: true,
         endTime: true,
+        createdAt: true,
+        approverUserId: true,
         employee: {
           select: { employeeCode: true, firstName: true, lastName: true, nickname: true, department: { select: { name: true } } },
         },
@@ -1148,6 +1191,7 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
     });
     const capped = reqs.length > LIMIT;
     const list = capped ? reqs.slice(0, LIMIT) : reqs;
+    const leaveApprover = await resolveUserNames(list.map((r) => r.approverUserId));
     const r1 = (n: number) => Math.round(n * 10) / 10;
     const deptDays = new Map<string, number>();
     let approvedDays = 0;
@@ -1177,6 +1221,8 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         when,
         days: isHour ? "-" : r1(r.days),
         hours: isHour && r.hours != null ? r1(r.hours) : "-",
+        submittedAt: formatDate(r.createdAt),
+        approver: r.approverUserId ? (leaveApprover.get(r.approverUserId) ?? "-") : "-",
         status: LEAVE_STATUS_LABEL[r.status] ?? r.status,
         statusKey: r.status as string,
       };
@@ -1194,6 +1240,8 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
         { key: "when", label: "ช่วงเวลา" },
         { key: "days", label: "จำนวน (วัน)", numeric: true },
         { key: "hours", label: "จำนวน (ชั่วโมง)", numeric: true },
+        { key: "submittedAt", label: "วันที่ขอ" },
+        { key: "approver", label: "ผู้อนุมัติ" },
         { key: "status", label: "สถานะ" },
       ],
       rows,
@@ -1642,50 +1690,357 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
   }
 
   if (query.type === "kpi" || query.type === "okr") {
+    // One row per goal. The report used to keep only the newest goal of each person, which hid the rest.
     const goals = await prisma.goal.findMany({
       where: { companyId, deletedAt: null, type: query.type === "kpi" ? "KPI" : "OKR", ...deptRel },
       select: {
+        title: true,
         cycle: true,
         targetValue: true,
         currentValue: true,
         status: true,
+        createdAt: true,
         employee: { select: { employeeCode: true, firstName: true, lastName: true, nickname: true } },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ employee: { employeeCode: "asc" } }, { createdAt: "desc" }],
+      take: 5000,
     });
-    const map = new Map<string, { name: string; cycle: string; target: number; actual: number; status: string }>();
-    for (const g of goals) {
-      const code = g.employee.employeeCode;
-      if (map.has(code)) continue; // most recent goal per employee only
-      map.set(code, {
-        name: displayName(g.employee),
-        cycle: g.cycle,
-        target: g.targetValue,
-        actual: g.currentValue,
-        status: GOAL_STATUS_LABEL[g.status] ?? g.status,
-      });
-    }
     return {
       title,
       period: null,
       columns: [
         { key: "code", label: "รหัส" },
         { key: "name", label: "ชื่อ-สกุล" },
+        { key: "goal", label: "เป้าหมาย" },
         { key: "cycle", label: "รอบ" },
-        { key: "target", label: "เป้าหมาย", numeric: true },
+        { key: "target", label: "เป้าหมาย (ค่า)", numeric: true },
         { key: "actual", label: "ผลจริง", numeric: true },
         { key: "achievement", label: "% สำเร็จ", numeric: true },
         { key: "status", label: "สถานะ" },
       ],
-      rows: [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([code, v]) => ({
+      rows: goals.map((g) => ({
+        code: g.employee.employeeCode,
+        name: displayName(g.employee),
+        goal: g.title,
+        cycle: g.cycle,
+        target: g.targetValue,
+        actual: g.currentValue,
+        achievement: g.targetValue > 0 ? Math.round((g.currentValue / g.targetValue) * 1000) / 10 : 0,
+        status: GOAL_STATUS_LABEL[g.status] ?? g.status,
+      })),
+    };
+  }
+
+  if (query.type === "assets") {
+    // Only what is in somebody's hands. Items left in stock say nothing about a person, so they are not here.
+    const items = await prisma.asset.findMany({
+      where: { companyId, deletedAt: null, assignedTo: { ...employeeFilter, deletedAt: null } },
+      select: {
+        assetCode: true,
+        name: true,
+        category: true,
+        serialNumber: true,
+        assignedAt: true,
+        assignedTo: {
+          select: { employeeCode: true, firstName: true, lastName: true, nickname: true, status: true, department: { select: { name: true } } },
+        },
+      },
+      orderBy: [{ assignedTo: { employeeCode: "asc" } }, { assetCode: "asc" }],
+      take: 5000,
+    });
+    const perDept = new Map<string, number>();
+    let unreturned = 0;
+    const rows = items.map((a) => {
+      const holder = a.assignedTo!;
+      const left = holder.status !== "ACTIVE" && holder.status !== "ON_LEAVE" && holder.status !== "SUSPENDED";
+      if (left) unreturned += 1;
+      bumpDept(perDept, holder.department?.name, 1);
+      return {
+        code: holder.employeeCode,
+        name: displayName(holder),
+        department: holder.department?.name ?? "-",
+        item: `${a.assetCode} ${a.name}`,
+        category: a.category,
+        serial: a.serialNumber ?? "-",
+        assignedAt: a.assignedAt ? formatDate(a.assignedAt) : "-",
+        state: left ? "พ้นสภาพแล้ว ยังไม่คืน" : "ถือครองอยู่",
+      };
+    });
+    return {
+      title,
+      period: null,
+      columns: [
+        { key: "code", label: "รหัส" },
+        { key: "name", label: "ชื่อ-สกุล" },
+        { key: "department", label: "แผนก" },
+        { key: "item", label: "ทรัพย์สิน" },
+        { key: "category", label: "หมวด" },
+        { key: "serial", label: "ซีเรียล" },
+        { key: "assignedAt", label: "วันที่รับ" },
+        { key: "state", label: "สถานะ" },
+      ],
+      rows,
+      summary: toSummary(perDept),
+      summaryLabel: "ทรัพย์สินที่ถือครอง แยกตามแผนก",
+      summaryUnit: "ชิ้น",
+      footnote: `รวม ${rows.length} ชิ้น พ้นสภาพแล้วยังไม่คืน ${unreturned} ชิ้น`,
+    };
+  }
+
+  if (query.type === "recruitment") {
+    // Where each applicant is now (the system keeps the current stage, not a history), per job posting.
+    const jobs = await prisma.jobPosting.findMany({
+      where: { companyId, deletedAt: null, ...(query.departmentId ? { departmentId: { in: query.departmentId } } : {}) },
+      select: {
+        title: true,
+        openings: true,
+        status: true,
+        departmentId: true,
+        candidates: { where: { deletedAt: null }, select: { stage: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 500,
+    });
+    const deptIds = [...new Set(jobs.map((j) => j.departmentId).filter((d): d is string => !!d))];
+    const depts = deptIds.length ? await prisma.department.findMany({ where: { id: { in: deptIds } }, select: { id: true, name: true } }) : [];
+    const deptName = new Map(depts.map((d) => [d.id, d.name]));
+    const perJob = new Map<string, number>();
+    const rows = jobs.map((j) => {
+      const n = (stage: string) => j.candidates.filter((c) => c.stage === stage).length;
+      bumpDept(perJob, j.title, j.candidates.length);
+      return {
+        title: j.title,
+        department: (j.departmentId && deptName.get(j.departmentId)) || "-",
+        openings: j.openings,
+        state: j.status === "OPEN" ? "เปิดรับ" : "ปิดรับ",
+        total: j.candidates.length,
+        applied: n("APPLIED"),
+        screening: n("SCREENING"),
+        interview: n("INTERVIEW"),
+        offer: n("OFFER"),
+        hired: n("HIRED"),
+        rejected: n("REJECTED"),
+      };
+    });
+    const sum = (k: "total" | "hired") => rows.reduce((a, r) => a + r[k], 0);
+    return {
+      title,
+      period: null,
+      columns: [
+        { key: "title", label: "ตำแหน่ง" },
+        { key: "department", label: "แผนก" },
+        { key: "openings", label: "รับ (คน)", numeric: true },
+        { key: "state", label: "สถานะ" },
+        { key: "total", label: "ผู้สมัครทั้งหมด", numeric: true },
+        { key: "applied", label: "ใบสมัครใหม่", numeric: true },
+        { key: "screening", label: "คัดใบสมัคร", numeric: true },
+        { key: "interview", label: "สัมภาษณ์", numeric: true },
+        { key: "offer", label: "เสนอเงินเดือน", numeric: true },
+        { key: "hired", label: "รับเข้า", numeric: true },
+        { key: "rejected", label: "ไม่ผ่าน", numeric: true },
+      ],
+      rows,
+      summary: toSummary(perJob),
+      summaryLabel: "ผู้สมัครแยกตามตำแหน่ง",
+      summaryUnit: "คน",
+      footnote: `รวม ${rows.length} ตำแหน่ง ผู้สมัคร ${sum("total")} คน รับเข้าแล้ว ${sum("hired")} คน (ตัวเลขนับตามขั้นที่ผู้สมัครอยู่ตอนนี้)`,
+    };
+  }
+
+  if (query.type === "shift") {
+    const people = await prisma.employee.findMany({
+      where: { companyId, deletedAt: null, status: "ACTIVE", ...employeeFilter },
+      select: { id: true, employeeCode: true, firstName: true, lastName: true, nickname: true, department: { select: { name: true } } },
+      orderBy: { employeeCode: "asc" },
+    });
+    const assigns = await prisma.shiftAssignment.findMany({
+      where: { companyId, date: { gte: start, lt: end }, employeeId: { in: people.map((p) => p.id) } },
+      select: { employeeId: true, template: { select: { name: true, startTime: true, endTime: true } } },
+      take: 30000,
+    });
+    const byPerson = new Map<string, Map<string, number>>();
+    for (const a of assigns) {
+      const label = `${a.template.name} ${a.template.startTime}-${a.template.endTime}`;
+      const m = byPerson.get(a.employeeId) ?? new Map<string, number>();
+      m.set(label, (m.get(label) ?? 0) + 1);
+      byPerson.set(a.employeeId, m);
+    }
+    let none = 0;
+    const rows = people.map((p) => {
+      const m = byPerson.get(p.id);
+      if (!m) none += 1;
+      const days = m ? [...m.values()].reduce((a, b) => a + b, 0) : 0;
+      return {
+        code: p.employeeCode,
+        name: displayName(p),
+        department: p.department?.name ?? "-",
+        days,
+        shifts: m ? [...m.entries()].map(([k, v]) => `${k} (${v} วัน)`).join(", ") : "-",
+        note: !m ? "ไม่มีการจัดกะในช่วงนี้" : m.size > 1 ? "สลับกะ" : "ปกติ",
+      };
+    });
+    return {
+      title,
+      period: label,
+      columns: [
+        { key: "code", label: "รหัส" },
+        { key: "name", label: "ชื่อ-สกุล" },
+        { key: "department", label: "แผนก" },
+        { key: "days", label: "วันที่จัดกะ", numeric: true },
+        { key: "shifts", label: "กะที่ได้" },
+        { key: "note", label: "ข้อสังเกต" },
+      ],
+      rows,
+      footnote: `พนักงานที่ทำงานอยู่ ${rows.length} คน ไม่มีการจัดกะในช่วงนี้ ${none} คน (คนที่ไม่ได้จัดกะใช้เวลาทำงานตามกติกาปกติของบริษัท)`,
+    };
+  }
+
+  if (query.type === "correction") {
+    const reqs = await prisma.attendanceCorrectionRequest.findMany({
+      where: { companyId, deletedAt: null, status: { not: "CANCELLED" }, workDate: { gte: start, lt: end }, ...deptRel },
+      select: {
+        status: true,
+        reason: true,
+        createdAt: true,
+        employee: { select: { employeeCode: true, firstName: true, lastName: true, nickname: true, department: { select: { name: true } } } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 5000,
+    });
+    const per = new Map<string, { name: string; dept: string; total: number; approved: number; rejected: number; pending: number; reason: string }>();
+    const perDept = new Map<string, number>();
+    for (const r of reqs) {
+      const code = r.employee.employeeCode;
+      const v = per.get(code) ?? { name: displayName(r.employee), dept: r.employee.department?.name ?? "-", total: 0, approved: 0, rejected: 0, pending: 0, reason: r.reason };
+      v.total += 1;
+      if (r.status === "APPROVED") v.approved += 1;
+      else if (r.status === "REJECTED") v.rejected += 1;
+      else v.pending += 1;
+      per.set(code, v);
+      bumpDept(perDept, r.employee.department?.name, 1);
+    }
+    const OFTEN = 3;
+    const rows = [...per.entries()]
+      .sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0]))
+      .map(([code, v]) => ({
         code,
         name: v.name,
-        cycle: v.cycle,
-        target: v.target,
-        actual: v.actual,
-        achievement: v.target > 0 ? Math.round((v.actual / v.target) * 1000) / 10 : 0,
-        status: v.status,
-      })),
+        department: v.dept,
+        total: v.total,
+        approved: v.approved,
+        rejected: v.rejected,
+        pending: v.pending,
+        reason: v.reason,
+        note: v.total >= OFTEN ? `ขอ ${OFTEN} ครั้งขึ้นไป` : "-",
+      }));
+    return {
+      title,
+      period: label,
+      columns: [
+        { key: "code", label: "รหัส" },
+        { key: "name", label: "ชื่อ-สกุล" },
+        { key: "department", label: "แผนก" },
+        { key: "total", label: "ขอทั้งหมด", numeric: true },
+        { key: "approved", label: "อนุมัติ", numeric: true },
+        { key: "rejected", label: "ไม่อนุมัติ", numeric: true },
+        { key: "pending", label: "รออนุมัติ", numeric: true },
+        { key: "reason", label: "เหตุผลล่าสุด" },
+        { key: "note", label: "ข้อสังเกต" },
+      ],
+      rows,
+      summary: toSummary(perDept),
+      summaryLabel: "คำขอแก้เวลา แยกตามแผนก",
+      summaryUnit: "ครั้ง",
+      footnote: `รวม ${reqs.length} คำขอ จาก ${rows.length} คน (ไม่นับคำขอที่ยกเลิก) ใช้ให้หัวหน้าคุยกับทีม ไม่ได้ตัดสินความผิด`,
+    };
+  }
+
+  if (query.type === "turnover") {
+    const inRange = (d: Date | null) => !!d && d >= start && d < end;
+    const people = await prisma.employee.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        ...employeeFilter,
+        OR: [{ hireDate: { gte: start, lt: end } }, { terminationDate: { gte: start, lt: end } }],
+      },
+      select: {
+        employeeCode: true,
+        firstName: true,
+        lastName: true,
+        nickname: true,
+        hireDate: true,
+        terminationDate: true,
+        department: { select: { name: true } },
+        position: { select: { title: true } },
+      },
+      orderBy: { employeeCode: "asc" },
+      take: 5000,
+    });
+    // Head count at the start and the end of the window, from the same dates (no one is counted twice).
+    const countAt = (day: Date) =>
+      prisma.employee.count({
+        where: {
+          companyId,
+          deletedAt: null,
+          ...employeeFilter,
+          hireDate: { lt: day },
+          OR: [{ terminationDate: null }, { terminationDate: { gte: day } }],
+        },
+      });
+    const startHead = await countAt(start);
+    const endHead = await countAt(end);
+    const rows: Record<string, string | number>[] = [];
+    let joined = 0;
+    let left = 0;
+    const perDept = new Map<string, number>();
+    for (const e of people) {
+      const base = {
+        code: e.employeeCode,
+        name: displayName(e),
+        department: e.department?.name ?? "-",
+        position: e.position?.title ?? "-",
+        hireDate: e.hireDate ? formatDate(e.hireDate) : "-",
+      };
+      if (inRange(e.hireDate)) {
+        joined += 1;
+        rows.push({ ...base, event: "เข้าใหม่", date: formatDate(e.hireDate!), tenure: "-" });
+      }
+      if (inRange(e.terminationDate)) {
+        left += 1;
+        bumpDept(perDept, e.department?.name, 1);
+        rows.push({
+          ...base,
+          event: "ออก",
+          date: formatDate(e.terminationDate!),
+          tenure: e.hireDate ? tenureLabel(e.hireDate, e.terminationDate!) : "-",
+        });
+      }
+    }
+    // Someone marked as left but with no last working day cannot be placed in any window; say so instead of hiding them.
+    const noDate = await prisma.employee.count({
+      where: { companyId, deletedAt: null, ...employeeFilter, status: { in: ["RESIGNED", "TERMINATED"] }, terminationDate: null },
+    });
+    const avg = (startHead + endHead) / 2;
+    const rate = avg > 0 ? Math.round((left / avg) * 1000) / 10 : 0;
+    return {
+      title,
+      period: label,
+      columns: [
+        { key: "code", label: "รหัส" },
+        { key: "name", label: "ชื่อ-สกุล" },
+        { key: "department", label: "แผนก" },
+        { key: "position", label: "ตำแหน่ง" },
+        { key: "event", label: "เหตุการณ์" },
+        { key: "date", label: "วันที่" },
+        { key: "hireDate", label: "วันเริ่มงาน" },
+        { key: "tenure", label: "อายุงานตอนออก" },
+      ],
+      rows,
+      summary: toSummary(perDept),
+      summaryLabel: "คนที่ออก แยกตามแผนก",
+      summaryUnit: "คน",
+      footnote: `เข้าใหม่ ${joined} คน ออก ${left} คน พนักงานต้นช่วง ${startHead} คน ปลายช่วง ${endHead} คน อัตราลาออกในช่วงนี้ ${rate}% (ออก ÷ ค่าเฉลี่ยพนักงานต้นและปลายช่วง) เหตุผลที่ออกยังไม่มีในระบบ${noDate ? ` · มีคนพ้นสภาพที่ยังไม่ระบุวันสุดท้ายในระบบ ${noDate} คน จึงไม่นับในช่วงนี้` : ""}`,
     };
   }
 
@@ -1894,38 +2249,47 @@ export async function getReport(companyId: string, query: ReportQuery): Promise<
     };
   }
 
-  // training
+  // training: one row per person per course
   const enrollments = await prisma.trainingEnrollment.findMany({
     where: { companyId, status: { not: "CANCELLED" }, ...deptRel },
     select: {
       status: true,
+      completedAt: true,
       employee: { select: { employeeCode: true, firstName: true, lastName: true, nickname: true } },
-      course: { select: { hours: true } },
+      course: { select: { title: true, hours: true, scheduledDate: true } },
     },
+    orderBy: [{ employee: { employeeCode: "asc" } }, { course: { scheduledDate: "desc" } }],
+    take: 5000,
   });
-  const tmap = new Map<string, { name: string; enrolled: number; completed: number; hours: number }>();
-  for (const e of enrollments) {
-    const code = e.employee.employeeCode;
-    const row = tmap.get(code) ?? { name: displayName(e.employee), enrolled: 0, completed: 0, hours: 0 };
-    row.enrolled += 1;
+  const ENROLLMENT_LABEL: Record<string, string> = { ENROLLED: "ลงทะเบียนแล้ว", COMPLETED: "เรียนจบ" };
+  let doneHours = 0;
+  let doneCount = 0;
+  const trainingRows = enrollments.map((e) => {
     if (e.status === "COMPLETED") {
-      row.completed += 1;
-      row.hours += e.course.hours;
+      doneCount += 1;
+      doneHours += e.course.hours;
     }
-    tmap.set(code, row);
-  }
+    return {
+      code: e.employee.employeeCode,
+      name: displayName(e.employee),
+      course: e.course.title,
+      date: e.completedAt ? formatDate(e.completedAt) : e.course.scheduledDate ? formatDate(e.course.scheduledDate) : "-",
+      hours: Math.round(e.course.hours * 10) / 10,
+      status: ENROLLMENT_LABEL[e.status] ?? e.status,
+    };
+  });
   return {
     title,
     period: null,
     columns: [
       { key: "code", label: "รหัส" },
       { key: "name", label: "ชื่อ-สกุล" },
-      { key: "enrolled", label: "ลงทะเบียน", numeric: true },
-      { key: "completed", label: "เรียนจบ", numeric: true },
-      { key: "hours", label: "ชั่วโมงสะสม", numeric: true },
+      { key: "course", label: "หลักสูตร" },
+      { key: "date", label: "วันที่เรียน/กำหนดเรียน" },
+      { key: "hours", label: "ชั่วโมง", numeric: true },
+      { key: "status", label: "สถานะ" },
     ],
-    rows: [...tmap.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([code, v]) => ({
-      code, name: v.name, enrolled: v.enrolled, completed: v.completed, hours: Math.round(v.hours * 10) / 10,
-    })),
+    rows: trainingRows,
+    footnote: `รวม ${trainingRows.length} รายการ เรียนจบ ${doneCount} รายการ (${Math.round(doneHours * 10) / 10} ชั่วโมง)`,
   };
 }

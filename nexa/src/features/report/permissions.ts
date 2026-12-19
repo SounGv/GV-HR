@@ -11,4 +11,10 @@
 export const REPORT_TYPE_PERMISSION: Partial<Record<string, string>> = {
   payroll: "payroll:create",
   appraisal_detail: "campaign:update",
+  // Same keys as the pages these reports mirror, so asking for the report never reaches more than the page itself.
+  assets: "asset:read",
+  recruitment: "recruitment:read",
+  shift: "shift:read",
+  // Who joined and left is HR data (the roster's employee:update holders).
+  turnover: "employee:update",
 };
