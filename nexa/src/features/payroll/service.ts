@@ -19,7 +19,7 @@ import {
   unpaidHourRate,
   unpaidHoursCharged,
 } from "./calc";
-import { leaveDaysWithin, PAID_LEAVE_TYPES } from "@/features/leave/days";
+import { leaveDaysInPeriod, PAID_LEAVE_TYPES } from "@/features/leave/days";
 import { renderPayslipEmailHtml } from "./payslip-email";
 import { getOutstandingLoansForPayroll, sumInstallments } from "@/features/company-loan/service";
 import type { PayrollAdjustInput, PayrollListQuery } from "./schema";
@@ -116,14 +116,13 @@ async function getUnpaidLeaveDaysByEmployee(
       endDate: { gte: from },
       ...(employeeId ? { employeeId } : {}),
     },
-    select: { employeeId: true, startDate: true, endDate: true, days: true },
+    select: { employeeId: true, startDate: true, endDate: true, days: true, skippedHolidays: true },
   });
 
   const map = new Map<string, number>();
   for (const r of requests) {
-    const fullyInside = r.startDate >= from && r.endDate < to;
-    // A request across two periods counts its Mon-Sat days on each side, like the request itself.
-    const days = fullyInside ? r.days : leaveDaysWithin(r.startDate, r.endDate, from, to);
+    // A request across two periods counts its working days on each side, like the request itself (holidays skipped when the request skipped them, from its own saved list).
+    const days = leaveDaysInPeriod(r, from, to);
     map.set(r.employeeId, (map.get(r.employeeId) ?? 0) + days);
   }
   return map;
@@ -272,7 +271,7 @@ async function getPaidLeaveCreditByEmployee(
       startDate: { lt: to },
       endDate: { gte: from },
     },
-    select: { employeeId: true, startDate: true, endDate: true, days: true, unit: true, hours: true },
+    select: { employeeId: true, startDate: true, endDate: true, days: true, skippedHolidays: true, unit: true, hours: true },
   });
 
   // A DAILY worker who clocked in that day is already paid the whole day, so
@@ -301,8 +300,7 @@ async function getPaidLeaveCreditByEmployee(
       if (dailyIds.has(r.employeeId) && workedDay.has(`${r.employeeId}|${r.startDate.toISOString().slice(0, 10)}`)) continue;
       row.hours += r.hours ?? 0;
     } else {
-      const fullyInside = r.startDate >= from && r.endDate < to;
-      row.days += fullyInside ? r.days : leaveDaysWithin(r.startDate, r.endDate, from, to);
+      row.days += leaveDaysInPeriod(r, from, to);
     }
     map.set(r.employeeId, row);
   }

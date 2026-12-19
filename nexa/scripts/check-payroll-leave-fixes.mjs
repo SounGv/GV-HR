@@ -1,7 +1,7 @@
 // Checks the payroll and leave fixes from the 2026-11-13 system check, with made-up data only.
 // Run: node --experimental-strip-types scripts/check-payroll-leave-fixes.mjs
 import assert from "node:assert/strict";
-import { leaveDaysWithin, timeRangesOverlap } from "../src/features/leave/days.ts";
+import { leaveDaysInPeriod, leaveDaysWithin, timeRangesOverlap } from "../src/features/leave/days.ts";
 import { unpaidHoursCharged } from "../src/features/payroll/calc.ts";
 
 let n = 0;
@@ -75,6 +75,29 @@ check("hourly staff who stayed clocked in through the leave are charged the over
     }),
     1,
   );
+});
+
+// A holiday inside a request that crosses a payroll edge (owner, 18 Dec 2026: leave on a holiday is not counted).
+const OCT = [d("2026-10-01"), d("2026-11-01")];
+const NOV = [d("2026-11-01"), d("2026-12-01")];
+check("a request that saved its skipped holiday splits so both halves add up to its stored days", () => {
+  const r = { startDate: d("2026-10-30"), endDate: d("2026-11-03"), days: 3, skippedHolidays: ["2026-11-02"] }; // Fri, Sat, (Sun), Mon holiday, Tue
+  assert.equal(leaveDaysInPeriod(r, ...OCT), 2);
+  assert.equal(leaveDaysInPeriod(r, ...NOV), 1);
+});
+check("an older request with no saved holidays keeps counting the holiday in each period", () => {
+  const r = { startDate: d("2026-10-30"), endDate: d("2026-11-03"), days: 4, skippedHolidays: [] };
+  assert.equal(leaveDaysInPeriod(r, ...OCT), 2);
+  assert.equal(leaveDaysInPeriod(r, ...NOV), 2);
+});
+check("a request inside one period is its stored days", () => {
+  const r = { startDate: d("2026-11-02"), endDate: d("2026-11-04"), days: 3, skippedHolidays: ["2026-11-02"] };
+  assert.equal(leaveDaysInPeriod(r, ...NOV), 3);
+});
+check("the split does not depend on the holiday list today: only the request's own saved dates count", () => {
+  const r = { startDate: d("2026-10-30"), endDate: d("2026-11-03"), days: 3, skippedHolidays: ["2026-11-02"] };
+  assert.equal(leaveDaysInPeriod(r, ...OCT) + leaveDaysInPeriod(r, ...NOV), r.days);
+  assert.equal(leaveDaysInPeriod({ ...r, skippedHolidays: undefined }, ...OCT), 2);
 });
 
 console.log(`\n${n} checks passed`);

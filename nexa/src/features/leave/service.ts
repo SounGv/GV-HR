@@ -12,7 +12,8 @@ import { notifyApprovalOwners } from "@/features/notification/approval-routing";
 import { broadcastToLineGroups } from "@/lib/integrations/line-group-broadcast";
 import type { AccessClaims } from "@/lib/auth/jwt";
 import { can } from "@/lib/auth/rbac";
-import { canTakeHourly, computeLeaveDays, computeLeaveHours, deductsBalance, isSunday, PAID_LEAVE_TYPES, timeRangesOverlap, needsMedicalCertificate, sickUsesBefore, medicalCertMessage, sickWindow } from "./days";
+import { holidayDatesBetween } from "@/features/holiday/service";
+import { canTakeHourly, computeLeaveDays, computeLeaveHours, deductsBalance, isLeaveFreeDay, noLeaveDayMessage, PAID_LEAVE_TYPES, type HolidaySet, timeRangesOverlap, needsMedicalCertificate, sickUsesBefore, medicalCertMessage, sickWindow } from "./days";
 import { HALF_DAY_PERIOD_LABEL } from "./labels";
 import { leaveCancelProblem, NOT_OWN_MESSAGE } from "./cancel-rule";
 import { tenureNoteFor } from "./tenure-service";
@@ -195,12 +196,14 @@ export async function createLeave(
 ) {
   const employeeId = requireEmployeeId(session);
   const isHourly = input.unit === "HOUR";
-  const days = isHourly ? 0 : computeLeaveDays(input.startDate, input.endDate, input.halfDay);
+  const holidays: HolidaySet = await holidayDatesBetween(companyId, input.startDate, input.endDate);
+  const days = isHourly ? 0 : computeLeaveDays(input.startDate, input.endDate, input.halfDay, holidays);
   const hours = isHourly ? computeLeaveHours(input.startTime!, input.endTime!) : null;
 
-  // The working week is Monday to Saturday, so a request that only covers a Sunday has nothing to take leave for.
-  if (isHourly ? isSunday(input.startDate) : days === 0) {
-    throw BadRequest("วันอาทิตย์เป็นวันหยุด ไม่ต้องลา เลือกวันจันทร์ถึงเสาร์");
+  // The working week is Monday to Saturday and company holidays are not leave days, so a request that only covers
+  // Sundays and holidays has nothing to take leave for.
+  if (isHourly ? isLeaveFreeDay(input.startDate, holidays) : days === 0) {
+    throw BadRequest(noLeaveDayMessage(input.startDate, isHourly ? input.startDate : input.endDate, holidays));
   }
 
   // Sick leave: the 3rd use of a month onward (in any month the leave runs through), or more than 2 days in one request, needs a medical certificate attached.
@@ -273,6 +276,7 @@ export async function createLeave(
         halfDay: input.halfDay,
         halfDayPeriod: input.halfDay ? input.halfDayPeriod : null,
         days,
+        skippedHolidays: isHourly ? [] : [...holidays].sort(),
         unit: input.unit,
         hours,
         startTime: isHourly ? input.startTime : null,

@@ -15,7 +15,8 @@ import { DateInput } from "@/components/ui/date-input";
 import { FileAttachField } from "@/components/shared/file-attach-field";
 import { TimeSelect } from "@/components/shared/time-select";
 import { LEAVE_TYPES, LEAVE_UNITS, HALF_DAY_PERIODS } from "@/features/leave/schema";
-import { addHoursToTime, computeLeaveDays, computeLeaveHours, canTakeHourly, isSunday, needsMedicalCertificate, medicalCertMessage } from "@/features/leave/days";
+import { addHoursToTime, computeLeaveDays, computeLeaveHours, canTakeHourly, isLeaveFreeDay, needsMedicalCertificate, medicalCertMessage, noLeaveDayMessage } from "@/features/leave/days";
+import { useLeaveHolidays } from "@/features/leave/use-leave-holidays";
 import { leaveDaysLeft, remainingLeaveHours } from "@/features/leave/hour-pool";
 import { LEAVE_TYPE_LABEL, HALF_DAY_PERIOD_LABEL } from "@/features/leave/labels";
 import { useBalances, useCreateLeave, useSickUses } from "@/features/leave/hooks";
@@ -126,6 +127,9 @@ export function MobileLeaveForm() {
   ]);
   const showHourlyOption = canTakeHourly(type);
   const isHourly = showHourlyOption && unit === "HOUR";
+  const holidays = useLeaveHolidays(start, end);
+  // The success screen counts the request that was sent, so it needs that request's holidays, not the cleared form's.
+  const sentHolidays = useLeaveHolidays(lastRequest?.startDate, lastRequest?.endDate);
 
   // One "ระยะเวลาลา" picker standing in for what used to be three separate
   // controls (DAY/HOUR toggle, half-day checkbox, morning/afternoon picker) —
@@ -172,7 +176,7 @@ export function MobileLeaveForm() {
       ? computeLeaveHours(startTime, endTime)
       : null
     : start && end && end >= start
-      ? computeLeaveDays(new Date(start), new Date(end), half)
+      ? computeLeaveDays(new Date(start), new Date(end), half, holidays)
       : null;
 
   const balanceMap = useMemo(() => {
@@ -208,9 +212,9 @@ export function MobileLeaveForm() {
   }, [unsaved]);
   const certNeeded = needsMedicalCertificate(type, isHourly ? "HOUR" : "DAY", preview, sickUses);
   const blockedMessage = useMemo(() => {
-    // Monday to Saturday is the working week: a request that only covers a Sunday cannot be sent.
-    if (isHourly ? !!start && isSunday(new Date(start)) : preview === 0) {
-      return <>วันอาทิตย์เป็นวันหยุด ไม่ต้องลา เลือกวันจันทร์ถึงเสาร์</>;
+    // Monday to Saturday is the working week and company holidays are not leave days: a request that only covers those cannot be sent.
+    if (isHourly ? !!start && isLeaveFreeDay(new Date(start), holidays) : preview === 0) {
+      return <>{noLeaveDayMessage(new Date(start), new Date(isHourly ? start : end), holidays)}</>;
     }
     if (certNeeded && !attachment) {
       return <>{medicalCertMessage(sickUses)}</>;
@@ -242,7 +246,7 @@ export function MobileLeaveForm() {
       );
     }
     return null;
-  }, [preview, type, balanceMap, isHourly, start, attachment, certNeeded, sickUses]);
+  }, [preview, type, balanceMap, isHourly, start, end, holidays, attachment, certNeeded, sickUses]);
 
   /** Tells the person what is missing instead of the button silently doing nothing. */
   function onInvalid(errors: Partial<Record<keyof FormSchema, { message?: string }>>) {
@@ -269,7 +273,7 @@ export function MobileLeaveForm() {
     );
   }
 
-  const blockedIsSunday = isHourly ? !!start && isSunday(new Date(start)) : preview === 0;
+  const blockedIsSunday = isHourly ? !!start && isLeaveFreeDay(new Date(start), holidays) : preview === 0;
   // The button says what is missing: the certificate is a different fix from a short balance.
   const blockedIsCert = !blockedIsSunday && certNeeded && !attachment;
   const blockedLabel = blockedIsSunday
@@ -303,7 +307,7 @@ export function MobileLeaveForm() {
     const wasHourly = lastRequest.unit === "HOUR";
     const days =
       !wasHourly && lastRequest.startDate && lastRequest.endDate
-        ? computeLeaveDays(new Date(lastRequest.startDate), new Date(lastRequest.endDate), lastRequest.halfDay)
+        ? computeLeaveDays(new Date(lastRequest.startDate), new Date(lastRequest.endDate), lastRequest.halfDay, sentHolidays)
         : null;
     const hours =
       wasHourly && lastRequest.startTime && lastRequest.endTime
