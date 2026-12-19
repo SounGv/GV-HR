@@ -14,6 +14,7 @@ import {
   } from "@/features/dashboard/service";
 import { MY_REQUESTS_HREF, approvalsHref } from "@/features/dashboard/approval-links";
 import { accountName } from "@/lib/format";
+import { LineConnectPrompt } from "@/features/profile/line-connect-prompt";
 
 export const metadata: Metadata = { title: "หน้าหลัก" };
 
@@ -105,6 +106,7 @@ export default async function DashboardPage() {
       {/* Favpo home: the company name, count boxes, then the month calendar. What needs doing today is on its own page
           (ต้องตามวันนี้), the evaluation on the evaluation pages, attendance over time on the attendance and report pages. */}
       <p className="text-base font-medium">{user?.company?.name}</p>
+      <LineConnectPrompt />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {!canSeeCompany && mine && (
           <>

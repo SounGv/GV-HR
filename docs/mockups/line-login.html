@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตัวอย่างล็อกอินด้วย LINE และตัวเลขบนไอคอน GV One (ร่างเพื่อขออนุมัติ)</title>
+<style>
+  /* โทเค็นคัดจาก nexa/src/app/globals.css (โหมดสว่าง) ฟอนต์ใช้ IBM Plex Sans Thai ถ้ามี ตัวอักษรไม่ต่ำกว่า 14px */
+  :root{
+    --bg:#f7f7f7; --card:#fff; --fg:#212529; --muted:#eceef0; --muted-fg:#4d555e;
+    --primary:#1976d2; --bar:#0d47a1; --accent:#e3f2fd; --accent-fg:#0d47a1;
+    --success:#17774a; --success-muted:#e3f4ea; --warning:#8a6100; --warning-muted:#fff4d6;
+    --destructive:#c62828; --border:#dee2e6; --border-strong:#6b7680; --line:#06C755;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#dfe3e8;color:var(--fg);font-family:"IBM Plex Sans Thai",system-ui,sans-serif;line-height:1.6}
+  header.doc{padding:20px 24px 4px;max-width:1700px;margin:0 auto}
+  header.doc h1{margin:0;font-size:20px;line-height:1.4}
+  header.doc p{margin:4px 0 0;color:var(--muted-fg);font-size:14px}
+  .tag{display:inline-block;background:var(--warning-muted);color:var(--warning);border-radius:999px;padding:2px 10px;font-size:14px;font-weight:600;margin-right:6px}
+  .rail{display:flex;gap:28px;padding:20px 24px 40px;overflow-x:auto;max-width:1700px;margin:0 auto;align-items:flex-start}
+  figure{margin:0;flex:0 0 auto;width:360px}
+  figcaption{font-size:14px;margin:0 0 10px}
+  figcaption b{display:block;font-size:16px}
+  figcaption span{color:var(--muted-fg)}
+  .phone{width:360px;height:700px;border-radius:28px;background:var(--bg);overflow:hidden;position:relative;box-shadow:0 0 0 8px #1b1e21,0 12px 30px rgba(0,0,0,.25);display:flex;flex-direction:column}
+  .status{height:28px;background:var(--bar);color:#fff;font-size:14px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;flex:0 0 auto}
+  .status.dark{background:#000}
+  .appbar{background:var(--bar);color:#fff;padding:10px 16px 16px;font-size:20px;font-weight:700;flex:0 0 auto}
+  .body{flex:1;overflow:hidden;padding:4px 0}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px}
+  .card h3{margin:0 0 4px;font-size:16px}
+  .muted{color:var(--muted-fg);font-size:14px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:10px;border:0;font:600 16px/1.3 inherit;font-family:inherit;color:#fff;background:var(--primary)}
+  .btn.line{background:var(--line)}
+  .btn.out{background:#fff;color:var(--fg);border:1px solid var(--border-strong)}
+  .field{margin:12px 0 0}
+  .field label{display:block;font-size:14px;color:var(--muted-fg);margin-bottom:4px}
+  .input{min-height:48px;border:1px solid var(--border-strong);border-radius:10px;background:#fff;padding:10px 12px;font-size:16px}
+  .ok{background:var(--success-muted);border-radius:10px;padding:12px;font-size:14px}
+  .warn{background:var(--warning-muted);color:var(--warning);border-radius:10px;padding:12px;font-size:14px}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-top:14px}
+  .box{flex:0 0 22px;height:22px;border-radius:5px;background:var(--primary);color:#fff;text-align:center;line-height:22px;font-size:14px}
+  .or{display:flex;align-items:center;gap:10px;color:var(--muted-fg);font-size:14px;margin:14px 0}
+  .or:before,.or:after{content:"";flex:1;height:1px;background:var(--border)}
+  .home{background:linear-gradient(160deg,#1b1e21,#7a1f1f 70%,#c62828);color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 6px;padding:28px 14px;text-align:center;font-size:14px}
+  .ico{width:60px;height:60px;border-radius:16px;margin:0 auto 4px;position:relative;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#fff}
+  .ico .n{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;border-radius:12px;background:#d32f2f;font-size:14px;line-height:24px;padding:0 6px;border:2px solid #fff}
+  .ico .d{position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:50%;background:#7bd88f;border:2px solid #fff}
+  .sample{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.55);color:#fff;font-size:14px;padding:2px 10px;border-radius:999px}
+  .stat{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px solid var(--border)}
+  .bar{height:10px;border-radius:5px;background:var(--muted);overflow:hidden;margin:8px 0}
+  .bar i{display:block;height:100%;width:62%;background:var(--success)}
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1><span class="tag">ตัวอย่าง</span>เชื่อม LINE หลังล็อกอินเดิม และตัวเลขบนไอคอน GV One (ร่างขออนุมัติ ยังไม่มีโค้ดจริง)</h1>
+  <p>ชื่อ เลขพนักงาน และตัวเลขทั้งหมดเป็นข้อมูลสมมติ ใช้โทเค็นสี GV เดิม ตัวอักษรเล็กสุด 14px ปุ่มสูงอย่างน้อย 48px</p>
+</header>
+
+<div class="rail">
+
+<figure>
+  <figcaption><b>1) เข้าระบบแบบเดิม แล้วเห็นการ์ดชวนเชื่อม LINE</b><span>หน้าล็อกอินไม่เปลี่ยน พอเข้าแล้วหน้าหลักมีการ์ดแจ้งจนกว่าจะเชื่อมหรือกดไว้ก่อน</span></figcaption>
+  <div class="phone">
+    <div class="status"><span>11:36</span><span>5G ▮▮▮▮</span></div>
+    <div class="appbar">สวัสดี สมชาย (ตัวอย่าง)</div>
+    <div class="body">
+      <div class="card">
+        <h3>เชื่อมต่อ LINE ของคุณ</h3>
+        <p class="muted" style="margin:0 0 12px">รับประกาศ นัดประชุม และแจ้งประเมินทาง LINE ใช้เวลาไม่ถึงนาที</p>
+        <button class="btn line">● เชื่อมต่อ LINE</button>
+        <div style="height:8px"></div>
+        <button class="btn out">ไว้ทีหลัง</button>
+      </div>
+      <div class="card">
+        <h3>งานวันนี้</h3>
+        <p class="muted" style="margin:0">ลงเวลา ขอลา อนุมัติ (ส่วนอื่นของหน้าหลักเหมือนเดิม)</p>
+      </div>
+    </div>
+    <span class="sample">ตัวอย่าง</span>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>2) กลับจาก LINE มายืนยันคู่บัญชี</b><span>ชื่อ LINE กับชื่อพนักงานไม่ต้องตรงกัน ระบบผูกกับคนที่ล็อกอินอยู่ตอนนี้</span></figcaption>
+  <div class="phone">
+    <div class="status"><span>11:36</span><span>5G ▮▮▮▮</span></div>
+    <div class="appbar">ยืนยันการเชื่อมต่อ</div>
+    <div class="body">
+      <div class="card">
+        <div class="stat"><span>บัญชี GV One</span><b>สมชาย ใจดี · GV-0123</b></div>
+        <div class="stat"><span>บัญชี LINE</span><b>Chai_89 (ตัวอย่าง)</b></div>
+        <div class="check"><span class="box">✓</span><span>ยินยอมให้บริษัทส่งประกาศ แจ้งประชุม แจ้งประเมิน และคำขอที่รออนุมัติถึงฉันทาง LINE ยกเลิกได้เองทุกเมื่อในหน้าโปรไฟล์</span></div>
+        <div class="field" style="margin-top:16px"><button class="btn line">ยืนยันเชื่อมต่อ</button></div>
+        <p class="muted" style="margin:10px 0 0">ถ้าบัญชี LINE นี้ผูกกับพนักงานคนอื่นอยู่ ระบบจะแจ้งและไม่ผูกซ้ำ</p>
+      </div>
+    </div>
+    <span class="sample">ตัวอย่าง</span>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>3) ตั้งค่าโปรไฟล์ การ์ด LINE</b><span>ปุ่มเดียวแทนการสร้างรหัส ผู้ที่ผูกแบบเดิมแล้วใช้ต่อได้ ไม่ต้องทำใหม่</span></figcaption>
+  <div class="phone">
+    <div class="status"><span>11:36</span><span>5G ▮▮▮▮</span></div>
+    <div class="appbar">ตั้งค่าโปรไฟล์</div>
+    <div class="body">
+      <div class="card">
+        <h3>การแจ้งเตือนทาง LINE</h3>
+        <p class="muted" style="margin:0 0 10px">รับประกาศ นัดประชุม และแจ้งประเมินทาง LINE เพิ่มจากในแอป</p>
+        <div class="ok">✓ เชื่อมต่อ LINE แล้ว (สมชาย ตัวอย่าง)</div>
+        <div style="height:10px"></div>
+        <button class="btn out">ยกเลิกการเชื่อมต่อ</button>
+      </div>
+      <div class="card">
+        <h3>กรณียังไม่ได้เชื่อมต่อ</h3>
+        <div class="warn">ยังไม่ได้เชื่อมต่อ LINE จะไม่ได้รับประกาศและแจ้งประเมินทาง LINE</div>
+        <div style="height:10px"></div>
+        <button class="btn line">● เชื่อมต่อ LINE</button>
+      </div>
+    </div>
+    <span class="sample">ตัวอย่าง</span>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>4) ตัวเลขบนไอคอนบนหน้าจอหลัก</b><span>iPhone เห็นตัวเลข Android เห็นจุดเขียว (ข้อจำกัดของ Android)</span></figcaption>
+  <div class="phone home">
+    <div class="status dark"><span>11:37</span><span>5G ▮▮▮▮</span></div>
+    <div class="grid">
+      <div><div class="ico" style="background:#06C755">L<span class="n">3</span></div>LINE</div>
+      <div><div class="ico" style="background:#1976d2">GV<span class="d"></span></div>GV One<br><span style="color:#cbd5e1">Android</span></div>
+      <div><div class="ico" style="background:#1976d2">GV<span class="n">7</span></div>GV One<br><span style="color:#cbd5e1">iPhone</span></div>
+      <div><div class="ico" style="background:#333">TT</div>TikTok</div>
+    </div>
+    <div class="card" style="color:var(--fg)">
+      <h3>ตัวเลขนี้นับอะไร</h3>
+      <p class="muted" style="margin:0">คำขอที่รออนุมัติ + แจ้งเตือนที่ยังไม่อ่าน (ตัวอย่าง 7 = รออนุมัติ 4 + แจ้งเตือน 3) หายไปเองเมื่อเปิดอ่านแล้ว</p>
+    </div>
+    <span class="sample">ตัวอย่าง</span>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>5) มุมมอง HR: ใครยังไม่ผูก LINE</b><span>ดูว่าส่งประกาศถึงครบทุกคนหรือยัง และตามคนที่ยังขาด</span></figcaption>
+  <div class="phone">
+    <div class="status"><span>11:36</span><span>5G ▮▮▮▮</span></div>
+    <div class="appbar">ความครอบคลุม LINE</div>
+    <div class="body">
+      <div class="card">
+        <h3>ผูก LINE แล้ว 62 จาก 100 คน</h3>
+        <div class="bar"><i></i></div>
+        <div class="stat"><span>เชื่อมผ่านปุ่มใหม่แล้ว</span><b>41</b></div>
+        <div class="stat"><span>ผูกแบบรหัสเดิม (ใช้ได้ต่อ)</span><b>21</b></div>
+        <div class="stat"><span>ยังไม่ผูก</span><b>38</b></div>
+        <div class="stat"><span>ผูกแล้วแต่ยังไม่เพิ่มเพื่อนบอท</span><b>5</b></div>
+        <div style="height:12px"></div>
+        <button class="btn">ส่งข้อความเตือนในแอปถึง 38 คน</button>
+      </div>
+    </div>
+    <span class="sample">ตัวอย่าง</span>
+  </div>
+</figure>
+
+</div>
+</body>
+</html>

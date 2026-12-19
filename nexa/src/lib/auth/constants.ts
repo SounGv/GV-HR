@@ -20,3 +20,5 @@ export const CSRF_HEADER = "x-csrf-token";
 // does with the mfaToken in its JSON response — it grants nothing on its own
 // without a valid TOTP/recovery code.
 export const MFA_PENDING_COOKIE = "nexa_mfa_pending";
+// Holds the signed result of the LINE Login round trip until the signed-in person confirms (see signLineLinkToken).
+export const LINE_LINK_COOKIE = "nexa_line_link";

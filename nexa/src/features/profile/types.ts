@@ -32,5 +32,6 @@ export interface MyProfile {
   lineUserId: string | null;
   lineLinkCode: string | null;
   lineLinkCodeExpiresAt: string | null;
+  lineConsentAt: string | null;
   updatedAt: string;
 }

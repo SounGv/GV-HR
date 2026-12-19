@@ -158,3 +158,38 @@ export async function verifyMfaToken(token: string): Promise<{ sub: string; reme
     return null;
   }
 }
+
+/**
+ * Short-lived proof that a LINE account answered the LINE Login round trip for this signed-in person.
+ * Held in a cookie between the LINE callback and the confirm page (where the person ticks consent).
+ * Own `purpose` and bound to the user, so it is never usable as a login, MFA or AI token.
+ */
+const LINE_LINK_TTL_SECONDS = 600;
+
+export async function signLineLinkToken(userId: string, line: { lineUserId: string; displayName: string }): Promise<string> {
+  return new SignJWT({ purpose: "line-link", lid: line.lineUserId, dn: line.displayName })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setSubject(userId)
+    .setExpirationTime(`${LINE_LINK_TTL_SECONDS}s`)
+    .sign(accessSecret());
+}
+
+export async function verifyLineLinkToken(
+  token: string,
+): Promise<{ sub: string; lineUserId: string; displayName: string } | null> {
+  try {
+    const { payload } = await jwtVerify(token, accessSecret());
+    if (
+      payload.purpose !== "line-link" ||
+      typeof payload.sub !== "string" ||
+      typeof payload.lid !== "string" ||
+      typeof payload.dn !== "string"
+    ) {
+      return null;
+    }
+    return { sub: payload.sub, lineUserId: payload.lid, displayName: payload.dn };
+  } catch {
+    return null;
+  }
+}

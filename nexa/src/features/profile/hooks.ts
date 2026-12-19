@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchMyProfile, generateLineLinkCode, unlinkLine, updateMyProfileApi } from "./api";
+import { confirmLineLink, fetchLineStatus, fetchMyProfile, generateLineLinkCode, unlinkLine, updateMyProfileApi } from "./api";
 import type { SelfProfileInput } from "./schema";
 
 export const profileKeys = {
@@ -28,6 +28,18 @@ export function useUnlinkLine() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: unlinkLine,
+    onSuccess: () => qc.invalidateQueries({ queryKey: profileKeys.me }),
+  });
+}
+
+export function useLineStatus() {
+  return useQuery({ queryKey: [...profileKeys.me, "line-status"], queryFn: fetchLineStatus, staleTime: 5 * 60_000 });
+}
+
+export function useConfirmLineLink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: confirmLineLink,
     onSuccess: () => qc.invalidateQueries({ queryKey: profileKeys.me }),
   });
 }

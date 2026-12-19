@@ -11,6 +11,7 @@ import { useAuth } from "@/features/auth/auth-context";
 import type { DashboardActions } from "@/features/dashboard/service";
 import { approvalsHref } from "@/features/dashboard/approval-links";
 import { MobileCheckinCard } from "./mobile-checkin-card";
+import { LineConnectPrompt } from "@/features/profile/line-connect-prompt";
 import { MobileBell } from "./mobile-header";
 
 /**
@@ -132,6 +133,7 @@ export function MobileDashboardView({
       <div className="space-y-5 px-4 pb-4">
         {/* Attendance Status Card + "เวลาวันนี้" 3-up summary */}
         <MobileCheckinCard />
+        <LineConnectPrompt />
 
         {/* ต้องทำวันนี้ */}
         <section className="space-y-2">

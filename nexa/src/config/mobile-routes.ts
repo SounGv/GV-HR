@@ -35,6 +35,7 @@ const EXACT: Record<string, MobileRouteMeta> = {
   "/attendance/settings": { title: "ตั้งค่าพื้นที่ลงเวลาเข้างาน", backHref: "/services" },
   "/attendance/corrections": { title: "แก้เวลาเข้า-ออกงาน", backHref: "/attendance" },
   "/attendance/corrections/new": { title: "ขอแก้เวลา", backHref: "/attendance/corrections" },
+  "/profile/line-confirm": { title: "เชื่อมต่อ LINE", backHref: "/profile" },
   "/admin": { title: "ผู้ดูแลระบบ", backHref: "/services" },
   "/admin/roles/new": { title: "สร้างบทบาท", backHref: "/admin" },
   "/branches": { title: "สาขา", backHref: "/company" },
