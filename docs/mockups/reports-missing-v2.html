@@ -76,9 +76,12 @@ tbody tr:hover{background:#fafbfc}
 .sug li{min-height:44px;display:flex;flex-direction:column;justify-content:center;padding:4px 10px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--ink)}
 .sug li span{font-weight:400;font-size:14px;color:var(--muted)}.sug li:hover,.sug li[aria-selected=true]{background:var(--info-bg)}
 .presets{display:flex;gap:4px;padding:4px;background:#e9edf1;border-radius:12px}
-.pre{min-height:36px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition-property:background-color,color,scale;transition-duration:.15s}
+.pre{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition-property:background-color,color,scale;transition-duration:.15s}
 .pre:active{scale:.96}.pre.on{background:#fff;color:var(--primary-d);box-shadow:var(--shadow)}
 .empty{padding:28px;text-align:center;color:var(--muted)}
+.skip{position:absolute;left:8px;top:-60px;background:#fff;color:var(--primary-d);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);font-weight:700;z-index:10}.skip:focus{top:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tabs.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
 .hid{display:none}
 details{margin-top:8px}
 summary{cursor:pointer;font-weight:600;color:var(--primary-d);min-height:44px;display:flex;align-items:center}
@@ -86,17 +89,17 @@ details ul{margin:0;padding-left:20px;color:var(--ink)}details li{margin:6px 0}
 .foot{color:var(--muted);font-size:14px;margin-top:12px}
 @media(max-width:640px){.row{grid-template-columns:110px 1fr 40px}.filters .sp{display:none}.btn{flex:1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body><div class="wrap">
+</style></head><body><a class="skip" href="#main">ข้ามไปเนื้อหา</a><main class="wrap" id="main">
 
 <h1>รายงานที่ยังขาด<span class="tag">ตัวอย่าง</span></h1>
 <p class="lead">ข้อมูลทั้งหมดสมมุติ ไม่ใช่ข้อมูลจริง รายงานเหล่านี้จะเป็นตัวเลือกใหม่ในหน้ารายงานเดิม ใช้ตัวกรองและปุ่มส่งออกชุดเดียวกัน</p>
 
 <div class="tabs" role="tablist" aria-label="เลือกรายงาน">
- <button class="tab" role="tab" aria-selected="true" data-t="asset">ทรัพย์สินและเอกสาร</button>
- <button class="tab" role="tab" aria-selected="false" data-t="recruit">สรรหาพนักงาน</button>
- <button class="tab" role="tab" aria-selected="false" data-t="shift">กะการทำงาน</button>
- <button class="tab" role="tab" aria-selected="false" data-t="corr">แก้เวลาเข้า-ออกงาน</button>
- <button class="tab" role="tab" aria-selected="false" data-t="turn">เข้า-ออกพนักงาน</button>
+ <button class="tab" role="tab" id="tab-asset" aria-controls="panel-asset" aria-selected="true" tabindex="0" data-t="asset">ทรัพย์สินและเอกสาร</button>
+ <button class="tab" role="tab" id="tab-recruit" aria-controls="panel-recruit" aria-selected="false" tabindex="-1" data-t="recruit">สรรหาพนักงาน</button>
+ <button class="tab" role="tab" id="tab-shift" aria-controls="panel-shift" aria-selected="false" tabindex="-1" data-t="shift">กะการทำงาน</button>
+ <button class="tab" role="tab" id="tab-corr" aria-controls="panel-corr" aria-selected="false" tabindex="-1" data-t="corr">แก้เวลาเข้า-ออกงาน</button>
+ <button class="tab" role="tab" id="tab-turn" aria-controls="panel-turn" aria-selected="false" tabindex="-1" data-t="turn">เข้า-ออกพนักงาน</button>
 </div>
 
 
@@ -104,36 +107,36 @@ details ul{margin:0;padding-left:20px;color:var(--ink)}details li{margin:6px 0}
   <label>เริ่มวันที่<input type="date" id="d1" value="2027-01-01"></label>
   <label>ถึงวันที่<input type="date" id="d2" value="2027-01-31"></label>
   <div class="presets" role="group" aria-label="ช่วงเวลาลัด">
-   <button type="button" class="pre" data-p="today">วันนี้</button>
-   <button type="button" class="pre on" data-p="month">เดือนนี้</button>
-   <button type="button" class="pre" data-p="year">ปีนี้</button></div>
+   <button type="button" class="pre" aria-pressed="false" data-p="today">วันนี้</button>
+   <button type="button" class="pre on" aria-pressed="true" data-p="month">เดือนนี้</button>
+   <button type="button" class="pre" aria-pressed="false" data-p="year">ปีนี้</button></div>
  </div>
  <div class="filters" style="margin-top:14px">
   <label class="grow">ค้นหารายคน
    <span class="sbox"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>
-   <input type="search" id="q" placeholder="ชื่อ ชื่อเล่น หรือรหัสพนักงาน" autocomplete="off" aria-controls="sug">
+   <input type="search" id="q" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-haspopup="listbox" spellcheck="false" enterkeyhint="search" placeholder="ชื่อ ชื่อเล่น หรือรหัสพนักงาน" autocomplete="off" aria-controls="sug">
    <button type="button" id="clr" class="x hid" aria-label="ล้างคำค้นหา">✕</button></span>
    <ul id="sug" class="sug hid" role="listbox"></ul></label>
   <label>แผนก<select><option>ทุกแผนก</option><option>แผนกตัวอย่าง 1</option><option>แผนกตัวอย่าง 2</option><option>แผนกตัวอย่าง 3</option></select></label>
   <button class="btn ghost" type="button">ส่งออก Excel</button><button class="btn" type="button">แสดงรายงาน</button></div>
- <p class="foot" id="scope" style="margin:10px 0 0"></p></div>
+ <p class="foot" id="scope" role="status" aria-live="polite" style="margin:10px 0 0"></p></div>
 
 <!-- 1 -->
-<section data-p="asset">
+<section data-p="asset" id="panel-asset" role="tabpanel" aria-labelledby="tab-asset" tabindex="0">
  <div class="kpis">
   <div class="kpi"><div class="l">ทรัพย์สินที่ถือครอง</div><div class="v">48</div></div>
   <div class="kpi alert"><div class="l">เอกสารหมดอายุแล้ว</div><div class="v">2</div><div class="s">ใกล้หมดอายุอีก 5</div></div>
   <div class="kpi"><div class="l">ลาออกแล้วยังไม่คืนของ</div><div class="v">1</div></div></div>
  <div class="card"><h2>รายการที่ต้องจัดการ</h2><div class="scroll"><table><thead><tr><th>พนักงาน</th><th>รายการ</th><th>วันที่</th><th>สถานะ</th></tr></thead><tbody>
-  <tr><td class="who"><b>พนักงานตัวอย่าง ก.</b><span>แผนกตัวอย่าง 1</span></td><td>ใบขับขี่</td><td>หมดอายุ 5 ม.ค. 2570</td><td><span class="chip bad"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l8 8M12 4l-8 8"/></svg>หมดอายุแล้ว 12 วัน</span></td></tr>
-  <tr><td class="who"><b>พนักงานตัวอย่าง ค.</b><span>แผนกตัวอย่าง 1</span></td><td>บัตรพนักงาน</td><td>รับ 1 ก.ย. 2568</td><td><span class="chip w"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v6M8 12v.5"/></svg>ลาออกแล้ว ยังไม่คืน</span></td></tr>
-  <tr><td class="who"><b>พนักงานตัวอย่าง ง.</b><span>แผนกตัวอย่าง 3</span></td><td>ใบอนุญาตทำงาน</td><td>หมดอายุ 20 ม.ค. 2570</td><td><span class="chip w"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v6M8 12v.5"/></svg>อีก 18 วัน</span></td></tr>
-  <tr><td class="who"><b>พนักงานตัวอย่าง ข.</b><span>แผนกตัวอย่าง 2</span></td><td>โน้ตบุ๊ก NB-001</td><td>รับ 3 มิ.ย. 2569</td><td><span class="chip ok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5l3.2 3L13 5"/></svg>ถือครองอยู่</span></td></tr>
+  <tr><td class="who"><b>พนักงานตัวอย่าง ก.</b><span>แผนกตัวอย่าง 1</span></td><td>ใบขับขี่</td><td>หมดอายุ 5 ม.ค. 2570</td><td><span class="chip bad"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l8 8M12 4l-8 8"/></svg>หมดอายุแล้ว 12 วัน</span></td></tr>
+  <tr><td class="who"><b>พนักงานตัวอย่าง ค.</b><span>แผนกตัวอย่าง 1</span></td><td>บัตรพนักงาน</td><td>รับ 1 ก.ย. 2568</td><td><span class="chip w"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v6M8 12v.5"/></svg>ลาออกแล้ว ยังไม่คืน</span></td></tr>
+  <tr><td class="who"><b>พนักงานตัวอย่าง ง.</b><span>แผนกตัวอย่าง 3</span></td><td>ใบอนุญาตทำงาน</td><td>หมดอายุ 20 ม.ค. 2570</td><td><span class="chip w"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v6M8 12v.5"/></svg>อีก 18 วัน</span></td></tr>
+  <tr><td class="who"><b>พนักงานตัวอย่าง ข.</b><span>แผนกตัวอย่าง 2</span></td><td>โน้ตบุ๊ก NB-001</td><td>รับ 3 มิ.ย. 2569</td><td><span class="chip ok"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5l3.2 3L13 5"/></svg>ถือครองอยู่</span></td></tr>
  </tbody></table></div></div>
 </section>
 
 <!-- 2 -->
-<section data-p="recruit" class="hid">
+<section data-p="recruit" id="panel-recruit" role="tabpanel" aria-labelledby="tab-recruit" tabindex="0" class="hid">
  <div class="kpis">
   <div class="kpi"><div class="l">ผู้สมัคร</div><div class="v">64</div></div>
   <div class="kpi"><div class="l">รับเข้าทำงาน</div><div class="v">4</div><div class="s">จากสัมภาษณ์ 20 คน</div></div>
@@ -147,20 +150,20 @@ details ul{margin:0;padding-left:20px;color:var(--ink)}details li{margin:6px 0}
 </section>
 
 <!-- 3 -->
-<section data-p="shift" class="hid">
+<section data-p="shift" id="panel-shift" role="tabpanel" aria-labelledby="tab-shift" tabindex="0" class="hid">
  <div class="kpis">
   <div class="kpi"><div class="l">กะที่ใช้อยู่</div><div class="v">4</div></div>
   <div class="kpi alert"><div class="l">ยังไม่ได้จัดกะ</div><div class="v">3</div><div class="s">คน</div></div>
   <div class="kpi"><div class="l">สลับกะเดือนนี้</div><div class="v">7</div><div class="s">คน</div></div></div>
  <div class="card"><h2>รายคน</h2><div class="scroll"><table><thead><tr><th>พนักงาน</th><th>กะประจำ</th><th class="n2">ทำตามกะ (วัน)</th><th class="n2">นอกกะ (วัน)</th><th>สถานะ</th></tr></thead><tbody>
-  <tr><td class="who"><b>พนักงานตัวอย่าง ค.</b><span>แผนกตัวอย่าง 2</span></td><td>ยังไม่ได้จัดกะ</td><td class="n2">–</td><td class="n2">–</td><td><span class="chip bad"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l8 8M12 4l-8 8"/></svg>ต้องจัดกะ</span></td></tr>
-  <tr><td class="who"><b>พนักงานตัวอย่าง ข.</b><span>แผนกตัวอย่าง 2</span></td><td>กะบ่าย 12:00–21:00</td><td class="n2">18</td><td class="n2">5</td><td><span class="chip w"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v6M8 12v.5"/></svg>ลงเวลานอกกะบ่อย</span></td></tr>
-  <tr><td class="who"><b>พนักงานตัวอย่าง ก.</b><span>แผนกตัวอย่าง 1</span></td><td>กะเช้า 08:30–17:30</td><td class="n2">24</td><td class="n2">0</td><td><span class="chip ok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5l3.2 3L13 5"/></svg>ปกติ</span></td></tr>
+  <tr><td class="who"><b>พนักงานตัวอย่าง ค.</b><span>แผนกตัวอย่าง 2</span></td><td>ยังไม่ได้จัดกะ</td><td class="n2">–</td><td class="n2">–</td><td><span class="chip bad"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l8 8M12 4l-8 8"/></svg>ต้องจัดกะ</span></td></tr>
+  <tr><td class="who"><b>พนักงานตัวอย่าง ข.</b><span>แผนกตัวอย่าง 2</span></td><td>กะบ่าย 12:00–21:00</td><td class="n2">18</td><td class="n2">5</td><td><span class="chip w"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v6M8 12v.5"/></svg>ลงเวลานอกกะบ่อย</span></td></tr>
+  <tr><td class="who"><b>พนักงานตัวอย่าง ก.</b><span>แผนกตัวอย่าง 1</span></td><td>กะเช้า 08:30–17:30</td><td class="n2">24</td><td class="n2">0</td><td><span class="chip ok"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5l3.2 3L13 5"/></svg>ปกติ</span></td></tr>
  </tbody></table></div></div>
 </section>
 
 <!-- 4 -->
-<section data-p="corr" class="hid">
+<section data-p="corr" id="panel-corr" role="tabpanel" aria-labelledby="tab-corr" tabindex="0" class="hid">
  <div class="kpis">
   <div class="kpi"><div class="l">คำขอแก้เวลา</div><div class="v">37</div></div>
   <div class="kpi"><div class="l">รออนุมัติ</div><div class="v">6</div></div>
@@ -176,7 +179,7 @@ details ul{margin:0;padding-left:20px;color:var(--ink)}details li{margin:6px 0}
 </section>
 
 <!-- 5 -->
-<section data-p="turn" class="hid">
+<section data-p="turn" id="panel-turn" role="tabpanel" aria-labelledby="tab-turn" tabindex="0" class="hid">
  <div class="kpis">
   <div class="kpi"><div class="l">เข้าใหม่</div><div class="v">12</div></div>
   <div class="kpi"><div class="l">ลาออก</div><div class="v">8</div><div class="s">ออกก่อนผ่านทดลองงาน 2</div></div>
@@ -193,8 +196,7 @@ details ul{margin:0;padding-left:20px;color:var(--ink)}details li{margin:6px 0}
  <li>ขั้นสรรหาที่ใช้จริงมีกี่ขั้น</li>
  <li>กี่ครั้งต่อเดือนนับว่าขอแก้เวลาบ่อย (ตัวอย่างใช้ 3)</li>
  <li>ใครควรเห็นแต่ละรายงาน</li></ul></details>
-</div>
-<script>
+</main><script>
 const tabs=[...document.querySelectorAll('.tab')],secs=[...document.querySelectorAll('section[data-p]')];
 tabs.forEach(b=>b.addEventListener('click',()=>{tabs.forEach(x=>x.setAttribute('aria-selected',x===b));secs.forEach(s=>s.classList.toggle('hid',s.dataset.p!==b.dataset.t))}));
 
@@ -205,7 +207,7 @@ const TH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.�
 const fmt=v=>{const [y,m,d]=v.split('-');return +d+' '+TH[m-1]+' '+(+y+543)};
 function setRange(k){const y=TODAY.getFullYear(),m=TODAY.getMonth();let a,b;
  if(k==='today'){a=b=TODAY}else if(k==='month'){a=new Date(y,m,1);b=new Date(y,m+1,0)}else{a=new Date(y,0,1);b=new Date(y,11,31)}
- d1.value=iso(a);d2.value=iso(b);document.querySelectorAll('.pre').forEach(x=>x.classList.toggle('on',x.dataset.p===k));upd()}
+ d1.value=iso(a);d2.value=iso(b);document.querySelectorAll('.pre').forEach(x=>{const on=x.dataset.p===k;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});upd()}
 document.querySelectorAll('.pre').forEach(b=>b.addEventListener('click',()=>setRange(b.dataset.p)));
 function upd(){
  if(d1.value&&d2.value&&d1.value>d2.value){d2.value=d1.value}
@@ -213,12 +215,12 @@ function upd(){
  const term=q.value.trim();clr.classList.toggle('hid',!term);
  let shown=0;
  document.querySelectorAll('tbody tr').forEach(tr=>{const t=tr.textContent;const hit=!term||t.includes(term);tr.classList.toggle('hid',!hit);if(hit&&tr.closest('section:not(.hid)'))shown++});
- scope.textContent='ช่วง '+fmt(d1.value)+' – '+fmt(d2.value)+(term?' · เฉพาะ "'+term+'"':' · ทุกคน');
+ scope.textContent='ช่วง '+fmt(d1.value)+' – '+fmt(d2.value)+(term?' · เฉพาะ "'+term+'"':' · ทุกคน')+(term&&!shown?' · ไม่พบคนที่ค้นหา':'');
  document.querySelectorAll('section:not(.hid) .nores').forEach(e=>e.remove());
  document.querySelectorAll('section:not(.hid) .scroll').forEach(sc=>{const rows=[...sc.querySelectorAll('tbody tr')];if(rows.length&&rows.every(r=>r.classList.contains('hid'))){const d=document.createElement('div');d.className='empty nores';d.textContent='ไม่พบคนที่ชื่อ "'+term+'" ในรายงานนี้ ลองพิมพ์ชื่อสั้นลง';sc.appendChild(d)}});
 }
-[d1,d2].forEach(e=>e.addEventListener('change',()=>{document.querySelectorAll('.pre').forEach(x=>x.classList.remove('on'));upd()}));
-function showSug(){const t=q.value.trim();const list=PEOPLE.filter(p=>!t||(p[0]+p[1]).includes(t));sug.innerHTML=list.map(p=>'<li role="option" data-n="'+p[0]+'">'+p[0]+'<span>'+p[1]+'</span></li>').join('')||'<li style="cursor:default">ไม่พบชื่อนี้</li>';sug.classList.remove('hid')}
+[d1,d2].forEach(e=>e.addEventListener('change',()=>{document.querySelectorAll('.pre').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false')});upd()}));
+function showSug(){const t=q.value.trim();const list=PEOPLE.filter(p=>!t||(p[0]+p[1]).includes(t));sug.innerHTML=list.map((p,i)=>'<li role="option" id="opt'+i+'" data-n="'+p[0]+'">'+p[0]+'<span>'+p[1]+'</span></li>').join('')||'<li style="cursor:default">ไม่พบชื่อนี้</li>';sug.classList.remove('hid')}
 q.addEventListener('input',()=>{showSug();upd()});q.addEventListener('focus',showSug);
 sug.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-n]');if(li){q.value=li.dataset.n;sug.classList.add('hid');upd()}});
 document.addEventListener('click',e=>{if(!e.target.closest('.grow'))sug.classList.add('hid')});
@@ -226,4 +228,18 @@ q.addEventListener('keydown',e=>{if(e.key==='Escape')sug.classList.add('hid')});
 clr.addEventListener('click',()=>{q.value='';sug.classList.add('hid');upd();q.focus()});
 tabs.forEach(b=>b.addEventListener('click',upd));
 upd();
+
+document.querySelectorAll('section[data-p]').forEach(sec=>{const t=sec.querySelector('table');if(!t)return;const h=sec.querySelector('h2');const c=document.createElement('caption');c.className='sr';c.textContent=(h?h.textContent:'ตารางรายงาน');t.prepend(c);t.querySelectorAll('th').forEach(x=>x.setAttribute('scope','col'))});
+document.querySelectorAll('table').forEach(t=>{if(!t.querySelector('caption')){const sec=t.closest('.card');const h=sec&&sec.querySelector('h2');const c=document.createElement('caption');c.className='sr';c.textContent=h?h.textContent:'ตารางรายงาน';t.prepend(c);t.querySelectorAll('th').forEach(x=>x.setAttribute('scope','col'))}});
+const tl=document.querySelector('.tabs');
+function fade(){tl.classList.toggle('more',tl.scrollWidth>tl.clientWidth+2&&tl.scrollLeft+tl.clientWidth<tl.scrollWidth-2)}
+tl.addEventListener('scroll',fade);addEventListener('resize',fade);fade();
+function sel(b,focus){tabs.forEach(x=>{const on=x===b;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1});secs.forEach(s=>s.classList.toggle('hid',s.dataset.p!==b.dataset.t));if(focus)b.focus();upd();b.scrollIntoView({inline:'nearest',block:'nearest'})}
+tabs.forEach((b,i)=>b.addEventListener('keydown',e=>{let n=null;if(e.key==='ArrowRight')n=tabs[(i+1)%tabs.length];else if(e.key==='ArrowLeft')n=tabs[(i-1+tabs.length)%tabs.length];else if(e.key==='Home')n=tabs[0];else if(e.key==='End')n=tabs[tabs.length-1];if(n){e.preventDefault();sel(n,true)}}));
+tabs.forEach(b=>b.addEventListener('click',()=>sel(b,false)));
+new MutationObserver(()=>q.setAttribute('aria-expanded',!sug.classList.contains('hid')&&sug.children.length>0)).observe(sug,{attributes:true,attributeFilter:['class']});
+let act=-1;function opts(){return [...sug.querySelectorAll('li[data-n]')]}
+function mark(i){const o=opts();o.forEach((x,k)=>x.setAttribute('aria-selected',k===i));act=i;if(o[i]){q.setAttribute('aria-activedescendant',o[i].id);o[i].scrollIntoView({block:'nearest'})}else q.removeAttribute('aria-activedescendant')}
+q.addEventListener('input',()=>{act=-1;q.removeAttribute('aria-activedescendant')});
+q.addEventListener('keydown',e=>{const o=opts();if(e.key==='ArrowDown'){e.preventDefault();if(sug.classList.contains('hid'))showSug();mark(Math.min(act+1,opts().length-1))}else if(e.key==='ArrowUp'){e.preventDefault();mark(Math.max(act-1,0))}else if(e.key==='Enter'&&act>=0&&o[act]){e.preventDefault();q.value=o[act].dataset.n;sug.classList.add('hid');upd()}});
 </script></body></html>
