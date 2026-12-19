@@ -8,13 +8,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
+import { StatusChip } from "@/components/shared/status-chip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FileAttachField } from "@/components/shared/file-attach-field";
 import { AttachmentLink } from "@/components/shared/attachment-link";
 import { ApiError } from "@/lib/api/client";
 import { failText } from "@/lib/fail-text";
 import { formatDate } from "@/lib/format";
-import { useAddEmployeeDocument, useEmployeeDocuments, useRemoveEmployeeDocument } from "./hooks";
+import { bangkokParts } from "@/lib/datetime";
+import { useAddEmployeeDocument, useEmployeeDocuments, useRemoveEmployeeDocument, useSetEmployeeDocumentExpiry } from "./hooks";
+import { EXPIRY_REMINDER_TYPES, daysUntilExpiry, expiryStatus } from "./expiry";
 import { EMPLOYEE_DOCUMENT_TYPE_LABEL } from "./labels";
 import type { EmployeeDocumentType } from "./types";
 
@@ -22,11 +26,15 @@ export function EmployeeDocumentList({ employeeId, canEdit }: { employeeId: stri
   const { data, isLoading } = useEmployeeDocuments(employeeId);
   const addMutation = useAddEmployeeDocument(employeeId);
   const removeMutation = useRemoveEmployeeDocument(employeeId);
+  const expiryMutation = useSetEmployeeDocumentExpiry(employeeId);
   const documents = data?.data ?? [];
+  const today = bangkokParts().dateUTC;
 
   const [type, setType] = useState<EmployeeDocumentType>("ID_CARD");
   const [label, setLabel] = useState("");
   const [fileUrl, setFileUrl] = useState("");
+  const [expiresAt, setExpiresAt] = useState("");
+  const remindable = EXPIRY_REMINDER_TYPES.includes(type);
 
   async function add() {
     if (!fileUrl) {
@@ -34,13 +42,35 @@ export function EmployeeDocumentList({ employeeId, canEdit }: { employeeId: stri
       return;
     }
     try {
-      await addMutation.mutateAsync({ type, label: label.trim() || EMPLOYEE_DOCUMENT_TYPE_LABEL[type], fileUrl });
+      await addMutation.mutateAsync({
+        type,
+        label: label.trim() || EMPLOYEE_DOCUMENT_TYPE_LABEL[type],
+        fileUrl,
+        expiresAt: expiresAt || null,
+      });
       toast.success("แนบเอกสารแล้ว");
       setLabel("");
       setFileUrl("");
+      setExpiresAt("");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : failText("แนบเอกสาร"));
     }
+  }
+
+  async function saveExpiry(documentId: string, value: string) {
+    try {
+      await expiryMutation.mutateAsync({ documentId, expiresAt: value || null });
+      toast.success(value ? "บันทึกวันหมดอายุแล้ว" : "ล้างวันหมดอายุแล้ว");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : failText("บันทึกวันหมดอายุ"));
+    }
+  }
+
+  function expiryChip(value: string | null, docType: EmployeeDocumentType) {
+    // Only the types the system reminds about get a warning; a degree or "other" with a date is just a date.
+    if (!value || !EXPIRY_REMINDER_TYPES.includes(docType)) return null;
+    const s = expiryStatus(daysUntilExpiry(new Date(`${value}T00:00:00Z`), today));
+    return <StatusChip tone={s.tone === "expired" ? "danger" : s.tone === "soon" ? "warning" : "neutral"} label={s.label} />;
   }
 
   async function remove(id: string) {
@@ -69,6 +99,7 @@ export function EmployeeDocumentList({ employeeId, canEdit }: { employeeId: stri
                 <TableHead className="w-14 text-center">ลำดับ</TableHead>
                 <TableHead className="w-full">ชื่อเอกสาร</TableHead>
                 <TableHead>ประเภท</TableHead>
+                <TableHead>วันหมดอายุ</TableHead>
                 <TableHead>วันที่แนบ</TableHead>
                 {canEdit && <TableHead className="text-center">จัดการ</TableHead>}
               </TableRow>
@@ -84,6 +115,24 @@ export function EmployeeDocumentList({ employeeId, canEdit }: { employeeId: stri
                     </AttachmentLink>
                   </TableCell>
                   <TableCell>{EMPLOYEE_DOCUMENT_TYPE_LABEL[doc.type]}</TableCell>
+                  <TableCell>
+                    <div className="flex min-w-40 flex-col gap-1">
+                      {canEdit ? (
+                        <DateInput
+                          className="h-9 w-40"
+                          aria-label={`วันหมดอายุ ${doc.label}`}
+                          value={doc.expiresAt ?? ""}
+                          disabled={expiryMutation.isPending}
+                          onChange={(e) => {
+                            if (e.target.value !== (doc.expiresAt ?? "")) void saveExpiry(doc.id, e.target.value);
+                          }}
+                        />
+                      ) : (
+                        <span className="tabular-nums">{doc.expiresAt ? formatDate(doc.expiresAt) : "-"}</span>
+                      )}
+                      {expiryChip(doc.expiresAt, doc.type)}
+                    </div>
+                  </TableCell>
                   <TableCell className="tabular-nums">{formatDate(doc.uploadedAt)}</TableCell>
                   {canEdit && (
                     <TableCell className="text-center">
@@ -127,6 +176,12 @@ export function EmployeeDocumentList({ employeeId, canEdit }: { employeeId: stri
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
               />
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm text-muted-foreground" htmlFor="employee-document-expiry">
+                วันหมดอายุ {remindable ? "(ระบบเตือน HR และพนักงานก่อนหมดอายุ 30 วัน และ 7 วัน)" : "(ไม่บังคับ)"}
+              </label>
+              <DateInput id="employee-document-expiry" className="h-9 w-44" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
             </div>
             <div className="flex items-center gap-2">
               <FileAttachField value={fileUrl || undefined} onChange={setFileUrl} label="เลือกไฟล์" />
