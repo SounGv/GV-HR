@@ -4,7 +4,7 @@ import { dataUrlFileOrHttpUrlSchema } from "@/lib/image-schema";
 import { HOURLY_LEAVE_TYPES, computeLeaveHours } from "./days";
 import { HOURS_PER_LEAVE_DAY } from "./hour-pool";
 
-export const LEAVE_TYPES = ["ANNUAL", "SICK", "PERSONAL", "UNPAID", "OTHER", "HOLIDAY_SWAP"] as const;
+export const LEAVE_TYPES = ["ANNUAL", "SICK", "PERSONAL", "UNPAID", "OTHER", "HOLIDAY_SWAP", "MATERNITY"] as const;
 export const LEAVE_STATUSES = ["PENDING", "APPROVED", "REJECTED", "CANCELLED"] as const;
 export const LEAVE_UNITS = ["DAY", "HOUR"] as const;
 export const HALF_DAY_PERIODS = ["MORNING", "AFTERNOON"] as const;
@@ -55,6 +55,10 @@ export const leaveCreateSchema = z
   .refine((d) => !d.halfDay || !!d.halfDayPeriod, {
     message: "เลือกช่วงเวลาลาครึ่งวัน (เช้า/บ่าย)",
     path: ["halfDayPeriod"],
+  })
+  .refine((d) => d.type !== "MATERNITY" || (d.unit === "DAY" && !d.halfDay), {
+    message: "ลาคลอดลาได้เฉพาะเต็มวัน",
+    path: ["type"],
   })
   .refine((d) => d.unit !== "HOUR" || d.type === "UNPAID" || (HOURLY_LEAVE_TYPES as readonly string[]).includes(d.type), {
     message: "ลาเป็นชั่วโมงได้เฉพาะลาป่วย ลากิจ และลาไม่รับค่าจ้าง",

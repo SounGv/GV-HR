@@ -102,7 +102,7 @@ export async function loadEmployeeLeaveYear(
       untracked: r1(Math.max(0, used - (approvedByType.get(type) ?? 0))),
     };
   });
-  for (const type of ["UNPAID", "OTHER"] as const) {
+  for (const type of ["UNPAID", "OTHER", "MATERNITY"] as const) {
     types.push({
       type,
       label: LEAVE_TYPE_LABEL[type],

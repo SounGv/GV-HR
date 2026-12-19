@@ -19,7 +19,7 @@ import { addHoursToTime, computeLeaveDays, computeLeaveHours, canTakeHourly, isL
 import { useLeaveHolidays } from "@/features/leave/use-leave-holidays";
 import { leaveDaysLeft, remainingLeaveHours } from "@/features/leave/hour-pool";
 import { LEAVE_TYPE_LABEL, HALF_DAY_PERIOD_LABEL } from "@/features/leave/labels";
-import { useBalances, useCreateLeave, useSickUses } from "@/features/leave/hooks";
+import { useBalances, useCreateLeave, useLeaveOptions, useSickUses } from "@/features/leave/hooks";
 import type { LeaveType } from "@/features/leave/types";
 import { MobileActionFooter, MobilePrimaryButton } from "./mobile-action-footer";
 import { MobileAlertBanner, MobileSuccessCard } from "./mobile-alert-banner";
@@ -74,8 +74,8 @@ const formSchema = z
 
 type FormSchema = z.infer<typeof formSchema>;
 
-const TYPE_ORDER: LeaveType[] = ["SICK", "PERSONAL", "ANNUAL", "UNPAID", "HOLIDAY_SWAP", "OTHER"];
-const UNLIMITED_TYPES: LeaveType[] = ["UNPAID", "HOLIDAY_SWAP", "OTHER"];
+const TYPE_ORDER: LeaveType[] = ["SICK", "PERSONAL", "ANNUAL", "UNPAID", "HOLIDAY_SWAP", "OTHER", "MATERNITY"];
+const UNLIMITED_TYPES: LeaveType[] = ["UNPAID", "HOLIDAY_SWAP", "OTHER", "MATERNITY"];
 
 /** Whole-hour presets offered by the single "ระยะเวลาลา" picker — anything
  * approaching a full 8-hour day stops making sense as "hourly" leave. */
@@ -95,6 +95,7 @@ export function MobileLeaveForm() {
   const router = useRouter();
   const createMutation = useCreateLeave();
   const { data: balanceData } = useBalances();
+  const { maternity: canMaternity } = useLeaveOptions();
   const [submitted, setSubmitted] = useState(false);
   const [lastRequest, setLastRequest] = useState<FormSchema | null>(null);
   const [routedTo, setRoutedTo] = useState<string | null>(null);
@@ -126,6 +127,8 @@ export function MobileLeaveForm() {
     "endTime",
   ]);
   const showHourlyOption = canTakeHourly(type);
+  // Maternity leave is whole days only: the picker offers just "เต็มวัน".
+  const wholeDaysOnly = type === "MATERNITY";
   const isHourly = showHourlyOption && unit === "HOUR";
   const holidays = useLeaveHolidays(start, end);
   // The success screen counts the request that was sent, so it needs that request's holidays, not the cleared form's.
@@ -381,7 +384,7 @@ export function MobileLeaveForm() {
         <div className="rounded-lg border border-border bg-card p-4">
           <p className="mb-2.5 text-base font-semibold text-foreground">ประเภทการลา</p>
           <div className="grid grid-cols-2 gap-2">
-            {TYPE_ORDER.map((t) => {
+            {TYPE_ORDER.filter((t) => t !== "MATERNITY" || canMaternity).map((t) => {
               const selected = type === t;
               const bal = balanceMap.get(t);
               const sub =
@@ -402,7 +405,7 @@ export function MobileLeaveForm() {
                     // Hourly leave isn't offered for this type — fall back to
                     // a full day rather than leaving an hour-unit selection
                     // the picker below can no longer show.
-                    if (!canTakeHourly(t) && form.getValues("unit") === "HOUR") onDurationChange("FULL_DAY");
+                    if ((!canTakeHourly(t) || t === "MATERNITY") && (form.getValues("unit") === "HOUR" || form.getValues("halfDay"))) onDurationChange("FULL_DAY");
                   }}
                   className={cn(
                     "relative rounded-lg border-[1.5px] p-3 text-left transition active:scale-[0.99]",
@@ -430,8 +433,8 @@ export function MobileLeaveForm() {
             >
               {durationValue === "" && <option value="">เลือกระยะเวลา</option>}
               <option value="FULL_DAY">เต็มวัน</option>
-              <option value="HALF_MORNING">ครึ่งวัน (ช่วงเช้า)</option>
-              <option value="HALF_AFTERNOON">ครึ่งวัน (ช่วงบ่าย)</option>
+              {!wholeDaysOnly && <option value="HALF_MORNING">ครึ่งวัน (ช่วงเช้า)</option>}
+              {!wholeDaysOnly && <option value="HALF_AFTERNOON">ครึ่งวัน (ช่วงบ่าย)</option>}
               {showHourlyOption &&
                 HOUR_OPTIONS.map((n) => (
                   <option key={n} value={`HOUR_${n}`}>

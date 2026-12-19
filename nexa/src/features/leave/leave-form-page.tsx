@@ -36,7 +36,7 @@ import { LEAVE_TYPES, LEAVE_UNITS, HALF_DAY_PERIODS } from "./schema";
 import { addHoursToTime, computeLeaveDays, computeLeaveHours, canTakeHourly, isLeaveFreeDay, needsMedicalCertificate, medicalCertMessage, noLeaveDayMessage } from "./days";
 import { useLeaveHolidays } from "./use-leave-holidays";
 import { LEAVE_TYPE_LABEL, HALF_DAY_PERIOD_LABEL } from "./labels";
-import { useCreateLeave, useSickUses } from "./hooks";
+import { useCreateLeave, useLeaveOptions, useSickUses } from "./hooks";
 import { BalanceCards } from "./balance-cards";
 
 const FORM_ID = "leave-form";
@@ -114,6 +114,8 @@ export function LeaveFormPage() {
   ]);
   const halfDayPeriod = form.watch("halfDayPeriod");
   const showHourlyOption = canTakeHourly(leaveType);
+  // Maternity leave is whole days only: the "ระยะเวลาลา" select offers just "เต็มวัน".
+  const wholeDaysOnly = leaveType === "MATERNITY";
   const isHourly = showHourlyOption && unit === "HOUR";
   const holidays = useLeaveHolidays(start, end);
   const preview = isHourly
@@ -173,12 +175,19 @@ export function LeaveFormPage() {
   }, [showHourlyOption, unit]);
 
   useEffect(() => {
+    // Maternity leave is whole days only: drop a half day picked under another type.
+    if (wholeDaysOnly && (form.getValues("halfDay") || form.getValues("unit") === "HOUR")) onDurationChange("FULL_DAY");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wholeDaysOnly]);
+
+  useEffect(() => {
     if (durationValue !== "FULL_DAY" && start) form.setValue("endDate", start);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [durationValue, start]);
 
   // Sick leave used so far in the months this leave runs through: the 3rd one of a month onward needs a medical certificate.
   const { uses: sickUses, loading: sickLoading } = useSickUses(start, end);
+  const { maternity: canMaternity } = useLeaveOptions();
   // The first load of the sick-leave count: wait for it so the form does not say no certificate is needed too early.
   const sickChecking = leaveType === "SICK" && sickLoading;
   const certRequired = needsMedicalCertificate(leaveType, isHourly ? "HOUR" : "DAY", preview, sickUses);
@@ -252,7 +261,7 @@ export function LeaveFormPage() {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {LEAVE_TYPES.map((t) => (
+                    {LEAVE_TYPES.filter((t) => t !== "MATERNITY" || canMaternity).map((t) => (
                       <SelectItem key={t} value={t}>
                         {LEAVE_TYPE_LABEL[t]}
                       </SelectItem>
@@ -274,8 +283,8 @@ export function LeaveFormPage() {
               </FormControl>
               <SelectContent>
                 <SelectItem value="FULL_DAY">เต็มวัน</SelectItem>
-                <SelectItem value="HALF_MORNING">ครึ่งวัน (ช่วงเช้า)</SelectItem>
-                <SelectItem value="HALF_AFTERNOON">ครึ่งวัน (ช่วงบ่าย)</SelectItem>
+                {!wholeDaysOnly && <SelectItem value="HALF_MORNING">ครึ่งวัน (ช่วงเช้า)</SelectItem>}
+                {!wholeDaysOnly && <SelectItem value="HALF_AFTERNOON">ครึ่งวัน (ช่วงบ่าย)</SelectItem>}
                 {showHourlyOption &&
                   HOUR_OPTIONS.map((n) => (
                     <SelectItem key={n} value={`HOUR_${n}`}>

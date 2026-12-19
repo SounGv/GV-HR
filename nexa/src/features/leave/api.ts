@@ -20,6 +20,10 @@ export function cancelLeave(id: string) {
   return api.post<Envelope<LeaveRequest>>(`/api/leave/${id}/cancel`);
 }
 
+export function fetchLeaveOptions() {
+  return api.get<Envelope<{ maternity: boolean }>>("/api/leave/options");
+}
+
 export function fetchBalances() {
   return api.get<Envelope<LeaveBalance[]>>("/api/leave/balances");
 }
