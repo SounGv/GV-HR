@@ -1,13 +1,8 @@
-/* NEXA service worker — SELF-DESTRUCT / kill switch.
+/* GV One service worker — Web Push only.
  *
- * A previous SW cached Next.js chunks and, after redeploys, served stale assets
- * that crashed the app ("client-side exception"). This SW exists only to undo
- * that: on activation it deletes every cache, unregisters itself, and reloads
- * any controlled tab so it runs against the network with a clean slate.
- *
- * This runs at the service-worker layer, independent of the page's JS, so it
- * heals devices even when the stale bundle would otherwise crash before any app
- * code executes. After it unregisters, no service worker controls the site.
+ * An earlier service worker cached Next.js chunks and served stale assets after redeploys, which crashed the app.
+ * This one never touches fetch or caches. Its only jobs: show a push message, and open the right page when it is tapped.
+ * On activation it also deletes any cache the old worker left behind.
  */
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -20,15 +15,45 @@ self.addEventListener("activate", (event) => {
       } catch {
         /* ignore */
       }
-      await self.registration.unregister();
-      const clients = await self.clients.matchAll({ type: "window" });
-      for (const client of clients) {
-        // Reload each open tab now that caches are gone and the SW is detaching.
-        client.navigate(client.url);
-      }
+      await self.clients.claim();
     })(),
   );
 });
 
-// While this SW is briefly active, never serve anything from cache.
-self.addEventListener("fetch", () => {});
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    /* not JSON: fall back to the defaults below */
+  }
+  const title = data.title || "GV One";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || "มีการแจ้งเตือนใหม่",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      tag: data.tag || "gv-one",
+      renotify: true,
+      data: { url: typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/notifications" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/notifications";
+  event.waitUntil(
+    (async () => {
+      const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of all) {
+        if ("focus" in client) {
+          await client.focus();
+          if ("navigate" in client) await client.navigate(url);
+          return;
+        }
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
+});

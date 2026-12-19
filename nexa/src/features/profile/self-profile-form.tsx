@@ -13,9 +13,11 @@ import {
   ShieldAlert,
   Lock,
   MessageCircle,
+  Bell,
   Unlink,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PushSettings } from "@/features/push/push-settings";
 import QRCode from "qrcode";
 
 import { Card } from "@/components/ui/card";
@@ -243,6 +245,10 @@ export function SelfProfileForm() {
       {/* Notification channels */}
       <Section icon={MessageCircle} title="การแจ้งเตือนทาง LINE" desc="รับแจ้งเตือนจากระบบผ่าน LINE เพิ่มเติมจากในแอป">
         <LineConnect profile={profile} onChange={() => refetch()} />
+      </Section>
+
+      <Section icon={Bell} title="แจ้งเตือนบนมือถือ" desc="เด้งที่หน้าจอและขึ้นเลขบนไอคอนแอป แม้ปิดแอปอยู่ (เฉพาะเครื่องนี้)">
+        <PushSettings />
       </Section>
 
       {/* Read-only HR-controlled */}

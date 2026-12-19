@@ -4,7 +4,7 @@
  * Works when the app is installed: iOS/iPadOS 16.4+ (needs notification
  * permission to *show*), Windows/macOS Chrome/Edge. Android Chrome does not
  * paint this number on the launcher icon — it only shows a dot for unread
- * system notifications (needs Web Push, which we do not use yet).
+ * system notifications (Web Push, features/push, makes that dot appear while the app is closed).
  */
 
 export function syncAppBadge(unread: number): void {
