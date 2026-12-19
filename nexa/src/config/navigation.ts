@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   CalendarDays,
   BookOpen,
+  CirclePlay,
   ScanLine,
   PencilLine,
   TriangleAlert,
@@ -96,6 +97,8 @@ export const NAV_GROUPS: NavGroup[] = [
       // HR only (employee:update): the guide documents HR workflows and the page is guarded the same way. A guide written for
       // staff would let this open to everyone. The notification list has no entry of its own any more: the bell at the top opens it.
       { label: "คู่มือการใช้งาน", href: "/help", icon: BookOpen, permission: "employee:update", ready: true },
+      // The training clips are for everyone (dashboard:read is in every role's self-service set), so they sit apart from the HR guide.
+      { label: "คลิปสอนใช้งาน", href: "/help/clips", icon: CirclePlay, permission: "dashboard:read", ready: true },
     ],
   },
   {
